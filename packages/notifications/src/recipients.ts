@@ -8,12 +8,8 @@ export async function resolveRecipients(prisma: any, target: DispatchTarget): Pr
   const { userId, userIds, organizationId, teamId, teamIds, roles } = target;
   const roleFilter = roles && roles.length > 0 ? roles : null;
 
-  const directUserIds = Array.from(
-    new Set([...(userId ? [userId] : []), ...(userIds ?? [])]),
-  );
-  const targetTeamIds = Array.from(
-    new Set([...(teamId ? [teamId] : []), ...(teamIds ?? [])]),
-  );
+  const directUserIds = Array.from(new Set([...(userId ? [userId] : []), ...(userIds ?? [])]));
+  const targetTeamIds = Array.from(new Set([...(teamId ? [teamId] : []), ...(teamIds ?? [])]));
 
   if (organizationId && (directUserIds.length > 0 || targetTeamIds.length > 0)) {
     throw new Error("Provide either userId or organizationId/teamId, not both.");
@@ -54,7 +50,10 @@ export async function resolveRecipients(prisma: any, target: DispatchTarget): Pr
     if (teams.length > 0) {
       const foundTeamIds = teams.map((t) => t.id);
       const teamMembers = (await prisma.teamMember.findMany({
-        where: foundTeamIds.length === 1 ? { teamId: foundTeamIds[0] } : { teamId: { in: foundTeamIds } },
+        where:
+          foundTeamIds.length === 1
+            ? { teamId: foundTeamIds[0] }
+            : { teamId: { in: foundTeamIds } },
         select: { userId: true },
       })) as Array<{ userId: string }>;
       let teamUserIds = Array.from(new Set(teamMembers.map((m) => m.userId)));

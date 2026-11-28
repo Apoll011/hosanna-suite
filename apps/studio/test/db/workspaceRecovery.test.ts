@@ -11,13 +11,19 @@ import {
 
 describe("isWorkspaceRequiredError", () => {
   it("matches 403 WORKSPACE_REQUIRED and lowercase workspace_required", () => {
-    assert.equal(isWorkspaceRequiredError(new ApiError("Missing org", 403, "WORKSPACE_REQUIRED")), true);
+    assert.equal(
+      isWorkspaceRequiredError(new ApiError("Missing org", 403, "WORKSPACE_REQUIRED")),
+      true,
+    );
     assert.equal(isWorkspaceRequiredError({ status: 403, code: "workspace_required" }), true);
   });
 
   it("ignores other 403 errors and non-403 statuses", () => {
     assert.equal(isWorkspaceRequiredError(new ApiError("Forbidden", 403, "FORBIDDEN")), false);
-    assert.equal(isWorkspaceRequiredError(new ApiError("Unauthorized", 401, "WORKSPACE_REQUIRED")), false);
+    assert.equal(
+      isWorkspaceRequiredError(new ApiError("Unauthorized", 401, "WORKSPACE_REQUIRED")),
+      false,
+    );
     assert.equal(isWorkspaceRequiredError(new Error("boom")), false);
     assert.equal(isWorkspaceRequiredError(null), false);
   });

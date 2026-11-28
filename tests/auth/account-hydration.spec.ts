@@ -100,9 +100,7 @@ test.describe("Auth account hydration with returnUrl", () => {
     await page.goto("/account?returnUrl=https%3A%2F%2Fstudio.hosanna.live%2Fgrace");
 
     await expect(page.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
-    await expect(
-      page.locator('header a[href="https://studio.hosanna.live/grace"]'),
-    ).toBeVisible();
+    await expect(page.locator('header a[href="https://studio.hosanna.live/grace"]')).toBeVisible();
     await expect(page.getByText("Grace Church").locator("visible=true").first()).toBeVisible();
 
     const hydrationErrors = errors.filter((msg) =>

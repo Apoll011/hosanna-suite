@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 
-import { createReplicationManager, resetReplicationManager } from "../src/replication/createManager.js";
+import {
+  createReplicationManager,
+  resetReplicationManager,
+} from "../src/replication/createManager.js";
 
 function installBrowserShims() {
   const g = globalThis as Record<string, unknown>;

@@ -71,13 +71,10 @@ const createNotificationSchema = z
       path: ["userId"],
     },
   )
-  .refine(
-    (data) => !data.roles || !!(data.organizationId || data.teamId || data.teamIds?.length),
-    {
-      message: "roles can only be used together with organizationId, teamId, or teamIds.",
-      path: ["roles"],
-    },
-  );
+  .refine((data) => !data.roles || !!(data.organizationId || data.teamId || data.teamIds?.length), {
+    message: "roles can only be used together with organizationId, teamId, or teamIds.",
+    path: ["roles"],
+  });
 
 /** POST /api/notifications — unified multi-channel dispatch. */
 async function createNotification(req: Request): Promise<Response> {
