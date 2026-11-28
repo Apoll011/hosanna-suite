@@ -16,6 +16,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -151,13 +152,23 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     loginRedirect: "/login?redirect=/account",
   });
 
-  const [organizations, setOrganizations] = useState<OrgSummary[]>(() => readCachedOrgList() ?? []);
-  const [organization, setOrganization] = useState<ActiveOrganization | null>(() =>
-    readCachedActiveOrg(),
-  );
-  const [isLoading, setIsLoading] = useState(() => !readCachedActiveOrg());
+  const [organizations, setOrganizations] = useState<OrgSummary[]>([]);
+  const [organization, setOrganization] = useState<ActiveOrganization | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useLayoutEffect(() => {
+    const cachedList = readCachedOrgList();
+    if (cachedList) {
+      setOrganizations((prev) => (prev.length > 0 ? prev : cachedList));
+    }
+    const cachedOrg = readCachedActiveOrg();
+    if (cachedOrg) {
+      setOrganization((prev) => prev ?? cachedOrg);
+      setIsLoading(false);
+    }
+  }, []);
 
   const applyOrg = useCallback((org: ActiveOrganization | null) => {
     setOrganization(org);

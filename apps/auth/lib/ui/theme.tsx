@@ -58,15 +58,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     getSnapshot,
     () => DEFAULT_PERSONAL_SETTINGS.theme,
   );
-  const [systemDark, setSystemDark] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(prefers-color-scheme: dark)").matches
-      : false,
-  );
+  const [systemDark, setSystemDark] = useState(false);
   const mounted = useRef(false);
   const lastApplied = useRef<{ theme: PersonalTheme; darkMode: boolean } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const sync = () => setSystemDark(mq.matches);
     sync();

@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { resolveUiLanguage } from "../lib/ui/language";
 
 describe("resolveUiLanguage", () => {
-  it("keeps the server and hydration language on the default input", () => {
+  it("keeps the server and hydration language on the default input even when personalLanguage is set", () => {
     assert.equal(
       resolveUiLanguage({
         hydrated: false,
@@ -15,9 +15,27 @@ describe("resolveUiLanguage", () => {
       }),
       "pt",
     );
+    assert.equal(
+      resolveUiLanguage({
+        hydrated: false,
+        personalLanguage: "en",
+        orgLocale: "es-ES",
+        browserLocales: ["en-US"],
+      }),
+      "pt",
+    );
   });
 
-  it("uses org and browser language after hydration", () => {
+  it("uses personal, org, and browser language after hydration", () => {
+    assert.equal(
+      resolveUiLanguage({
+        hydrated: true,
+        personalLanguage: "en",
+        orgLocale: "pt-PT",
+        browserLocales: ["es-ES"],
+      }),
+      "en",
+    );
     assert.equal(
       resolveUiLanguage({
         hydrated: true,
