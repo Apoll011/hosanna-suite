@@ -91,7 +91,9 @@ export function createNotificationService(deps: NotificationServiceDeps) {
         if (
           input.organizationId &&
           !input.userId &&
+          !input.userIds?.length &&
           !input.teamId &&
+          !input.teamIds?.length &&
           inboxUsers.length === userIds.length
         ) {
           const r = await deps.inboxNotify({

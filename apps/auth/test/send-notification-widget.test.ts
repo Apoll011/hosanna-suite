@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildMentionCandidates,
-  buildNotificationPayloads,
+  buildNotificationPayload,
   filterMentionCandidates,
   serializeComposerMessage,
   type ComposerPart,
@@ -59,8 +59,8 @@ test("serializeComposerMessage deduplicates targets and collapses @All to organi
   assert.equal(serialized.targets[0]?.kind, "all");
 });
 
-test("buildNotificationPayloads creates one payload per unique team/user with selected channels", () => {
-  const payloads = buildNotificationPayloads({
+test("buildNotificationPayload creates one multi-target payload for team and user targets", () => {
+  const payload = buildNotificationPayload({
     organizationId: "org_1",
     text: "Please @Worship Team and @Noah bring A4 paper on Sunday",
     targets: [
@@ -70,17 +70,11 @@ test("buildNotificationPayloads creates one payload per unique team/user with se
     channels: ["inbox", "push", "email"],
   });
 
-  assert.equal(payloads.length, 2);
-  assert.deepEqual(payloads[0], {
+  assert.deepEqual(payload, {
     type: "info",
     title: "Please @Worship Team and @Noah bring A4 paper on Sunday",
     channels: ["inbox", "push", "email"],
-    teamId: "t1",
-  });
-  assert.deepEqual(payloads[1], {
-    type: "info",
-    title: "Please @Worship Team and @Noah bring A4 paper on Sunday",
-    channels: ["inbox", "push", "email"],
-    userId: "u1",
+    teamIds: ["t1"],
+    userIds: ["u1"],
   });
 });

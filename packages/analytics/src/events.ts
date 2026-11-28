@@ -126,6 +126,12 @@ export interface AuthEventMap {
   auth_captcha_failed: { context?: string };
   theme_changed: { theme: string };
   language_changed: { language: string };
+  notification_sent: {
+    target_count: number;
+    recipient_count: number;
+    channels?: string[];
+    type?: string;
+  };
   error_boundary_tripped: { digest?: string; component?: string; message?: string };
 }
 
@@ -152,6 +158,7 @@ export const AUTH_EVENT_NAMES = [
   "auth_captcha_failed",
   "theme_changed",
   "language_changed",
+  "notification_sent",
   "error_boundary_tripped",
 ] as const satisfies readonly AuthEventName[];
 

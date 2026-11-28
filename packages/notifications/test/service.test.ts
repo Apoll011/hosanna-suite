@@ -81,6 +81,36 @@ describe("createNotificationService.dispatch", () => {
     assert.equal(deliveries.filter((d) => d.channel === "inbox").length, 2);
   });
 
+  it("delivers once per user when teamIds and userIds overlap", async () => {
+    const { prisma, deliveries } = createPrismaMock();
+    prisma.team = { findUnique: async () => ({ id: "t1", organizationId: "org-1" }) };
+    prisma.teamMember = {
+      findMany: async () => [{ userId: "u1" }, { userId: "u2" }],
+    };
+
+    const notifiedUsers: string[] = [];
+    const service = createNotificationService({
+      prisma,
+      fcm: {},
+      inboxNotify: async (payload) => {
+        if (payload.userId) notifiedUsers.push(payload.userId);
+      },
+    });
+
+    const result = await service.dispatch({
+      teamIds: ["t1"],
+      userIds: ["u1"],
+      type: "info",
+      title: "Team + direct",
+      channels: ["inbox"],
+    });
+
+    assert.equal(result.recipientCount, 2);
+    assert.equal(result.inbox.created, 2);
+    assert.deepEqual(notifiedUsers.sort(), ["u1", "u2"]);
+    assert.equal(deliveries.filter((d) => d.channel === "inbox").length, 2);
+  });
+
   it("notifies users individually for user targets", async () => {
     const { prisma } = createPrismaMock();
     const userIds: string[] = [];

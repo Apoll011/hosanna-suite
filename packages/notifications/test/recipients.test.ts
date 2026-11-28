@@ -77,6 +77,22 @@ describe("resolveRecipients", () => {
     assert.deepEqual(ids, ["u1", "u3"]);
   });
 
+  it("deduplicates overlapping teamIds and userIds", async () => {
+    const prisma = {
+      team: {
+        findUnique: async () => ({ id: "t1", organizationId: "org-1" }),
+      },
+      teamMember: {
+        findMany: async () => [{ userId: "u1" }, { userId: "u2" }],
+      },
+    };
+    const ids = await resolveRecipients(prisma, {
+      teamIds: ["t1"],
+      userIds: ["u1", "u3"],
+    });
+    assert.deepEqual(ids, ["u1", "u3", "u2"]);
+  });
+
   it("throws when no target is provided", async () => {
     await assert.rejects(() => resolveRecipients({}, {}), /Provide userId/);
   });

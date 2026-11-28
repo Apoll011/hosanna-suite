@@ -165,8 +165,10 @@ export function getAuthPaths(): Record<string, any> {
                 required: ["type", "title"],
                 properties: {
                   userId: { type: "string" },
+                  userIds: { type: "array", items: { type: "string" } },
                   organizationId: { type: "string" },
                   teamId: { type: "string" },
+                  teamIds: { type: "array", items: { type: "string" } },
                   roles: { type: "array", items: { type: "string" } },
                   type: { type: "string" },
                   title: { type: "string" },
