@@ -21,7 +21,7 @@ import {
   Smartphone,
   Tablet,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 const LOGIN_EVENT_TYPES = new Set([
   "user_signed_in",
@@ -42,14 +42,23 @@ type AuditEvent = CachedAuditEvent;
 
 export function LoginHistorySection() {
   const { t, locale } = useI18n();
-  const seed = readCachedLoginHistory();
-  const [events, setEvents] = useState<AuditEvent[] | null>(() => seed?.events ?? null);
-  const [total, setTotal] = useState(() => seed?.total ?? 0);
-  const [isLoading, setIsLoading] = useState(() => seed === null);
-  const [isRefreshing, setIsRefreshing] = useState(() => seed !== null);
+  const [events, setEvents] = useState<AuditEvent[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
   const limit = 25;
+
+  useLayoutEffect(() => {
+    const seed = readCachedLoginHistory();
+    if (seed !== null) {
+      setEvents(seed.events ?? null);
+      setTotal(seed.total ?? 0);
+      setIsLoading(false);
+      setIsRefreshing(true);
+    }
+  }, []);
 
   const fetchLogs = useCallback(
     async (nextOffset = 0, append = false) => {
