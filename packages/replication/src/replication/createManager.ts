@@ -196,7 +196,12 @@ export function createReplicationManager<TDb>(
               break;
             } catch (err) {
               if (onSyncError) {
-                const action = await onSyncError(err, { canRetry });
+                let action: Awaited<ReturnType<NonNullable<typeof onSyncError>>> = "unhandled";
+                try {
+                  action = await onSyncError(err, { canRetry });
+                } catch (hookErr) {
+                  console.error(`${logPrefix} onSyncError error:`, hookErr);
+                }
                 if (action === "retry" && canRetry) {
                   canRetry = false;
                   if (!running) break;
@@ -222,7 +227,9 @@ export function createReplicationManager<TDb>(
         const force = queuedForceFullPull;
         currentRun = null;
         if (followUp) {
-          await doSync(force);
+          await doSync(force).catch((err) => {
+            console.error(`${logPrefix} Follow-up sync error:`, err);
+          });
         }
       }
     })();

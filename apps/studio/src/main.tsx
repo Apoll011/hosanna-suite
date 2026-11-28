@@ -9,7 +9,9 @@ import "./index.css";
 import "./lib/posthog";
 
 applySuiteAppAccent("music");
-getDatabase();
+void getDatabase().catch((err: unknown) => {
+  console.warn("[main] initial getDatabase failed:", err);
+});
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

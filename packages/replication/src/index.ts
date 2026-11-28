@@ -23,6 +23,7 @@ export {
   idbBulkDelete,
   idbClear,
   idbCount,
+  isConnectionClosedError,
   _registerResetDatabase,
   subscribe,
   notify,

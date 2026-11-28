@@ -250,7 +250,11 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const triggerSyncCheck = useCallback(async () => {
     if (isDemoMode()) return;
     if (replicationManagerRef.current) {
-      await replicationManagerRef.current.replicateNow();
+      try {
+        await replicationManagerRef.current.replicateNow();
+      } catch (err) {
+        console.warn("[SyncContext] triggerSyncCheck failed:", err);
+      }
     }
   }, []);
 

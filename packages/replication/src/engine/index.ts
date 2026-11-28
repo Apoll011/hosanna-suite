@@ -14,6 +14,7 @@ export {
   idbBulkDelete,
   idbClear,
   idbCount,
+  isConnectionClosedError,
   _registerResetDatabase,
 } from "./idb";
 
