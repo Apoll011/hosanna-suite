@@ -8,5 +8,6 @@ export * from "./database";
 export * from "./counts";
 export * from "./replication";
 export * from "./orgScope";
+export * from "./workspaceRecovery";
 export * from "./trash";
 export * from "./validation";

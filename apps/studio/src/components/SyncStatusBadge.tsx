@@ -3,6 +3,7 @@ import { useI18n } from "@/src/lib/i18n";
 import { AlertCircle, Cloud, CloudOff, RefreshCw } from "lucide-react";
 import React from "react";
 import { useSync } from "../contexts/SyncContext";
+import { redirectToAuthApp } from "../lib/authUrl";
 
 interface SyncStatusBadgeProps {
   className?: string;
@@ -39,6 +40,13 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
           tooltip: t("misc.syncStatus.errorTooltip"),
           bgClass: "bg-rose-500/10 text-rose-500 border-rose-500/20",
         };
+      case "org_required":
+        return {
+          icon: <AlertCircle className="w-4 h-4 text-amber-500" />,
+          label: t("misc.syncStatus.orgRequired"),
+          tooltip: t("misc.syncStatus.orgRequiredTooltip"),
+          bgClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+        };
       case "synced":
       default:
         return {
@@ -61,7 +69,13 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
 
   return (
     <button
-      onClick={() => void triggerSyncCheck()}
+      onClick={() => {
+        if (syncStatus === "org_required") {
+          redirectToAuthApp("/home", { returnUrl: window.location.href });
+          return;
+        }
+        void triggerSyncCheck();
+      }}
       title={config.tooltip}
       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 text-xs font-medium ${config.bgClass} ${className}`}
     >

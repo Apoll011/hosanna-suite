@@ -41,6 +41,8 @@ export type ReplicationStorage = {
   deleteCheckpointDb?: () => Promise<void>;
 };
 
+export type SyncErrorRecovery = "retry" | "handled" | "unhandled";
+
 /**
  * Host database bag. Must expose named `HosanaCollection`s for each configured
  * collection; may also carry unrelated fields (e.g. `_idb`).
@@ -56,6 +58,10 @@ export type ReplicationOptions<TDb = Record<string, HosanaCollection<AnyDoc>>> =
   storage: ReplicationStorage;
   /** After a successful full sync cycle (all waves done). Use for derived counts. */
   onAfterSync?: (ctx: { db: TDb; forceFullPull: boolean }) => void | Promise<void>;
+  onSyncError?: (
+    error: unknown,
+    ctx: { canRetry: boolean },
+  ) => SyncErrorRecovery | Promise<SyncErrorRecovery>;
   /** Default `"[replication]"`. */
   logPrefix?: string;
 };

@@ -3,6 +3,7 @@ export type ErrorCode =
   | "VALIDATION_ERROR"
   | "UNAUTHORIZED"
   | "FORBIDDEN"
+  | "WORKSPACE_REQUIRED"
   | "SUBSCRIPTION_REQUIRED"
   | "SONG_NOT_FOUND"
   | "FOLDER_NOT_FOUND"
@@ -54,6 +55,10 @@ export class AppError extends Error {
 
   static forbidden(message = "You do not have permission to perform this action.") {
     return new AppError(403, "FORBIDDEN", message);
+  }
+
+  static workspaceRequired(message = "An active workspace/organization context is required.") {
+    return new AppError(403, "WORKSPACE_REQUIRED", message);
   }
 
   /**

@@ -11,6 +11,7 @@ export type {
   ReplicationHttpClient,
   ReplicationStorage,
   ReplicationOptions,
+  SyncErrorRecovery,
   Checkpoint,
   SyncableDoc,
   ChangeRow,

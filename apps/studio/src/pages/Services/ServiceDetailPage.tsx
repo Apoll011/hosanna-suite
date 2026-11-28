@@ -1039,6 +1039,7 @@ export const ServiceDetailPage: React.FC = () => {
     },
     error: { dot: "bg-rose-500", label: t("misc.syncStatus.error") },
     offline: { dot: "bg-amber-500", label: t("misc.syncStatus.offline") },
+    org_required: { dot: "bg-amber-500", label: t("misc.syncStatus.orgRequired") },
     local_only: {
       dot: "bg-m3-secondary",
       label: t("misc.syncStatus.local_only"),

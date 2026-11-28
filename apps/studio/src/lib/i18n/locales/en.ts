@@ -1658,6 +1658,12 @@ export const en: typeof pt = {
       syncedTooltip: "Synced ({time}). Click to force sync.",
       syncedTooltipNoTime: "Synced. Click to force sync.",
       local_only: "Only local",
+      orgRequired: "Select your organization",
+      orgRequiredTooltip:
+        "Your session has no active organization. Select your organization to resume syncing.",
+      orgRequiredBanner:
+        "Your session has no active organization. Select your organization to resume syncing.",
+      selectOrganizationBtn: "Select organization",
     },
     help: {
       title: "Editor Quick Guide",
