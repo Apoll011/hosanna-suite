@@ -77,6 +77,8 @@ export const env = {
   fcmProjectId: optional("FCM_PROJECT_ID"),
   fcmClientEmail: optional("FCM_CLIENT_EMAIL"),
   fcmPrivateKey: optional("FCM_PRIVATE_KEY"),
+  /** Firebase project number for verifying mobile App Check tokens. */
+  firebaseProjectNumber: optional("FIREBASE_PROJECT_NUMBER"),
 
   /** Vercel cron + manual agenda reminder runs. */
   cronSecret: optional("CRON_SECRET"),

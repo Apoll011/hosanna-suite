@@ -49,6 +49,7 @@ export const auth = createAuth({
     googleClientSecret: env.googleClientSecret,
     stripeWebhookSecret: env.stripeWebhookSecret,
     turnstileSecretKey: env.turnstileSecretKey,
+    firebaseProjectNumber: env.firebaseProjectNumber,
     mcpResourceUrl: env.mcpResourceUrl,
     mcpExtraResourceUrls: env.mcpExtraResourceUrls,
     appUrl: env.authUrl,

@@ -30,6 +30,7 @@ import type {
   CreateAuthSlimOptions,
 } from "./types.js";
 import { Stripe } from "stripe";
+import { withFirebaseAppCheckBypass } from "./appCheck.js";
 
 export type {
   CreateAuthOptions,
@@ -590,10 +591,13 @@ function createFullAuth(options: CreateAuthFullOptions): any {
           },
         },
       }),
-      captcha({
-        provider: "cloudflare-turnstile",
-        secretKey: config.turnstileSecretKey,
-      }),
+      withFirebaseAppCheckBypass(
+        captcha({
+          provider: "cloudflare-turnstile",
+          secretKey: config.turnstileSecretKey,
+        }),
+        { projectNumber: config.firebaseProjectNumber },
+      ),
       twoFactor({
         issuer: "Hosanna",
 
