@@ -166,6 +166,8 @@ export interface CreateAuthConfig extends CreateAuthSlimConfig {
   googleClientSecret: string;
   stripeWebhookSecret: string;
   turnstileSecretKey: string;
+  /** Firebase project number for verifying `X-Firebase-AppCheck` tokens from mobile. */
+  firebaseProjectNumber?: string;
   /**
    * Primary MCP resource identifier (audience). Also used for auth-host
    * protected-resource metadata when Better Auth serves it.

@@ -22,6 +22,7 @@ import {
   type AiOpenAppDetail,
   type AiPrintDetail,
 } from "@hosanna/logos-ai";
+import { AlertCircle } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -58,7 +59,12 @@ import { useServices } from "../hooks/useServices";
 import { useSongImportController } from "../hooks/useSongImportController";
 import { invalidateSongsCache, useSearchableSongs, useSongs } from "../hooks/useSongs";
 import { useTrash } from "../hooks/useTrash";
-import { getAuthAppUrl, navigateToAuthAccount, prefetchAuthAccount } from "../lib/authUrl";
+import {
+  getAuthAppUrl,
+  navigateToAuthAccount,
+  prefetchAuthAccount,
+  redirectToAuthApp,
+} from "../lib/authUrl";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "../lib/export/hosannaExport";
 import { track } from "../lib/posthog";
 import { writeThemeCookie } from "../lib/themeBoot";
@@ -106,7 +112,7 @@ export const MainLayout: React.FC = () => {
     printEvent,
   } = usePrint();
 
-  const { showToast, triggerSyncCheck } = useSync();
+  const { showToast, syncStatus, triggerSyncCheck } = useSync();
 
   const handleSwitchOrganization = useCallback(
     async (org: Parameters<typeof switchOrganization>[0]) => {
@@ -1676,6 +1682,41 @@ export const MainLayout: React.FC = () => {
                 onOpenFilterPanel={() => openModal("filter")}
                 collectionActions={collectionToolbarActions}
               />
+            )}
+
+            {syncStatus === "org_required" && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-amber-500/25 bg-amber-500/10 text-amber-900 dark:text-amber-200 text-sm"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                  <span>{t("misc.syncStatus.orgRequiredBanner")}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {organizations.map((org) => (
+                    <button
+                      key={org.id}
+                      type="button"
+                      onClick={() => void handleSwitchOrganization(org)}
+                      className="px-2.5 py-1 rounded-md text-xs font-medium bg-amber-500/20 hover:bg-amber-500/30 text-amber-950 dark:text-amber-100 transition-colors cursor-pointer"
+                    >
+                      {org.name}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      redirectToAuthApp("/home", {
+                        returnUrl: typeof window !== "undefined" ? window.location.href : undefined,
+                      })
+                    }
+                    className="px-3 py-1 rounded-md text-xs font-medium bg-amber-600 text-white hover:bg-amber-700 transition-colors cursor-pointer"
+                  >
+                    {t("misc.syncStatus.selectOrganizationBtn")}
+                  </button>
+                </div>
+              </div>
             )}
 
             <div className="flex-1 flex flex-col relative bg-m3-bg overflow-hidden">

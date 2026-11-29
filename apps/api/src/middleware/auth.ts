@@ -283,7 +283,7 @@ async function resolveAuthContext(req: Request): Promise<AuthContext> {
   const { user, session } = sessionData;
   const workspaceId = session.activeOrganizationId;
   if (!workspaceId) {
-    throw AppError.forbidden("An active workspace/organization context is required.");
+    throw AppError.workspaceRequired("An active workspace/organization context is required.");
   }
 
   const ctxKey = orgUserCacheKey(workspaceId, user.id, "token", tokenKey);

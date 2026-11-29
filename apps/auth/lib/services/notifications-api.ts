@@ -13,8 +13,10 @@ export type NotificationFcmMessage = {
 
 export type CreateNotificationInput = {
   userId?: string;
+  userIds?: string[];
   organizationId?: string;
   teamId?: string;
+  teamIds?: string[];
   roles?: AppRole[];
   type: string;
   title: string;

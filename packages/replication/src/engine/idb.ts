@@ -13,6 +13,120 @@ export function _registerResetDatabase(fn: () => void): void {
   _resetDatabase = fn;
 }
 
+export function isConnectionClosedError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const name = (err as { name?: unknown }).name;
+  const message = (err as { message?: unknown }).message;
+  const msg = typeof message === "string" ? message : "";
+  if (name === "AbortError") {
+    return msg === "" || /connection|closing/i.test(msg);
+  }
+  if (name === "InvalidStateError") {
+    return /closing|closed/i.test(msg);
+  }
+  return false;
+}
+
+function handleConnectionClosed(op: string): void {
+  console.warn(`[hosana-idb] ${op} aborted (connection closed)`);
+  _resetDatabase?.();
+}
+
+function runReadRequest<T>(
+  db: IDBDatabase,
+  store: string,
+  op: string,
+  fallback: T,
+  start: (os: IDBObjectStore) => IDBRequest,
+  mapResult: (result: unknown) => T,
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const settleFallback = () => {
+      if (settled) return;
+      settled = true;
+      handleConnectionClosed(op);
+      resolve(fallback);
+    };
+    const settleError = (err: unknown) => {
+      if (settled) return;
+      if (isConnectionClosedError(err)) {
+        settleFallback();
+        return;
+      }
+      settled = true;
+      reject(err);
+    };
+
+    try {
+      const tx = db.transaction(store, "readonly");
+      const req = start(tx.objectStore(store));
+      req.onsuccess = () => {
+        if (settled) return;
+        settled = true;
+        resolve(mapResult(req.result));
+      };
+      req.onerror = () => settleError(req.error);
+      tx.onerror = () => settleError(tx.error);
+      tx.onabort = () => {
+        if (tx.error == null) {
+          settleFallback();
+          return;
+        }
+        settleError(tx.error);
+      };
+    } catch (err) {
+      settleError(err);
+    }
+  });
+}
+
+function runWriteTx(
+  db: IDBDatabase,
+  store: string,
+  op: string,
+  write: (os: IDBObjectStore) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const settleSkip = () => {
+      if (settled) return;
+      settled = true;
+      handleConnectionClosed(op);
+      resolve();
+    };
+    const settleError = (err: unknown) => {
+      if (settled) return;
+      if (isConnectionClosedError(err)) {
+        settleSkip();
+        return;
+      }
+      settled = true;
+      reject(err);
+    };
+
+    try {
+      const tx = db.transaction(store, "readwrite");
+      write(tx.objectStore(store));
+      tx.oncomplete = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      tx.onerror = () => settleError(tx.error);
+      tx.onabort = () => {
+        if (tx.error == null) {
+          settleSkip();
+          return;
+        }
+        settleError(tx.error);
+      };
+    } catch (err) {
+      settleError(err);
+    }
+  });
+}
+
 /**
  * Open an IndexedDB database.
  *
@@ -66,21 +180,25 @@ export function openIDB(
 }
 
 export function idbGet<T>(db: IDBDatabase, store: string, key: string): Promise<T | undefined> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readonly");
-    const req = tx.objectStore(store).get(key);
-    req.onsuccess = () => resolve(req.result as T | undefined);
-    req.onerror = () => reject(req.error);
-  });
+  return runReadRequest<T | undefined>(
+    db,
+    store,
+    "idbGet",
+    undefined,
+    (os) => os.get(key),
+    (result) => result as T | undefined,
+  );
 }
 
 export function idbGetAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readonly");
-    const req = tx.objectStore(store).getAll();
-    req.onsuccess = () => resolve((req.result as T[]) ?? []);
-    req.onerror = () => reject(req.error);
-  });
+  return runReadRequest<T[]>(
+    db,
+    store,
+    "idbGetAll",
+    [],
+    (os) => os.getAll(),
+    (result) => (result as T[]) ?? [],
+  );
 }
 
 export function idbGetAllByIndex<T>(
@@ -89,71 +207,50 @@ export function idbGetAllByIndex<T>(
   indexName: string,
   query: IDBKeyRange | IDBValidKey,
 ): Promise<T[]> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readonly");
-    const idx = tx.objectStore(store).index(indexName);
-    const req = idx.getAll(query);
-    req.onsuccess = () => resolve((req.result as T[]) ?? []);
-    req.onerror = () => reject(req.error);
-  });
+  return runReadRequest<T[]>(
+    db,
+    store,
+    "idbGetAllByIndex",
+    [],
+    (os) => os.index(indexName).getAll(query),
+    (result) => (result as T[]) ?? [],
+  );
 }
 
 /** Atomically put multiple records in a single readwrite transaction. */
 export function idbBulkPut<T>(db: IDBDatabase, store: string, docs: T[]): Promise<void> {
   if (docs.length === 0) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
-    const os = tx.objectStore(store);
+  return runWriteTx(db, store, "idbBulkPut", (os) => {
     for (const doc of docs) os.put(doc);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
   });
 }
 
 /** Put a single record. */
 export function idbPut<T>(db: IDBDatabase, store: string, doc: T): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
-    tx.objectStore(store).put(doc);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+  return runWriteTx(db, store, "idbPut", (os) => {
+    os.put(doc);
   });
 }
 
 /** Delete a single record by key. */
 export function idbDelete(db: IDBDatabase, store: string, key: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
-    tx.objectStore(store).delete(key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+  return runWriteTx(db, store, "idbDelete", (os) => {
+    os.delete(key);
   });
 }
 
 /** Atomically delete multiple records in a single readwrite transaction. */
 export function idbBulkDelete(db: IDBDatabase, store: string, keys: string[]): Promise<void> {
   if (keys.length === 0) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
-    const os = tx.objectStore(store);
+  return runWriteTx(db, store, "idbBulkDelete", (os) => {
     for (const key of keys) os.delete(key);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
   });
 }
 
 /** Clear all records from a store. */
 export function idbClear(db: IDBDatabase, store: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readwrite");
-    tx.objectStore(store).clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error);
+  return runWriteTx(db, store, "idbClear", (os) => {
+    os.clear();
   });
 }
 
@@ -162,10 +259,12 @@ export function idbClear(db: IDBDatabase, store: string): Promise<void> {
  * Useful for health-checks (e.g. detect accidental wipe).
  */
 export function idbCount(db: IDBDatabase, store: string): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(store, "readonly");
-    const req = tx.objectStore(store).count();
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+  return runReadRequest<number>(
+    db,
+    store,
+    "idbCount",
+    0,
+    (os) => os.count(),
+    (result) => (typeof result === "number" ? result : 0),
+  );
 }

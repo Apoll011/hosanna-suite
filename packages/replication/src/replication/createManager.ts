@@ -63,6 +63,7 @@ export function createReplicationManager<TDb>(
     canSync,
     storage,
     onAfterSync,
+    onSyncError,
     logPrefix = "[replication]",
   } = options;
 
@@ -188,15 +189,37 @@ export function createReplicationManager<TDb>(
           const force = queuedForceFullPull;
           syncQueued = false;
           queuedForceFullPull = false;
-          try {
-            await runSyncOnce(force);
-          } catch (err) {
-            if (isTransientNetworkError(err)) {
-              console.warn(`${logPrefix} Sync paused while the network was unavailable.`);
-            } else {
-              console.error(`${logPrefix} Sync error:`, err);
+          let canRetry = true;
+          for (;;) {
+            try {
+              await runSyncOnce(force);
+              break;
+            } catch (err) {
+              if (onSyncError) {
+                let action: Awaited<ReturnType<NonNullable<typeof onSyncError>>> = "unhandled";
+                try {
+                  action = await onSyncError(err, { canRetry });
+                } catch (hookErr) {
+                  console.error(`${logPrefix} onSyncError error:`, hookErr);
+                }
+                if (action === "retry" && canRetry) {
+                  canRetry = false;
+                  if (!running) break;
+                  continue;
+                }
+                if (action === "handled") {
+                  break;
+                }
+              }
+
+              if (isTransientNetworkError(err)) {
+                console.warn(`${logPrefix} Sync paused while the network was unavailable.`);
+              } else {
+                console.error(`${logPrefix} Sync error:`, err);
+              }
+              updateStatus(navigator.onLine ? "error" : "offline");
+              break;
             }
-            updateStatus(navigator.onLine ? "error" : "offline");
           }
         }
       } finally {
@@ -204,7 +227,9 @@ export function createReplicationManager<TDb>(
         const force = queuedForceFullPull;
         currentRun = null;
         if (followUp) {
-          await doSync(force);
+          await doSync(force).catch((err) => {
+            console.error(`${logPrefix} Follow-up sync error:`, err);
+          });
         }
       }
     })();

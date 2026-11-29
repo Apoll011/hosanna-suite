@@ -1,6 +1,7 @@
 "use client";
 
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
+import { track } from "@/lib/analytics";
 import { ensureActiveOrganizationSession } from "@/lib/services/api";
 import { notificationsApi, type NotificationChannel } from "@/lib/services/notifications-api";
 import { useI18n } from "@/lib/ui/i18n";
@@ -21,7 +22,7 @@ import {
 import { createPortal } from "react-dom";
 import {
   buildMentionCandidates,
-  buildNotificationPayloads,
+  buildNotificationPayload,
   chipDisplayText,
   filterMentionCandidates,
   serializeComposerMessage,
@@ -401,24 +402,28 @@ export function SendNotificationWidget({ instance }: WidgetRendererProps) {
     const orgId = organization?.id;
     if (!orgId) return;
 
-    const payloads = buildNotificationPayloads({
+    const payload = buildNotificationPayload({
       organizationId: orgId,
       text: serializedText,
       targets: mentionTargets,
       channels,
       type: notificationType,
     });
-    if (payloads.length === 0) return;
+    if (!payload) return;
 
     setIsSending(true);
     setFeedback(null);
     playSendAnimation();
 
     try {
-      const results = await Promise.all(
-        payloads.map((payload) => notificationsApi.create(payload, { organizationId: orgId })),
-      );
-      const totalRecipients = results.reduce((sum, r) => sum + (r.recipientCount ?? 0), 0);
+      const result = await notificationsApi.create(payload, { organizationId: orgId });
+      const totalRecipients = result.recipientCount ?? 0;
+      track("notification_sent", {
+        target_count: mentionTargets.length,
+        recipient_count: totalRecipients,
+        channels: [...channels],
+        type: notificationType,
+      });
       setParts([]);
       setQuery(null);
       setFeedback({

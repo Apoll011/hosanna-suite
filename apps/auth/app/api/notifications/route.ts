@@ -25,8 +25,10 @@ const fcmMessageSchema = z
 const createNotificationSchema = z
   .object({
     userId: z.string().min(1).optional(),
+    userIds: z.array(z.string().min(1)).min(1).optional(),
     organizationId: z.string().min(1).optional(),
     teamId: z.string().min(1).optional(),
+    teamIds: z.array(z.string().min(1)).min(1).optional(),
     roles: z
       .array(z.enum(ORG_ROLES as [string, ...string[]]))
       .min(1)
@@ -57,16 +59,20 @@ const createNotificationSchema = z
   })
   .refine(
     (data) => {
-      const targets = [data.userId, data.organizationId, data.teamId].filter(Boolean);
-      return targets.length === 1;
+      const hasOrg = Boolean(data.organizationId);
+      const hasDirectOrTeam = Boolean(
+        data.userId || data.userIds?.length || data.teamId || data.teamIds?.length,
+      );
+      if (hasOrg && hasDirectOrTeam) return false;
+      return hasOrg || hasDirectOrTeam;
     },
     {
-      message: "Provide exactly one of userId, organizationId, or teamId.",
+      message: "Provide organizationId, or one or more user/team targets.",
       path: ["userId"],
     },
   )
-  .refine((data) => !data.roles || !!(data.organizationId || data.teamId), {
-    message: "roles can only be used together with organizationId or teamId.",
+  .refine((data) => !data.roles || !!(data.organizationId || data.teamId || data.teamIds?.length), {
+    message: "roles can only be used together with organizationId, teamId, or teamIds.",
     path: ["roles"],
   });
 
@@ -85,8 +91,10 @@ async function createNotification(req: Request): Promise<Response> {
     const body = parsed.data;
     const result = await getNotificationService().dispatch({
       userId: body.userId,
+      userIds: body.userIds,
       organizationId: body.organizationId,
       teamId: body.teamId,
+      teamIds: body.teamIds,
       roles: body.roles,
       type: body.type,
       title: body.title,

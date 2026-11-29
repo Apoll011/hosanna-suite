@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/background.webp",
+        source: "/background.jpg",
         headers: [
           {
             key: "Cache-Control",

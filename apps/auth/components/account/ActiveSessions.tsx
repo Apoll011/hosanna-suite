@@ -19,7 +19,7 @@ import {
   Smartphone,
   Tablet,
 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 const DEVICE_ICONS: Record<DeviceType, typeof Globe> = {
   mobile: Smartphone,
@@ -50,10 +50,19 @@ export function ActiveSessionsSection({
 }: {
   onToast: (msg: string, type: "success" | "error") => void;
 }) {
-  const { t } = useI18n();
-  const [sessions, setSessions] = useState<SessionRow[] | null>(() => readCachedSessions());
-  const [isLoading, setIsLoading] = useState(() => readCachedSessions() === null);
-  const [isRefreshing, setIsRefreshing] = useState(() => readCachedSessions() !== null);
+  const { t, locale } = useI18n();
+  const [sessions, setSessions] = useState<SessionRow[] | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useLayoutEffect(() => {
+    const cached = readCachedSessions();
+    if (cached !== null) {
+      setSessions(cached);
+      setIsLoading(false);
+      setIsRefreshing(true);
+    }
+  }, []);
 
   const fetchSessions = useCallback(async (opts?: { background?: boolean }) => {
     const background = Boolean(opts?.background && readCachedSessions() !== null);
@@ -145,7 +154,7 @@ export function ActiveSessionsSection({
                     <p className="text-[10px] text-m3-secondary font-mono mt-0.5">
                       {t("settings.account.activeSessions.ip", {
                         ip: sess.ipAddress || t("settings.account.activeSessions.currentIp"),
-                        date: new Date(sess.createdAt).toLocaleDateString(),
+                        date: new Date(sess.createdAt).toLocaleDateString(locale),
                       })}
                     </p>
                   </div>

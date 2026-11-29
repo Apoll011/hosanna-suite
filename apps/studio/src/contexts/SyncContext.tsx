@@ -4,11 +4,19 @@
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { ensureOrgScopedData, getDatabase, resetReplication, setupReplication } from "../db";
+import {
+  ensureOrgScopedData,
+  getDatabase,
+  getOrgSlugFromPathname,
+  recoverActiveOrganizationForSync,
+  resetReplication,
+  setupReplication,
+} from "../db";
 import type { ReplicationManager } from "../db";
 import { SyncStatus } from "../types";
 import { useAuth } from "./AuthContext";
 import { isDemoMode } from "../demo/index";
+import { authClient } from "../lib/authClient";
 import { captureException, track } from "../lib/posthog";
 
 export interface ToastAction {
@@ -186,7 +194,28 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        const repl = setupReplication(db, orgSlug);
+        const repl = setupReplication(db, orgSlug, {
+          onSyncError: (error, { canRetry }) =>
+            recoverActiveOrganizationForSync({
+              error,
+              canRetry,
+              urlOrgSlug:
+                typeof window !== "undefined"
+                  ? getOrgSlugFromPathname(window.location.pathname)
+                  : null,
+              setActiveOrganization: (organizationSlug) =>
+                authClient.organization.setActive({ organizationSlug }),
+              onOrgRequired: () => {
+                if (!isMounted) return;
+                if (lastStatusRef.current !== "org_required") {
+                  lastStatusRef.current = "org_required";
+                  track("sync_status_changed", { to: "org_required" });
+                }
+                setSyncStatus("org_required");
+                repl.stop();
+              },
+            }),
+        });
         replicationManagerRef.current = repl;
 
         sub = repl.status$.subscribe((st) => {
@@ -221,7 +250,11 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const triggerSyncCheck = useCallback(async () => {
     if (isDemoMode()) return;
     if (replicationManagerRef.current) {
-      await replicationManagerRef.current.replicateNow();
+      try {
+        await replicationManagerRef.current.replicateNow();
+      } catch (err) {
+        console.warn("[SyncContext] triggerSyncCheck failed:", err);
+      }
     }
   }, []);
 

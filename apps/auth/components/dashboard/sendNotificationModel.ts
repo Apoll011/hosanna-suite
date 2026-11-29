@@ -136,36 +136,43 @@ export function serializeComposerMessage(parts: readonly ComposerPart[]): {
   return { text, targets: unique };
 }
 
-export function buildNotificationPayloads(params: {
+export function buildNotificationPayload(params: {
   organizationId: string;
   text: string;
   targets: readonly MentionTarget[];
   channels: readonly NotificationChannel[];
   type?: string;
-}): CreateNotificationInput[] {
+}): CreateNotificationInput | null {
   const trimmed = params.text.trim();
   if (!trimmed || params.targets.length === 0 || params.channels.length === 0) {
-    return [];
+    return null;
   }
 
   const [firstLine = trimmed, ...rest] = trimmed.split("\n");
   const title = firstLine.length > 255 ? `${firstLine.slice(0, 252)}…` : firstLine;
   const body = rest.join("\n").trim() || undefined;
 
-  return params.targets.map((target) => {
-    const base: CreateNotificationInput = {
-      type: params.type ?? "info",
-      title,
-      channels: [...params.channels],
-      ...(body ? { body } : {}),
-    };
-    if (target.kind === "all") {
-      base.organizationId = params.organizationId;
-    } else if (target.kind === "team") {
-      base.teamId = target.id;
-    } else {
-      base.userId = target.id;
-    }
+  const base: CreateNotificationInput = {
+    type: params.type ?? "info",
+    title,
+    channels: [...params.channels],
+    ...(body ? { body } : {}),
+  };
+
+  if (params.targets.some((t) => t.kind === "all")) {
+    base.organizationId = params.organizationId;
     return base;
-  });
+  }
+
+  const teamIds = Array.from(
+    new Set(params.targets.filter((t) => t.kind === "team").map((t) => t.id)),
+  );
+  const userIds = Array.from(
+    new Set(params.targets.filter((t) => t.kind === "user").map((t) => t.id)),
+  );
+
+  if (teamIds.length > 0) base.teamIds = teamIds;
+  if (userIds.length > 0) base.userIds = userIds;
+
+  return base;
 }

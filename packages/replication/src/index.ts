@@ -23,6 +23,7 @@ export {
   idbBulkDelete,
   idbClear,
   idbCount,
+  isConnectionClosedError,
   _registerResetDatabase,
   subscribe,
   notify,
@@ -59,6 +60,7 @@ export {
   type ReplicationHttpClient,
   type ReplicationStorage,
   type ReplicationOptions,
+  type SyncErrorRecovery,
   type Checkpoint,
   type SyncableDoc,
 } from "./replication";

@@ -29,4 +29,16 @@ describe("client chrome search params", () => {
       );
     });
   }
+
+  it("useActiveOrganization defers localStorage reads until after hydration", () => {
+    const code = source("../hooks/useActiveOrganization.ts");
+    assert.ok(
+      !code.includes("useState<OrgSummary[]>(() => readCachedOrgList()"),
+      "organizations state must not read localStorage in useState initializer",
+    );
+    assert.ok(
+      !code.includes("useState<ActiveOrganization | null>(() =>\n    readCachedActiveOrg()"),
+      "organization state must not read localStorage in useState initializer",
+    );
+  });
 });

@@ -38,7 +38,7 @@ export const requireSubscription = asyncHandler(
     const locale = req.locale ?? DEFAULT_LOCALE;
 
     if (!req.orgId) {
-      throw AppError.forbidden(t(locale, "error.workspace_required"));
+      throw AppError.workspaceRequired(t(locale, "error.workspace_required"));
     }
 
     if (await hasActiveSubscription(req.orgId)) return next();

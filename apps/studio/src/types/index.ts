@@ -254,7 +254,7 @@ export interface GetSongsParams {
   };
 }
 
-export type SyncStatus = "synced" | "syncing" | "error" | "offline" | "local_only";
+export type SyncStatus = "synced" | "syncing" | "error" | "offline" | "local_only" | "org_required";
 
 export interface CifraResult {
   url: string;

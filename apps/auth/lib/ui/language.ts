@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PersonalLanguage } from "@hosanna/auth";
+import { DEFAULT_PERSONAL_SETTINGS, type PersonalLanguage } from "@hosanna/auth";
 import { resolveLanguage, type Language } from "@hosanna/i18n";
 
 export type UiLanguageInputs = {
@@ -11,8 +11,8 @@ export type UiLanguageInputs = {
 };
 
 /**
- * Org locale and browser languages are browser-only, so they are ignored
- * before hydration to keep the first client render identical to the server.
+ * Keep the server render and the client hydration render on the same default
+ * language; personal/org/browser preferences apply after hydration.
  */
 export function resolveUiLanguage({
   hydrated,
@@ -20,6 +20,6 @@ export function resolveUiLanguage({
   orgLocale = null,
   browserLocales = null,
 }: UiLanguageInputs): Language {
-  if (!hydrated) return resolveLanguage(personalLanguage, null, null);
+  if (!hydrated) return resolveLanguage(DEFAULT_PERSONAL_SETTINGS.language, null, null);
   return resolveLanguage(personalLanguage, orgLocale, browserLocales);
 }

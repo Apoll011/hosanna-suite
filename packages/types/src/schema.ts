@@ -3282,8 +3282,10 @@ export interface operations {
       content: {
         "application/json": {
           userId?: string;
+          userIds?: string[];
           organizationId?: string;
           teamId?: string;
+          teamIds?: string[];
           roles?: string[];
           type: string;
           title: string;

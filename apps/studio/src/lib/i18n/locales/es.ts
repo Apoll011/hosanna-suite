@@ -1678,6 +1678,12 @@ export const es: typeof pt = {
       syncedTooltip: "Sincronizado ({time}). Haga clic para forzar sincronización.",
       syncedTooltipNoTime: "Sincronizado. Haga clic para forzar sincronización.",
       local_only: "Solo local",
+      orgRequired: "Selecciona tu organización",
+      orgRequiredTooltip:
+        "Tu sesión no tiene una organización activa. Selecciona tu organización para reanudar la sincronización.",
+      orgRequiredBanner:
+        "Tu sesión no tiene una organización activa. Selecciona tu organización para reanudar la sincronización.",
+      selectOrganizationBtn: "Seleccionar organización",
     },
     help: {
       title: "Guía Rápida del Editor",

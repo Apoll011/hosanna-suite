@@ -10,6 +10,7 @@ import {
   createReplicationManager,
   resetReplicationManager,
   type ReplicationManager,
+  type ReplicationOptions,
 } from "@hosanna/replication";
 import { getApiClient } from "@/src/api";
 import { recalculateAllDerivedCounts } from "./counts";
@@ -39,7 +40,13 @@ function studioReplicationStorage() {
   };
 }
 
-export function setupReplication(db: HosanaDatabase, orgSlug: string): ReplicationManager {
+export function setupReplication(
+  db: HosanaDatabase,
+  orgSlug: string,
+  options?: {
+    onSyncError?: ReplicationOptions<HosanaDatabase>["onSyncError"];
+  },
+): ReplicationManager {
   return createReplicationManager({
     db,
     collections: [...STUDIO_REPLICATION_COLLECTIONS],
@@ -53,6 +60,7 @@ export function setupReplication(db: HosanaDatabase, orgSlug: string): Replicati
     onAfterSync: async ({ db: syncedDb }) => {
       await recalculateAllDerivedCounts(syncedDb);
     },
+    onSyncError: options?.onSyncError,
     logPrefix: "[hosana-repl]",
   });
 }

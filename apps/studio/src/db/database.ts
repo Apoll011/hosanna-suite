@@ -64,10 +64,17 @@ export type HosanaDatabase = HosanaDatabaseCollections & {
 };
 
 let dbPromise: Promise<HosanaDatabase> | null = null;
+let openGeneration = 0;
 
 export async function getDatabase(): Promise<HosanaDatabase> {
   if (!dbPromise) {
-    dbPromise = _open();
+    const pending = _open().catch((err) => {
+      if (dbPromise === pending) {
+        dbPromise = null;
+      }
+      throw err;
+    });
+    dbPromise = pending;
   }
   return dbPromise;
 }
@@ -77,6 +84,7 @@ export async function getDatabase(): Promise<HosanaDatabase> {
  * Call this after deleting the IndexedDB (e.g. demo logout / wipe).
  */
 export function resetDatabase(): void {
+  openGeneration += 1;
   dbPromise = null;
 }
 
@@ -84,7 +92,8 @@ export function resetDatabase(): void {
 // automatically when the IDB connection is closed (onversionchange / onclose).
 _registerResetDatabase(resetDatabase);
 
-async function _open(): Promise<HosanaDatabase> {
+async function _open(retried = false): Promise<HosanaDatabase> {
+  const gen = openGeneration;
   const idb = await openIDB(getMainDbName(), DB_VERSION, (db, oldVersion) => {
     if (oldVersion < 1) {
       const songsStore = db.createObjectStore(STORE_SONGS, { keyPath: "id" });
@@ -161,6 +170,11 @@ async function _open(): Promise<HosanaDatabase> {
 
   // Persist derived counts (memory already corrected above; this writes IDB).
   await recalculateAllDerivedCounts(db);
+
+  if (gen !== openGeneration && !retried) {
+    dbPromise = null;
+    return _open(true);
+  }
 
   return db;
 }

@@ -10,7 +10,7 @@ import {
 } from "@/lib/session/cache";
 import { ConfirmDialog, GoogleIcon, Surface } from "@hosanna/ui";
 import { CheckCircle2, ExternalLink, Link2, Loader2, RefreshCw, Unlink } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 
 type UserAccount = CachedSocialAccount;
 
@@ -20,12 +20,21 @@ export function SocialAccountsSection({
   onToast: (msg: string, type: "success" | "error") => void;
 }) {
   const { t } = useI18n();
-  const [accounts, setAccounts] = useState<UserAccount[]>(() => readCachedAccounts() ?? []);
-  const [isLoading, setIsLoading] = useState(() => readCachedAccounts() === null);
-  const [isRefreshing, setIsRefreshing] = useState(() => readCachedAccounts() !== null);
+  const [accounts, setAccounts] = useState<UserAccount[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [linkingProvider, setLinkingProvider] = useState<string | null>(null);
   const [unlinkingProvider, setUnlinkingProvider] = useState<string | null>(null);
   const [confirmUnlink, setConfirmUnlink] = useState(false);
+
+  useLayoutEffect(() => {
+    const cached = readCachedAccounts();
+    if (cached !== null) {
+      setAccounts(cached);
+      setIsLoading(false);
+      setIsRefreshing(true);
+    }
+  }, []);
 
   const fetchAccounts = useCallback(async (opts?: { background?: boolean }) => {
     const hasCache = readCachedAccounts() !== null;

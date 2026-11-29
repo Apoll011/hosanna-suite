@@ -35,7 +35,7 @@ export function AuthLayout({
     <div className="min-h-dvh w-full flex flex-col justify-between relative overflow-x-hidden font-sans text-m3-text antialiased selection:bg-m3-primary/20">
       <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden">
         <Image
-          src="/background.webp"
+          src="/background.jpg"
           alt=""
           fill
           priority

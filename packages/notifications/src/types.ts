@@ -37,8 +37,10 @@ export interface EmailOverride {
 
 export interface DispatchTarget {
   userId?: string;
+  userIds?: string[];
   organizationId?: string;
   teamId?: string;
+  teamIds?: string[];
   /** Restrict org/team fan-out to these membership roles. */
   roles?: string[];
 }
