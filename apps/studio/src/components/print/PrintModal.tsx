@@ -208,6 +208,7 @@ const PrintModalContent: React.FC<{
     if (!previewRef.current || isPrinting) return;
     setIsPrinting(true);
     try {
+      await new Promise((resolve) => window.setTimeout(resolve, 400));
       await triggerPrint(previewRef.current, title, options, printFooterNote(options, brand));
     } finally {
       setIsPrinting(false);
