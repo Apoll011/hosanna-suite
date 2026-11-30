@@ -96,6 +96,39 @@ describe("discoverCoverage", () => {
     assert.equal(result.records.length, 3);
   });
 
+  it("merges complementary LCOV and Istanbul records for the same source file", () => {
+    write(
+      "pkg-a/coverage/coverage-final.json",
+      JSON.stringify({
+        [`${root}/pkg-a/src/index.ts`]: {
+          path: `${root}/pkg-a/src/index.ts`,
+          statementMap: { "0": { start: { line: 1 }, end: { line: 1 } } },
+          s: { "0": 1 },
+          fnMap: { "0": { name: "a", decl: { start: { line: 1 } } } },
+          f: { "0": 1 },
+          branchMap: { "0": { type: "if", line: 1, locations: [{ start: { line: 1 } }, { start: { line: 2 } }] } },
+          b: { "0": [1, 0] },
+        },
+      }),
+    );
+
+    const result = discoverCoverage({
+      root,
+      workspaces: [workspace("pkg-a", "pkg-a")],
+      config: DEFAULT_CONFIG,
+    });
+
+    const index = result.records.find((record) => record.absolutePath.endsWith("pkg-a/src/index.ts"));
+    assert.equal(result.reports.length, 2);
+    assert.equal(result.records.length, 2);
+    assert.equal(result.duplicateRecords, 1);
+    assert.equal(index?.coverage.statements.total, 1);
+    assert.equal(index?.coverage.statements.covered, 1);
+    assert.equal(index?.coverage.statementDetails?.[0]?.hits, 1);
+    assert.equal(index?.coverage.functionDetails?.[0]?.name, "a");
+    assert.equal(index?.coverage.branchDetails?.[0]?.outcomes[1]?.hits, 0);
+  });
+
   it("keeps workspaces without reports distinguishable from zero coverage", () => {
     const result = discoverCoverage({
       root,
@@ -106,7 +139,7 @@ describe("discoverCoverage", () => {
     assert.equal(result.records.length, 0);
   });
 
-  it("honors configured format priority per workspace", () => {
+  it("honors the configured coverage formats per workspace", () => {
     write(
       "pkg-a/coverage/coverage-final.json",
       JSON.stringify({ [`${root}/pkg-a/src/index.ts`]: { s: { "0": 1 }, statementMap: { "0": { start: { line: 1 } } }, b: {}, f: {} } }),

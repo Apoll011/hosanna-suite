@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -12,6 +12,7 @@ const COVERAGE_FILES = [
   "coverage/lcov.info",
   "coverage/coverage-final.json",
   "coverage/coverage-summary.json",
+  "coverage/.metrics-provider.json",
 ];
 
 export type RunCoverageOptions = {
@@ -56,6 +57,20 @@ export async function runWorkspaceCoverage(options: RunCoverageOptions): Promise
 
       const started = Date.now();
       const execution = await execute(built.command, built.cwd ?? options.root, options.onOutput);
+      if (built.statementCoverageSource === "line-mapped") {
+        const reportPath = join(workspace.dir, "coverage/coverage-final.json");
+        if (existsSync(reportPath)) {
+          writeFileSync(
+            join(workspace.dir, "coverage/.metrics-provider.json"),
+            JSON.stringify({
+              version: 1,
+              reportPath: "coverage/coverage-final.json",
+              reportModifiedAt: statSync(reportPath).mtimeMs,
+              statementCoverageSource: "line-mapped",
+            }),
+          );
+        }
+      }
       const result: WorkspaceRunResult = {
         workspace: workspace.name,
         command: built.display,

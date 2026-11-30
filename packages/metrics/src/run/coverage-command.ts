@@ -10,6 +10,7 @@ export type CoverageCommand = {
   display: string;
   skippedReason: string | null;
   cwd?: string;
+  statementCoverageSource?: "line-mapped";
 };
 
 export function buildCoverageCommand(
@@ -109,6 +110,7 @@ function buildNodeTestCommand(
     ]),
     skippedReason: null,
     cwd: workspace.dir,
+    statementCoverageSource: "line-mapped",
   };
 }
 

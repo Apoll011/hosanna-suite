@@ -80,6 +80,7 @@ export type FileCoverage = CoverageSet & {
   statementDetails?: StatementCoverageDetail[] | null;
   functionDetails?: FunctionCoverageDetail[] | null;
   branchDetails?: BranchCoverageDetail[] | null;
+  statementCoverageSource?: StatementCoverageSource;
 };
 
 export type FileCounts = {
@@ -101,7 +102,9 @@ export type CoverageScope = {
   measuredCodePercentage: number | null;
 };
 
-export type CoverageAvailability = "reported" | "unavailable";
+export type StatementCoverageSource = "reported" | "line-mapped" | "unavailable";
+
+export type CoverageAvailability = StatementCoverageSource;
 
 export type FileEvidence = "measured" | "direct-test" | "none";
 
@@ -158,6 +161,7 @@ export type CoverageReportInfo = {
   warnings: string[];
   modifiedAt: string | null;
   stale: boolean;
+  statementCoverageSource: StatementCoverageSource;
 };
 
 export type CoverageReportStatus = {
@@ -352,6 +356,7 @@ export type ParsedCoverageRecord = {
   statementDetails?: StatementCoverageDetail[] | null;
   functionDetails?: FunctionCoverageDetail[] | null;
   branchDetails?: BranchCoverageDetail[] | null;
+  statementCoverageSource?: StatementCoverageSource;
 };
 
 export type ParsedCoverageReport = {
