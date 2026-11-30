@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
@@ -127,6 +127,43 @@ describe("discoverCoverage", () => {
     assert.equal(index?.coverage.statementDetails?.[0]?.hits, 1);
     assert.equal(index?.coverage.functionDetails?.[0]?.name, "a");
     assert.equal(index?.coverage.branchDetails?.[0]?.outcomes[1]?.hits, 0);
+  });
+
+  it("does not present c8 line-mapped counters as independent statement coverage", () => {
+    write(
+      "pkg-a/coverage/coverage-final.json",
+      JSON.stringify({
+        [`${root}/pkg-a/src/index.ts`]: {
+          path: `${root}/pkg-a/src/index.ts`,
+          statementMap: { "0": { start: { line: 1 }, end: { line: 1 } } },
+          s: { "0": 1 },
+        },
+      }),
+    );
+    const reportPath = join(root, "pkg-a/coverage/coverage-final.json");
+    write(
+      "pkg-a/coverage/.metrics-provider.json",
+      JSON.stringify({
+        version: 1,
+        reportPath: "coverage/coverage-final.json",
+        reportModifiedAt: statSync(reportPath).mtimeMs,
+        statementCoverageSource: "line-mapped",
+      }),
+    );
+
+    const config: MetricsConfig = {
+      ...DEFAULT_CONFIG,
+      coverage: { ...DEFAULT_CONFIG.coverage, formats: ["istanbul"] },
+    };
+    const result = discoverCoverage({
+      root,
+      workspaces: [workspace("pkg-a", "pkg-a")],
+      config,
+    });
+
+    assert.equal(result.reports[0]?.statementCoverageSource, "line-mapped");
+    assert.equal(result.records[0]?.coverage.statements.percentage, null);
+    assert.equal(result.records[0]?.coverage.statementDetails, null);
   });
 
   it("keeps workspaces without reports distinguishable from zero coverage", () => {
