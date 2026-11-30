@@ -78,6 +78,14 @@ export type CoverageScope = {
 
 export type CoverageAvailability = "reported" | "derived" | "unavailable";
 
+export type FileEvidence = "measured" | "direct-test" | "none";
+
+export type EvidenceBreakdown = {
+  measured: number;
+  directTest: number;
+  none: number;
+};
+
 export type TestScope = {
   filesWithDirectTests: number;
   productionFiles: number;
@@ -101,6 +109,7 @@ export type AggregateMetrics = {
   coverageScope: CoverageScope;
   coverageSources: Record<keyof CoverageSet, CoverageAvailability>;
   testScope: TestScope;
+  evidence: EvidenceBreakdown;
 };
 
 export type WorkspaceInfo = {
@@ -145,6 +154,7 @@ export type SourceFileRecord = {
   excludedReason: string | null;
   coverage: FileCoverage | null;
   uncoveredLines: number[];
+  evidence: FileEvidence | null;
   hasMatchingTestFile: boolean;
   matchingTestFiles: string[];
   directTestFileCount: number;

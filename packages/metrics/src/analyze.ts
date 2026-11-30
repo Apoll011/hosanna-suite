@@ -111,10 +111,26 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<MetricsRepo
     options.onVerbose?.(
       `Coverage reports: ${coverageResult.reports.length} report(s), ${coverageResult.records.length} file record(s).`,
     );
+    markStaleReports(coverageResult.reports, source.files, coverageResult.warnings);
   }
 
   const applied = applyCoverageToFiles(source.files, coverageResult.records);
   const includedRecords = applied.includedRecords;
+  for (const file of applied.files) {
+    file.evidence =
+      file.classification !== "production"
+        ? null
+        : file.coverage
+          ? "measured"
+          : file.hasMatchingTestFile
+            ? "direct-test"
+            : "none";
+  }
+  if (applied.derivedStatementFiles > 0) {
+    options.onVerbose?.(
+      `Derived statement coverage from line hits for ${applied.derivedStatementFiles} file(s); LCOV has no statement counters.`,
+    );
+  }
 
   const workspaceReports: WorkspaceReport[] = workspaces.map((workspace) => {
     const files = applied.files.filter((file) => file.workspace === workspace.name);
@@ -210,7 +226,10 @@ function buildGaps(
   const filesWithZeroLineCoverage = lowCoverageFiles.filter((file) => file.linePercentage === 0);
 
   const workspacesWithoutCoverage = workspaces
-    .filter((workspace) => workspace.fileCounts.production > 0 && workspace.coverage.lines.total === 0)
+    .filter(
+      (workspace) =>
+        workspace.fileCounts.production > 0 && workspace.coverageScope.measuredFiles === 0,
+    )
     .map((workspace) => workspace.name);
 
   const workspacesWithoutTests = workspaces
@@ -267,6 +286,33 @@ function snapshot(summary: AggregateMetrics, workspaceCount: number): HistorySna
 
 function uniqueWarnings(warnings: string[]): string[] {
   return [...new Set(warnings.filter((warning) => warning.length > 0))];
+}
+
+function markStaleReports(
+  reports: MetricsReport["coverage"]["reports"],
+  files: SourceFileRecord[],
+  warnings: string[],
+): void {
+  for (const report of reports) {
+    if (!report.modifiedAt) continue;
+    const reportTime = Date.parse(report.modifiedAt);
+    if (Number.isNaN(reportTime)) continue;
+
+    const changed = files.filter(
+      (file) =>
+        file.workspace === report.workspace &&
+        file.classification === "production" &&
+        file.modifiedAt !== null &&
+        Date.parse(file.modifiedAt) > reportTime,
+    ).length;
+
+    if (changed === 0) continue;
+
+    report.stale = true;
+    warnings.push(
+      `${report.path}: older than ${changed} production file(s) in ${report.workspace}; rerun that suite for current coverage.`,
+    );
+  }
 }
 
 export function coveragePercentage(metric: CoverageMetric): number | null {

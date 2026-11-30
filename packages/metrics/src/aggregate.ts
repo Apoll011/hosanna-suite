@@ -62,6 +62,64 @@ export function buildAggregate(
     averageTestFileLoc: testFiles.length > 0 ? testCodeLoc / testFiles.length : null,
     coverage: aggregateCoverage(coverageRecords),
     coverageScope: coverageScope(productionFiles, productionCodeLoc),
+    coverageSources: coverageSources(productionFiles),
+    testScope: testScope(productionFiles, productionCodeLoc),
+    evidence: evidenceBreakdown(productionFiles),
+  };
+}
+
+function evidenceBreakdown(
+  productionFiles: SourceFileRecord[],
+): AggregateMetrics["evidence"] {
+  const breakdown: AggregateMetrics["evidence"] = { measured: 0, directTest: 0, none: 0 };
+  for (const file of productionFiles) {
+    if (file.evidence === "measured") breakdown.measured += 1;
+    else if (file.evidence === "direct-test") breakdown.directTest += 1;
+    else breakdown.none += 1;
+  }
+  return breakdown;
+}
+
+function coverageSources(
+  productionFiles: SourceFileRecord[],
+): AggregateMetrics["coverageSources"] {
+  const result: AggregateMetrics["coverageSources"] = {
+    lines: "unavailable",
+    statements: "unavailable",
+    functions: "unavailable",
+    branches: "unavailable",
+  };
+
+  for (const file of productionFiles) {
+    if (!file.coverage) continue;
+    if (file.coverage.lines.percentage !== null) result.lines = "reported";
+    if (file.coverage.functions.percentage !== null) result.functions = "reported";
+    if (file.coverage.branches.percentage !== null) result.branches = "reported";
+    if (file.coverage.statements.percentage !== null) {
+      if (result.statements !== "reported") {
+        result.statements = file.coverage.statementsDerived ? "derived" : "reported";
+      }
+    }
+  }
+
+  return result;
+}
+
+function testScope(
+  productionFiles: SourceFileRecord[],
+  productionCodeLoc: number,
+): AggregateMetrics["testScope"] {
+  const tested = productionFiles.filter((file) => file.hasMatchingTestFile);
+  const testedCodeLoc = tested.reduce((total, file) => total + file.loc.codeLines, 0);
+
+  return {
+    filesWithDirectTests: tested.length,
+    productionFiles: productionFiles.length,
+    codeLocWithDirectTests: testedCodeLoc,
+    productionCodeLoc,
+    codePercentage: productionCodeLoc > 0 ? (testedCodeLoc / productionCodeLoc) * 100 : null,
+    filePercentage:
+      productionFiles.length > 0 ? (tested.length / productionFiles.length) * 100 : null,
   };
 }
 

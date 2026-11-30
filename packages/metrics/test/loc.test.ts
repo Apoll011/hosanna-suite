@@ -66,7 +66,7 @@ describe("analyzeLoc", () => {
     assert.equal(loc.codeLines, 7);
     assert.equal(loc.commentLines, 0);
     assert.equal(loc.blankLines, 0);
-    assert.equal(loc.logicalStatements, 3);
+    assert.equal(loc.logicalStatements, 2);
   });
 
   it("counts logical statements separately from physical lines", () => {

@@ -205,8 +205,12 @@ function collectFiles(options: {
       excludedReason: null,
       coverage: null,
       uncoveredLines: [],
+      evidence: null,
       hasMatchingTestFile: false,
       matchingTestFiles: [],
+      directTestFileCount: 0,
+      directTestCodeLoc: 0,
+      modifiedAt: stat.mtime.toISOString(),
     });
   }
 
@@ -220,8 +224,10 @@ function attachMatchingTests(
   const testsByWorkspace = new Map<string, SourceFileRecord[]>();
   const sourceByPath = new Map<string, SourceFileRecord>();
   const byAbsolutePath = new Map<string, SourceFileRecord>();
+  const locByPath = new Map<string, SourceFileRecord>();
   for (const file of files) {
     byAbsolutePath.set(file.absolutePath, file);
+    locByPath.set(file.path, file);
     if (!isExecutableTest(file.classification)) {
       if (file.classification === "production") sourceByPath.set(file.absolutePath, file);
       continue;
@@ -263,10 +269,18 @@ function attachMatchingTests(
       }
     }
 
+    const matchingTestFiles = [...matched].sort();
+    const directTestCodeLoc = matchingTestFiles.reduce(
+      (total, testPath) => total + (locByPath.get(testPath)?.loc.codeLines ?? 0),
+      0,
+    );
+
     return {
       ...file,
-      hasMatchingTestFile: matched.size > 0,
-      matchingTestFiles: [...matched].sort(),
+      hasMatchingTestFile: matchingTestFiles.length > 0,
+      matchingTestFiles,
+      directTestFileCount: matchingTestFiles.length,
+      directTestCodeLoc,
     };
   });
 }
