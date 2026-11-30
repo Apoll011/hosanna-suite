@@ -95,7 +95,11 @@ function coverageSources(
     if (file.coverage.lines.percentage !== null) result.lines = "reported";
     if (file.coverage.functions.percentage !== null) result.functions = "reported";
     if (file.coverage.branches.percentage !== null) result.branches = "reported";
-    if (file.coverage.statements.percentage !== null) result.statements = "reported";
+    if (file.coverage.statementCoverageSource === "line-mapped") {
+      if (result.statements !== "reported") result.statements = "line-mapped";
+    } else if (file.coverage.statements.percentage !== null) {
+      result.statements = "reported";
+    }
   }
 
   return result;
