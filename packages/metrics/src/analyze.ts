@@ -126,12 +126,6 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<MetricsRepo
             ? "direct-test"
             : "none";
   }
-  if (applied.derivedStatementFiles > 0) {
-    options.onVerbose?.(
-      `Derived statement coverage from line hits for ${applied.derivedStatementFiles} file(s); LCOV has no statement counters.`,
-    );
-  }
-
   const workspaceReports: WorkspaceReport[] = workspaces.map((workspace) => {
     const files = applied.files.filter((file) => file.workspace === workspace.name);
     const excluded = source.excludedFiles.filter((file) => file.workspace === workspace.name);

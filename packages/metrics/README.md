@@ -29,7 +29,7 @@ pnpm metrics -- --package @hosanna/cache --format html --output .metrics/cache.h
 - The file explorer shows exact covered/uncovered line numbers and hit counts when the report has line-level records. Istanbul summary-only reports may not contain line details.
 - Direct test links are inferred from relative imports and filename matching. They are useful navigation clues, not proof that the linked test executed a particular line.
 - LCOV and typical Istanbul reports aggregate all tests in a run. They do not retain which named test produced each line/function/branch hit. Per-test attribution requires separately instrumenting and running individual test files, which this CLI does not do.
-- Some Node test-runner LCOV files omit statement counters. The report estimates statement coverage from TypeScript AST statement start lines and aggregate line hits, marks that data as derived, and warns that it is not exact provider-reported statement coverage.
+- Some Node test-runner LCOV files omit statement counters. In that case statement coverage is `n/a`; line hits are not a reliable substitute for statement counters.
 - Existing reports are compared with production source file modification times. A report older than source changes is flagged as stale. Rerun the affected tests before relying on its numbers.
 
 See [metrics architecture and CLI guidance](../../docs/architecture/metrics.md) for all commands, formats, filters, and interpretation notes.

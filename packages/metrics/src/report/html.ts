@@ -30,8 +30,6 @@ export function renderHtml(report: MetricsReport): string {
   --warning-tint: #fef3c7;
   --danger: #e11d48;
   --danger-tint: #ffe4e6;
-  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .04);
-  --shadow-md: 0 10px 24px rgba(16, 24, 40, .08);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -56,8 +54,6 @@ html[data-theme="dark"] {
   --warning-tint: #3a2a08;
   --danger: #fb7185;
   --danger-tint: #3c1420;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
-  --shadow-md: 0 12px 30px rgba(0, 0, 0, .45);
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
@@ -107,7 +103,7 @@ h1 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; font-
 }
 .tabs a:hover { color: var(--text); background: var(--hover); }
 main { padding: 24px clamp(16px, 4vw, 40px) 60px; max-width: 1400px; margin: 0 auto; }
-section { margin-top: 36px; }
+section { margin-top: 36px; scroll-margin-top: 72px; }
 section:first-of-type { margin-top: 0; }
 h2 { margin: 0 0 14px; font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
 h3 { margin: 0 0 12px; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
@@ -121,28 +117,21 @@ p { margin: 0 0 12px; }
 .tabular { font-variant-numeric: tabular-nums; }
 .hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; margin-bottom: 18px; }
 .hero p { max-width: 760px; }
-.callout {
-  border: 1px solid var(--border); border-left: 3px solid var(--accent);
-  background: var(--card); border-radius: var(--radius-md); padding: 12px 14px; margin: 14px 0;
-}
-.callout.warning { border-left-color: var(--warning); background: var(--warning-tint); }
-.callout.danger { border-left-color: var(--danger); background: var(--danger-tint); }
-.callout.success { border-left-color: var(--success); background: var(--success-tint); }
-.callout strong { display: block; margin-bottom: 2px; }
-.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.status-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; margin-top: 16px; padding: 10px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+.status-strip details { flex-basis: 100%; }
+.status-strip summary { cursor: pointer; color: var(--text); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px 28px; }
 .stat {
-  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg);
-  padding: 16px; box-shadow: var(--shadow-sm); transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  border-top: 2px solid var(--border); padding: 12px 0 0;
 }
-.stat:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
-.stat .label { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .01em; }
-.stat .value { margin-top: 6px; font-size: 28px; line-height: 1.1; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stat .label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.stat .value { margin-top: 5px; font-size: 25px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
 .stat .value.good { color: var(--success); }
 .stat .value.warning { color: var(--warning); }
 .stat .value.danger { color: var(--danger); }
 .stat .value.na { color: var(--muted); font-size: 22px; }
 .stat .sub { margin-top: 6px; color: var(--muted); font-size: 12px; }
-.panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow-sm); }
+.panel { min-width: 0; }
 .panel h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .chart-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
 .chart { display: flex; flex-direction: column; gap: 2px; }
@@ -167,6 +156,8 @@ p { margin: 0 0 12px; }
 .swatch.test { opacity: .55; }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
 .toolbar label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.table-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 0; color: var(--muted); font-size: 12px; }
+.table-pager button { min-height: 32px; padding: 4px 10px; }
 input, select, button {
   font: inherit; color: var(--text); background: var(--card);
   border: 1px solid var(--border); border-radius: var(--radius-md); min-height: 38px; padding: 7px 10px;
@@ -175,8 +166,8 @@ input { min-width: 220px; }
 button { cursor: pointer; }
 button:hover { background: var(--hover); }
 .table-wrap {
-  overflow: auto; max-height: 640px; border: 1px solid var(--border); border-radius: var(--radius-lg);
-  background: var(--card); box-shadow: var(--shadow-sm);
+  overflow: auto; max-height: 640px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
@@ -207,32 +198,23 @@ tr.no-data td { color: var(--muted); }
 .detail { margin-top: 14px; }
 .detail-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
 .detail h3 { margin: 0; }
-.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 14px 0; }
-.detail-item { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; }
+.detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px 20px; margin: 14px 0; }
+.detail-item { border-top: 1px solid var(--border); padding: 8px 0; }
 .detail-item .k { color: var(--muted); font-size: 11px; font-weight: 600; }
-.detail-item .v { font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.detail-item .v { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .detail-list { margin: 8px 0 0; padding-left: 18px; }
 .detail-list li { margin: 4px 0; }
-.detail-line-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; padding: 0; list-style: none; }
-.detail-line-list li { border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; background: var(--sidebar); font: 11px var(--font-mono); }
+.detail-line-list { margin: 8px 0 14px; padding: 0; color: var(--text); font: 12px/1.8 var(--font-mono); overflow-wrap: anywhere; }
 .file-link { all: unset; color: var(--accent-dark); cursor: pointer; font: 12px var(--font-mono); word-break: break-word; }
 .file-link:hover { text-decoration: underline; }
-.file-evidence { display: grid; gap: 4px; min-width: 128px; }
-.file-evidence .track { height: 6px; }
-.evidence-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
-.evidence-card { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px 14px; }
-.evidence-card .count { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.evidence-card .label { font-weight: 650; }
-.evidence-card .sub { font-size: 11px; color: var(--muted); }
-.file-detail { margin-top: 14px; }
+.file-detail { margin-top: 14px; padding: 14px 0; border-top: 2px solid var(--accent); }
 .file-detail .line-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
-.file-detail .source-callout { border-left: 3px solid var(--accent); background: var(--accent-tint); padding: 10px 12px; border-radius: var(--radius-sm); }
 .inventory { margin-top: 14px; }
 .inventory td { vertical-align: middle; }
 .status-dot { display: inline-flex; align-items: center; gap: 7px; }
 .status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
 .status-dot.stale::before { background: var(--warning); }
-.empty { border: 1px dashed var(--border); background: var(--sidebar); border-radius: var(--radius-lg); padding: 18px; color: var(--muted); text-align: center; }
+.empty { padding: 18px 0; color: var(--muted); }
 .gap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .gap-list { margin: 8px 0 0; padding-left: 18px; }
 .gap-list li { margin: 4px 0; }
@@ -286,20 +268,17 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     <div class="hero">
       <div>
         <h2 style="margin-bottom:6px">Monorepo overview</h2>
-        <p class="muted">Production code, test-code ratio, and actual coverage from existing reports. The test/code ratio is not coverage.</p>
+        <p class="muted">Code size, test depth, and measured execution coverage.</p>
       </div>
-      <p class="muted small">Generated ${escapeHtml(formatDate(report.generatedAt))}</p>
+      <p class="muted small">${escapeHtml(formatDate(report.generatedAt))}</p>
     </div>
     <div class="card-grid" id="cards"></div>
-    <h3 style="margin:20px 0 0">How production files are evidenced</h3>
-    <p class="muted small">Coverage is measured by the test run. Direct test links are inferred from imports, they do not prove which test produced a hit.</p>
-    <div class="evidence-grid" id="evidence-cards"></div>
     <div id="overview-notes"></div>
   </section>
 
   <section id="coverage">
-    <h2>Coverage visualization</h2>
-    <p class="muted small">Bars show weighted execution coverage from reports. A coverage report confirms that code ran in the test run, but standard LCOV does not identify the individual test responsible for each hit. Missing reports are <strong>n/a</strong>, not 0%.</p>
+    <h2>Coverage by workspace</h2>
+    <p class="muted small">Weighted by reported executable units. “n/a” means the provider did not report that metric.</p>
     <div class="chart-grid">
       <article class="panel"><h3>Line coverage</h3><div class="chart" id="chart-lines"></div></article>
       <article class="panel"><h3>Function coverage</h3><div class="chart" id="chart-functions"></div></article>
@@ -308,17 +287,16 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         <div class="legend"><span><i class="swatch"></i>Production code</span><span><i class="swatch test"></i>Test code</span></div>
       </article>
     </div>
-    <article class="panel inventory">
-      <h3>Coverage report inventory <span class="badge" id="report-count"></span></h3>
-      <p class="muted small">Reports discovered for this analysis, including their age and whether source changes appear newer than the report.</p>
+    <div class="inventory">
+      <h3>Coverage reports</h3>
       <div class="table-wrap" style="max-height:360px">
         <table aria-label="Coverage report inventory">
           <thead><tr><th>Workspace</th><th>Report</th><th>Format</th><th class="num">File records</th><th>Last written</th><th>Status</th></tr></thead>
           <tbody id="coverage-report-rows"></tbody>
         </table>
       </div>
-      <div id="coverage-report-empty" class="empty" hidden>No coverage reports were discovered. Generate coverage first, then rebuild the report.</div>
-    </article>
+      <div id="coverage-report-empty" class="empty" hidden>No reports found. Run <code>pnpm metrics:run</code>, then rebuild.</div>
+    </div>
   </section>
 
   <section id="workspaces">
@@ -398,7 +376,12 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         <tbody id="file-rows"></tbody>
       </table>
     </div>
-    <p class="muted small" style="margin-top:10px">Select a file to inspect covered/uncovered line numbers, hit counts, and import-matched test files. Aggregate coverage cannot attribute a hit to an individual test. No direct test link does not mean untested.</p>
+    <div class="table-pager" id="file-pager">
+      <span id="file-page-label" aria-live="polite"></span>
+      <button type="button" id="file-prev" aria-label="Previous file page">Previous</button>
+      <button type="button" id="file-next" aria-label="Next file page">Next</button>
+    </div>
+    <p class="muted small" style="margin-top:10px">Select a file for line details and import-matched tests. Coverage is aggregated across the run; reports do not identify which test produced a hit.</p>
     <div id="file-detail" class="panel file-detail" hidden aria-live="polite"></div>
   </section>
 
@@ -413,7 +396,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
   </section>
 </main>
 <footer>
-  Generated by ${escapeHtml(report.tool.name)} v${escapeHtml(report.tool.version)}. Coverage is weighted by executable units, never averaged from package percentages. Missing reports are shown as n/a. This file is self-contained and makes no network requests.
+  ${escapeHtml(report.tool.name)} v${escapeHtml(report.tool.version)}
 </footer>
 <script>window.__HOSANNA_METRICS__ = ${data};</script>
 <script>
@@ -480,9 +463,9 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     var cards = [
       ["Production LOC", n(summary.loc.codeLines), n(summary.fileCounts.production) + " production files", null],
       ["Test LOC", n(summary.testLoc.codeLines), n(summary.testFileCount) + " test files", null],
-      ["Test/code ratio", pct(summary.testToProductionCodeRatio), "test code / production code, not coverage", null],
-      ["Line coverage", pct(summary.coverage.lines.percentage), summary.coverage.lines.percentage === null ? "no report data" : n(summary.coverage.lines.covered) + " / " + n(summary.coverage.lines.total) + " units in " + n(summary.coverageScope.measuredFiles) + " of " + n(summary.coverageScope.productionFiles) + " files", summary.coverage.lines.percentage],
-      ["Branch coverage", pct(summary.coverage.branches.percentage), summary.coverage.branches.percentage === null ? "no report data" : n(summary.coverage.branches.covered) + " / " + n(summary.coverage.branches.total) + " branches", summary.coverage.branches.percentage],
+      ["Test/code", pct(summary.testToProductionCodeRatio), "test LOC compared with production LOC", null],
+      ["Direct test scope", pct(summary.testScope.codePercentage), n(summary.testScope.filesWithDirectTests) + " matched files · " + n(summary.testScope.codeLocWithDirectTests) + " production LOC", null],
+      ["Line coverage", pct(summary.coverage.lines.percentage), summary.coverage.lines.percentage === null ? "no line counters reported" : n(summary.coverage.lines.covered) + " / " + n(summary.coverage.lines.total) + " units · " + n(summary.coverageScope.measuredFiles) + " / " + n(summary.coverageScope.productionFiles) + " files", summary.coverage.lines.percentage],
       ["Workspaces", n(DATA.workspaces.length), apps + " apps | " + packages + " packages | " + (DATA.workspaces.length - apps - packages) + " root", null]
     ];
     $("cards").innerHTML = cards.map(function (card) {
@@ -491,57 +474,28 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
       return '<article class="stat"><div class="label">' + esc(card[0]) + '</div><div class="value' + cls + na + '">' + esc(card[1]) + '</div><div class="sub">' + esc(card[2]) + '</div></article>';
     }).join("");
 
-    var evidence = summary.evidence || { measured: 0, directTest: 0, none: summary.fileCounts.production };
-    var evidenceCards = [
-      ["Measured by test run", evidence.measured, "Coverage counters exist for this file", "good"],
-      ["Direct test link", evidence.directTest, "No coverage report, but a test imports this file", "accent"],
-      ["No direct evidence", evidence.none, "No report record or import-matched test", "warning"]
-    ];
-    $("evidence-cards").innerHTML = evidenceCards.map(function (item) {
-      return '<article class="evidence-card"><div class="count ' + item[3] + '">' + n(item[1]) + '</div><div><div class="label">' + esc(item[0]) + '</div><div class="sub">' + esc(item[2]) + '</div></div></article>';
-    }).join("");
-
-    var notes = "";
+    var status = [];
     if (!DATA.coverage.available) {
-      notes += '<div class="callout warning"><strong>Coverage unavailable</strong>No LCOV or Istanbul JSON reports were found. Tests were not inferred as coverage. Run <code class="mono">pnpm metrics:run</code> or <code class="mono">pnpm metrics -- --run</code>, then regenerate this report.</div>';
-    } else {
-      var scope = DATA.summary.coverageScope;
-      if (scope && scope.measuredCodePercentage !== null && scope.measuredCodePercentage < 100) {
-        notes += '<div class="callout"><strong>Partial coverage data</strong>' +
-          n(scope.measuredFiles) + " of " + n(scope.productionFiles) + " production files are measured (" +
-          pct(scope.measuredCodePercentage) + " of production LOC). Percentages describe only measured code; unmeasured files are not counted as 0%.</div>";
-      }
-      if (DATA.summary.coverageSources && DATA.summary.coverageSources.statements === "derived") {
-        notes += '<div class="callout warning"><strong>Estimated statement coverage</strong>Statement counts are derived from statement start lines and aggregate line hits. Prefer a runner that reports statement counters when exact statement coverage is important.</div>';
-      }
-      notes += '<div class="callout"><strong>What coverage can and cannot tell you</strong>Line/function/branch counters show what executed during the test run. Typical LCOV/Istanbul reports aggregate all tests and do not identify which named test caused each hit. The direct-test list is an import-based relationship, not per-test proof.</div>';
+      status.push('<span class="badge warning">No coverage reports</span> Run <code>pnpm metrics:run</code> to generate them.');
+    } else if (summary.coverageScope.measuredFiles < summary.coverageScope.productionFiles) {
+      status.push('<span class="badge">Coverage scope</span> ' + n(summary.coverageScope.measuredFiles) + ' / ' + n(summary.coverageScope.productionFiles) + ' production files (' + pct(summary.coverageScope.measuredCodePercentage) + ' of production LOC); unmeasured files are excluded.');
     }
     if (DATA.run && DATA.run.status === "failed") {
-      notes += '<div class="callout danger"><strong>Test run failed</strong>At least one workspace exited with a non-zero status. Coverage below may be incomplete and must not be treated as a successful run.</div>';
-    }
-    if (DATA.run && DATA.run.status !== "failed") {
+      status.push('<span class="badge danger">Test run failed</span> Coverage may be incomplete.');
+    } else if (DATA.run) {
       var runPassed = DATA.run.results.filter(function (result) { return result.status === "passed"; }).length;
       var runSkipped = DATA.run.results.filter(function (result) { return result.status === "skipped"; }).length;
-      notes += '<div class="callout success"><strong>Test run: ' + esc(DATA.run.status) + '</strong>' + n(runPassed) + ' workspace(s) passed, ' + n(runSkipped) + ' skipped. Review skipped workspaces before treating coverage as suite-wide.</div>';
-    }
-    if (DATA.coverage.warnings && DATA.coverage.warnings.length) {
-      notes += '<div class="callout warning"><strong>Coverage report warnings</strong><ul class="gap-list">' + DATA.coverage.warnings.slice(0, 8).map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul>' + (DATA.coverage.warnings.length > 8 ? '<p class="muted small">' + n(DATA.coverage.warnings.length - 8) + ' additional warnings are in the JSON report.</p>' : '') + '</div>';
-    }
-    if (DATA.warnings && DATA.warnings.length) {
-      notes += '<div class="callout"><strong>Analysis notes</strong><ul class="gap-list">' + DATA.warnings.slice(0, 6).map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul>' + (DATA.warnings.length > 6 ? '<p class="muted small">' + n(DATA.warnings.length - 6) + ' additional notes are in the JSON report.</p>' : '') + '</div>';
+      status.push('<span class="badge">Run</span> ' + n(runPassed) + ' passed · ' + n(runSkipped) + ' skipped');
     }
     if (DATA.thresholds && DATA.thresholds.passed === false) {
-      notes += '<div class="callout danger"><strong>Coverage threshold failed</strong>' + DATA.thresholds.failures.map(function (f) {
+      status.push('<span class="badge danger">Threshold failed</span> ' + DATA.thresholds.failures.map(function (f) {
         return esc(f.metric) + ": required " + pct(f.required) + ", actual " + pct(f.actual);
-      }).join(" | ") + "</div>";
+      }).join(" · "));
     }
-    if (DATA.thresholds && DATA.thresholds.passed === true) {
-      notes += '<div class="callout success"><strong>Coverage thresholds passed</strong>All configured thresholds were met.</div>';
+    if (DATA.coverage.warnings && DATA.coverage.warnings.length) {
+      status.push('<details><summary>' + n(DATA.coverage.warnings.length) + ' coverage warnings</summary><ul class="gap-list">' + DATA.coverage.warnings.map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul></details>');
     }
-    if (DATA.coverage.duplicateRecords > 0) {
-      notes += '<div class="callout"><strong>Duplicate reports merged</strong>' + n(DATA.coverage.duplicateRecords) + " overlapping file record(s) were merged without double counting.</div>";
-    }
-    $("overview-notes").innerHTML = notes;
+    $("overview-notes").innerHTML = status.length ? '<div class="status-strip">' + status.join("") + '</div>' : "";
   }
 
   function renderCoverageChart(id, key) {
@@ -585,7 +539,6 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
 
   function renderReportInventory() {
     var reports = DATA.coverage.reports || [];
-    $("report-count").textContent = n(reports.length) + " reports";
     $("coverage-report-empty").hidden = reports.length > 0;
     var rows = reports.slice().sort(function (a, b) { return a.workspace.localeCompare(b.workspace) || a.path.localeCompare(b.path); });
     $("coverage-report-rows").innerHTML = rows.map(function (report) {
@@ -595,7 +548,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         '<td><span class="badge">' + esc(report.format) + '</span></td>' +
         '<td class="num">' + n(report.records) + '</td>' +
         '<td class="mono small">' + esc(report.modifiedAt || "unknown") + '</td>' +
-        '<td><span class="status-dot ' + (stale ? "stale" : "") + '">' + (stale ? "older than source" : "no newer source detected") + '</span></td></tr>';
+        '<td><span class="status-dot ' + (stale ? "stale" : "") + '">' + (stale ? "older than source" : "mtime check passed") + '</span></td></tr>';
     }).join("");
   }
 
@@ -718,7 +671,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         '<td><span class="badge">' + esc(file.workspace) + '</span></td>' +
         '<td class="num">' + n(file.loc.codeLines) + '</td>' +
         '<td class="num">' + fileMetricCell(file.coverage && file.coverage.lines) + '</td>' +
-        '<td class="num">' + fileMetricCell(file.coverage && file.coverage.statements) + (file.coverage && file.coverage.statementsDerived ? '<div class="muted small">derived</div>' : '') + '</td>' +
+        '<td class="num">' + fileMetricCell(file.coverage && file.coverage.statements) + '</td>' +
         '<td class="num">' + fileMetricCell(file.coverage && file.coverage.functions) + '</td>' +
         '<td class="num">' + fileMetricCell(file.coverage && file.coverage.branches) + '</td>' +
         '<td><span class="badge ' + (file.evidence === "measured" ? "success" : file.evidence === "direct-test" ? "accent" : "warning") + '">' + esc(file.evidence || "none") + '</span></td>' +
@@ -735,10 +688,11 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
   function compactLines(lines, limit) {
     if (!lines || lines.length === 0) return '<span class="muted small">No line-level detail in this report.</span>';
     var shown = lines.slice(0, limit);
-    return '<ul class="detail-line-list">' + shown.map(function (item) {
-      if (typeof item === "number") return '<li>' + n(item) + '</li>';
-      return '<li title="' + n(item.hits) + ' hit(s)">' + n(item.line) + ' <span class="muted">×' + n(item.hits) + '</span></li>';
-    }).join("") + '</ul>' + (lines.length > limit ? '<p class="muted small">Showing ' + n(limit) + ' of ' + n(lines.length) + ' lines.</p>' : '');
+    var text = shown.map(function (item) {
+      if (typeof item === "number") return n(item);
+      return n(item.line) + ' ×' + n(item.hits);
+    }).join("  ·  ");
+    return '<p class="detail-line-list">' + text + '</p>' + (lines.length > limit ? '<p class="muted small">First ' + n(limit) + ' of ' + n(lines.length) + ' lines.</p>' : '');
   }
 
   function showFile(path) {
@@ -749,7 +703,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     var lineHits = coverage && coverage.lineHits ? coverage.lineHits : [];
     var covered = lineHits.filter(function (entry) { return entry.hits > 0; });
     var directTests = file.matchingTestFiles || [];
-    var statementsSource = !coverage || coverage.statements.percentage === null ? "not available in report" : coverage.statementsDerived ? "estimated from aggregate line hits" : "reported by coverage provider";
+    var statementsSource = !coverage || coverage.statements.percentage === null ? "not reported by provider" : "reported by provider";
     detail.hidden = false;
     detail.innerHTML =
       '<div class="detail-head"><div><h3>' + esc(file.path) + '</h3><div class="muted small">' + esc(file.workspace) + ' · ' + n(file.loc.codeLines) + ' code lines · ' + (file.modifiedAt ? 'modified ' + esc(file.modifiedAt) : 'modification time unavailable') + '</div></div><span class="badge ' + (file.evidence === "measured" ? "success" : file.evidence === "direct-test" ? "accent" : "warning") + '">' + esc(file.evidence || "no direct evidence") + '</span></div>' +
@@ -760,7 +714,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         '<div class="detail-item"><div class="k">Branches</div><div class="v">' + (coverage ? pct(coverage.branches.percentage) : "n/a") + '</div><div class="muted small">' + (coverage ? n(coverage.branches.covered) + ' / ' + n(coverage.branches.total) + ' covered' : 'No coverage record') + '</div></div>' +
         '<div class="detail-item"><div class="k">Import-matched tests</div><div class="v">' + n(file.directTestFileCount) + '</div><div class="muted small">' + n(file.directTestCodeLoc) + ' test LOC across matches</div></div>' +
       '</div>' +
-      (coverage ? '<div class="source-callout small">Measured during the run represented by <span class="mono">' + esc(coverage.reportPath) + '</span> (' + esc(coverage.format) + '). These are aggregate hits, not per-test attribution.</div>' : '<div class="source-callout small">No coverage report record matched this file. If you have not run coverage, use <code>pnpm metrics:run</code>, then regenerate the report.</div>') +
+      (coverage ? '<p class="muted small">Report: <span class="mono">' + esc(coverage.reportPath) + '</span> (' + esc(coverage.format) + '). Hits are aggregated across the test run.</p>' : '<p class="muted small">No report record matched this file.</p>') +
       '<div class="line-columns"><div><h3 style="margin-top:16px">Executed lines and hit counts</h3>' + compactLines(covered, 100) + '</div><div><h3 style="margin-top:16px">Uncovered lines</h3>' + compactLines(file.uncoveredLines || [], 100) + '</div></div>' +
       '<h3>Import-matched test files</h3>' + (directTests.length ? '<ul class="detail-list">' + directTests.map(function (testPath) { return '<li class="mono">' + esc(testPath) + '</li>'; }).join("") + '</ul>' : '<p class="muted small">No test file was linked by relative import resolution or filename matching. This does not rule out indirect testing.</p>');
     detail.scrollIntoView({ behavior: "smooth", block: "nearest" });

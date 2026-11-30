@@ -171,8 +171,7 @@ describe("applyCoverageToFiles", () => {
 
     const applied = applyCoverageToFiles(files, coverage.records);
     assert.equal(applied.files[0]!.coverage?.lines.percentage, 100);
-    assert.equal(applied.files[0]!.coverage?.statementsDerived, true);
-    assert.equal(applied.files[0]!.coverage?.statements.percentage, 100);
+    assert.equal(applied.files[0]!.coverage?.statements.percentage, null);
     assert.deepEqual(applied.files[0]!.coverage?.lineHits, [
       { line: 1, hits: 1 },
       { line: 2, hits: 1 },

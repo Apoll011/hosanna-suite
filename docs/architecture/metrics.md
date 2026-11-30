@@ -61,7 +61,7 @@ The production file explorer labels each file as:
 
 This evidence is intentionally split. Import matching cannot prove execution, while a coverage hit proves execution during the suite run but cannot identify which test caused it. Standard LCOV and aggregate Istanbul reports do not retain that per-test relationship. The CLI does not claim individual test attribution.
 
-Line/function/branch counters remain actual provider data. When a provider has no statement counters, the tool may derive an estimate from AST statement start lines and aggregate line hits. Such statement values are explicitly labeled derived; use provider-reported statement counters when exact statement-level coverage is required.
+Line/function/branch counters remain actual provider data. When a provider omits statement counters, the report shows statement coverage as `n/a` rather than estimating it from line hits. For statement coverage, use a runner/provider that emits statement counters.
 
 Click a production file in HTML to inspect its evidence source, metrics, matched test file paths, and line details. Covered line hit counts are aggregate counts for the whole run, not test names. Summary-only Istanbul reports may not include line-level detail.
 

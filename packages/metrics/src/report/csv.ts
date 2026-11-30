@@ -75,9 +75,7 @@ export function renderCsv(report: MetricsReport): string {
       coverage
         ? coverage.statements.percentage === null
           ? "unavailable"
-          : coverage.statementsDerived
-            ? "derived-from-line-hits"
-            : "reported"
+          : "reported"
         : "unavailable",
       coverage?.reportPath ?? "",
     ]);

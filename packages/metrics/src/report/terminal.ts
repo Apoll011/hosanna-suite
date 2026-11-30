@@ -97,23 +97,14 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
     );
     out.push(
       style(
-        `  Weighted from ${report.coverage.reports.length} report(s); never an average of package percentages.`,
+        `  Weighted by reported units across ${report.coverage.reports.length} report(s), not by averaging percentages.`,
         "muted",
         color,
       ),
     );
-    if (summary.coverageSources.statements === "derived") {
-      out.push(
-        style(
-          "  Statement coverage is estimated from statement start lines and aggregate line hits, not reported statement counters.",
-          "warning",
-          color,
-        ),
-      );
-    }
     out.push(
       style(
-        "  Reports show aggregate execution, not which individual test caused each line hit. Direct test links are inferred from imports.",
+        "  Coverage is suite-wide; reports do not identify which named test produced a hit.",
         "muted",
         color,
       ),
@@ -289,15 +280,6 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
     }
   }
 
-  out.push("");
-  out.push(
-    style(
-      "Coverage totals are weighted by executable units. Missing reports are shown as n/a, never as 0%.",
-      "muted",
-      color,
-    ),
-  );
-
   return `${out.join("\n")}\n`;
 }
 
@@ -311,7 +293,7 @@ function formatCoverage(metric: CoverageMetric, color: boolean): string {
 }
 
 function formatUnits(metric: CoverageMetric): string {
-  if (metric.percentage === null) return "no executable units in report";
+  if (metric.percentage === null) return "not reported in coverage data";
   return `${formatInteger(metric.covered)} / ${formatInteger(metric.total)} covered`;
 }
 

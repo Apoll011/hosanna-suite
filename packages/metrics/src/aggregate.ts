@@ -95,11 +95,7 @@ function coverageSources(
     if (file.coverage.lines.percentage !== null) result.lines = "reported";
     if (file.coverage.functions.percentage !== null) result.functions = "reported";
     if (file.coverage.branches.percentage !== null) result.branches = "reported";
-    if (file.coverage.statements.percentage !== null) {
-      if (result.statements !== "reported") {
-        result.statements = file.coverage.statementsDerived ? "derived" : "reported";
-      }
-    }
+    if (file.coverage.statements.percentage !== null) result.statements = "reported";
   }
 
   return result;

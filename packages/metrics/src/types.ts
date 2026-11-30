@@ -54,8 +54,8 @@ export type FileCoverage = CoverageSet & {
   format: CoverageFormat;
   reportPath: string;
   uncoveredLines: number[];
-  statementsDerived: boolean;
   lineHits?: Array<{ line: number; hits: number }> | null;
+  lineHitCountsAvailable?: boolean;
 };
 
 export type FileCounts = {
@@ -77,7 +77,7 @@ export type CoverageScope = {
   measuredCodePercentage: number | null;
 };
 
-export type CoverageAvailability = "reported" | "derived" | "unavailable";
+export type CoverageAvailability = "reported" | "unavailable";
 
 export type FileEvidence = "measured" | "direct-test" | "none";
 
@@ -324,6 +324,7 @@ export type ParsedCoverageRecord = {
   functions: { total: number; covered: number } | null;
   branches: { total: number; covered: number } | null;
   lineHits?: Map<number, number> | null;
+  lineHitCountsAvailable?: boolean;
 };
 
 export type ParsedCoverageReport = {
