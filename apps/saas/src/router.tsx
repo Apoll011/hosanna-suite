@@ -75,7 +75,8 @@ export const router = createRouter({
   scrollRestoration: true,
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
-  defaultViewTransition: true,
+  defaultViewTransition:
+    typeof document !== "undefined" && document.visibilityState !== "hidden",
 });
 
 declare module "@tanstack/react-router" {
