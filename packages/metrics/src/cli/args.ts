@@ -136,8 +136,7 @@ Examples:
 
 Coverage:
   Tests never run implicitly. Use --run or generate reports yourself:
-    c8 --reporter=lcov --reporter=json --reports-dir=coverage -- \\
-      pnpm exec tsx --test "test/**/*.test.ts"
+    pnpm metrics -- --package @hosanna/cache --run
 
   Supported formats: LCOV (lcov.info) and Istanbul JSON (coverage-final.json,
   coverage-summary.json). --run supports Node's test runner via c8, Vitest, Jest,
