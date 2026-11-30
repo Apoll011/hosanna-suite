@@ -17,7 +17,7 @@ pnpm metrics:html
 pnpm metrics
 ```
 
-`pnpm metrics:run` is a convenience for `pnpm metrics coverage --run`. It detects supported test runners and executes workspace scripts one at a time. Node's test runner is wrapped by Monocart, which writes LCOV and source-mapped Istanbul JSON from V8 coverage; Jest/Vitest and Mocha use their installed coverage providers. Review run status: skipped workspaces have no supported coverage command, and any failed workspace means coverage may be incomplete. The command removes known report files before regenerating them so an old report cannot masquerade as fresh output.
+`pnpm metrics:run` is a convenience for `pnpm metrics coverage --run`. It detects supported test runners and executes workspace scripts one at a time. Node's test runner is wrapped by Monocart, which writes LCOV and source-mapped Istanbul JSON from V8 coverage; Node test concurrency defaults to one unless the workspace script configures it. Jest/Vitest and Mocha use their installed coverage providers. Review run status: skipped workspaces have no supported coverage command, and any failed workspace means coverage may be incomplete. The command removes known report files before regenerating them so an old report cannot masquerade as fresh output.
 
 After the coverage run, `pnpm metrics`, `pnpm metrics:coverage`, and `pnpm metrics:html` only read existing reports. Use `pnpm metrics:loc` for source statistics without coverage. Do not expect `pnpm metrics:coverage` to run tests.
 

@@ -48,6 +48,15 @@ describe("buildCoverageCommand", () => {
     assert.equal(built.command.includes("--experimental-test-coverage"), false);
   });
 
+  it("preserves an explicitly configured test concurrency", () => {
+    const built = buildCoverageCommand({
+      ...nodeWorkspace,
+      testScript: "tsx --test-concurrency 3 --test test/*.test.ts",
+    });
+    assert.ok(built.command.includes("--test-concurrency=3"));
+    assert.equal(built.command.includes("--test-concurrency=1"), false);
+  });
+
   it("preserves workspace preloads required by the test script", () => {
     const built = buildCoverageCommand({
       ...nodeWorkspace,

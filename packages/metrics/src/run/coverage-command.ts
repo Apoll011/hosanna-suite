@@ -75,8 +75,22 @@ function buildNodeTestCommand(
         !token.startsWith("--test-coverage-") &&
         !token.startsWith("--test-reporter"),
     );
-  if (!testArgs.some((token) => token === "--test-concurrency" || token.startsWith("--test-concurrency="))) {
-    testArgs.unshift("--test-concurrency=1");
+  const concurrencyIndex = tokens.findIndex(
+    (token) => token === "--test-concurrency" || token.startsWith("--test-concurrency="),
+  );
+  const concurrencyToken = concurrencyIndex < 0 ? null : tokens[concurrencyIndex]!;
+  const configuredConcurrency =
+    concurrencyToken === null
+      ? null
+      : concurrencyToken.includes("=")
+        ? concurrencyToken
+        : tokens[concurrencyIndex + 1]
+          ? `--test-concurrency=${tokens[concurrencyIndex + 1]}`
+          : null;
+  if (
+    !testArgs.some((token) => token === "--test-concurrency" || token.startsWith("--test-concurrency="))
+  ) {
+    testArgs.unshift(configuredConcurrency ?? "--test-concurrency=1");
   }
   const workspaceRequire = createRequire(join(workspace.dir, "package.json"));
   const monocartPackage = createRequire(import.meta.url).resolve(
