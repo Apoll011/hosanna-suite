@@ -117,6 +117,16 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
         color,
       ),
     );
+    const details = coverageDetailSummary(report);
+    if (details.statementCount + details.functionCount + details.branchOutcomeCount > 0) {
+      out.push(
+        style(
+          `  Detail maps: ${formatInteger(details.statementCount)} statements (${formatInteger(details.uncoveredStatements)} uncovered), ${formatInteger(details.functionCount)} functions (${formatInteger(details.uncoveredFunctions)} uncovered), ${formatInteger(details.branchOutcomeCount)} branch outcomes (${formatInteger(details.uncoveredBranchOutcomes)} uncovered).`,
+          "muted",
+          color,
+        ),
+      );
+    }
   }
   out.push("");
 
@@ -299,6 +309,30 @@ function formatCoverage(metric: CoverageMetric, color: boolean): string {
 function formatUnits(metric: CoverageMetric): string {
   if (metric.percentage === null) return "not reported in coverage data";
   return `${formatInteger(metric.covered)} / ${formatInteger(metric.total)} covered`;
+}
+
+function coverageDetailSummary(report: MetricsReport): {
+  statementCount: number;
+  uncoveredStatements: number;
+  functionCount: number;
+  uncoveredFunctions: number;
+  branchOutcomeCount: number;
+  uncoveredBranchOutcomes: number;
+} {
+  const statements = report.files.flatMap((file) => file.coverage?.statementDetails ?? []);
+  const functions = report.files.flatMap((file) => file.coverage?.functionDetails ?? []);
+  const branchOutcomes = report.files.flatMap((file) =>
+    (file.coverage?.branchDetails ?? []).flatMap((branch) => branch.outcomes),
+  );
+
+  return {
+    statementCount: statements.length,
+    uncoveredStatements: statements.filter((statement) => statement.hits === 0).length,
+    functionCount: functions.length,
+    uncoveredFunctions: functions.filter((fn) => fn.hits === 0).length,
+    branchOutcomeCount: branchOutcomes.length,
+    uncoveredBranchOutcomes: branchOutcomes.filter((outcome) => outcome.hits === 0).length,
+  };
 }
 
 function workspaceLabel(workspace: WorkspaceReport): string {

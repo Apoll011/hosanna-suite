@@ -50,12 +50,36 @@ export type CoverageSet = {
   branches: CoverageMetric;
 };
 
+export type StatementCoverageDetail = {
+  id: string;
+  startLine: number;
+  endLine: number;
+  hits: number;
+};
+
+export type FunctionCoverageDetail = {
+  id: string;
+  name: string;
+  startLine: number;
+  hits: number;
+};
+
+export type BranchCoverageDetail = {
+  id: string;
+  type: string;
+  startLine: number | null;
+  outcomes: Array<{ index: number; line: number | null; hits: number }>;
+};
+
 export type FileCoverage = CoverageSet & {
   format: CoverageFormat;
   reportPath: string;
   uncoveredLines: number[];
   lineHits?: Array<{ line: number; hits: number }> | null;
   lineHitCountsAvailable?: boolean;
+  statementDetails?: StatementCoverageDetail[] | null;
+  functionDetails?: FunctionCoverageDetail[] | null;
+  branchDetails?: BranchCoverageDetail[] | null;
 };
 
 export type FileCounts = {
@@ -325,6 +349,9 @@ export type ParsedCoverageRecord = {
   branches: { total: number; covered: number } | null;
   lineHits?: Map<number, number> | null;
   lineHitCountsAvailable?: boolean;
+  statementDetails?: StatementCoverageDetail[] | null;
+  functionDetails?: FunctionCoverageDetail[] | null;
+  branchDetails?: BranchCoverageDetail[] | null;
 };
 
 export type ParsedCoverageReport = {

@@ -204,6 +204,13 @@ tr.no-data td { color: var(--muted); }
 .detail-item .v { font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .detail-list { margin: 8px 0 0; padding-left: 18px; }
 .detail-list li { margin: 4px 0; }
+.coverage-breakdowns { margin-top: 16px; }
+.coverage-breakdowns details { border-top: 1px solid var(--border); padding: 8px 0; }
+.coverage-breakdowns summary { cursor: pointer; font-weight: 600; }
+.coverage-detail-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.coverage-detail-list li { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(90px, .7fr) 64px; gap: 12px; padding: 5px 8px; border-bottom: 1px solid var(--border); font-size: 12px; }
+.coverage-detail-list li.uncovered { color: var(--danger); }
+.coverage-detail-list li span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .detail-line-list { margin: 8px 0 14px; padding: 0; color: var(--text); font: 12px/1.8 var(--font-mono); overflow-wrap: anywhere; }
 .file-link { all: unset; color: var(--accent-dark); cursor: pointer; font: 12px var(--font-mono); word-break: break-word; }
 .file-link:hover { text-decoration: underline; }
@@ -708,6 +715,41 @@ tr.no-data td { color: var(--muted); }
     return '<p class="detail-line-list">' + text + '</p>' + (lines.length > limit ? '<p class="muted small">First ' + n(limit) + ' of ' + n(lines.length) + ' lines.</p>' : '');
   }
 
+  function renderCoverageBreakdowns(coverage) {
+    if (!coverage) return "";
+    var sections = [];
+    var statements = coverage.statementDetails || [];
+    if (statements.length) {
+      var coveredStatements = statements.filter(function (item) { return item.hits > 0; }).length;
+      sections.push('<details><summary>Statements ' + n(coveredStatements) + ' / ' + n(statements.length) + ' · ' + n(statements.length - coveredStatements) + ' uncovered</summary><ul class="coverage-detail-list">' + statements.map(function (item) {
+        var line = item.endLine > item.startLine ? 'L' + n(item.startLine) + '–' + n(item.endLine) : 'L' + n(item.startLine);
+        return '<li class="' + (item.hits > 0 ? "" : "uncovered") + '"><span>Statement ' + esc(item.id) + '</span><span>' + line + '</span><span>' + n(item.hits) + ' hits</span></li>';
+      }).join("") + '</ul></details>');
+    }
+    var functions = coverage.functionDetails || [];
+    if (functions.length) {
+      var coveredFunctions = functions.filter(function (item) { return item.hits > 0; }).length;
+      sections.push('<details><summary>Functions ' + n(coveredFunctions) + ' / ' + n(functions.length) + ' · ' + n(functions.length - coveredFunctions) + ' uncovered</summary><ul class="coverage-detail-list">' + functions.map(function (item) {
+        return '<li class="' + (item.hits > 0 ? "" : "uncovered") + '"><span>' + esc(item.name) + '</span><span>L' + n(item.startLine) + '</span><span>' + n(item.hits) + ' hits</span></li>';
+      }).join("") + '</ul></details>');
+    }
+    var branches = coverage.branchDetails || [];
+    var branchOutcomes = branches.flatMap(function (branch) {
+      return branch.outcomes.map(function (outcome) {
+        return { branch: branch, outcome: outcome };
+      });
+    });
+    if (branchOutcomes.length) {
+      var coveredOutcomes = branchOutcomes.filter(function (item) { return item.outcome.hits > 0; }).length;
+      sections.push('<details><summary>Branch outcomes ' + n(coveredOutcomes) + ' / ' + n(branchOutcomes.length) + ' · ' + n(branchOutcomes.length - coveredOutcomes) + ' uncovered</summary><ul class="coverage-detail-list">' + branchOutcomes.map(function (item) {
+        var branch = item.branch;
+        var outcome = item.outcome;
+        return '<li class="' + (outcome.hits > 0 ? "" : "uncovered") + '"><span>' + esc(branch.type) + ' ' + esc(branch.id) + ' · outcome ' + n(outcome.index) + '</span><span>' + (outcome.line === null ? 'line n/a' : 'L' + n(outcome.line)) + '</span><span>' + n(outcome.hits) + ' hits</span></li>';
+      }).join("") + '</ul></details>');
+    }
+    return sections.length ? '<div class="coverage-breakdowns"><h3>Coverage details</h3>' + sections.join("") + '</div>' : "";
+  }
+
   function showFile(path) {
     var file = DATA.files.filter(function (candidate) { return candidate.path === path; })[0];
     if (!file) return;
@@ -729,6 +771,7 @@ tr.no-data td { color: var(--muted); }
       '</div>' +
       (coverage ? '<p class="muted small">Report: <span class="mono">' + esc(coverage.reportPath) + '</span> (' + esc(coverage.format) + '). Hits are aggregated across the test run.</p>' : '<p class="muted small">No report record matched this file.</p>') +
       '<div class="line-columns"><div><h3 style="margin-top:16px">Covered lines' + (coverage && coverage.lineHitCountsAvailable ? ' and hits' : '') + '</h3>' + compactLines(covered, 30, Boolean(coverage && coverage.lineHitCountsAvailable)) + '</div><div><h3 style="margin-top:16px">Uncovered lines</h3>' + compactLines(file.uncoveredLines || [], 30, false) + '</div></div>' +
+      renderCoverageBreakdowns(coverage) +
       '<h3>Import-matched test files</h3>' + (directTests.length ? '<ul class="detail-list">' + directTests.map(function (testPath) { return '<li class="mono">' + esc(testPath) + '</li>'; }).join("") + '</ul>' : '<p class="muted small">No test file was linked by relative import resolution or filename matching. This does not rule out indirect testing.</p>');
     detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }

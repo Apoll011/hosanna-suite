@@ -34,6 +34,11 @@ const HEADERS = [
   "direct_test_code_loc",
   "statement_coverage_source",
   "coverage_report",
+  "line_hit_counts_available",
+  "line_hits_json",
+  "statement_details_json",
+  "function_details_json",
+  "branch_details_json",
 ];
 
 export function renderCsv(report: MetricsReport): string {
@@ -78,10 +83,19 @@ export function renderCsv(report: MetricsReport): string {
           : "reported"
         : "unavailable",
       coverage?.reportPath ?? "",
+      coverage?.lineHitCountsAvailable === undefined ? "" : String(coverage.lineHitCountsAvailable),
+      jsonCell(coverage?.lineHits),
+      jsonCell(coverage?.statementDetails),
+      jsonCell(coverage?.functionDetails),
+      jsonCell(coverage?.branchDetails),
     ]);
   }
 
   return `${rows.map((row) => row.map(csvCell).join(",")).join("\n")}\n`;
+}
+
+function jsonCell(value: unknown): string {
+  return value == null ? "" : JSON.stringify(value);
 }
 
 function metricValue(

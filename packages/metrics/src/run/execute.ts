@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 
 import type { RunSummary, WorkspaceInfo, WorkspaceRunResult } from "../types.js";
 import { buildCoverageCommand } from "./coverage-command.js";
@@ -25,45 +27,49 @@ export async function runWorkspaceCoverage(options: RunCoverageOptions): Promise
   const results: WorkspaceRunResult[] = [];
 
   for (const workspace of options.workspaces) {
-    const built = buildCoverageCommand(workspace);
-    if (built.skippedReason) {
+    const tempDirectory = join(tmpdir(), `hosanna-metrics-v8-${randomUUID()}`);
+    try {
+      const built = buildCoverageCommand(workspace, {
+        coverageDir: join(workspace.dir, "coverage"),
+        tempDirectory,
+      });
+      if (built.skippedReason) {
+        const result: WorkspaceRunResult = {
+          workspace: workspace.name,
+          command: "",
+          status: "skipped",
+          exitCode: null,
+          durationMs: 0,
+          reason: built.skippedReason,
+          outputTail: [],
+        };
+        results.push(result);
+        options.onWorkspaceFinish?.(result);
+        continue;
+      }
+
+      options.onWorkspaceStart?.(workspace, built.display);
+      for (const coverageFile of COVERAGE_FILES) {
+        rmSync(join(workspace.dir, coverageFile), { force: true });
+      }
+      mkdirSync(join(workspace.dir, "coverage"), { recursive: true });
+
+      const started = Date.now();
+      const execution = await execute(built.command, built.cwd ?? options.root, options.onOutput);
       const result: WorkspaceRunResult = {
         workspace: workspace.name,
-        command: "",
-        status: "skipped",
-        exitCode: null,
-        durationMs: 0,
-        reason: built.skippedReason,
-        outputTail: [],
+        command: built.display,
+        status: execution.exitCode === 0 ? "passed" : "failed",
+        exitCode: execution.exitCode,
+        durationMs: Date.now() - started,
+        reason: execution.exitCode === 0 ? null : "test command exited with a non-zero status",
+        outputTail: execution.tail,
       };
       results.push(result);
       options.onWorkspaceFinish?.(result);
-      continue;
+    } finally {
+      rmSync(tempDirectory, { recursive: true, force: true });
     }
-
-    options.onWorkspaceStart?.(workspace, built.display);
-    for (const coverageFile of COVERAGE_FILES) {
-      try {
-        rmSync(join(workspace.dir, coverageFile), { force: true });
-      } catch {
-        // Removing stale generated coverage is best-effort; the report still verifies exit codes.
-      }
-    }
-    mkdirSync(join(workspace.dir, "coverage"), { recursive: true });
-
-    const started = Date.now();
-    const execution = await execute(built.command, options.root, options.onOutput);
-    const result: WorkspaceRunResult = {
-      workspace: workspace.name,
-      command: built.display,
-      status: execution.exitCode === 0 ? "passed" : "failed",
-      exitCode: execution.exitCode,
-      durationMs: Date.now() - started,
-      reason: execution.exitCode === 0 ? null : "test command exited with a non-zero status",
-      outputTail: execution.tail,
-    };
-    results.push(result);
-    options.onWorkspaceFinish?.(result);
   }
 
   const failed = results.some((result) => result.status === "failed");
