@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { buildAggregate } from "./aggregate.js";
@@ -9,6 +8,7 @@ import { discoverCoverage } from "./coverage/discover.js";
 import { findRepoRoot, discoverWorkspaces, filterWorkspaces } from "./workspaces.js";
 import { discoverSourceFiles } from "./source.js";
 import { runWorkspaceCoverage } from "./run/execute.js";
+import { toolVersion } from "./version.js";
 import type {
   AggregateMetrics,
   CoverageMetric,
@@ -144,10 +144,11 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<MetricsRepo
     generatedAt: new Date().toISOString(),
     tool: {
       name: "Hosanna Metrics",
-      version: packageVersion(),
+      version: toolVersion(),
     },
     root,
     command,
+    config,
     scope: {
       packages: options.packages ?? [],
       include: config.include,
@@ -266,17 +267,6 @@ function snapshot(summary: AggregateMetrics, workspaceCount: number): HistorySna
 
 function uniqueWarnings(warnings: string[]): string[] {
   return [...new Set(warnings.filter((warning) => warning.length > 0))];
-}
-
-function packageVersion(): string {
-  try {
-    const packageJson = JSON.parse(
-      readFileSync(new URL("../package.json", import.meta.url), "utf8"),
-    ) as { version?: string };
-    return packageJson.version ?? "0.0.0";
-  } catch {
-    return "0.0.0";
-  }
 }
 
 export function coveragePercentage(metric: CoverageMetric): number | null {

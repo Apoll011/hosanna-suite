@@ -196,6 +196,7 @@ export type MetricsReport = {
   };
   root: string;
   command: MetricsCommand;
+  config: MetricsConfig;
   scope: {
     packages: string[];
     include: string[];
