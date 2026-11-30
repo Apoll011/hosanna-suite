@@ -89,11 +89,18 @@ export function ActiveSessionsSection({
   }, [fetchSessions]);
 
   const handleRevoke = async (token: string) => {
+    const previousSessions = sessions;
+    setSessions((current) => current?.filter((session) => session.token !== token) ?? null);
+    if (previousSessions) {
+      writeCachedSessions(previousSessions.filter((session) => session.token !== token));
+    }
     try {
       await authClient.revokeSession({ token });
       onToast(t("settings.account.activeSessions.revokeSuccess"), "success");
-      void fetchSessions();
+      void fetchSessions({ background: true });
     } catch {
+      setSessions(previousSessions);
+      if (previousSessions) writeCachedSessions(previousSessions);
       onToast(t("settings.account.activeSessions.revokeError"), "error");
     }
   };

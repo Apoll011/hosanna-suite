@@ -1038,11 +1038,9 @@ export const MainLayout: React.FC = () => {
 
   const handleCreateEventSubmit = useCallback(
     async (value: EventFormValue) => {
-      try {
-        await addEvent(value);
-        closeModal();
-        emitOnboardingEvent("event-created");
-      } catch {}
+      await addEvent(value);
+      closeModal();
+      emitOnboardingEvent("event-created");
     },
     [addEvent, closeModal],
   );
@@ -1227,49 +1225,41 @@ export const MainLayout: React.FC = () => {
   ]);
 
   const handleCreateFolderSubmit = async (name: string) => {
-    try {
-      await createFolder({ name, parentId: currentFolderId });
-      closeModal();
-      emitOnboardingEvent("folder-created");
-    } catch {}
+    await createFolder({ name, parentId: currentFolderId });
+    closeModal();
+    emitOnboardingEvent("folder-created");
   };
 
   const handleRenameFolderSubmit = async (name: string) => {
     if (!renameTarget) return;
-    try {
-      await renameFolder({
-        id: renameTarget.id,
-        name,
-        updatedAt: renameTarget.updatedAt!,
-      });
-      setRenameTarget(null);
-    } catch {}
+    await renameFolder({
+      id: renameTarget.id,
+      name,
+      updatedAt: renameTarget.updatedAt!,
+    });
+    setRenameTarget(null);
   };
 
   const handleCustomizeFolderSubmit = async (color: string, icon: string) => {
     if (!customizeTarget) return;
-    try {
-      await customizeFolder({
-        id: customizeTarget.id,
-        color,
-        icon,
-        updatedAt: customizeTarget.updatedAt!,
-      });
-      setCustomizeTarget(null);
-    } catch {}
+    await customizeFolder({
+      id: customizeTarget.id,
+      color,
+      icon,
+      updatedAt: customizeTarget.updatedAt!,
+    });
+    setCustomizeTarget(null);
   };
 
   const handleMoveFolderSubmit = async () => {
     if (!moveFolderTarget) return;
-    try {
-      await moveFolder({
-        id: moveFolderTarget.id,
-        parentId: targetParentFolderId,
-        updatedAt: moveFolderTarget.updatedAt!,
-      });
-      setMoveFolderTarget(null);
-      emitOnboardingEvent("folder-moved");
-    } catch {}
+    await moveFolder({
+      id: moveFolderTarget.id,
+      parentId: targetParentFolderId,
+      updatedAt: moveFolderTarget.updatedAt!,
+    });
+    setMoveFolderTarget(null);
+    emitOnboardingEvent("folder-moved");
   };
 
   const handleDeleteFolderSubmit = async () => {
@@ -1293,20 +1283,18 @@ export const MainLayout: React.FC = () => {
     folderId: string | null;
     tags: string[];
   }) => {
-    try {
-      const song = await createSong({
-        title: data.title,
-        artist: data.artist,
-        folderId: data.folderId,
-        content: `{title: ${data.title}}\n{artist: ${data.artist}}\n\n[G] Exemplo de tom e cifra...`,
-        tags: data.tags,
-      });
-      closeModal();
-      emitOnboardingEvent("song-created");
-      if (getActiveOnboardingWaitFor() !== "song-created") {
-        navigate(`${slugPrefix}/songs/${song.id}`);
-      }
-    } catch {}
+    const song = await createSong({
+      title: data.title,
+      artist: data.artist,
+      folderId: data.folderId,
+      content: `{title: ${data.title}}\n{artist: ${data.artist}}\n\n[G] Exemplo de tom e cifra...`,
+      tags: data.tags,
+    });
+    closeModal();
+    emitOnboardingEvent("song-created");
+    if (getActiveOnboardingWaitFor() !== "song-created") {
+      navigate(`${slugPrefix}/songs/${song.id}`);
+    }
   };
 
   const handleCifraClubSubmit = async (
@@ -1314,35 +1302,31 @@ export const MainLayout: React.FC = () => {
     artist: string,
     title: string,
   ) => {
-    try {
-      const song = await createSong({
-        title,
-        artist,
-        folderId: currentFolderId,
-        content: `{title: ${title}}\n{artist: ${artist}}\n\n${chordpro.chordpro}`,
-        tags: ["Imported"],
-      });
-      await Promise.all([songsQuery.refetch(), foldersQuery.refetch()]);
-      closeModal();
-      emitOnboardingEvent("song-created");
-      if (getActiveOnboardingWaitFor() !== "song-created") {
-        navigate(`${slugPrefix}/songs/${song.id}`);
-      }
-    } catch {}
+    const song = await createSong({
+      title,
+      artist,
+      folderId: currentFolderId,
+      content: `{title: ${title}}\n{artist: ${artist}}\n\n${chordpro.chordpro}`,
+      tags: ["Imported"],
+    });
+    await Promise.all([songsQuery.refetch(), foldersQuery.refetch()]);
+    closeModal();
+    emitOnboardingEvent("song-created");
+    if (getActiveOnboardingWaitFor() !== "song-created") {
+      navigate(`${slugPrefix}/songs/${song.id}`);
+    }
   };
 
   const handleCreateServiceSubmit = async (data: { name: string; date: string; notes: string }) => {
-    try {
-      const newService = await createService({
-        name: data.name,
-        date: data.date,
-        notes: data.notes,
-        elements: [],
-      });
-      closeModal();
-      emitOnboardingEvent("service-created");
-      navigate(`${slugPrefix}/services/${newService.id}`);
-    } catch {}
+    const newService = await createService({
+      name: data.name,
+      date: data.date,
+      notes: data.notes,
+      elements: [],
+    });
+    closeModal();
+    emitOnboardingEvent("service-created");
+    navigate(`${slugPrefix}/services/${newService.id}`);
   };
 
   const handleDeleteSongSubmit = async () => {
@@ -1355,8 +1339,6 @@ export const MainLayout: React.FC = () => {
     async (targetFolderId: string | null) => {
       const folderList = Array.from(selectedFolderIds);
       const songList = Array.from(selectedSongIds);
-
-      clearSelection();
 
       try {
         for (const fId of folderList) {
@@ -1384,8 +1366,10 @@ export const MainLayout: React.FC = () => {
           }),
           "success",
         );
-      } catch {
+        clearSelection();
+      } catch (error) {
         showToast(t("layout.moveError"), "error");
+        throw error;
       }
     },
     [
@@ -1973,14 +1957,12 @@ export const MainLayout: React.FC = () => {
         targetSongFolderId={targetSongFolderId}
         onMoveSongConfirm={async (targetFolderId) => {
           if (!moveSongTarget) return;
-          try {
-            await moveSong({
-              id: moveSongTarget.id,
-              folderId: targetFolderId,
-              updatedAt: moveSongTarget.updatedAt,
-            });
-            setMoveSongTarget(null);
-          } catch {}
+          await moveSong({
+            id: moveSongTarget.id,
+            folderId: targetFolderId,
+            updatedAt: moveSongTarget.updatedAt,
+          });
+          setMoveSongTarget(null);
         }}
         deleteSongTarget={deleteSongTarget}
         setDeleteSongTarget={setDeleteSongTarget}

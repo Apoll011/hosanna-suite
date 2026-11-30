@@ -186,20 +186,20 @@ export const AgendaPage: React.FC = () => {
         // Remove first — never leave an assignment behind after promising a
         // cancellation notice.
         await store.removeResponsibility(eventId, respId);
+        setPendingRemoval(null);
         if (notifyUser && affected.length > 0) {
-          await notifications.notifyRemoval(affected);
+          await notifications.notifyRemoval(affected).catch(() => undefined);
         }
       } else {
         const affected = groupAssignees(pendingRemoval.removed, label, isReachable);
         await store.updateResponsibilityAssignees(eventId, respId, pendingRemoval.next);
+        setPendingRemoval(null);
         if (notifyUser && affected.length > 0) {
-          await notifications.notifyRemoval(affected);
+          await notifications.notifyRemoval(affected).catch(() => undefined);
         }
       }
-    } catch {
     } finally {
       setIsRemoving(false);
-      setPendingRemoval(null);
     }
   };
 
@@ -211,14 +211,12 @@ export const AgendaPage: React.FC = () => {
       labels: [] as string[],
     }));
 
-    try {
-      await store.deleteEvent(snapshot.id);
-      if (notifyUsers && groups.length > 0) {
-        await notifications.notifyEventCancelled(snapshot, groups);
-      }
-      setSelectedEventId(null);
-      setPendingDeleteEvent(null);
-    } catch {}
+    await store.deleteEvent(snapshot.id);
+    setSelectedEventId(null);
+    setPendingDeleteEvent(null);
+    if (notifyUsers && groups.length > 0) {
+      await notifications.notifyEventCancelled(snapshot, groups).catch(() => undefined);
+    }
   };
 
   const editingAssigneesResp = (() => {
@@ -445,12 +443,8 @@ export const AgendaPage: React.FC = () => {
           existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.categoryId)}
           manualSuggestions={store.manualAssignees}
           onSubmit={async (categoryId, assignees) => {
-            try {
-              // Await the save so a failure keeps the modal open (the hook
-              // shows the error toast) instead of closing it silently.
-              await store.addResponsibility(selectedEvent.id, categoryId, assignees);
-              setIsAddResponsibilityOpen(false);
-            } catch {}
+            await store.addResponsibility(selectedEvent.id, categoryId, assignees);
+            setIsAddResponsibilityOpen(false);
           }}
         />
       )}
@@ -482,15 +476,12 @@ export const AgendaPage: React.FC = () => {
               });
               return;
             }
-            try {
-              // Await the save so a failure keeps the modal open.
-              await store.updateResponsibilityAssignees(
-                editingAssigneesResp.eventId,
-                editingAssigneesResp.responsibility.id,
-                assignees,
-              );
-              setEditingAssigneesFor(null);
-            } catch {}
+            await store.updateResponsibilityAssignees(
+              editingAssigneesResp.eventId,
+              editingAssigneesResp.responsibility.id,
+              assignees,
+            );
+            setEditingAssigneesFor(null);
           }}
         />
       )}

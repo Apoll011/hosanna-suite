@@ -133,17 +133,18 @@ export function CalendarPage() {
           ? groupAssignees(responsibility.assignees, label, isReachable)
           : [];
         await store.removeResponsibility(eventId, respId);
+        setPendingRemoval(null);
         if (notifyUser && affected.length > 0) {
-          await notifications.notifyRemoval(affected);
+          await notifications.notifyRemoval(affected).catch(() => undefined);
         }
       } else {
         const affected = groupAssignees(pendingRemoval.removed, label, isReachable);
         await store.updateResponsibilityAssignees(eventId, respId, pendingRemoval.next);
+        setPendingRemoval(null);
         if (notifyUser && affected.length > 0) {
-          await notifications.notifyRemoval(affected);
+          await notifications.notifyRemoval(affected).catch(() => undefined);
         }
       }
-      setPendingRemoval(null);
     } finally {
       setIsRemoving(false);
     }
@@ -158,14 +159,12 @@ export function CalendarPage() {
       labels: [] as string[],
     }));
 
-    try {
-      await store.deleteEvent(snapshot.id);
-      if (notifyUsers && groups.length > 0) {
-        await notifications.notifyEventCancelled(snapshot, groups);
-      }
-      setSelectedEventId(null);
-      setPendingDeleteEvent(null);
-    } catch {}
+    await store.deleteEvent(snapshot.id);
+    setSelectedEventId(null);
+    setPendingDeleteEvent(null);
+    if (notifyUsers && groups.length > 0) {
+      await notifications.notifyEventCancelled(snapshot, groups).catch(() => undefined);
+    }
   };
 
   const editingAssigneesResp = (() => {
@@ -272,8 +271,8 @@ export function CalendarPage() {
         <EventFormModal
           isOpen={isEditEventOpen}
           onClose={() => setIsEditEventOpen(false)}
-          onSubmit={(value) => {
-            store.updateEvent(selectedEvent.id, value);
+          onSubmit={async (value) => {
+            await store.updateEvent(selectedEvent.id, value);
             const changes: { date?: boolean; location?: boolean } = {};
             if (value.date !== selectedEvent.date || value.time !== selectedEvent.time) {
               changes.date = true;
@@ -310,10 +309,8 @@ export function CalendarPage() {
           existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.categoryId)}
           manualSuggestions={store.manualAssignees}
           onSubmit={async (categoryId, assignees) => {
-            try {
-              await store.addResponsibility(selectedEvent.id, categoryId, assignees);
-              setIsAddResponsibilityOpen(false);
-            } catch {}
+            await store.addResponsibility(selectedEvent.id, categoryId, assignees);
+            setIsAddResponsibilityOpen(false);
           }}
         />
       )}
@@ -343,14 +340,12 @@ export function CalendarPage() {
               setEditingAssigneesFor(null);
               return;
             }
-            try {
-              await store.updateResponsibilityAssignees(
-                editingAssigneesResp.eventId,
-                editingAssigneesResp.responsibility.id,
-                assignees,
-              );
-              setEditingAssigneesFor(null);
-            } catch {}
+            await store.updateResponsibilityAssignees(
+              editingAssigneesResp.eventId,
+              editingAssigneesResp.responsibility.id,
+              assignees,
+            );
+            setEditingAssigneesFor(null);
           }}
         />
       )}
