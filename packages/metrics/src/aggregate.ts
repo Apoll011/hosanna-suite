@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { ResolvedCoverageRecord } from "./coverage/aggregate.js";
+import { aggregateCoverage } from "./coverage/aggregate.js";
+import { addLoc, emptyLoc } from "./loc.js";
+import type {
+  AggregateMetrics,
+  FileClassification,
+  FileCounts,
+  LocStats,
+  SourceFileRecord,
+} from "./types.js";
+
+export type ExcludedRecord = {
+  path: string;
+  workspace: string;
+  classification: FileClassification;
+  reason: string;
+  loc: LocStats;
+};
+
+export function buildAggregate(
+  files: SourceFileRecord[],
+  coverageRecords: ResolvedCoverageRecord[],
+  excludedFiles: ExcludedRecord[] = [],
+): AggregateMetrics {
+  const productionFiles = files.filter((file) => file.classification === "production");
+  const unitTests = files.filter((file) => file.classification === "unit-test");
+  const integrationTests = files.filter((file) => file.classification === "integration-test");
+  const e2eTests = files.filter((file) => file.classification === "e2e-test");
+  const testFiles = [...unitTests, ...integrationTests, ...e2eTests];
+  const testUtilities = files.filter((file) => file.classification === "test-utility");
+
+  const loc = sumLoc(productionFiles);
+  const testLoc = sumLoc(testFiles);
+  const testUtilityLoc = sumLoc(testUtilities);
+  const productionCodeLoc = loc.codeLines;
+  const testCodeLoc = testLoc.codeLines;
+
+  const fileCounts: FileCounts = {
+    production: productionFiles.length,
+    unitTests: unitTests.length,
+    integrationTests: integrationTests.length,
+    e2eTests: e2eTests.length,
+    testUtilities: testUtilities.length,
+    generated: excludedFiles.filter((file) => file.classification === "generated").length,
+    excluded: excludedFiles.filter((file) => file.classification === "excluded").length,
+    total: files.length + excludedFiles.length,
+  };
+
+  return {
+    loc,
+    testLoc,
+    testUtilityLoc,
+    fileCounts,
+    testFileCount: testFiles.length,
+    testToProductionCodeRatio:
+      productionCodeLoc > 0 ? (testCodeLoc / productionCodeLoc) * 100 : null,
+    testToProductionFileRatio:
+      productionFiles.length > 0 ? (testFiles.length / productionFiles.length) * 100 : null,
+    averageProductionFileLoc:
+      productionFiles.length > 0 ? productionCodeLoc / productionFiles.length : null,
+    averageTestFileLoc: testFiles.length > 0 ? testCodeLoc / testFiles.length : null,
+    coverage: aggregateCoverage(coverageRecords),
+  };
+}
+
+export function sumLoc(files: SourceFileRecord[]): LocStats {
+  return files.reduce((total, file) => addLoc(total, file.loc), emptyLoc());
+}
+
+export function countByClassification(
+  files: SourceFileRecord[],
+): Record<FileClassification, number> {
+  const counts: Record<FileClassification, number> = {
+    production: 0,
+    "unit-test": 0,
+    "integration-test": 0,
+    "e2e-test": 0,
+    "test-utility": 0,
+    generated: 0,
+    excluded: 0,
+  };
+  for (const file of files) counts[file.classification] += 1;
+  return counts;
+}
