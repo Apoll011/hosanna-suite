@@ -36,7 +36,10 @@ export function resolveOutputPath(options: {
   defaultDir: string;
 }): string | null {
   const format = options.format;
-  if (!options.output && (format === "terminal" || format === "json" || format === "agent" || format === "csv")) {
+  if (
+    !options.output &&
+    (format === "terminal" || format === "json" || format === "agent" || format === "csv")
+  ) {
     return null;
   }
 
@@ -47,7 +50,8 @@ export function resolveOutputPath(options: {
     return join(target, "index.html");
   }
 
-  const defaultName = format === "agent" ? "metrics-agent.json" : format === "json" ? "metrics.json" : "metrics.csv";
+  const defaultName =
+    format === "agent" ? "metrics-agent.json" : format === "json" ? "metrics.json" : "metrics.csv";
   if (!options.output) return join(options.root, options.defaultDir, defaultName);
   const target = resolve(options.cwd, options.output);
   if (existsSync(target) && isDirectory(target)) return join(target, defaultName);

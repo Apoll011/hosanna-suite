@@ -27,7 +27,9 @@ describe("buildCoverageCommand", () => {
 
     assert.equal(built.skippedReason, null);
     assert.equal(built.cwd, nodeWorkspace.dir);
-    assert.ok(built.command.some((token) => token.endsWith("/monocart-coverage-reports/lib/cli.js")));
+    assert.ok(
+      built.command.some((token) => token.endsWith("/monocart-coverage-reports/lib/cli.js")),
+    );
     assert.ok(built.command.includes("test"));
     assert.ok(built.command.includes("--import"));
     assert.ok(built.command.includes("-c"));

@@ -30,6 +30,7 @@ describe("parseCliArgs", () => {
   it("parses formats and validates them", () => {
     assert.equal(parseCliArgs(["--format", "html"]).format, "html");
     assert.equal(parseCliArgs(["--format=csv"]).format, "csv");
+    assert.equal(parseCliArgs(["--format=agent"]).format, "agent");
     assert.throws(() => parseCliArgs(["--format", "xml"]), /Unsupported format/);
   });
 

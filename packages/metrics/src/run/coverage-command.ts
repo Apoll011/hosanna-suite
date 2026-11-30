@@ -66,20 +66,33 @@ function buildNodeTestCommand(
   const testIndex = tokens.indexOf("--test");
   const testArgs = tokens
     .slice(testIndex + 1)
-    .filter((token) => token !== "--experimental-test-coverage" && !token.startsWith("--test-coverage-"));
+    .filter(
+      (token) =>
+        token !== "--experimental-test-coverage" &&
+        !token.startsWith("--test-coverage-") &&
+        !token.startsWith("--test-reporter"),
+    );
   const workspaceRequire = createRequire(join(workspace.dir, "package.json"));
-  const monocartPackage = createRequire(import.meta.url).resolve("monocart-coverage-reports/package.json");
+  const monocartPackage = createRequire(import.meta.url).resolve(
+    "monocart-coverage-reports/package.json",
+  );
   const monocartCli = join(dirname(monocartPackage), "lib/cli.js");
-  const tsxLoader = workspaceRequire.resolve("tsx");
+  const usesTsx = tokens
+    .slice(0, testIndex)
+    .some((token) => token === "tsx" || token.endsWith("/tsx"));
   const configPath = join(tempDirectory, "monocart.config.mjs");
-  const sourceRoot = `${resolve(workspace.dir, "src")}${process.platform === "win32" ? "\\" : "/"}`;
+  const workspaceRoot = `${resolve(workspace.dir)}${process.platform === "win32" ? "\\" : "/"}`;
   const configContent = [
     `import { fileURLToPath } from "node:url";`,
     `export default {`,
     `  outputDir: ${JSON.stringify(coverageDir)},`,
     `  reports: ["json", "lcovonly"],`,
     `  entryFilter: ({ url }) => {`,
-    `    try { return fileURLToPath(url).startsWith(${JSON.stringify(sourceRoot)}); } catch { return false; }`,
+    `    try {`,
+    `      const path = fileURLToPath(url);`,
+    `      const relative = path.slice(${JSON.stringify(workspaceRoot)}.length).replace(/\\\\/g, "/");`,
+    `      return path.startsWith(${JSON.stringify(workspaceRoot)}) && !/(^|\\/)(node_modules|test|tests|__tests__|__fixtures__)(\\/|$)|\\.(test|spec)\\.[cm]?[jt]sx?$/.test(relative);`,
+    `    } catch { return false; }`,
     `  },`,
     `};`,
     "",
@@ -87,8 +100,7 @@ function buildNodeTestCommand(
   const command = [
     process.execPath,
     monocartCli,
-    "--import",
-    tsxLoader,
+    ...(usesTsx ? ["--import", workspaceRequire.resolve("tsx")] : []),
     "-c",
     configPath,
     "test",
@@ -165,12 +177,7 @@ function buildMochaCommand(workspace: WorkspaceInfo, coverageDir: string): Cover
   }
 
   const tokens = tokenizeShell(workspace.testScript!);
-  return pnpmExec(workspace, [
-    "nyc",
-    "--reporter=lcov",
-    `--report-dir=${coverageDir}`,
-    ...tokens,
-  ]);
+  return pnpmExec(workspace, ["nyc", "--reporter=lcov", `--report-dir=${coverageDir}`, ...tokens]);
 }
 
 function removeFlags(tokens: string[], prefixes: string[]): string[] {

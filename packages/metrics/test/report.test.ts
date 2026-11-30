@@ -30,11 +30,18 @@ describe("agent report", () => {
     const report = makeReport();
     const agent = JSON.parse(renderAgentJson(report)) as {
       reportType: string;
-      findings: Array<{ kind: string; path?: string; evidence: Record<string, unknown>; suggestedAction: string }>;
+      findings: Array<{
+        kind: string;
+        path?: string;
+        evidence: Record<string, unknown>;
+        suggestedAction: string;
+      }>;
       productionFiles: Array<{ path: string; coverage: { statementDetails: unknown[] } }>;
     };
     assert.equal(agent.reportType, "hosanna-metrics-agent");
-    assert.ok(agent.findings.some((finding) => finding.kind === "production-file-without-matching-test"));
+    assert.ok(
+      agent.findings.some((finding) => finding.kind === "production-file-without-matching-test"),
+    );
     assert.ok(agent.findings.some((finding) => finding.kind === "uncovered-statements"));
     assert.ok(agent.findings.some((finding) => finding.kind === "untested-branch-outcomes"));
     assert.ok(agent.findings.every((finding) => finding.suggestedAction.length > 0));
@@ -131,6 +138,7 @@ describe("renderReport", () => {
     const report = makeReport();
     assert.match(renderReport(report, "terminal", { color: false }), /Hosanna Metrics/);
     assert.match(renderReport(report, "json"), /"schemaVersion": 1/);
+    assert.match(renderReport(report, "agent"), /"reportType": "hosanna-metrics-agent"/);
     assert.match(renderReport(report, "csv"), /^workspace,/);
     assert.match(renderReport(report, "html"), /<!doctype html>/);
   });
@@ -138,7 +146,7 @@ describe("renderReport", () => {
 
 describe("resolveOutputPath", () => {
   it("keeps terminal/json/csv on stdout when no output is given", () => {
-    for (const format of ["terminal", "json", "csv"] as const) {
+    for (const format of ["terminal", "json", "agent", "csv"] as const) {
       assert.equal(
         resolveOutputPath({ root: "/repo", cwd: "/repo", format, defaultDir: "metrics-report" }),
         null,
@@ -163,6 +171,19 @@ describe("resolveOutputPath", () => {
         defaultDir: "metrics-report",
       }),
       "/repo/.metrics/metrics.json",
+    );
+  });
+
+  it("uses a distinct default file name for agent output", () => {
+    assert.equal(
+      resolveOutputPath({
+        root: "/repo",
+        cwd: "/repo",
+        format: "agent",
+        output: ".metrics",
+        defaultDir: "metrics-report",
+      }),
+      "/repo/.metrics/metrics-agent.json",
     );
   });
 

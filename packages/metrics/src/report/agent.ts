@@ -26,16 +26,25 @@ export function renderAgentJson(report: MetricsReport): string {
         kind: "workspace-without-tests",
         workspace: workspace.name,
         message: "Workspace has no test files.",
-        evidence: { productionFiles: workspace.fileCounts.production, productionCodeLoc: workspace.loc.codeLines },
+        evidence: {
+          productionFiles: workspace.fileCounts.production,
+          productionCodeLoc: workspace.loc.codeLines,
+        },
         suggestedAction: "Add focused tests for the workspace's production modules.",
       });
-    } else if (workspace.coverage.lines.percentage === null && workspace.fileCounts.production > 0) {
+    } else if (
+      workspace.coverage.lines.percentage === null &&
+      workspace.fileCounts.production > 0
+    ) {
       findings.push({
         priority: "medium",
         kind: "workspace-without-coverage",
         workspace: workspace.name,
         message: "Workspace has tests but no line coverage report.",
-        evidence: { testFiles: workspace.testFileCount, productionFiles: workspace.fileCounts.production },
+        evidence: {
+          testFiles: workspace.testFileCount,
+          productionFiles: workspace.fileCounts.production,
+        },
         suggestedAction: "Configure a supported coverage provider and regenerate coverage.",
       });
     }
@@ -87,8 +96,18 @@ export function renderAgentJson(report: MetricsReport): string {
         coverageSources: workspace.coverageSources,
       })),
       testFiles: report.files
-        .filter((file) => file.classification === "unit-test" || file.classification === "integration-test" || file.classification === "e2e-test")
-        .map((file) => ({ path: file.path, workspace: file.workspace, classification: file.classification, loc: file.loc })),
+        .filter(
+          (file) =>
+            file.classification === "unit-test" ||
+            file.classification === "integration-test" ||
+            file.classification === "e2e-test",
+        )
+        .map((file) => ({
+          path: file.path,
+          workspace: file.workspace,
+          classification: file.classification,
+          loc: file.loc,
+        })),
       productionFiles: productionFiles.map((file) => ({
         path: file.path,
         workspace: file.workspace,
@@ -106,8 +125,10 @@ export function renderAgentJson(report: MetricsReport): string {
       findings,
       interpretation: {
         testToProductionCodeRatio: "Test code volume is not test coverage.",
-        matchingTestFiles: "Filename or import matching is evidence only, not proof that a test asserts behavior.",
-        coverage: "Counters are provider-reported. Null percentages mean the provider did not supply that counter.",
+        matchingTestFiles:
+          "Filename or import matching is evidence only, not proof that a test asserts behavior.",
+        coverage:
+          "Counters are provider-reported. Null percentages mean the provider did not supply that counter.",
       },
     },
     null,
@@ -141,7 +162,8 @@ function addFileFindings(
       path: file.path,
       message: "No coverage record was found for this production file.",
       evidence: { loc: file.loc, hasMatchingTestFile: file.hasMatchingTestFile },
-      suggestedAction: "Check provider include/exclude configuration, then add tests for uncovered behavior.",
+      suggestedAction:
+        "Check provider include/exclude configuration, then add tests for uncovered behavior.",
     });
     return;
   }
@@ -165,20 +187,24 @@ function addFileFindings(
       path: file.path,
       message: `Line coverage is below the ${lowCoverageThreshold}% project threshold.`,
       evidence: { lines: coverage.lines, uncoveredLines: file.uncoveredLines },
-      suggestedAction: "Prioritize uncovered lines that represent meaningful behavior or error paths.",
+      suggestedAction:
+        "Prioritize uncovered lines that represent meaningful behavior or error paths.",
     });
   }
 
   const uncoveredStatements = coverage.statementDetails?.filter((item) => item.hits === 0) ?? [];
   const uncoveredFunctions = coverage.functionDetails?.filter((item) => item.hits === 0) ?? [];
-  const uncoveredBranches = coverage.branchDetails?.flatMap((branch) =>
-    branch.outcomes.filter((outcome) => outcome.hits === 0).map((outcome) => ({
-      type: branch.type,
-      branchId: branch.id,
-      line: outcome.line ?? branch.startLine,
-      outcome: outcome.index,
-    })),
-  ) ?? [];
+  const uncoveredBranches =
+    coverage.branchDetails?.flatMap((branch) =>
+      branch.outcomes
+        .filter((outcome) => outcome.hits === 0)
+        .map((outcome) => ({
+          type: branch.type,
+          branchId: branch.id,
+          line: outcome.line ?? branch.startLine,
+          outcome: outcome.index,
+        })),
+    ) ?? [];
 
   if (uncoveredStatements.length > 0) {
     findings.push({
@@ -188,7 +214,8 @@ function addFileFindings(
       path: file.path,
       message: `${uncoveredStatements.length} reported statements were not executed.`,
       evidence: { statements: uncoveredStatements },
-      suggestedAction: "Add tests for uncovered statements, especially branches that encode distinct outcomes.",
+      suggestedAction:
+        "Add tests for uncovered statements, especially branches that encode distinct outcomes.",
     });
   }
   if (uncoveredFunctions.length > 0) {
@@ -199,7 +226,8 @@ function addFileFindings(
       path: file.path,
       message: `${uncoveredFunctions.length} reported functions were not executed.`,
       evidence: { functions: uncoveredFunctions },
-      suggestedAction: "Add direct behavior tests for unexecuted functions where they are part of the supported API.",
+      suggestedAction:
+        "Add direct behavior tests for unexecuted functions where they are part of the supported API.",
     });
   }
   if (uncoveredBranches.length > 0) {
@@ -210,7 +238,8 @@ function addFileFindings(
       path: file.path,
       message: `${uncoveredBranches.length} reported branch outcomes were not executed.`,
       evidence: { branches: uncoveredBranches },
-      suggestedAction: "Add cases for the missing true/false, switch, or conditional-expression outcomes.",
+      suggestedAction:
+        "Add cases for the missing true/false, switch, or conditional-expression outcomes.",
     });
   }
 }
