@@ -31,9 +31,7 @@ describe("isNoCoverageWithoutTestFailures", () => {
 
   it("does not mask a coverage error without a test summary", () => {
     assert.equal(
-      isNoCoverageWithoutTestFailures([
-        "[MCR] Not found coverage data in dir(s): coverage/.cache",
-      ]),
+      isNoCoverageWithoutTestFailures(["[MCR] Not found coverage data in dir(s): coverage/.cache"]),
       false,
     );
   });

@@ -106,7 +106,13 @@ describe("discoverCoverage", () => {
           s: { "0": 1 },
           fnMap: { "0": { name: "a", decl: { start: { line: 1 } } } },
           f: { "0": 1 },
-          branchMap: { "0": { type: "if", line: 1, locations: [{ start: { line: 1 } }, { start: { line: 2 } }] } },
+          branchMap: {
+            "0": {
+              type: "if",
+              line: 1,
+              locations: [{ start: { line: 1 } }, { start: { line: 2 } }],
+            },
+          },
           b: { "0": [1, 0] },
         },
       }),
@@ -118,7 +124,9 @@ describe("discoverCoverage", () => {
       config: DEFAULT_CONFIG,
     });
 
-    const index = result.records.find((record) => record.absolutePath.endsWith("pkg-a/src/index.ts"));
+    const index = result.records.find((record) =>
+      record.absolutePath.endsWith("pkg-a/src/index.ts"),
+    );
     assert.equal(result.reports.length, 2);
     assert.equal(result.records.length, 2);
     assert.equal(result.duplicateRecords, 1);
@@ -179,7 +187,14 @@ describe("discoverCoverage", () => {
   it("honors the configured coverage formats per workspace", () => {
     write(
       "pkg-a/coverage/coverage-final.json",
-      JSON.stringify({ [`${root}/pkg-a/src/index.ts`]: { s: { "0": 1 }, statementMap: { "0": { start: { line: 1 } } }, b: {}, f: {} } }),
+      JSON.stringify({
+        [`${root}/pkg-a/src/index.ts`]: {
+          s: { "0": 1 },
+          statementMap: { "0": { start: { line: 1 } } },
+          b: {},
+          f: {},
+        },
+      }),
     );
 
     const config: MetricsConfig = {
@@ -199,13 +214,12 @@ describe("discoverCoverage", () => {
   it("maps coverage to the nested workspace that owns the file", () => {
     const result = discoverCoverage({
       root,
-      workspaces: [
-        { ...workspace("root", "."), kind: "root" },
-        workspace("pkg-a", "pkg-a"),
-      ],
+      workspaces: [{ ...workspace("root", "."), kind: "root" }, workspace("pkg-a", "pkg-a")],
       config: DEFAULT_CONFIG,
     });
-    const record = result.records.find((entry) => entry.absolutePath.endsWith("pkg-a/src/index.ts"))!;
+    const record = result.records.find((entry) =>
+      entry.absolutePath.endsWith("pkg-a/src/index.ts"),
+    )!;
     assert.equal(record.workspace, "pkg-a");
   });
 });
@@ -220,7 +234,14 @@ describe("applyCoverageToFiles", () => {
         workspaceKind: "package",
         classification: "production",
         language: "typescript",
-        loc: { physicalLines: 2, codeLines: 1, commentLines: 0, blankLines: 0, mixedLines: 0, logicalStatements: 1 },
+        loc: {
+          physicalLines: 2,
+          codeLines: 1,
+          commentLines: 0,
+          blankLines: 0,
+          mixedLines: 0,
+          logicalStatements: 1,
+        },
         excludedReason: null,
         coverage: null,
         uncoveredLines: [],
@@ -256,25 +277,28 @@ describe("applyCoverageToFiles", () => {
   });
 
   it("ignores records for files outside the analyzed set", () => {
-    const applied = applyCoverageToFiles([], [
-      {
-        absolutePath: join(root, "pkg-a/src/index.ts"),
-        path: "pkg-a/src/index.ts",
-        workspace: "pkg-a",
-        coverage: {
-          lines: { total: 1, covered: 1, uncovered: 0, percentage: 100 },
-          statements: { total: 0, covered: 0, uncovered: 0, percentage: null },
-          functions: { total: 0, covered: 0, uncovered: 0, percentage: null },
-          branches: { total: 0, covered: 0, uncovered: 0, percentage: null },
-          format: "lcov",
-          reportPath: "pkg-a/coverage/lcov.info",
-          uncoveredLines: [],
+    const applied = applyCoverageToFiles(
+      [],
+      [
+        {
+          absolutePath: join(root, "pkg-a/src/index.ts"),
+          path: "pkg-a/src/index.ts",
+          workspace: "pkg-a",
+          coverage: {
+            lines: { total: 1, covered: 1, uncovered: 0, percentage: 100 },
+            statements: { total: 0, covered: 0, uncovered: 0, percentage: null },
+            functions: { total: 0, covered: 0, uncovered: 0, percentage: null },
+            branches: { total: 0, covered: 0, uncovered: 0, percentage: null },
+            format: "lcov",
+            reportPath: "pkg-a/coverage/lcov.info",
+            uncoveredLines: [],
+            lineHitCountsAvailable: true,
+          },
+          lineHits: null,
           lineHitCountsAvailable: true,
         },
-        lineHits: null,
-        lineHitCountsAvailable: true,
-      },
-    ]);
+      ],
+    );
     assert.equal(applied.ignoredRecords, 1);
     assert.ok(applied.warnings[0]!.includes("did not match"));
   });

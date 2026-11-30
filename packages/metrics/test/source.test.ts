@@ -49,11 +49,14 @@ before(() => {
       "",
     ].join("\n"),
   );
-  write("pkg/test/helpers/setup-env.ts", "process.env.TEST = \"1\";\n");
+  write("pkg/test/helpers/setup-env.ts", 'process.env.TEST = "1";\n');
   write("pkg/test/fixtures/sample.ts", "export const fixture = 1;\n");
 
   write("pkg2/package.json", '{"name":"pkg2"}\n');
-  write("pkg2/src/generated.ts", "// This file is auto-generated. Do not edit.\nexport const a = 1;\n");
+  write(
+    "pkg2/src/generated.ts",
+    "// This file is auto-generated. Do not edit.\nexport const a = 1;\n",
+  );
   write("pkg2/src/decorated.ts", "/** @generated */\nexport const b = 1;\n");
   write("pkg2/src/manual.ts", "export const c = 1;\n");
   write("pkg2/src/manual.test.ts", 'import { c } from "./manual.js";\nexport {};\n');

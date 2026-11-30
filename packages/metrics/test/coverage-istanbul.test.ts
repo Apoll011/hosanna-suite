@@ -20,7 +20,11 @@ describe("parseIstanbulJson", () => {
         f: { "0": 2 },
         branchMap: {
           "0": { type: "if", line: 2, locations: [{ start: { line: 2 } }, { start: { line: 3 } }] },
-          "1": { type: "cond-expr", line: 4, locations: [{ start: { line: 4 } }, { start: { line: 5 } }] },
+          "1": {
+            type: "cond-expr",
+            line: 4,
+            locations: [{ start: { line: 4 } }, { start: { line: 5 } }],
+          },
         },
         b: { "0": [1, 0], "1": [0, 0] },
       },

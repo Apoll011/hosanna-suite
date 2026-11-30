@@ -24,11 +24,7 @@ export {
 export { discoverCoverage } from "./coverage/discover.js";
 export { parseIstanbulJson } from "./coverage/istanbul.js";
 export { parseLcov } from "./coverage/lcov.js";
-export {
-  COVERAGE_PARSERS,
-  detectCoverageFormat,
-  parseCoverageReport,
-} from "./coverage/parsers.js";
+export { COVERAGE_PARSERS, detectCoverageFormat, parseCoverageReport } from "./coverage/parsers.js";
 export { addLoc, analyzeLoc, emptyLoc, isSourceExtension, languageForPath } from "./loc.js";
 export {
   normalizeCoveragePath,
@@ -42,11 +38,7 @@ export { renderCsv } from "./report/csv.js";
 export { renderHtml } from "./report/html.js";
 export { renderJson, serializeReport } from "./report/json.js";
 export { renderTerminal } from "./report/terminal.js";
-export {
-  renderReport,
-  resolveOutputPath,
-  writeReportFile,
-} from "./report/write.js";
+export { renderReport, resolveOutputPath, writeReportFile } from "./report/write.js";
 export { buildCoverageCommand } from "./run/coverage-command.js";
 export { runWorkspaceCoverage } from "./run/execute.js";
 export { discoverSourceFiles } from "./source.js";

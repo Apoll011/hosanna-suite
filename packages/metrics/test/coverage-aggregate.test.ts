@@ -74,7 +74,10 @@ describe("aggregateCoverage", () => {
 
 describe("dedupeCoverageRecords", () => {
   it("merges overlapping records for the same file without double counting", () => {
-    const first = record("/repo/a.ts", fileCoverage({ lines: metric(4, 2), uncoveredLines: [3, 4] }));
+    const first = record(
+      "/repo/a.ts",
+      fileCoverage({ lines: metric(4, 2), uncoveredLines: [3, 4] }),
+    );
     const second = record("/repo/a.ts", fileCoverage({ lines: metric(4, 3), uncoveredLines: [4] }));
 
     const result = dedupeCoverageRecords([first, second]);

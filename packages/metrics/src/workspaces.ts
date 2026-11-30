@@ -85,7 +85,9 @@ function workspacePatterns(root: string, packageJson: PackageJson): string[] {
 
 function expandWorkspacePatterns(root: string, patterns: string[]): string[] {
   const positives = patterns.filter((pattern) => !pattern.startsWith("!"));
-  const negatives = patterns.filter((pattern) => pattern.startsWith("!")).map((pattern) => pattern.slice(1));
+  const negatives = patterns
+    .filter((pattern) => pattern.startsWith("!"))
+    .map((pattern) => pattern.slice(1));
   const directories = new Set<string>();
 
   for (const pattern of positives) {
@@ -144,7 +146,9 @@ function listDirectories(directory: string): string[] {
   if (!existsSync(directory)) return [];
   try {
     return readdirSync(directory, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && entry.name !== "node_modules" && entry.name !== ".git")
+      .filter(
+        (entry) => entry.isDirectory() && entry.name !== "node_modules" && entry.name !== ".git",
+      )
       .map((entry) => entry.name);
   } catch {
     return [];
@@ -152,7 +156,10 @@ function listDirectories(directory: string): string[] {
 }
 
 function globSegmentRegex(segment: string): RegExp {
-  const escaped = segment.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]");
+  const escaped = segment
+    .replace(/[.+^${}()|[\]\\]/g, "\\$&")
+    .replace(/\*/g, "[^/]*")
+    .replace(/\?/g, "[^/]");
   return new RegExp(`^${escaped}$`);
 }
 
@@ -173,7 +180,11 @@ function workspaceKind(relativeDir: string): WorkspaceKind {
   return "root";
 }
 
-function addRootWorkspaces(root: string, rootPackageJson: PackageJson, workspaces: WorkspaceInfo[]): void {
+function addRootWorkspaces(
+  root: string,
+  rootPackageJson: PackageJson,
+  workspaces: WorkspaceInfo[],
+): void {
   const names = new Set(workspaces.map((workspace) => workspace.name));
 
   if (existsSync(join(root, "tests")) && !names.has("e2e")) {
@@ -216,14 +227,12 @@ function dedupeWorkspaces(workspaces: WorkspaceInfo[]): WorkspaceInfo[] {
   return [...byName.values()];
 }
 
-export function filterWorkspaces(
-  workspaces: WorkspaceInfo[],
-  filters: string[],
-): WorkspaceInfo[] {
+export function filterWorkspaces(workspaces: WorkspaceInfo[], filters: string[]): WorkspaceInfo[] {
   if (filters.length === 0) return workspaces;
 
   return workspaces.filter((workspace) => {
-    const basename = workspace.relativeDir.split("/").filter(Boolean).pop() ?? workspace.relativeDir;
+    const basename =
+      workspace.relativeDir.split("/").filter(Boolean).pop() ?? workspace.relativeDir;
     return filters.some(
       (filter) =>
         workspace.name === filter ||
@@ -291,6 +300,8 @@ function readJson<T>(path: string, optional = false): T {
     return JSON.parse(readFileSync(path, "utf8")) as T;
   } catch (error) {
     if (optional) return {} as T;
-    throw new Error(`Cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    throw new Error(
+      `Cannot read ${path}: ${error instanceof Error ? error.message : String(error)}`,
+    );
   }
 }

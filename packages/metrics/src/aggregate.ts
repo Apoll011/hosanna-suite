@@ -68,9 +68,7 @@ export function buildAggregate(
   };
 }
 
-function evidenceBreakdown(
-  productionFiles: SourceFileRecord[],
-): AggregateMetrics["evidence"] {
+function evidenceBreakdown(productionFiles: SourceFileRecord[]): AggregateMetrics["evidence"] {
   const breakdown: AggregateMetrics["evidence"] = { measured: 0, directTest: 0, none: 0 };
   for (const file of productionFiles) {
     if (file.evidence === "measured") breakdown.measured += 1;
@@ -80,9 +78,7 @@ function evidenceBreakdown(
   return breakdown;
 }
 
-function coverageSources(
-  productionFiles: SourceFileRecord[],
-): AggregateMetrics["coverageSources"] {
+function coverageSources(productionFiles: SourceFileRecord[]): AggregateMetrics["coverageSources"] {
   const result: AggregateMetrics["coverageSources"] = {
     lines: "unavailable",
     statements: "unavailable",

@@ -6,9 +6,14 @@ import { addLoc, analyzeLoc, emptyLoc, isSourceExtension, languageForPath } from
 
 describe("analyzeLoc", () => {
   it("separates code, comments, and blank lines", () => {
-    const source = ["// header", "", "const a = 1;", "/* block", " comment */", "const b = 2;"].join(
-      "\n",
-    );
+    const source = [
+      "// header",
+      "",
+      "const a = 1;",
+      "/* block",
+      " comment */",
+      "const b = 2;",
+    ].join("\n");
     const loc = analyzeLoc(source, "typescript", "sample.ts");
     assert.equal(loc.physicalLines, 6);
     assert.equal(loc.codeLines, 2);
@@ -27,9 +32,10 @@ describe("analyzeLoc", () => {
   });
 
   it("does not treat comment markers inside strings as comments", () => {
-    const source = ['const url = "https://example.com//path";', 'const s = "/* not a comment */";'].join(
-      "\n",
-    );
+    const source = [
+      'const url = "https://example.com//path";',
+      'const s = "/* not a comment */";',
+    ].join("\n");
     const loc = analyzeLoc(source, "typescript", "sample.ts");
     assert.equal(loc.codeLines, 2);
     assert.equal(loc.commentLines, 0);
@@ -37,7 +43,9 @@ describe("analyzeLoc", () => {
   });
 
   it("does not treat comment markers inside template literals as comments", () => {
-    const source = ["const block = `", "  // inside template", "  /* still inside */", "`;"].join("\n");
+    const source = ["const block = `", "  // inside template", "  /* still inside */", "`;"].join(
+      "\n",
+    );
     const loc = analyzeLoc(source, "typescript", "sample.ts");
     assert.equal(loc.codeLines, 4);
     assert.equal(loc.commentLines, 0);
@@ -55,7 +63,7 @@ describe("analyzeLoc", () => {
     const source = [
       "export function View() {",
       "  return (",
-      "    <div className=\"x\">",
+      '    <div className="x">',
       "      Hello world",
       "    </div>",
       "  );",
@@ -70,7 +78,9 @@ describe("analyzeLoc", () => {
   });
 
   it("counts logical statements separately from physical lines", () => {
-    const source = ["export const a = 1;", "export const b = 2;", "", "export const c = 3;"].join("\n");
+    const source = ["export const a = 1;", "export const b = 2;", "", "export const c = 3;"].join(
+      "\n",
+    );
     const loc = analyzeLoc(source, "typescript", "sample.ts");
     assert.equal(loc.codeLines, 3);
     assert.equal(loc.logicalStatements, 3);

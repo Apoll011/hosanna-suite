@@ -8,9 +8,5 @@
   },
   "lowCoverageThreshold": 50,
   "thresholds": {},
-  "exclude": [
-    "**/*.stories.*",
-    "**/routeTree.gen.ts",
-    "packages/types/src/schema.ts"
-  ]
+  "exclude": ["**/*.stories.*", "**/routeTree.gen.ts", "packages/types/src/schema.ts"]
 }

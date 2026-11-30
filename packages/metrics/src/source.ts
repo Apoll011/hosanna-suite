@@ -90,11 +90,11 @@ function collectFiles(options: {
     relativePaths = walkSourceFiles(options.root, options.config);
   } else {
     try {
-      const output = execFileSync(
-        "git",
-        ["ls-files", "-co", "--exclude-standard", "-z"],
-        { cwd: options.root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-      );
+      const output = execFileSync("git", ["ls-files", "-co", "--exclude-standard", "-z"], {
+        cwd: options.root,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+      });
       relativePaths = output
         .split("\0")
         .filter(Boolean)
@@ -102,7 +102,9 @@ function collectFiles(options: {
         .filter((path) => isSourceExtension(path));
       usedGit = true;
     } catch {
-      warnings.push("git ls-files failed; falling back to a filesystem walk (nested .gitignore files are not applied).");
+      warnings.push(
+        "git ls-files failed; falling back to a filesystem walk (nested .gitignore files are not applied).",
+      );
       relativePaths = walkSourceFiles(options.root, options.config);
     }
   }
@@ -148,15 +150,16 @@ function collectFiles(options: {
 
     if (generatedReason || excludeReason) {
       const text = safeRead(absolutePath);
-      const loc = text === null ? emptyLoc() : analyzeLoc(text, languageForPath(relativePath), relativePath);
+      const loc =
+        text === null ? emptyLoc() : analyzeLoc(text, languageForPath(relativePath), relativePath);
       const generated = generatedReason !== null || (text !== null && isGeneratedHeader(text));
       excludedFiles.push({
         path: relativePath,
         workspace: workspace.name,
         classification: generated ? "generated" : "excluded",
         reason: generated
-          ? generatedReason ?? "generated file header"
-          : excludeReason ?? "excluded by configuration",
+          ? (generatedReason ?? "generated file header")
+          : (excludeReason ?? "excluded by configuration"),
         loc,
       });
       continue;

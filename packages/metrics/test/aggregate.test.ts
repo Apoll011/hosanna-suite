@@ -41,11 +41,7 @@ function file(
   };
 }
 
-const coverageRecord = (
-  path: string,
-  total: number,
-  covered: number,
-): ResolvedCoverageRecord => ({
+const coverageRecord = (path: string, total: number, covered: number): ResolvedCoverageRecord => ({
   absolutePath: `/repo/${path}`,
   path,
   workspace: "pkg",

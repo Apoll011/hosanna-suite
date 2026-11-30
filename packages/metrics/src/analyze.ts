@@ -57,7 +57,9 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<MetricsRepo
   const config = mergeConfig(loadedConfig, cliConfig);
 
   if (options.run && command === "loc") {
-    throw new Error("--run cannot be combined with the loc command; LOC analysis never runs tests.");
+    throw new Error(
+      "--run cannot be combined with the loc command; LOC analysis never runs tests.",
+    );
   }
 
   options.onVerbose?.(`Repository root: ${root}`);
@@ -137,10 +139,7 @@ export async function analyze(options: AnalyzeOptions = {}): Promise<MetricsRepo
   });
 
   const summary = buildAggregate(applied.files, includedRecords, source.excludedFiles);
-  const coverageWarnings = [
-    ...coverageResult.warnings,
-    ...applied.warnings,
-  ];
+  const coverageWarnings = [...coverageResult.warnings, ...applied.warnings];
   const reportWarnings = uniqueWarnings([
     ...source.warnings,
     ...(command === "loc" ? ["LOC-only analysis: coverage reports were not read."] : []),
@@ -248,9 +247,9 @@ function evaluateThresholds(
   coverage: CoverageSet,
   thresholds: ThresholdConfig,
 ): MetricsReport["thresholds"] {
-  const entries = Object.entries(thresholds).filter(([, value]) => typeof value === "number") as Array<
-    [keyof ThresholdConfig, number]
-  >;
+  const entries = Object.entries(thresholds).filter(
+    ([, value]) => typeof value === "number",
+  ) as Array<[keyof ThresholdConfig, number]>;
   if (entries.length === 0) {
     return { config: thresholds, failures: [], passed: null };
   }

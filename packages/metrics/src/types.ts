@@ -6,13 +6,7 @@ export type ReportFormat = "terminal" | "html" | "json" | "agent" | "csv";
 export type WorkspaceKind = "app" | "package" | "root";
 
 export type TestFramework =
-  | "node-test"
-  | "vitest"
-  | "jest"
-  | "mocha"
-  | "playwright"
-  | "unknown"
-  | "none";
+  "node-test" | "vitest" | "jest" | "mocha" | "playwright" | "unknown" | "none";
 
 export type CoverageFormat = "lcov" | "istanbul";
 

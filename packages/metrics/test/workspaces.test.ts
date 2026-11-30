@@ -23,7 +23,10 @@ function write(path: string, content: string): void {
 
 before(() => {
   root = mkdtempSync(join(tmpdir(), "hosanna-metrics-workspaces-"));
-  write("pnpm-workspace.yaml", 'packages:\n  - "apps/*"\n  - "packages/*"\n  - "!packages/ignored"\n');
+  write(
+    "pnpm-workspace.yaml",
+    'packages:\n  - "apps/*"\n  - "packages/*"\n  - "!packages/ignored"\n',
+  );
   write("package.json", JSON.stringify({ name: "suite", private: true }));
   write(
     "apps/web/package.json",

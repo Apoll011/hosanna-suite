@@ -41,6 +41,8 @@ export function tokenizeShell(command: string): string[] {
 
 export function quoteForDisplay(tokens: string[]): string {
   return tokens
-    .map((token) => (/^[A-Za-z0-9_./:=@%+-]+$/.test(token) ? token : `'${token.replace(/'/g, "'\\''")}'`))
+    .map((token) =>
+      /^[A-Za-z0-9_./:=@%+-]+$/.test(token) ? token : `'${token.replace(/'/g, "'\\''")}'`,
+    )
     .join(" ");
 }

@@ -88,7 +88,9 @@ function buildNodeTestCommand(
           ? `--test-concurrency=${tokens[concurrencyIndex + 1]}`
           : null;
   if (
-    !testArgs.some((token) => token === "--test-concurrency" || token.startsWith("--test-concurrency="))
+    !testArgs.some(
+      (token) => token === "--test-concurrency" || token.startsWith("--test-concurrency="),
+    )
   ) {
     testArgs.unshift(configuredConcurrency ?? "--test-concurrency=1");
   }

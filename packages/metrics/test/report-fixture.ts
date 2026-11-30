@@ -16,7 +16,9 @@ const file = (partial: Partial<SourceFileRecord> & { path: string }): SourceFile
   const production = (partial.classification ?? "production") === "production";
   const matchingTestFiles =
     partial.matchingTestFiles ??
-    (production && partial.hasMatchingTestFile !== false ? ["packages/pkg/test/index.test.ts"] : []);
+    (production && partial.hasMatchingTestFile !== false
+      ? ["packages/pkg/test/index.test.ts"]
+      : []);
   return {
     absolutePath: `/repo/${partial.path}`,
     workspace: "pkg",
@@ -27,7 +29,15 @@ const file = (partial: Partial<SourceFileRecord> & { path: string }): SourceFile
     excludedReason: null,
     coverage: null,
     uncoveredLines: [],
-    evidence: partial.evidence ?? (!production ? null : partial.coverage ? "measured" : matchingTestFiles.length ? "direct-test" : "none"),
+    evidence:
+      partial.evidence ??
+      (!production
+        ? null
+        : partial.coverage
+          ? "measured"
+          : matchingTestFiles.length
+            ? "direct-test"
+            : "none"),
     hasMatchingTestFile: partial.hasMatchingTestFile ?? matchingTestFiles.length > 0,
     matchingTestFiles,
     directTestFileCount: partial.directTestFileCount ?? matchingTestFiles.length,
@@ -73,7 +83,12 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
     averageProductionFileLoc: 10,
     averageTestFileLoc: 5,
     coverage,
-    coverageSources: { lines: "reported", statements: "reported", functions: "reported", branches: "reported" },
+    coverageSources: {
+      lines: "reported",
+      statements: "reported",
+      functions: "reported",
+      branches: "reported",
+    },
     testScope: {
       filesWithDirectTests: 1,
       productionFiles: 2,
@@ -130,7 +145,10 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
           reportPath: "packages/pkg/coverage/coverage-final.json",
           statementCoverageSource: "reported",
           uncoveredLines: [3, 4, 9],
-          lineHits: [{ line: 1, hits: 1 }, { line: 2, hits: 0 }],
+          lineHits: [
+            { line: 1, hits: 1 },
+            { line: 2, hits: 0 },
+          ],
           lineHitCountsAvailable: false,
           statementDetails: [
             { id: "0", startLine: 1, endLine: 1, hits: 1 },
@@ -198,7 +216,12 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
       productionFilesWithoutMatchingTest: ["packages/pkg/src/no-data.ts"],
       filesWithZeroLineCoverage: [],
       lowCoverageFiles: [
-        { path: "packages/pkg/src/index.ts", workspace: "pkg", linePercentage: 20, uncoveredLines: 3 },
+        {
+          path: "packages/pkg/src/index.ts",
+          workspace: "pkg",
+          linePercentage: 20,
+          uncoveredLines: 3,
+        },
       ],
       workspacesWithoutCoverage: [],
       workspacesWithoutTests: [],

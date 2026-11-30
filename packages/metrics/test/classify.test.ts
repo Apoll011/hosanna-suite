@@ -11,7 +11,10 @@ describe("classifyFile", () => {
   it("treats application source as production", () => {
     assert.equal(classifyFile("apps/api/src/config/env.ts", config), "production");
     assert.equal(classifyFile("packages/ui/src/button.tsx", config), "production");
-    assert.equal(classifyFile("apps/studio/src/pages/Services/ServicesPage.tsx", config), "production");
+    assert.equal(
+      classifyFile("apps/studio/src/pages/Services/ServicesPage.tsx", config),
+      "production",
+    );
   });
 
   it("keeps production files next to tests as production", () => {
@@ -25,8 +28,14 @@ describe("classifyFile", () => {
   });
 
   it("classifies integration tests before unit tests", () => {
-    assert.equal(classifyFile("packages/api/test/integration/flow.test.ts", config), "integration-test");
-    assert.equal(classifyFile("packages/api/src/orders.integration.test.ts", config), "integration-test");
+    assert.equal(
+      classifyFile("packages/api/test/integration/flow.test.ts", config),
+      "integration-test",
+    );
+    assert.equal(
+      classifyFile("packages/api/src/orders.integration.test.ts", config),
+      "integration-test",
+    );
   });
 
   it("classifies end-to-end tests", () => {
@@ -68,7 +77,10 @@ describe("isGeneratedHeader", () => {
   });
 
   it("ignores ordinary source headers", () => {
-    assert.equal(isGeneratedHeader("// SPDX-License-Identifier: AGPL-3.0-only\nexport const x = 1;\n"), false);
+    assert.equal(
+      isGeneratedHeader("// SPDX-License-Identifier: AGPL-3.0-only\nexport const x = 1;\n"),
+      false,
+    );
     assert.equal(isGeneratedHeader("export const x = 1;\n"), false);
   });
 

@@ -86,7 +86,10 @@ describe("resolveCoverageFilePath", () => {
       root: "/home/apoll011/coding/Hosanna/suite",
     });
     assert.equal(result.exists, true);
-    assert.equal(result.absolutePath, "/home/apoll011/coding/Hosanna/suite/packages/metrics/src/config.ts");
+    assert.equal(
+      result.absolutePath,
+      "/home/apoll011/coding/Hosanna/suite/packages/metrics/src/config.ts",
+    );
   });
 
   it("falls back to the workspace for src-prefixed paths that do not exist", () => {

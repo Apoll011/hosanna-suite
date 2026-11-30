@@ -164,7 +164,10 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
   if (report.coverage.available) {
     out.push(style("Least-covered workspaces", "section", color));
     const coveredWorkspaces = report.workspaces
-      .filter((workspace) => workspace.coverage.lines.percentage !== null && workspace.coverage.lines.total > 0)
+      .filter(
+        (workspace) =>
+          workspace.coverage.lines.percentage !== null && workspace.coverage.lines.total > 0,
+      )
       .sort(
         (a, b) =>
           (a.coverage.lines.percentage ?? 100) - (b.coverage.lines.percentage ?? 100) ||
@@ -255,12 +258,17 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
       `  Status: ${style(report.run.status, report.run.status === "passed" ? "success" : report.run.status === "failed" ? "danger" : "warning", color)}   attempted: ${report.run.attempted ? "yes" : "no"}`,
     );
     for (const result of report.run.results) {
-      const status = style(result.status, result.status === "passed" ? "success" : result.status === "failed" ? "danger" : "warning", color);
+      const status = style(
+        result.status,
+        result.status === "passed" ? "success" : result.status === "failed" ? "danger" : "warning",
+        color,
+      );
       out.push(
         `  ${status.padEnd(8)} ${workspaceLabelFromName(result.workspace, report).padEnd(28)} ${result.durationMs} ms ${result.reason ? style(`(${result.reason})`, "muted", color) : ""}`,
       );
       if (result.status === "failed" && result.outputTail.length > 0) {
-        for (const line of result.outputTail.slice(-5)) out.push(style(`      ${truncate(line, width - 8)}`, "muted", color));
+        for (const line of result.outputTail.slice(-5))
+          out.push(style(`      ${truncate(line, width - 8)}`, "muted", color));
       }
     }
   }
@@ -269,7 +277,9 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
     out.push("");
     out.push(style("Thresholds", "section", color));
     if (report.thresholds.passed) {
-      out.push(`  ${style("passed", "success", color)}: ${formatThresholds(report.thresholds.config)}`);
+      out.push(
+        `  ${style("passed", "success", color)}: ${formatThresholds(report.thresholds.config)}`,
+      );
     } else {
       out.push(`  ${style("failed", "danger", color)}:`);
       for (const failure of report.thresholds.failures) {
@@ -286,7 +296,13 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
     const warnings = [...report.coverage.warnings, ...report.warnings];
     for (const warning of warnings.slice(0, 10)) out.push(`  - ${truncate(warning, width - 4)}`);
     if (warnings.length > 10) {
-      out.push(style(`  ...and ${warnings.length - 10} more (use --format json for the full list)`, "muted", color));
+      out.push(
+        style(
+          `  ...and ${warnings.length - 10} more (use --format json for the full list)`,
+          "muted",
+          color,
+        ),
+      );
     }
   }
 
@@ -356,7 +372,10 @@ function commandLabel(command: MetricsReport["command"]): string {
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+  return date
+    .toISOString()
+    .replace("T", " ")
+    .replace(/\.\d+Z$/, " UTC");
 }
 
 function formatInteger(value: number): string {
@@ -364,7 +383,9 @@ function formatInteger(value: number): string {
 }
 
 function formatDecimal(value: number | null): string {
-  return value === null ? "n/a" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value);
+  return value === null
+    ? "n/a"
+    : new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 }).format(value);
 }
 
 function formatPercent(value: number | null): string {
@@ -400,7 +421,9 @@ function renderTable(columns: Column[], rows: string[][], maxWidth: number): str
   for (const row of rows) {
     lines.push(
       columns
-        .map((column, index) => alignCell(truncate(row[index] ?? "", widths[index]!), widths[index]!, column.align))
+        .map((column, index) =>
+          alignCell(truncate(row[index] ?? "", widths[index]!), widths[index]!, column.align),
+        )
         .join("   "),
     );
   }
@@ -430,7 +453,11 @@ function useColor(): boolean {
   return Boolean(process.stdout.isTTY) && !("NO_COLOR" in process.env);
 }
 
-function style(value: string, kind: "title" | "section" | "muted" | "success" | "warning" | "danger", color: boolean): string {
+function style(
+  value: string,
+  kind: "title" | "section" | "muted" | "success" | "warning" | "danger",
+  color: boolean,
+): string {
   if (!color) return value;
   const code: Record<typeof kind, string> = {
     title: "1;36",

@@ -5,16 +5,7 @@ import ts from "typescript";
 
 import type { LocStats, SourceLanguage } from "./types.js";
 
-const SOURCE_EXTENSIONS = new Set([
-  ".js",
-  ".jsx",
-  ".mjs",
-  ".cjs",
-  ".ts",
-  ".tsx",
-  ".mts",
-  ".cts",
-]);
+const SOURCE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
 
 export function isSourceExtension(path: string): boolean {
   return SOURCE_EXTENSIONS.has(extname(path).toLowerCase());
@@ -35,14 +26,19 @@ export function languageForPath(path: string): SourceLanguage {
   }
 }
 
-export function analyzeLoc(text: string, language: SourceLanguage, fileName = "source.ts"): LocStats {
+export function analyzeLoc(
+  text: string,
+  language: SourceLanguage,
+  fileName = "source.ts",
+): LocStats {
   const starts = lineStarts(text);
   const physicalLines = starts.length;
   if (physicalLines === 0) return emptyLoc();
 
   const lineHasCode = new Array<boolean>(physicalLines).fill(false);
   const lineHasComment = new Array<boolean>(physicalLines).fill(false);
-  const variant = language === "tsx" || language === "jsx" ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard;
+  const variant =
+    language === "tsx" || language === "jsx" ? ts.LanguageVariant.JSX : ts.LanguageVariant.Standard;
 
   const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, variant, text);
   let token = scanner.scan();

@@ -82,7 +82,9 @@ export async function runCli(argv: string[], io: CliIO): Promise<number> {
         }
       }
       if (report.run.status === "failed") {
-        io.stderr("metrics: test run failed; coverage is incomplete and the exit code is non-zero.\n");
+        io.stderr(
+          "metrics: test run failed; coverage is incomplete and the exit code is non-zero.\n",
+        );
         return 1;
       }
     }

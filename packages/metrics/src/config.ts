@@ -177,7 +177,15 @@ function parseConfigObject(value: unknown, configPath: string): MetricsConfigInp
   }
   const config = value as Record<string, unknown>;
 
-  for (const key of ["include", "exclude", "testPatterns", "integrationPatterns", "e2ePatterns", "testUtilityPatterns", "generatedPatterns"]) {
+  for (const key of [
+    "include",
+    "exclude",
+    "testPatterns",
+    "integrationPatterns",
+    "e2ePatterns",
+    "testUtilityPatterns",
+    "generatedPatterns",
+  ]) {
     if (config[key] !== undefined) assertStringArray(config[key], key, configPath);
   }
 
@@ -230,7 +238,11 @@ function parseConfigObject(value: unknown, configPath: string): MetricsConfigInp
   }
 
   if (config.thresholds !== undefined) {
-    if (!config.thresholds || typeof config.thresholds !== "object" || Array.isArray(config.thresholds)) {
+    if (
+      !config.thresholds ||
+      typeof config.thresholds !== "object" ||
+      Array.isArray(config.thresholds)
+    ) {
       throw new Error(`Invalid metrics config at ${configPath}: thresholds must be an object.`);
     }
     for (const key of ["lines", "statements", "functions", "branches"] as const) {
@@ -250,7 +262,11 @@ function parseConfigObject(value: unknown, configPath: string): MetricsConfigInp
   return value as MetricsConfigInput;
 }
 
-function assertStringArray(value: unknown, key: string, configPath: string): asserts value is string[] {
+function assertStringArray(
+  value: unknown,
+  key: string,
+  configPath: string,
+): asserts value is string[] {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
     throw new Error(`Invalid metrics config at ${configPath}: ${key} must be a string array.`);
   }
@@ -258,7 +274,9 @@ function assertStringArray(value: unknown, key: string, configPath: string): ass
 
 function assertPercent(value: unknown, key: string, configPath: string): asserts value is number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) {
-    throw new Error(`Invalid metrics config at ${configPath}: ${key} must be a number from 0 to 100.`);
+    throw new Error(
+      `Invalid metrics config at ${configPath}: ${key} must be a number from 0 to 100.`,
+    );
   }
 }
 
@@ -274,9 +292,7 @@ export function mergeConfig(base: MetricsConfig, input: MetricsConfigInput | nul
     testUtilityPatterns: [...base.testUtilityPatterns, ...(input.testUtilityPatterns ?? [])],
     generatedPatterns: [...base.generatedPatterns, ...(input.generatedPatterns ?? [])],
     coverage: {
-      formats: input.coverage?.formats
-        ? [...input.coverage.formats]
-        : [...base.coverage.formats],
+      formats: input.coverage?.formats ? [...input.coverage.formats] : [...base.coverage.formats],
       paths: [...base.coverage.paths, ...(input.coverage?.paths ?? [])],
       workspaces: mergeCoverageWorkspaces(base.coverage.workspaces, input.coverage?.workspaces),
     },

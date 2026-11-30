@@ -58,7 +58,7 @@ describe("CSV report", () => {
 
   it("quotes values containing commas or quotes", () => {
     const report = makeReport();
-    report.files[0]!.matchingTestFiles = ['packages/pkg/test/a,b.test.ts', 'weird"name.test.ts'];
+    report.files[0]!.matchingTestFiles = ["packages/pkg/test/a,b.test.ts", 'weird"name.test.ts'];
     const csv = renderCsv(report);
     assert.ok(csv.includes('"packages/pkg/test/a,b.test.ts;weird""name.test.ts"'));
   });
@@ -118,7 +118,7 @@ describe("HTML report", () => {
     const html = renderHtml(makeReport());
     assert.ok(html.includes('aria-label="Report sections"'));
     assert.ok(html.includes('for="file-search"'));
-    assert.ok(html.includes('aria-sort') === false || html.includes("aria-sort"));
+    assert.ok(html.includes("aria-sort") === false || html.includes("aria-sort"));
     assert.ok(html.includes('class="skip"'));
     assert.ok(html.includes('id="file-evidence"'));
     assert.ok(html.includes("Covered lines"));
@@ -156,7 +156,12 @@ describe("resolveOutputPath", () => {
 
   it("defaults HTML to the report directory", () => {
     assert.equal(
-      resolveOutputPath({ root: "/repo", cwd: "/repo", format: "html", defaultDir: "metrics-report" }),
+      resolveOutputPath({
+        root: "/repo",
+        cwd: "/repo",
+        format: "html",
+        defaultDir: "metrics-report",
+      }),
       "/repo/metrics-report/index.html",
     );
   });
@@ -206,8 +211,8 @@ describe("writeReportFile", () => {
     const directory = mkdtempSync(join(tmpdir(), "hosanna-metrics-"));
     try {
       const target = join(directory, "nested", "report.json");
-      writeReportFile(target, "{\"ok\":true}\n");
-      assert.equal(readFileSync(target, "utf8"), "{\"ok\":true}\n");
+      writeReportFile(target, '{"ok":true}\n');
+      assert.equal(readFileSync(target, "utf8"), '{"ok":true}\n');
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

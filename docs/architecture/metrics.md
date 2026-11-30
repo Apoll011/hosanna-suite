@@ -23,13 +23,13 @@ After the coverage run, `pnpm metrics`, `pnpm metrics:coverage`, and `pnpm metri
 
 ## Commands
 
-| Command | Behavior |
-| --- | --- |
-| `pnpm metrics` | Full LOC and existing coverage report, terminal by default |
-| `pnpm metrics:loc` | LOC and test-code analysis only |
-| `pnpm metrics:coverage` | Coverage analysis only, reading reports already on disk |
-| `pnpm metrics:run` | Run supported workspace tests with coverage, then report coverage |
-| `pnpm metrics:html` | Full HTML report from existing data, written to `metrics-report/index.html` |
+| Command                 | Behavior                                                                    |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `pnpm metrics`          | Full LOC and existing coverage report, terminal by default                  |
+| `pnpm metrics:loc`      | LOC and test-code analysis only                                             |
+| `pnpm metrics:coverage` | Coverage analysis only, reading reports already on disk                     |
+| `pnpm metrics:run`      | Run supported workspace tests with coverage, then report coverage           |
+| `pnpm metrics:html`     | Full HTML report from existing data, written to `metrics-report/index.html` |
 
 Examples:
 
