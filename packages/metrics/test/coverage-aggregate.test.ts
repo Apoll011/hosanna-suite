@@ -21,6 +21,7 @@ function fileCoverage(partial: Partial<CoverageSet> & { uncoveredLines?: number[
     format: "lcov",
     reportPath: "coverage/lcov.info",
     uncoveredLines: partial.uncoveredLines ?? [],
+    lineHitCountsAvailable: true,
   };
 }
 
@@ -29,7 +30,14 @@ function record(
   coverage: FileCoverage,
   workspace = "pkg",
 ): ResolvedCoverageRecord {
-  return { absolutePath, path: absolutePath.replace(/^\//, ""), workspace, coverage };
+  return {
+    absolutePath,
+    path: absolutePath.replace(/^\//, ""),
+    workspace,
+    coverage,
+    lineHits: null,
+    lineHitCountsAvailable: true,
+  };
 }
 
 describe("metric", () => {

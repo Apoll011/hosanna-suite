@@ -218,7 +218,6 @@ tr.no-data td { color: var(--muted); }
 .gap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .gap-list { margin: 8px 0 0; padding-left: 18px; }
 .gap-list li { margin: 4px 0; }
-footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); }
 @media (max-width: 720px) {
   .top { flex-direction: column; }
   .meta { align-items: flex-start; text-align: left; }
@@ -270,7 +269,6 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         <h2 style="margin-bottom:6px">Monorepo overview</h2>
         <p class="muted">Code size, test depth, and measured execution coverage.</p>
       </div>
-      <p class="muted small">${escapeHtml(formatDate(report.generatedAt))}</p>
     </div>
     <div class="card-grid" id="cards"></div>
     <div id="overview-notes"></div>
@@ -395,9 +393,6 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     <div id="trends-body"></div>
   </section>
 </main>
-<footer>
-  ${escapeHtml(report.tool.name)} v${escapeHtml(report.tool.version)}
-</footer>
 <script>window.__HOSANNA_METRICS__ = ${data};</script>
 <script>
 (function () {
@@ -407,7 +402,8 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
 
   var fmt = new Intl.NumberFormat("en-US");
   var workspaceState = { key: "production", dir: "desc", query: "", kind: "all" };
-  var fileState = { key: "path", dir: "asc", query: "", workspace: "all", coverage: "all", evidence: "all" };
+  var fileState = { key: "path", dir: "asc", query: "", workspace: "all", coverage: "all", evidence: "all", page: 0 };
+  var filePageSize = 50;
 
   function $(id) { return document.getElementById(id); }
   function n(value) { return value === null || value === undefined ? "n/a" : fmt.format(value); }
@@ -663,7 +659,11 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
       return true;
     });
     rows = sortRows(rows, fileState.key, fileState.dir, fileAccessors());
-    $("file-rows").innerHTML = rows.map(function (file) {
+    var pageCount = Math.max(1, Math.ceil(rows.length / filePageSize));
+    fileState.page = Math.min(fileState.page, pageCount - 1);
+    var start = fileState.page * filePageSize;
+    var visibleRows = rows.slice(start, start + filePageSize);
+    $("file-rows").innerHTML = visibleRows.map(function (file) {
       var linePct = file.coverage ? file.coverage.lines.percentage : null;
       var rowClass = linePct === 0 ? "zero" : linePct !== null && linePct < 50 ? "low" : linePct === null ? "no-data" : "";
       return '<tr class="' + rowClass + '">' +
@@ -677,6 +677,11 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         '<td><span class="badge ' + (file.evidence === "measured" ? "success" : file.evidence === "direct-test" ? "accent" : "warning") + '">' + esc(file.evidence || "none") + '</span></td>' +
         '<td class="num">' + (file.directTestFileCount ? n(file.directTestFileCount) : '<span class="muted">0</span>') + '</td></tr>';
     }).join("") || '<tr><td colspan="9" class="muted">No production files match the filter.</td></tr>';
+    $("file-page-label").textContent = rows.length
+      ? n(start + 1) + "–" + n(Math.min(start + filePageSize, rows.length)) + " of " + n(rows.length) + " files"
+      : "0 files";
+    $("file-prev").disabled = fileState.page === 0;
+    $("file-next").disabled = fileState.page >= pageCount - 1;
     updateSortIndicators("file", fileState);
   }
 
@@ -685,12 +690,12 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     return '<span class="' + metricClass(metric.percentage) + ' tabular">' + pct(metric.percentage) + '</span><div class="muted small tabular">' + n(metric.covered) + ' / ' + n(metric.total) + '</div>';
   }
 
-  function compactLines(lines, limit) {
+  function compactLines(lines, limit, showHitCounts) {
     if (!lines || lines.length === 0) return '<span class="muted small">No line-level detail in this report.</span>';
     var shown = lines.slice(0, limit);
     var text = shown.map(function (item) {
       if (typeof item === "number") return n(item);
-      return n(item.line) + ' ×' + n(item.hits);
+      return n(item.line) + (showHitCounts ? ' ×' + n(item.hits) : "");
     }).join("  ·  ");
     return '<p class="detail-line-list">' + text + '</p>' + (lines.length > limit ? '<p class="muted small">First ' + n(limit) + ' of ' + n(lines.length) + ' lines.</p>' : '');
   }
@@ -703,7 +708,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     var lineHits = coverage && coverage.lineHits ? coverage.lineHits : [];
     var covered = lineHits.filter(function (entry) { return entry.hits > 0; });
     var directTests = file.matchingTestFiles || [];
-    var statementsSource = !coverage || coverage.statements.percentage === null ? "not reported by provider" : "reported by provider";
+    var statementsSource = !coverage ? "no coverage record" : coverage.statements.percentage === null ? "not reported by provider" : "reported by provider";
     detail.hidden = false;
     detail.innerHTML =
       '<div class="detail-head"><div><h3>' + esc(file.path) + '</h3><div class="muted small">' + esc(file.workspace) + ' · ' + n(file.loc.codeLines) + ' code lines · ' + (file.modifiedAt ? 'modified ' + esc(file.modifiedAt) : 'modification time unavailable') + '</div></div><span class="badge ' + (file.evidence === "measured" ? "success" : file.evidence === "direct-test" ? "accent" : "warning") + '">' + esc(file.evidence || "no direct evidence") + '</span></div>' +
@@ -715,7 +720,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         '<div class="detail-item"><div class="k">Import-matched tests</div><div class="v">' + n(file.directTestFileCount) + '</div><div class="muted small">' + n(file.directTestCodeLoc) + ' test LOC across matches</div></div>' +
       '</div>' +
       (coverage ? '<p class="muted small">Report: <span class="mono">' + esc(coverage.reportPath) + '</span> (' + esc(coverage.format) + '). Hits are aggregated across the test run.</p>' : '<p class="muted small">No report record matched this file.</p>') +
-      '<div class="line-columns"><div><h3 style="margin-top:16px">Executed lines and hit counts</h3>' + compactLines(covered, 100) + '</div><div><h3 style="margin-top:16px">Uncovered lines</h3>' + compactLines(file.uncoveredLines || [], 100) + '</div></div>' +
+      '<div class="line-columns"><div><h3 style="margin-top:16px">Covered lines' + (coverage && coverage.lineHitCountsAvailable ? ' and hits' : '') + '</h3>' + compactLines(covered, 30, Boolean(coverage && coverage.lineHitCountsAvailable)) + '</div><div><h3 style="margin-top:16px">Uncovered lines</h3>' + compactLines(file.uncoveredLines || [], 30, false) + '</div></div>' +
       '<h3>Import-matched test files</h3>' + (directTests.length ? '<ul class="detail-list">' + directTests.map(function (testPath) { return '<li class="mono">' + esc(testPath) + '</li>'; }).join("") + '</ul>' : '<p class="muted small">No test file was linked by relative import resolution or filename matching. This does not rule out indirect testing.</p>');
     detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
@@ -773,6 +778,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         var state = table === "workspace" ? workspaceState : fileState;
         if (state.key === key) state.dir = state.dir === "asc" ? "desc" : "asc";
         else { state.key = key; state.dir = key === "path" || key === "name" || key === "workspace" || key === "kind" ? "asc" : "desc"; }
+        if (table === "file") fileState.page = 0;
         if (table === "workspace") renderWorkspaces(); else renderFiles();
       });
     }
@@ -792,10 +798,12 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
       event.preventDefault();
       showWorkspace(row.getAttribute("data-workspace"));
     });
-    $("file-search").addEventListener("input", function (event) { fileState.query = event.target.value; renderFiles(); });
-    $("file-workspace").addEventListener("change", function (event) { fileState.workspace = event.target.value; renderFiles(); });
-    $("file-coverage").addEventListener("change", function (event) { fileState.coverage = event.target.value; renderFiles(); });
-    $("file-evidence").addEventListener("change", function (event) { fileState.evidence = event.target.value; renderFiles(); });
+    $("file-search").addEventListener("input", function (event) { fileState.query = event.target.value; fileState.page = 0; renderFiles(); });
+    $("file-workspace").addEventListener("change", function (event) { fileState.workspace = event.target.value; fileState.page = 0; renderFiles(); });
+    $("file-coverage").addEventListener("change", function (event) { fileState.coverage = event.target.value; fileState.page = 0; renderFiles(); });
+    $("file-evidence").addEventListener("change", function (event) { fileState.evidence = event.target.value; fileState.page = 0; renderFiles(); });
+    $("file-prev").addEventListener("click", function () { fileState.page = Math.max(0, fileState.page - 1); renderFiles(); });
+    $("file-next").addEventListener("click", function () { fileState.page += 1; renderFiles(); });
     $("file-rows").addEventListener("click", function (event) {
       var button = event.target.closest("button[data-file]");
       if (button) showFile(button.getAttribute("data-file"));
@@ -865,5 +873,9 @@ function escapeHtml(value: string): string {
 function formatDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toISOString().replace("T", " ").replace(/\.\d+Z$/, " UTC");
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  }).format(date) + " UTC";
 }

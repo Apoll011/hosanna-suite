@@ -129,6 +129,7 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
           reportPath: "packages/pkg/coverage/lcov.info",
           uncoveredLines: [3, 4, 9],
           lineHits: [{ line: 1, hits: 3 }, { line: 2, hits: 1 }],
+          lineHitCountsAvailable: true,
         },
         uncoveredLines: [3, 4, 9],
       }),
