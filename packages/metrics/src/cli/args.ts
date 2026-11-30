@@ -21,7 +21,7 @@ export type CliOptions = {
 };
 
 const COMMANDS = new Set<MetricsCommand>(["metrics", "loc", "coverage"]);
-const FORMATS = new Set<ReportFormat>(["terminal", "html", "json", "csv"]);
+const FORMATS = new Set<ReportFormat>(["terminal", "html", "json", "agent", "csv"]);
 
 export function parseCliArgs(argv: string[]): CliOptions {
   const args = argv[0] === "--" ? argv.slice(1) : argv;
@@ -62,7 +62,7 @@ export function parseCliArgs(argv: string[]): CliOptions {
 
   const format = parsed.values.format ?? null;
   if (format !== null && !FORMATS.has(format as ReportFormat)) {
-    throw new Error(`Unsupported format "${format}". Use terminal, html, json, or csv.`);
+    throw new Error(`Unsupported format "${format}". Use terminal, html, json, agent, or csv.`);
   }
 
   const failUnderRaw = parsed.values["fail-under"];
@@ -111,7 +111,7 @@ Commands:
   metrics coverage     Coverage analysis only
 
 Options:
-  --format <format>    terminal | html | json | csv (default: terminal)
+  --format <format>    terminal | html | json | agent | csv (default: terminal)
   --output <path>      Write to a file or directory
   --package <name>     Limit to a workspace (repeatable, comma-separated)
   --include <glob>     Add an include pattern (repeatable)
@@ -130,7 +130,7 @@ Examples:
   pnpm metrics loc
   pnpm metrics coverage
   pnpm metrics -- --format html
-  pnpm metrics -- --format json --output .metrics/report.json
+  pnpm metrics -- --format agent --output .metrics/agent-report.json
   pnpm metrics -- --package @hosanna/cache --run
   pnpm metrics -- --format csv --output metrics.csv
 
@@ -139,7 +139,6 @@ Coverage:
     pnpm metrics -- --package @hosanna/cache --run
 
   Supported formats: LCOV (lcov.info) and Istanbul JSON (coverage-final.json,
-  coverage-summary.json). --run supports Node's test runner via c8, Vitest, Jest,
-  and Mocha via nyc when those providers are installed. c8 statement maps are
-  line-based; use an Istanbul-instrumenting provider for independent statements.
+  coverage-summary.json). --run supports Node's test runner via Monocart, Vitest,
+  Jest, and Mocha via nyc when those providers are installed.
 `;

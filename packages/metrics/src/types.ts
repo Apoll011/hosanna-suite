@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export type MetricsCommand = "metrics" | "loc" | "coverage";
 
-export type ReportFormat = "terminal" | "html" | "json" | "csv";
+export type ReportFormat = "terminal" | "html" | "json" | "agent" | "csv";
 
 export type WorkspaceKind = "app" | "package" | "root";
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -28,7 +28,7 @@ export async function runWorkspaceCoverage(options: RunCoverageOptions): Promise
   const results: WorkspaceRunResult[] = [];
 
   for (const workspace of options.workspaces) {
-    const tempDirectory = join(tmpdir(), `hosanna-metrics-v8-${randomUUID()}`);
+    const tempDirectory = join(tmpdir(), `hosanna-metrics-${randomUUID()}`);
     try {
       const built = buildCoverageCommand(workspace, {
         coverageDir: join(workspace.dir, "coverage"),
@@ -53,24 +53,15 @@ export async function runWorkspaceCoverage(options: RunCoverageOptions): Promise
       for (const coverageFile of COVERAGE_FILES) {
         rmSync(join(workspace.dir, coverageFile), { force: true });
       }
+      if (built.configPath) rmSync(built.configPath, { force: true });
       mkdirSync(join(workspace.dir, "coverage"), { recursive: true });
+      if (built.configPath && built.configContent) {
+        mkdirSync(tempDirectory, { recursive: true });
+        writeFileSync(built.configPath, built.configContent, "utf8");
+      }
 
       const started = Date.now();
       const execution = await execute(built.command, built.cwd ?? options.root, options.onOutput);
-      if (built.statementCoverageSource === "line-mapped") {
-        const reportPath = join(workspace.dir, "coverage/coverage-final.json");
-        if (existsSync(reportPath)) {
-          writeFileSync(
-            join(workspace.dir, "coverage/.metrics-provider.json"),
-            JSON.stringify({
-              version: 1,
-              reportPath: "coverage/coverage-final.json",
-              reportModifiedAt: statSync(reportPath).mtimeMs,
-              statementCoverageSource: "line-mapped",
-            }),
-          );
-        }
-      }
       const result: WorkspaceRunResult = {
         workspace: workspace.name,
         command: built.display,

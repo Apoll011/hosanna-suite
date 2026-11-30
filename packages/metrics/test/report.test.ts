@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import { renderCsv } from "../src/report/csv.js";
+import { renderAgentJson } from "../src/report/agent.js";
 import { renderHtml } from "../src/report/html.js";
 import { renderJson, serializeReport } from "../src/report/json.js";
 import { renderTerminal } from "../src/report/terminal.js";
@@ -21,6 +22,23 @@ describe("JSON report", () => {
   it("serializes compactly", () => {
     const serialized = serializeReport(makeReport());
     assert.equal(serialized.includes("\n"), false);
+  });
+});
+
+describe("agent report", () => {
+  it("emits prioritized gaps with file evidence and actionable locations", () => {
+    const report = makeReport();
+    const agent = JSON.parse(renderAgentJson(report)) as {
+      reportType: string;
+      findings: Array<{ kind: string; path?: string; evidence: Record<string, unknown>; suggestedAction: string }>;
+      productionFiles: Array<{ path: string; coverage: { statementDetails: unknown[] } }>;
+    };
+    assert.equal(agent.reportType, "hosanna-metrics-agent");
+    assert.ok(agent.findings.some((finding) => finding.kind === "production-file-without-matching-test"));
+    assert.ok(agent.findings.some((finding) => finding.kind === "uncovered-statements"));
+    assert.ok(agent.findings.some((finding) => finding.kind === "untested-branch-outcomes"));
+    assert.ok(agent.findings.every((finding) => finding.suggestedAction.length > 0));
+    assert.ok(agent.productionFiles.some((file) => file.path === "packages/pkg/src/index.ts"));
   });
 });
 

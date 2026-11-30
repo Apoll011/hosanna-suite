@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import type { TestFramework, WorkspaceInfo } from "../types.js";
 import { quoteForDisplay, tokenizeShell } from "./tokens.js";
@@ -10,7 +10,8 @@ export type CoverageCommand = {
   display: string;
   skippedReason: string | null;
   cwd?: string;
-  statementCoverageSource?: "line-mapped";
+  configPath?: string;
+  configContent?: string;
 };
 
 export function buildCoverageCommand(
@@ -49,7 +50,7 @@ export function buildCoverageCommand(
 function buildNodeTestCommand(
   workspace: WorkspaceInfo,
   coverageDir: string,
-  tempDirectory = resolve(workspace.dir, ".metrics-v8-coverage"),
+  tempDirectory = resolve(workspace.dir, ".metrics-coverage"),
 ): CoverageCommand {
   const tokens = tokenizeShell(workspace.testScript!);
   if (tokens.length === 0) return skipped(`Workspace ${workspace.name} has an empty test script.`);
@@ -62,55 +63,45 @@ function buildNodeTestCommand(
     return skipped(`Workspace ${workspace.name} test script does not invoke the Node test runner.`);
   }
 
-  const { tokens: withoutReporters, reporters, destinations } = extractReporters(tokens);
-  const reporterArgs: string[] = [];
-  for (let index = 0; index < reporters.length; index += 1) {
-    const reporter = reporters[index]!;
-    if (reporter === "lcov" || reporter === "v8-coverage") continue;
-    const destination = destinations[index] ?? "stdout";
-    reporterArgs.push(`--test-reporter=${reporter}`, `--test-reporter-destination=${destination}`);
-  }
-  if (reporterArgs.length === 0) {
-    reporterArgs.push("--test-reporter=spec", "--test-reporter-destination=stdout");
-  }
-  const testTokens = withoutReporters.filter(
-    (token) => token !== "--experimental-test-coverage" && !token.startsWith("--test-coverage-"),
-  );
-  const testIndex = testTokens.indexOf("--test");
-  const runnerTokens = [
-    ...testTokens.slice(0, testIndex + 1),
-    ...reporterArgs,
-    ...testTokens.slice(testIndex + 1),
-  ];
-  const c8Path = createRequire(import.meta.url).resolve("c8/bin/c8.js");
+  const testIndex = tokens.indexOf("--test");
+  const testArgs = tokens
+    .slice(testIndex + 1)
+    .filter((token) => token !== "--experimental-test-coverage" && !token.startsWith("--test-coverage-"));
+  const workspaceRequire = createRequire(join(workspace.dir, "package.json"));
+  const monocartPackage = createRequire(import.meta.url).resolve("monocart-coverage-reports/package.json");
+  const monocartCli = join(dirname(monocartPackage), "lib/cli.js");
+  const tsxLoader = workspaceRequire.resolve("tsx");
+  const configPath = join(tempDirectory, "monocart.config.mjs");
+  const sourceRoot = `${resolve(workspace.dir, "src")}${process.platform === "win32" ? "\\" : "/"}`;
+  const configContent = [
+    `import { fileURLToPath } from "node:url";`,
+    `export default {`,
+    `  outputDir: ${JSON.stringify(coverageDir)},`,
+    `  reports: ["json", "lcovonly"],`,
+    `  entryFilter: ({ url }) => {`,
+    `    try { return fileURLToPath(url).startsWith(${JSON.stringify(sourceRoot)}); } catch { return false; }`,
+    `  },`,
+    `};`,
+    "",
+  ].join("\n");
   const command = [
     process.execPath,
-    c8Path,
-    "--reporter=lcov",
-    "--reporter=json",
-    `--reports-dir=${coverageDir}`,
-    `--temp-directory=${tempDirectory}`,
-    "--",
-    "pnpm",
-    "exec",
-    ...runnerTokens,
+    monocartCli,
+    "--import",
+    tsxLoader,
+    "-c",
+    configPath,
+    "test",
+    ...testArgs,
   ];
 
   return {
     command,
-    display: quoteForDisplay([
-      "c8",
-      "--reporter=lcov",
-      "--reporter=json",
-      `--reports-dir=${coverageDir}`,
-      "--",
-      "pnpm",
-      "exec",
-      ...runnerTokens,
-    ]),
+    display: quoteForDisplay(command),
     skippedReason: null,
     cwd: workspace.dir,
-    statementCoverageSource: "line-mapped",
+    configPath,
+    configContent,
   };
 }
 
@@ -180,47 +171,6 @@ function buildMochaCommand(workspace: WorkspaceInfo, coverageDir: string): Cover
     `--report-dir=${coverageDir}`,
     ...tokens,
   ]);
-}
-
-function extractReporters(tokens: string[]): {
-  tokens: string[];
-  reporters: string[];
-  destinations: string[];
-} {
-  const reporters: string[] = [];
-  const destinations: string[] = [];
-  const kept: string[] = [];
-
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index]!;
-    if (token === "--test-reporter") {
-      const value = tokens[index + 1];
-      if (value) {
-        reporters.push(value);
-        index += 1;
-      }
-      continue;
-    }
-    if (token.startsWith("--test-reporter=")) {
-      reporters.push(token.slice("--test-reporter=".length));
-      continue;
-    }
-    if (token === "--test-reporter-destination") {
-      const value = tokens[index + 1];
-      if (value) {
-        destinations.push(value);
-        index += 1;
-      }
-      continue;
-    }
-    if (token.startsWith("--test-reporter-destination=")) {
-      destinations.push(token.slice("--test-reporter-destination=".length));
-      continue;
-    }
-    kept.push(token);
-  }
-
-  return { tokens: kept, reporters, destinations };
 }
 
 function removeFlags(tokens: string[], prefixes: string[]): string[] {

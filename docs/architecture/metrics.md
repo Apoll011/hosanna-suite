@@ -17,7 +17,7 @@ pnpm metrics:html
 pnpm metrics
 ```
 
-`pnpm metrics:run` is a convenience for `pnpm metrics coverage --run`. It detects supported test runners and executes workspace scripts one at a time. Node's test runner is wrapped by c8, which writes LCOV and Istanbul-compatible JSON; Jest/Vitest and Mocha use their installed coverage providers. Review run status: skipped workspaces have no supported coverage command, and any failed workspace means coverage may be incomplete. The command removes known report files before regenerating them so an old report cannot masquerade as fresh output.
+`pnpm metrics:run` is a convenience for `pnpm metrics coverage --run`. It detects supported test runners and executes workspace scripts one at a time. Node's test runner is wrapped by Monocart, which writes LCOV and source-mapped Istanbul JSON from V8 coverage; Jest/Vitest and Mocha use their installed coverage providers. Review run status: skipped workspaces have no supported coverage command, and any failed workspace means coverage may be incomplete. The command removes known report files before regenerating them so an old report cannot masquerade as fresh output.
 
 After the coverage run, `pnpm metrics`, `pnpm metrics:coverage`, and `pnpm metrics:html` only read existing reports. Use `pnpm metrics:loc` for source statistics without coverage. Do not expect `pnpm metrics:coverage` to run tests.
 
@@ -61,9 +61,11 @@ The production file explorer labels each file as:
 
 This evidence is intentionally split. Import matching cannot prove execution, while a coverage hit proves execution during the suite run but cannot identify which test caused it. Standard LCOV and aggregate Istanbul reports do not retain that per-test relationship. The CLI does not claim individual test attribution.
 
-Line/function/branch counters remain actual provider data. c8 converts V8 coverage to Istanbul-compatible JSON, but its statement map is line-based. The report marks this as line-mapped and shows statement coverage as `n/a` rather than presenting line coverage a second time. When a provider omits independent statement counters, the report also shows `n/a`. Jest and Vitest's Istanbul instrumentation can supply statement counters and AST-mapped statement details.
+Monocart converts V8 ranges to source-mapped statement, function, and branch counters. These are independent provider-reported counters, not line totals relabeled as statements. The report shows uncovered entries with source locations.
 
-Istanbul is an instrumentation/reporting ecosystem, not a test runner. Metrics reads Istanbul JSON when present; `metrics:run` invokes c8 for Node tests, but does not silently change a workspace's test framework to Jest or Vitest.
+Istanbul is an instrumentation/reporting ecosystem, not a test runner. Metrics reads Istanbul JSON when present; `metrics:run` uses Monocart for Node tests without changing the workspace's test framework.
+
+`--format agent` produces a machine-oriented JSON report with ranked coverage and testing gaps, file and workspace evidence, test inventory, uncovered source locations, threshold status, and recommended next actions. Test-file matching is explicitly described as evidence, not proof of assertions.
 
 Click a production file in HTML to inspect its evidence source, metrics, matched test file paths, and line details. LCOV line hit counts are aggregate counts for the whole run, not test names. Istanbul data is shown as covered/uncovered lines, and summary-only reports may omit line-level detail.
 

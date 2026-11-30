@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { resolve } from "node:path";
 
 import { buildCoverageCommand } from "../src/run/coverage-command.js";
 import type { WorkspaceInfo } from "../src/types.js";
@@ -9,7 +10,7 @@ const nodeWorkspace: WorkspaceInfo = {
   name: "@hosanna/cache",
   packageName: "@hosanna/cache",
   version: "1.0.0",
-  dir: "/repo/packages/cache",
+  dir: resolve(import.meta.dirname, "../../cache"),
   relativeDir: "packages/cache",
   kind: "package",
   testScript: 'tsx --test "test/**/*.test.ts"',
@@ -18,7 +19,7 @@ const nodeWorkspace: WorkspaceInfo = {
 };
 
 describe("buildCoverageCommand", () => {
-  it("wraps the Node test runner in c8 and writes LCOV plus Istanbul JSON", () => {
+  it("runs Node tests through Monocart with source-mapped Istanbul reports", () => {
     const built = buildCoverageCommand(nodeWorkspace, {
       coverageDir: "/repo/packages/cache/coverage",
       tempDirectory: "/tmp/metrics-test-v8",
@@ -26,24 +27,22 @@ describe("buildCoverageCommand", () => {
 
     assert.equal(built.skippedReason, null);
     assert.equal(built.cwd, nodeWorkspace.dir);
-    assert.ok(built.command.some((token) => token.endsWith("/c8/bin/c8.js")));
-    assert.ok(built.command.includes("--reporter=lcov"));
-    assert.ok(built.command.includes("--reporter=json"));
-    assert.ok(built.command.includes("--reports-dir=/repo/packages/cache/coverage"));
-    assert.ok(built.command.includes("--temp-directory=/tmp/metrics-test-v8"));
-    assert.ok(built.command.includes("tsx"));
-    assert.ok(built.command.includes("--test"));
+    assert.ok(built.command.some((token) => token.endsWith("/monocart-coverage-reports/lib/cli.js")));
+    assert.ok(built.command.includes("test"));
+    assert.ok(built.command.includes("--import"));
+    assert.ok(built.command.includes("-c"));
     assert.ok(built.command.includes("test/**/*.test.ts"));
-    assert.equal(built.command.includes("--experimental-test-coverage"), false);
+    assert.equal(built.configPath, "/tmp/metrics-test-v8/monocart.config.mjs");
+    assert.match(built.configContent ?? "", /reports: \["json", "lcovonly"\]/);
+    assert.match(built.configContent ?? "", /entryFilter/);
   });
 
-  it("keeps configured Node reporters other than native coverage reporters", () => {
+  it("does not pass Node-native coverage flags into Monocart", () => {
     const built = buildCoverageCommand({
       ...nodeWorkspace,
-      testScript: 'tsx --test --test-reporter=spec --test-reporter=lcov "test/**/*.test.ts"',
+      testScript: 'tsx --test --experimental-test-coverage "test/**/*.test.ts"',
     });
-    assert.equal(built.command.filter((token) => token === "--test-reporter=spec").length, 1);
-    assert.equal(built.command.includes("--test-reporter=lcov"), false);
+    assert.equal(built.command.includes("--experimental-test-coverage"), false);
   });
 
   it("does not run unsupported workspace scripts", () => {
