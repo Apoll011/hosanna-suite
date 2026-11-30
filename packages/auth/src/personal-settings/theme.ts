@@ -70,20 +70,30 @@ export function runThemeTransition(apply: () => void) {
     return;
   }
 
+  if (document.visibilityState === "hidden") {
+    apply();
+    return;
+  }
+
   if (prefersReducedMotion()) {
     apply();
     return;
   }
 
   const doc = document as Document & {
-    startViewTransition?: (cb: () => void) => { finished: Promise<unknown> };
+    startViewTransition?: (cb: () => void) => {
+      ready: Promise<unknown>;
+      finished: Promise<unknown>;
+    };
   };
 
   if (typeof doc.startViewTransition === "function") {
     try {
-      doc.startViewTransition(() => {
+      const transition = doc.startViewTransition(() => {
         apply();
       });
+      void transition.ready.catch(() => {});
+      void transition.finished.catch(() => {});
       return;
     } catch {}
   }

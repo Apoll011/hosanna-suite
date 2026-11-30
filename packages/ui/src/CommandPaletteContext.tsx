@@ -130,6 +130,7 @@ export function CommandPaletteProvider({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (typeof event.key !== "string") return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         togglePalette();

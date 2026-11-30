@@ -13,11 +13,15 @@ function makeJwt(
   privateKey: ReturnType<typeof generateKeyPairSync>["privateKey"],
   kid = "key-1",
 ): string {
-  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid })).toString("base64url");
-  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const signature = sign("RSA-SHA256", Buffer.from(`${header}.${body}`, "utf8"), privateKey).toString(
+  const header = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT", kid })).toString(
     "base64url",
   );
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = sign(
+    "RSA-SHA256",
+    Buffer.from(`${header}.${body}`, "utf8"),
+    privateKey,
+  ).toString("base64url");
   return `${header}.${body}.${signature}`;
 }
 

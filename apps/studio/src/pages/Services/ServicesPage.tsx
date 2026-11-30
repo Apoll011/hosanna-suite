@@ -298,58 +298,44 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
   );
 
   const handleCreateServiceSubmit = async (data: { name: string; date: string; notes: string }) => {
-    try {
-      const newService = await createService({
-        name: data.name,
-        date: data.date,
-        notes: data.notes,
-        elements: [],
-      });
-      track("service_created", { has_notes: !!data.notes });
-      setIsCreateModalOpen(false);
-      navigate(`${slugPrefix}/services/${newService.id}`);
-    } catch {}
+    const newService = await createService({
+      name: data.name,
+      date: data.date,
+      notes: data.notes,
+      elements: [],
+    });
+    track("service_created", { has_notes: !!data.notes });
+    setIsCreateModalOpen(false);
+    navigate(`${slugPrefix}/services/${newService.id}`);
   };
 
   const handleEditServiceSubmit = async (data: { name: string; date: string; notes: string }) => {
     if (!editTarget) return;
-    try {
-      await updateService({
-        id: editTarget.id,
-        data: {
-          name: data.name,
-          date: data.date,
-          notes: data.notes,
-          updatedAt: editTarget.updatedAt,
-        },
-      });
-      track("service_edited");
-      setEditTarget(null);
-    } catch {}
+    await updateService({
+      id: editTarget.id,
+      data: {
+        name: data.name,
+        date: data.date,
+        notes: data.notes,
+        updatedAt: editTarget.updatedAt,
+      },
+    });
+    track("service_edited");
+    setEditTarget(null);
   };
 
   const handleDuplicateService = async (service: Service) => {
-    try {
-      let fullElements = service.elements;
-      if (!fullElements) {
-        const fullService = (servicesQuery.data || []).find((s: Service) => s.id === service.id);
-        fullElements = fullService?.elements || [];
-      }
-      await createService({
-        name: `${service.name}${t("common.copySuffix")}`,
-        date: service.date,
-        notes: service.notes || "",
-        elements: fullElements || [],
-      });
-      track("service_duplicated", { element_count: (fullElements ?? []).length });
-    } catch {
-      await createService({
-        name: `${service.name}${t("common.copySuffix")}`,
-        date: service.date,
-        notes: service.notes || "",
-        elements: [],
-      });
-    }
+    const fullElements =
+      service.elements ??
+      (servicesQuery.data || []).find((item: Service) => item.id === service.id)?.elements ??
+      [];
+    await createService({
+      name: `${service.name}${t("common.copySuffix")}`,
+      date: service.date,
+      notes: service.notes || "",
+      elements: fullElements,
+    });
+    track("service_duplicated", { element_count: fullElements.length });
   };
 
   const handleDeleteConfirm = async () => {
@@ -375,14 +361,16 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         },
       });
       track("service_archived", { archived: nextArchived });
-    } catch {}
-    setArchiveTarget(null);
-    setContextMenu(null);
+      setArchiveTarget(null);
+      setContextMenu(null);
+    } catch {
+      return;
+    }
   };
 
   const handleBatchDelete = async () => {
     const ids = Array.from(selectedServiceIds);
-    await Promise.allSettled(ids.map((id) => deleteService(id)));
+    await Promise.all(ids.map((id) => deleteService(id)));
     track("service_deleted", { count: ids.length });
     setSelectedServiceIds(new Set());
     setIsBatchDeleteOpen(false);
@@ -403,7 +391,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       }
       return Promise.resolve();
     });
-    await Promise.allSettled(updates);
+    await Promise.all(updates);
     setSelectedServiceIds(new Set());
     setIsBatchArchiveOpen(false);
   };

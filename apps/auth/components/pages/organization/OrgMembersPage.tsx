@@ -209,12 +209,17 @@ export function OrgMembersPage() {
 
   const confirmCancel = async () => {
     if (!cancelInvite) return;
+    const invite = cancelInvite;
+    const previousInvitations = invitations;
+    setInvitations((current) => current.filter((item) => item.id !== invite.id));
     setIsCancelling(true);
     try {
-      await authClient.organization.cancelInvitation({ invitationId: cancelInvite.id });
-      showToast(t("settings.members.inviteCancelled", { email: cancelInvite.email }), "success");
+      await authClient.organization.cancelInvitation({ invitationId: invite.id });
+      setCancelInvite(null);
+      showToast(t("settings.members.inviteCancelled", { email: invite.email }), "success");
       await fetchInvitations();
     } catch (err) {
+      setInvitations(previousInvitations);
       showToast(
         t("settings.members.cancelError", {
           error: (err as Error).message || "",
@@ -223,7 +228,6 @@ export function OrgMembersPage() {
       );
     } finally {
       setIsCancelling(false);
-      setCancelInvite(null);
     }
   };
 

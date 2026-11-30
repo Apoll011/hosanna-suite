@@ -228,6 +228,12 @@ This environment often uses **real production-like data** on local and hosted **
 - Do not commit secrets. `.env` is local; examples stay in `.env.example` patterns already used by the repo.
 - Be careful with billing webhooks, auth session/cookie domains, and replication checkpoints; ask if a change could strand real users or data.
 
+### Optimistic UI
+
+- For server-backed actions, update the UI immediately and assume the action succeeded rather than waiting for the response before showing the result.
+- If the request fails, restore or refresh the affected state and show a clear, actionable error. Do not leave the UI showing a success that the server rejected.
+- If the submitting modal was closed optimistically, reopen it on failure, preserve the user's input, and show the error in the modal. Use friendly copy, for example: "Sorry, we couldn't process your request. Please try again." Do not expose raw backend errors.
+
 ---
 
 ## Security and secrets

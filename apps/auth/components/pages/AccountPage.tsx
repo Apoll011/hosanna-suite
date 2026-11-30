@@ -102,6 +102,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
       showToast(t("settings.account.profile.invalidImage"), "error");
       return;
     }
+    const previousImage = user?.image ?? null;
     try {
       setIsCompressingAvatar(true);
       const compressed = await compressImage(file, 800, 0.8);
@@ -110,6 +111,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
       await syncUser();
       showToast(t("settings.account.profile.avatarUpdated"), "success");
     } catch (err: unknown) {
+      patchUser({ image: previousImage });
       showToast(
         t("settings.account.profile.avatarUpdateError", {
           error: (err as Error).message || "Error",
@@ -123,12 +125,14 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
   };
 
   const handleRemoveAvatar = async () => {
+    const previousImage = user?.image ?? null;
+    patchUser({ image: null });
     try {
-      patchUser({ image: null });
       await authClient.updateUser({ image: "" });
       await syncUser();
       showToast(t("settings.account.profile.avatarRemoved"), "success");
     } catch {
+      patchUser({ image: previousImage });
       showToast(t("settings.account.profile.avatarRemoveError"), "error");
     }
   };
@@ -138,13 +142,15 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
       showToast(t("settings.account.profile.nameEmpty"), "error");
       return;
     }
+    const previousName = user?.name ?? "";
+    patchUser({ name: draftName.trim() });
     try {
       await authClient.updateUser({ name: draftName });
-      patchUser({ name: draftName.trim() });
       setIsEditingName(false);
       await syncUser();
       showToast(t("settings.account.profile.nameSaved"), "success");
     } catch {
+      patchUser({ name: previousName });
       showToast(t("settings.account.profile.nameSaveError"), "error");
     }
   };

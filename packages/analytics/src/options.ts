@@ -8,7 +8,7 @@ export const POSTHOG_INIT_OPTIONS = {
   autocapture: true,
   capture_dead_clicks: true,
   capture_performance: true,
-  disable_session_recording: true,
+  disable_session_recording: false,
   capture_exceptions: {
     capture_unhandled_errors: true,
     capture_unhandled_rejections: true,

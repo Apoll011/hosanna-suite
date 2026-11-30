@@ -18,6 +18,9 @@ coverage/
 .tanstack/
 .dev.vars
 
+# generated metrics reports
+metrics-report/
+
 # environment (never commit secrets)
 .env
 .env.*

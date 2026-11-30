@@ -139,6 +139,11 @@ export function OrgTeamsPage() {
     if (organization?.id) await loadTeams(organization.id);
   };
 
+  const setOptimisticTeams = (next: TeamCacheItem[]) => {
+    setTeams(next);
+    if (organization?.id) writeCachedTeams(organization.id, next);
+  };
+
   const mutate = async (path: string, method: string, body?: unknown) => {
     const response = await fetch(path, {
       method,
@@ -181,15 +186,21 @@ export function OrgTeamsPage() {
   const renameTeam = async (event: FormEvent) => {
     event.preventDefault();
     if (!selected) return;
+    const previousTeams = teams;
+    const nextName = renameDraft.trim();
+    setOptimisticTeams(
+      teams.map((team) => (team.id === selected.id ? { ...team, name: nextName } : team)),
+    );
     setSaving(true);
     try {
       await mutate(`/api/organization/teams/${encodeURIComponent(selected.id)}`, "PATCH", {
-        name: renameDraft.trim(),
+        name: nextName,
       });
-      await refresh();
       setRenameOpen(false);
       setToast({ msg: t("teams.renamed"), type: "success" });
+      await refresh().catch(() => undefined);
     } catch (cause) {
+      setOptimisticTeams(previousTeams);
       setToast({
         msg: cause instanceof Error ? cause.message : t("teams.actionError"),
         type: "error",
@@ -202,12 +213,29 @@ export function OrgTeamsPage() {
   const confirmAction = async () => {
     if (!confirm) return;
     const pending = confirm;
+    const previousTeams = teams;
+    const previousActiveTeamId = activeTeamId;
+    if (pending.kind === "team") {
+      setOptimisticTeams(teams.filter((team) => team.id !== pending.team.id));
+    } else {
+      setOptimisticTeams(
+        teams.map((team) =>
+          team.id === pending.team.id
+            ? {
+                ...team,
+                memberCount: Math.max(0, team.memberCount - 1),
+                members: team.members.filter((member) => member.userId !== pending.userId),
+              }
+            : team,
+        ),
+      );
+    }
+    if (pending.kind === "team" && activeTeamId === pending.team.id) setActiveTeamId(null);
+    if (pending.kind === "team") setSelectedId(null);
     setSaving(true);
     try {
       if (pending.kind === "team") {
         await mutate(`/api/organization/teams/${encodeURIComponent(pending.team.id)}`, "DELETE");
-        if (activeTeamId === pending.team.id) setActiveTeamId(null);
-        setSelectedId(null);
       } else {
         await mutate(
           `/api/organization/teams/${encodeURIComponent(pending.team.id)}/members`,
@@ -215,13 +243,16 @@ export function OrgTeamsPage() {
           { userId: pending.userId },
         );
       }
-      await refresh();
       setToast({
         msg: pending.kind === "team" ? t("teams.deleted") : t("teams.memberRemoved"),
         type: "success",
       });
       setConfirm(null);
+      await refresh().catch(() => undefined);
     } catch (cause) {
+      setOptimisticTeams(previousTeams);
+      setActiveTeamId(previousActiveTeamId);
+      if (pending.kind === "team") setSelectedId(pending.team.id);
       setToast({
         msg: cause instanceof Error ? cause.message : t("teams.actionError"),
         type: "error",
