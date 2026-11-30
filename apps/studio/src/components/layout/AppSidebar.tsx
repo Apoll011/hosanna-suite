@@ -34,6 +34,7 @@ import {
   UserRound,
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import type { Organization as AuthOrganization } from "../../contexts/AuthContext";
 import { ViewName } from "../../layouts/view";
@@ -109,17 +110,36 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const [isOrgMenuOpen, setIsOrgMenuOpen] = useState(false);
   const orgMenuMounted = usePresence(isOrgMenuOpen);
   const orgMenuRef = useRef<HTMLDivElement>(null);
+  const orgMenuPanelRef = useRef<HTMLDivElement>(null);
+  const orgTriggerRef = useRef<HTMLButtonElement>(null);
+  const [orgMenuPosition, setOrgMenuPosition] = useState({ top: 0, left: 0 });
   const hasMultipleOrgs = (organizations?.length ?? 0) > 1;
 
   useEffect(() => {
     const closeOutside = (event: MouseEvent) => {
-      if (orgMenuRef.current && !orgMenuRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!orgMenuRef.current?.contains(target) && !orgMenuPanelRef.current?.contains(target)) {
         setIsOrgMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", closeOutside);
     return () => document.removeEventListener("mousedown", closeOutside);
   }, []);
+
+  useEffect(() => {
+    if (!orgMenuMounted) return;
+    const updatePosition = () => {
+      const rect = orgTriggerRef.current?.getBoundingClientRect();
+      if (rect) setOrgMenuPosition({ top: rect.bottom + 8, left: rect.left });
+    };
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [orgMenuMounted]);
 
   const select = (path: string) => {
     navigate(path);
@@ -218,6 +238,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const organizationContent = organization ? (
     <div className="relative min-w-0" ref={orgMenuRef}>
       <button
+        ref={orgTriggerRef}
         type="button"
         onClick={() => setIsOrgMenuOpen((current) => !current)}
         title={hasMultipleOrgs ? t("sidebar.switchWorkspace") : t("sidebar.manageOrganization")}
@@ -232,66 +253,72 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           className={`h-3 w-3 shrink-0 transition-transform duration-200 ${isOrgMenuOpen ? "rotate-180" : ""}`}
         />
       </button>
-      {orgMenuMounted && (
-        <div
-          aria-hidden={!isOrgMenuOpen}
-          inert={!isOrgMenuOpen}
-          className={`absolute left-0 right-0 top-full z-50 mt-2 space-y-1 rounded-xl border border-m3-border bg-m3-card p-2 shadow-lg [--hosanna-origin:top_left] ${isOrgMenuOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
-          role="menu"
-        >
-          {hasMultipleOrgs && (
-            <p className="px-2.5 pb-1 pt-1.5 text-label">{t("sidebar.switchWorkspace")}</p>
-          )}
-          {hasMultipleOrgs &&
-            organizations?.map((org) => {
-              const active = org.id === organization.id;
-              return (
-                <button
-                  key={org.id}
-                  type="button"
-                  role="menuitem"
-                  disabled={active}
-                  onClick={() => {
-                    setIsOrgMenuOpen(false);
-                    if (onSwitchOrganization) void onSwitchOrganization(org);
-                  }}
-                  className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${active ? "cursor-default bg-m3-primary/10 text-m3-primary" : "text-m3-text hover:bg-m3-hover"}`}
-                >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md border border-m3-border/60 bg-m3-primary/10 text-[11px] font-semibold text-m3-primary">
-                    {org.logo ? (
-                      <img src={org.logo} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      (org.name.trim().charAt(0) || "·").toUpperCase()
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold">{org.name}</span>
-                    <span className="block truncate text-caption">@{org.slug}</span>
-                  </span>
-                  {active && <Check className="h-4 w-4 shrink-0 text-m3-primary" />}
-                </button>
-              );
-            })}
-          {hasMultipleOrgs && <div className="my-1 border-t border-m3-border" />}
-          <button
-            type="button"
-            role="menuitem"
-            onMouseEnter={() => prefetchAuthAccount()}
-            onFocus={() => prefetchAuthAccount()}
-            onClick={() => {
-              setIsOrgMenuOpen(false);
-              navigateToAuthAccount({
-                path: "/account/organization/profile",
-                returnUrl: window.location.href,
-              });
-            }}
-            className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-m3-text transition-colors hover:bg-m3-hover"
+      {orgMenuMounted &&
+        createPortal(
+          <div
+            ref={orgMenuPanelRef}
+            aria-hidden={!isOrgMenuOpen}
+            inert={!isOrgMenuOpen}
+            style={{ top: orgMenuPosition.top, left: orgMenuPosition.left }}
+            className={`fixed z-50 w-60 space-y-1 rounded-xl border border-m3-border bg-m3-card p-2 shadow-lg [--hosanna-origin:top_left] ${isOrgMenuOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
+            role="menu"
           >
-            <Building2 className="h-4 w-4 shrink-0 text-m3-secondary" />
-            <span className="truncate text-xs font-medium">{t("sidebar.manageOrganization")}</span>
-          </button>
-        </div>
-      )}
+            {hasMultipleOrgs && (
+              <p className="px-2.5 pb-1 pt-1.5 text-label">{t("sidebar.switchWorkspace")}</p>
+            )}
+            {hasMultipleOrgs &&
+              organizations?.map((org) => {
+                const active = org.id === organization.id;
+                return (
+                  <button
+                    key={org.id}
+                    type="button"
+                    role="menuitem"
+                    disabled={active}
+                    onClick={() => {
+                      setIsOrgMenuOpen(false);
+                      if (onSwitchOrganization) void onSwitchOrganization(org);
+                    }}
+                    className={`flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${active ? "cursor-default bg-m3-primary/10 text-m3-primary" : "text-m3-text hover:bg-m3-hover"}`}
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-md border border-m3-border/60 bg-m3-primary/10 text-[11px] font-semibold text-m3-primary">
+                      {org.logo ? (
+                        <img src={org.logo} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        (org.name.trim().charAt(0) || "·").toUpperCase()
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold">{org.name}</span>
+                      <span className="block truncate text-caption">@{org.slug}</span>
+                    </span>
+                    {active && <Check className="h-4 w-4 shrink-0 text-m3-primary" />}
+                  </button>
+                );
+              })}
+            {hasMultipleOrgs && <div className="my-1 border-t border-m3-border" />}
+            <button
+              type="button"
+              role="menuitem"
+              onMouseEnter={() => prefetchAuthAccount()}
+              onFocus={() => prefetchAuthAccount()}
+              onClick={() => {
+                setIsOrgMenuOpen(false);
+                navigateToAuthAccount({
+                  path: "/account/organization/profile",
+                  returnUrl: window.location.href,
+                });
+              }}
+              className="flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-m3-text transition-colors hover:bg-m3-hover"
+            >
+              <Building2 className="h-4 w-4 shrink-0 text-m3-secondary" />
+              <span className="truncate text-xs font-medium">
+                {t("sidebar.manageOrganization")}
+              </span>
+            </button>
+          </div>,
+          document.body,
+        )}
     </div>
   ) : null;
 
