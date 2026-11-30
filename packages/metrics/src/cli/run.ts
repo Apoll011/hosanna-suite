@@ -54,8 +54,8 @@ export async function runCli(argv: string[], io: CliIO): Promise<number> {
 
     const format = options.format ?? report.config.output.format;
     const content = renderReport(report, format, {
-      color: !options.noColor && io.isTTY !== false,
-      width: io.columns,
+      color: !options.noColor && (io.isTTY ?? Boolean(process.stdout.isTTY)),
+      width: io.columns ?? process.stdout.columns,
     });
     const outputPath = resolveOutputPath({
       root: report.root,
