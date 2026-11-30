@@ -51,7 +51,9 @@ describe("CSV report", () => {
     const report = makeReport();
     const csv = renderCsv(report);
     assert.ok(csv.includes("evidence,direct_test_file_count,direct_test_code_loc"));
-    assert.ok(csv.includes("measured,1,5,unavailable,packages/pkg/coverage/lcov.info"));
+    assert.ok(csv.includes("measured,1,5,reported,packages/pkg/coverage/coverage-final.json"));
+    assert.ok(csv.includes('""name"":""open""'));
+    assert.ok(csv.includes('""type"":""if""'));
   });
 });
 
@@ -96,6 +98,10 @@ describe("HTML report", () => {
     assert.ok(html.includes('id="file-evidence"'));
     assert.ok(html.includes("Covered lines"));
     assert.ok(html.includes("Import-matched test files"));
+    assert.ok(html.includes('"statementDetails"'));
+    assert.ok(html.includes('"functionDetails"'));
+    assert.ok(html.includes('"branchDetails"'));
+    assert.ok(html.includes("renderCoverageBreakdowns"));
     assert.ok(html.includes("reports do not identify which test produced a hit"));
     assert.equal(html.includes("Estimated statement coverage"), false);
     assert.equal(html.includes("self-contained and makes no network requests"), false);

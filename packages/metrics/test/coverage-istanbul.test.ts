@@ -10,14 +10,18 @@ describe("parseIstanbulJson", () => {
       "/repo/packages/cache/src/index.ts": {
         path: "/repo/packages/cache/src/index.ts",
         statementMap: {
-          "0": { start: { line: 1 } },
-          "1": { start: { line: 2 } },
-          "2": { start: { line: 2 } },
-          "3": { start: { line: 4 } },
+          "0": { start: { line: 1 }, end: { line: 1 } },
+          "1": { start: { line: 2 }, end: { line: 2 } },
+          "2": { start: { line: 2 }, end: { line: 2 } },
+          "3": { start: { line: 4 }, end: { line: 4 } },
         },
         s: { "0": 1, "1": 0, "2": 3, "3": 0 },
-        fnMap: { "0": {} },
+        fnMap: { "0": { name: "open", decl: { start: { line: 1 } } } },
         f: { "0": 2 },
+        branchMap: {
+          "0": { type: "if", line: 2, locations: [{ start: { line: 2 } }, { start: { line: 3 } }] },
+          "1": { type: "cond-expr", line: 4, locations: [{ start: { line: 4 } }, { start: { line: 5 } }] },
+        },
         b: { "0": [1, 0], "1": [0, 0] },
       },
     };
@@ -33,6 +37,17 @@ describe("parseIstanbulJson", () => {
     assert.deepEqual(record.functions, { total: 1, covered: 1 });
     assert.deepEqual(record.branches, { total: 4, covered: 1 });
     assert.equal(record.lineHitCountsAvailable, false);
+    assert.deepEqual(record.statementDetails?.[1], { id: "1", startLine: 2, endLine: 2, hits: 0 });
+    assert.deepEqual(record.functionDetails, [{ id: "0", name: "open", startLine: 1, hits: 2 }]);
+    assert.deepEqual(record.branchDetails?.[1], {
+      id: "1",
+      type: "cond-expr",
+      startLine: 4,
+      outcomes: [
+        { index: 0, line: 4, hits: 0 },
+        { index: 1, line: 5, hits: 0 },
+      ],
+    });
   });
 
   it("falls back to l counters when no statement map exists", () => {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { emptyCoverageSet, emptyMetric, metric } from "../src/coverage/aggregate.js";
+import { emptyCoverageSet, metric } from "../src/coverage/aggregate.js";
 import { DEFAULT_CONFIG } from "../src/config.js";
 import type { MetricsReport, SourceFileRecord, WorkspaceReport } from "../src/types.js";
 
@@ -40,6 +40,7 @@ const file = (partial: Partial<SourceFileRecord> & { path: string }): SourceFile
 export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsReport {
   const coverage = emptyCoverageSet();
   coverage.lines = metric(100, 80);
+  coverage.statements = metric(2, 1);
   coverage.functions = metric(20, 10);
   coverage.branches = metric(10, 2);
 
@@ -72,7 +73,7 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
     averageProductionFileLoc: 10,
     averageTestFileLoc: 5,
     coverage,
-    coverageSources: { lines: "reported", statements: "unavailable", functions: "reported", branches: "reported" },
+    coverageSources: { lines: "reported", statements: "reported", functions: "reported", branches: "reported" },
     testScope: {
       filesWithDirectTests: 1,
       productionFiles: 2,
@@ -122,14 +123,34 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
         evidence: "measured",
         coverage: {
           lines: metric(100, 80),
-          statements: emptyMetric(),
-          functions: metric(20, 10),
-          branches: metric(10, 2),
-          format: "lcov",
-          reportPath: "packages/pkg/coverage/lcov.info",
+          statements: metric(2, 1),
+          functions: metric(2, 1),
+          branches: metric(3, 2),
+          format: "istanbul",
+          reportPath: "packages/pkg/coverage/coverage-final.json",
           uncoveredLines: [3, 4, 9],
-          lineHits: [{ line: 1, hits: 3 }, { line: 2, hits: 1 }],
-          lineHitCountsAvailable: true,
+          lineHits: [{ line: 1, hits: 1 }, { line: 2, hits: 0 }],
+          lineHitCountsAvailable: false,
+          statementDetails: [
+            { id: "0", startLine: 1, endLine: 1, hits: 1 },
+            { id: "1", startLine: 2, endLine: 3, hits: 0 },
+          ],
+          functionDetails: [
+            { id: "0", name: "open", startLine: 1, hits: 1 },
+            { id: "1", name: "close", startLine: 4, hits: 0 },
+          ],
+          branchDetails: [
+            {
+              id: "0",
+              type: "if",
+              startLine: 2,
+              outcomes: [
+                { index: 0, line: 2, hits: 1 },
+                { index: 1, line: 3, hits: 0 },
+                { index: 2, line: 4, hits: 1 },
+              ],
+            },
+          ],
         },
         uncoveredLines: [3, 4, 9],
       }),
@@ -158,9 +179,9 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
       available: true,
       reports: [
         {
-          path: "packages/pkg/coverage/lcov.info",
-          absolutePath: "/repo/packages/pkg/coverage/lcov.info",
-          format: "lcov",
+          path: "packages/pkg/coverage/coverage-final.json",
+          absolutePath: "/repo/packages/pkg/coverage/coverage-final.json",
+          format: "istanbul",
           workspace: "pkg",
           records: 1,
           warnings: [],

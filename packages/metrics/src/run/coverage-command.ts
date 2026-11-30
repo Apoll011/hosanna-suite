@@ -75,6 +75,12 @@ function buildNodeTestCommand(
   const testTokens = withoutReporters.filter(
     (token) => token !== "--experimental-test-coverage" && !token.startsWith("--test-coverage-"),
   );
+  const testIndex = testTokens.indexOf("--test");
+  const runnerTokens = [
+    ...testTokens.slice(0, testIndex + 1),
+    ...reporterArgs,
+    ...testTokens.slice(testIndex + 1),
+  ];
   const c8Path = createRequire(import.meta.url).resolve("c8/bin/c8.js");
   const command = [
     process.execPath,
@@ -86,7 +92,7 @@ function buildNodeTestCommand(
     "--",
     "pnpm",
     "exec",
-    ...testTokens,
+    ...runnerTokens,
   ];
 
   return {
@@ -99,7 +105,7 @@ function buildNodeTestCommand(
       "--",
       "pnpm",
       "exec",
-      ...testTokens,
+      ...runnerTokens,
     ]),
     skippedReason: null,
     cwd: workspace.dir,
