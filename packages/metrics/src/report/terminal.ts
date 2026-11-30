@@ -294,9 +294,9 @@ function workspaceLabelFromName(name: string, report: MetricsReport): string {
   return workspace ? workspaceLabel(workspace) : name;
 }
 
-function formatThresholds(config: Record<string, number | undefined>): string {
+function formatThresholds(config: Partial<Record<string, number>>): string {
   return Object.entries(config)
-    .filter(([, value]) => typeof value === "number")
+    .filter((entry): entry is [string, number] => typeof entry[1] === "number")
     .map(([key, value]) => `${key} >= ${formatPercent(value)}`)
     .join(" | ");
 }

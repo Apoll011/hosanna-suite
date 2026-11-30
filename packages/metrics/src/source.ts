@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import type { Dirent } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
 import { classifyFile, isGeneratedHeader, matchesAny } from "./classify.js";
@@ -58,8 +59,8 @@ export function discoverSourceFiles(options: {
   config: MetricsConfig;
   useGit?: boolean;
 }): SourceDiscoveryResult {
-  const { files, excludedFiles, warnings, usedGit } = collectFiles(options);
-  const withTests = attachMatchingTests(files);
+  const { files, excludedFiles, warnings, usedGit, testImports } = collectFiles(options);
+  const withTests = attachMatchingTests(files, testImports);
 
   return {
     files: withTests,
@@ -79,6 +80,7 @@ function collectFiles(options: {
   excludedFiles: ExcludedFileRecord[];
   warnings: string[];
   usedGit: boolean;
+  testImports: Map<string, string[]>;
 } {
   const warnings: string[] = [];
   let usedGit = false;
@@ -108,6 +110,7 @@ function collectFiles(options: {
   const seen = new Set<string>();
   const files: SourceFileRecord[] = [];
   const excludedFiles: ExcludedFileRecord[] = [];
+  const testImports = new Map<string, string[]>();
 
   for (const relativePath of relativePaths.sort()) {
     if (seen.has(relativePath)) continue;
@@ -187,6 +190,10 @@ function collectFiles(options: {
     }
 
     const loc = analyzeLoc(text, languageForPath(relativePath), relativePath);
+    if (isExecutableTest(classification)) {
+      const specifiers = extractModuleSpecifiers(text);
+      if (specifiers.length > 0) testImports.set(absolutePath, specifiers);
+    }
     files.push({
       path: relativePath,
       absolutePath,
@@ -203,7 +210,7 @@ function collectFiles(options: {
     });
   }
 
-  return { files, excludedFiles, warnings, usedGit };
+  return { files, excludedFiles, warnings, usedGit, testImports };
 }
 
 function attachMatchingTests(files: SourceFileRecord[]): SourceFileRecord[] {
@@ -283,7 +290,7 @@ function walkSourceFiles(root: string, config: MetricsConfig): string[] {
   const results: string[] = [];
 
   const walk = (directory: string): void => {
-    let entries: ReturnType<typeof readdirSync>;
+    let entries: Dirent[];
     try {
       entries = readdirSync(directory, { withFileTypes: true });
     } catch {
