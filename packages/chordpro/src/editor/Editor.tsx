@@ -36,6 +36,7 @@ export function preloadEditor(): Promise<React.ComponentType<IAceEditorProps>> {
         const [reactAceModule] = await Promise.all([
           import("react-ace"),
           import("ace-builds/src-noconflict/ext-language_tools"),
+          import("ace-builds/src-noconflict/ext-searchbox"),
           import("ace-builds/src-noconflict/theme-dracula"),
           import("ace-builds/src-noconflict/theme-github"),
           import("ace-builds/src-noconflict/theme-monokai"),
@@ -364,7 +365,7 @@ interface ContextMenuState {
 const MENU_ITEMS: { type: SectionType; label: string; shortcut: string }[] = [
   { type: "verse", label: "Envolver em Verso", shortcut: "Alt+V" },
   { type: "chorus", label: "Envolver em Refrão", shortcut: "Alt+R" },
-  { type: "bridge", label: "Envolver em Ponte", shortcut: "Alt+B" },
+  { type: "bridge", label: "Envolver em Ponte", shortcut: "Alt+P" },
 ];
 
 function EditorContextMenu({
@@ -636,7 +637,7 @@ function TextEditor({
         });
         editor.commands.addCommand({
           name: "wrapInBridge",
-          bindKey: { win: "Alt-B", mac: "Alt-B" },
+          bindKey: { win: "Alt-P", mac: "Alt-P" },
           exec: (ed: any) => wrapSelectionInSection(ed, "bridge"),
         });
 
