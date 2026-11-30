@@ -136,10 +136,11 @@ Examples:
 
 Coverage:
   Tests never run implicitly. Use --run or generate reports yourself:
-    pnpm --filter <pkg> exec tsx --test --experimental-test-coverage \\
-      --test-reporter=lcov --test-reporter-destination=coverage/lcov.info "test/**/*.test.ts"
+    c8 --reporter=lcov --reporter=json --reports-dir=coverage -- \\
+      pnpm exec tsx --test "test/**/*.test.ts"
 
   Supported formats: LCOV (lcov.info) and Istanbul JSON (coverage-final.json,
-  coverage-summary.json). --run supports Node's test runner, Vitest, Jest, and
-  Mocha via nyc when those providers are installed.
+  coverage-summary.json). --run supports Node's test runner via c8, Vitest, Jest,
+  and Mocha via nyc when those providers are installed. c8 statement maps are
+  line-based; use an Istanbul-instrumenting provider for independent statements.
 `;
