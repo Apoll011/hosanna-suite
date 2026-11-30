@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { existsSync } from "node:fs";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export function toPosix(value: string): string {
-  return value.split(sep).join("/");
+  return value.replace(/\\/g, "/");
 }
 
 export function normalizeRelativePath(value: string): string {

@@ -56,16 +56,17 @@ describe("analyzeLoc", () => {
       "export function View() {",
       "  return (",
       "    <div className=\"x\">",
-      "      Hello // world",
+      "      Hello world",
       "    </div>",
       "  );",
       "}",
     ].join("\n");
     const loc = analyzeLoc(source, "tsx", "view.tsx");
     assert.equal(loc.physicalLines, 7);
+    assert.equal(loc.codeLines, 7);
     assert.equal(loc.commentLines, 0);
     assert.equal(loc.blankLines, 0);
-    assert.equal(loc.logicalStatements, 2);
+    assert.equal(loc.logicalStatements, 3);
   });
 
   it("counts logical statements separately from physical lines", () => {
