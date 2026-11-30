@@ -32,6 +32,7 @@ describe("parseIstanbulJson", () => {
     assert.deepEqual(record.statements, { total: 4, covered: 2 });
     assert.deepEqual(record.functions, { total: 1, covered: 1 });
     assert.deepEqual(record.branches, { total: 4, covered: 1 });
+    assert.equal(record.lineHitCountsAvailable, false);
   });
 
   it("falls back to l counters when no statement map exists", () => {

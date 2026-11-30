@@ -408,6 +408,11 @@ tr.no-data td { color: var(--muted); }
   function $(id) { return document.getElementById(id); }
   function n(value) { return value === null || value === undefined ? "n/a" : fmt.format(value); }
   function pct(value) { return value === null || value === undefined ? "n/a" : value.toFixed(1) + "%"; }
+  function dateLabel(value) {
+    if (!value) return "unknown";
+    var date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  }
   function esc(value) {
     return String(value === null || value === undefined ? "" : value)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -460,7 +465,7 @@ tr.no-data td { color: var(--muted); }
       ["Production LOC", n(summary.loc.codeLines), n(summary.fileCounts.production) + " production files", null],
       ["Test LOC", n(summary.testLoc.codeLines), n(summary.testFileCount) + " test files", null],
       ["Test/code", pct(summary.testToProductionCodeRatio), "test LOC compared with production LOC", null],
-      ["Direct test scope", pct(summary.testScope.codePercentage), n(summary.testScope.filesWithDirectTests) + " matched files · " + n(summary.testScope.codeLocWithDirectTests) + " production LOC", null],
+      ["Direct test match", pct(summary.testScope.codePercentage), n(summary.testScope.filesWithDirectTests) + " linked files · " + n(summary.evidence.none) + " without either signal", null],
       ["Line coverage", pct(summary.coverage.lines.percentage), summary.coverage.lines.percentage === null ? "no line counters reported" : n(summary.coverage.lines.covered) + " / " + n(summary.coverage.lines.total) + " units · " + n(summary.coverageScope.measuredFiles) + " / " + n(summary.coverageScope.productionFiles) + " files", summary.coverage.lines.percentage],
       ["Workspaces", n(DATA.workspaces.length), apps + " apps | " + packages + " packages | " + (DATA.workspaces.length - apps - packages) + " root", null]
     ];
@@ -490,6 +495,9 @@ tr.no-data td { color: var(--muted); }
     }
     if (DATA.coverage.warnings && DATA.coverage.warnings.length) {
       status.push('<details><summary>' + n(DATA.coverage.warnings.length) + ' coverage warnings</summary><ul class="gap-list">' + DATA.coverage.warnings.map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul></details>');
+    }
+    if (DATA.warnings && DATA.warnings.length) {
+      status.push('<details><summary>' + n(DATA.warnings.length) + ' analysis notes</summary><ul class="gap-list">' + DATA.warnings.map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul></details>');
     }
     $("overview-notes").innerHTML = status.length ? '<div class="status-strip">' + status.join("") + '</div>' : "";
   }
@@ -543,8 +551,8 @@ tr.no-data td { color: var(--muted); }
         '<td class="path">' + esc(report.path) + '</td>' +
         '<td><span class="badge">' + esc(report.format) + '</span></td>' +
         '<td class="num">' + n(report.records) + '</td>' +
-        '<td class="mono small">' + esc(report.modifiedAt || "unknown") + '</td>' +
-        '<td><span class="status-dot ' + (stale ? "stale" : "") + '">' + (stale ? "older than source" : "mtime check passed") + '</span></td></tr>';
+        '<td class="mono small">' + esc(dateLabel(report.modifiedAt)) + '</td>' +
+        '<td><span class="status-dot ' + (stale ? "stale" : "") + '">' + (stale ? "older than source" : "not flagged stale") + '</span></td></tr>';
     }).join("");
   }
 

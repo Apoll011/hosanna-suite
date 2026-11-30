@@ -94,9 +94,11 @@ describe("HTML report", () => {
     assert.ok(html.includes('aria-sort') === false || html.includes("aria-sort"));
     assert.ok(html.includes('class="skip"'));
     assert.ok(html.includes('id="file-evidence"'));
-    assert.ok(html.includes("Executed lines and hit counts"));
+    assert.ok(html.includes("Covered lines"));
     assert.ok(html.includes("Import-matched test files"));
-    assert.ok(html.includes("aggregate hits, not per-test attribution"));
+    assert.ok(html.includes("reports do not identify which test produced a hit"));
+    assert.equal(html.includes("Estimated statement coverage"), false);
+    assert.equal(html.includes("self-contained and makes no network requests"), false);
   });
 });
 

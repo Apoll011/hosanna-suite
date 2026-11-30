@@ -63,7 +63,7 @@ This evidence is intentionally split. Import matching cannot prove execution, wh
 
 Line/function/branch counters remain actual provider data. When a provider omits statement counters, the report shows statement coverage as `n/a` rather than estimating it from line hits. For statement coverage, use a runner/provider that emits statement counters.
 
-Click a production file in HTML to inspect its evidence source, metrics, matched test file paths, and line details. Covered line hit counts are aggregate counts for the whole run, not test names. Summary-only Istanbul reports may not include line-level detail.
+Click a production file in HTML to inspect its evidence source, metrics, matched test file paths, and line details. LCOV line hit counts are aggregate counts for the whole run, not test names. Istanbul data is shown as covered/uncovered lines, and summary-only reports may omit line-level detail.
 
 ### Freshness
 
