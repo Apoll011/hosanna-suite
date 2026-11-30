@@ -33,6 +33,10 @@ describe("parseCliArgs", () => {
     assert.throws(() => parseCliArgs(["--format", "xml"]), /Unsupported format/);
   });
 
+  it("accepts the option separator forwarded by pnpm scripts", () => {
+    assert.equal(parseCliArgs(["--", "--format", "html"]).format, "html");
+  });
+
   it("splits repeated and comma-separated filters", () => {
     const options = parseCliArgs([
       "--package",

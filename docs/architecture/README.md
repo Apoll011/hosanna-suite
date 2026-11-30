@@ -15,6 +15,7 @@ Hosanna is a **local-first worship planning platform**: churches organize songs 
 | [data-erasure.md](./data-erasure.md)                           | Current deletion paths and the planned account / organization erasure workflow |
 | [suite-hub-and-preferences.md](./suite-hub-and-preferences.md) | Auth home, App Switcher, catalog API, personal settings + app scopes           |
 | [notifications.md](./notifications.md)                         | Unified inbox / push / email dispatcher (auth-hosted)                          |
+| [metrics.md](./metrics.md)                                     | Monorepo LOC, testing evidence, coverage reports, and CLI workflow              |
 | [external-integrations.md](./external-integrations.md)         | Supabase, Firebase, AI, YouTube, email, …                                      |
 | [mcp-domain-packs.md](./mcp-domain-packs.md)                   | MCP + Logos domains: how tool calls work, how to expand                        |
 | [improvements.md](./improvements.md)                           | Bugs, TODOs, tech debt, and suggested fixes                                    |

@@ -24,8 +24,9 @@ const COMMANDS = new Set<MetricsCommand>(["metrics", "loc", "coverage"]);
 const FORMATS = new Set<ReportFormat>(["terminal", "html", "json", "csv"]);
 
 export function parseCliArgs(argv: string[]): CliOptions {
+  const args = argv[0] === "--" ? argv.slice(1) : argv;
   const parsed = parseArgs({
-    args: argv,
+    args,
     allowPositionals: true,
     strict: true,
     options: {

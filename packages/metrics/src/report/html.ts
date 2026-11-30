@@ -227,6 +227,11 @@ tr.no-data td { color: var(--muted); }
 .file-detail { margin-top: 14px; }
 .file-detail .line-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
 .file-detail .source-callout { border-left: 3px solid var(--accent); background: var(--accent-tint); padding: 10px 12px; border-radius: var(--radius-sm); }
+.inventory { margin-top: 14px; }
+.inventory td { vertical-align: middle; }
+.status-dot { display: inline-flex; align-items: center; gap: 7px; }
+.status-dot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+.status-dot.stale::before { background: var(--warning); }
 .empty { border: 1px dashed var(--border); background: var(--sidebar); border-radius: var(--radius-lg); padding: 18px; color: var(--muted); text-align: center; }
 .gap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .gap-list { margin: 8px 0 0; padding-left: 18px; }
@@ -303,6 +308,17 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         <div class="legend"><span><i class="swatch"></i>Production code</span><span><i class="swatch test"></i>Test code</span></div>
       </article>
     </div>
+    <article class="panel inventory">
+      <h3>Coverage report inventory <span class="badge" id="report-count"></span></h3>
+      <p class="muted small">Reports discovered for this analysis, including their age and whether source changes appear newer than the report.</p>
+      <div class="table-wrap" style="max-height:360px">
+        <table aria-label="Coverage report inventory">
+          <thead><tr><th>Workspace</th><th>Report</th><th>Format</th><th class="num">File records</th><th>Last written</th><th>Status</th></tr></thead>
+          <tbody id="coverage-report-rows"></tbody>
+        </table>
+      </div>
+      <div id="coverage-report-empty" class="empty" hidden>No coverage reports were discovered. Generate coverage first, then rebuild the report.</div>
+    </article>
   </section>
 
   <section id="workspaces">
@@ -503,6 +519,17 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     if (DATA.run && DATA.run.status === "failed") {
       notes += '<div class="callout danger"><strong>Test run failed</strong>At least one workspace exited with a non-zero status. Coverage below may be incomplete and must not be treated as a successful run.</div>';
     }
+    if (DATA.run && DATA.run.status !== "failed") {
+      var runPassed = DATA.run.results.filter(function (result) { return result.status === "passed"; }).length;
+      var runSkipped = DATA.run.results.filter(function (result) { return result.status === "skipped"; }).length;
+      notes += '<div class="callout success"><strong>Test run: ' + esc(DATA.run.status) + '</strong>' + n(runPassed) + ' workspace(s) passed, ' + n(runSkipped) + ' skipped. Review skipped workspaces before treating coverage as suite-wide.</div>';
+    }
+    if (DATA.coverage.warnings && DATA.coverage.warnings.length) {
+      notes += '<div class="callout warning"><strong>Coverage report warnings</strong><ul class="gap-list">' + DATA.coverage.warnings.slice(0, 8).map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul>' + (DATA.coverage.warnings.length > 8 ? '<p class="muted small">' + n(DATA.coverage.warnings.length - 8) + ' additional warnings are in the JSON report.</p>' : '') + '</div>';
+    }
+    if (DATA.warnings && DATA.warnings.length) {
+      notes += '<div class="callout"><strong>Analysis notes</strong><ul class="gap-list">' + DATA.warnings.slice(0, 6).map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul>' + (DATA.warnings.length > 6 ? '<p class="muted small">' + n(DATA.warnings.length - 6) + ' additional notes are in the JSON report.</p>' : '') + '</div>';
+    }
     if (DATA.thresholds && DATA.thresholds.passed === false) {
       notes += '<div class="callout danger"><strong>Coverage threshold failed</strong>' + DATA.thresholds.failures.map(function (f) {
         return esc(f.metric) + ": required " + pct(f.required) + ", actual " + pct(f.actual);
@@ -554,6 +581,22 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
         '<span class="chart-value">' + n(prod) + ' / ' + n(test) + '</span></div>';
     }).join("");
     $("chart-loc").innerHTML = rows || '<div class="empty">No workspaces in scope.</div>';
+  }
+
+  function renderReportInventory() {
+    var reports = DATA.coverage.reports || [];
+    $("report-count").textContent = n(reports.length) + " reports";
+    $("coverage-report-empty").hidden = reports.length > 0;
+    var rows = reports.slice().sort(function (a, b) { return a.workspace.localeCompare(b.workspace) || a.path.localeCompare(b.path); });
+    $("coverage-report-rows").innerHTML = rows.map(function (report) {
+      var stale = Boolean(report.stale);
+      return '<tr><td>' + esc(report.workspace) + '</td>' +
+        '<td class="path">' + esc(report.path) + '</td>' +
+        '<td><span class="badge">' + esc(report.format) + '</span></td>' +
+        '<td class="num">' + n(report.records) + '</td>' +
+        '<td class="mono small">' + esc(report.modifiedAt || "unknown") + '</td>' +
+        '<td><span class="status-dot ' + (stale ? "stale" : "") + '">' + (stale ? "older than source" : "no newer source detected") + '</span></td></tr>';
+    }).join("");
   }
 
   function workspaceAccessors() {
@@ -659,10 +702,10 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
       if (fileState.workspace !== "all" && file.workspace !== fileState.workspace) return false;
       if (fileState.query && file.path.toLowerCase().indexOf(fileState.query.toLowerCase()) === -1) return false;
       var linePct = file.coverage ? file.coverage.lines.percentage : null;
-      if (fileState.coverage === "low") return linePct !== null && linePct < 50;
-      if (fileState.coverage === "zero") return linePct === 0;
-      if (fileState.coverage === "none") return linePct === null;
-      if (fileState.coverage === "missing-test") return !file.hasMatchingTestFile;
+      if (fileState.coverage === "low" && (linePct === null || linePct >= 50)) return false;
+      if (fileState.coverage === "zero" && linePct !== 0) return false;
+      if (fileState.coverage === "none" && linePct !== null) return false;
+      if (fileState.coverage === "missing-test" && file.hasMatchingTestFile) return false;
       if (fileState.evidence !== "all" && file.evidence !== fileState.evidence) return false;
       return true;
     });
@@ -833,6 +876,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
   renderCoverageChart("chart-functions", "functions");
   renderCoverageChart("chart-branches", "branches");
   renderLocChart();
+  renderReportInventory();
   renderWorkspaces();
   renderFiles();
   renderGaps();
