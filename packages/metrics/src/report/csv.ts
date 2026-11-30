@@ -29,6 +29,11 @@ const HEADERS = [
   "uncovered_lines",
   "has_matching_test_file",
   "matching_test_files",
+  "evidence",
+  "direct_test_file_count",
+  "direct_test_code_loc",
+  "statement_coverage_source",
+  "coverage_report",
 ];
 
 export function renderCsv(report: MetricsReport): string {
@@ -64,6 +69,17 @@ export function renderCsv(report: MetricsReport): string {
       file.uncoveredLines.join(";"),
       file.hasMatchingTestFile ? "true" : "false",
       file.matchingTestFiles.join(";"),
+      file.evidence ?? "",
+      String(file.directTestFileCount),
+      String(file.directTestCodeLoc),
+      coverage
+        ? coverage.statements.percentage === null
+          ? "unavailable"
+          : coverage.statementsDerived
+            ? "derived-from-line-hits"
+            : "reported"
+        : "unavailable",
+      coverage?.reportPath ?? "",
     ]);
   }
 

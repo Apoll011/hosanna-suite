@@ -154,8 +154,12 @@ describe("applyCoverageToFiles", () => {
         excludedReason: null,
         coverage: null,
         uncoveredLines: [],
+        evidence: null,
         hasMatchingTestFile: true,
         matchingTestFiles: [],
+        directTestFileCount: 0,
+        directTestCodeLoc: 0,
+        modifiedAt: null,
       },
     ];
 
@@ -167,6 +171,12 @@ describe("applyCoverageToFiles", () => {
 
     const applied = applyCoverageToFiles(files, coverage.records);
     assert.equal(applied.files[0]!.coverage?.lines.percentage, 100);
+    assert.equal(applied.files[0]!.coverage?.statementsDerived, true);
+    assert.equal(applied.files[0]!.coverage?.statements.percentage, 100);
+    assert.deepEqual(applied.files[0]!.coverage?.lineHits, [
+      { line: 1, hits: 1 },
+      { line: 2, hits: 1 },
+    ]);
     assert.equal(applied.includedRecords.length, 1);
     assert.equal(applied.ignoredRecords, 1);
   });

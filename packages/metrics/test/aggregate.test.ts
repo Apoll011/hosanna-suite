@@ -32,8 +32,12 @@ function file(
     excludedReason: null,
     coverage,
     uncoveredLines: coverage?.uncoveredLines ?? [],
+    evidence: classification === "production" ? (coverage ? "measured" : "direct-test") : null,
     hasMatchingTestFile: classification === "production" ? true : false,
     matchingTestFiles: [],
+    directTestFileCount: classification === "production" ? 1 : 0,
+    directTestCodeLoc: classification === "production" ? 4 : 0,
+    modifiedAt: null,
   };
 }
 

@@ -12,20 +12,30 @@ const loc = (codeLines: number) => ({
   logicalStatements: Math.max(1, Math.round(codeLines / 2)),
 });
 
-const file = (partial: Partial<SourceFileRecord> & { path: string }): SourceFileRecord => ({
-  absolutePath: `/repo/${partial.path}`,
-  workspace: "pkg",
-  workspaceKind: "package",
-  classification: "production",
-  language: "typescript",
-  loc: loc(10),
-  excludedReason: null,
-  coverage: null,
-  uncoveredLines: [],
-  hasMatchingTestFile: true,
-  matchingTestFiles: [],
-  ...partial,
-});
+const file = (partial: Partial<SourceFileRecord> & { path: string }): SourceFileRecord => {
+  const production = (partial.classification ?? "production") === "production";
+  const matchingTestFiles =
+    partial.matchingTestFiles ??
+    (production && partial.hasMatchingTestFile !== false ? ["packages/pkg/test/index.test.ts"] : []);
+  return {
+    absolutePath: `/repo/${partial.path}`,
+    workspace: "pkg",
+    workspaceKind: "package",
+    classification: "production",
+    language: "typescript",
+    loc: loc(production ? 10 : 5),
+    excludedReason: null,
+    coverage: null,
+    uncoveredLines: [],
+    evidence: partial.evidence ?? (!production ? null : partial.coverage ? "measured" : matchingTestFiles.length ? "direct-test" : "none"),
+    hasMatchingTestFile: partial.hasMatchingTestFile ?? matchingTestFiles.length > 0,
+    matchingTestFiles,
+    directTestFileCount: partial.directTestFileCount ?? matchingTestFiles.length,
+    directTestCodeLoc: partial.directTestCodeLoc ?? (matchingTestFiles.length ? 5 : 0),
+    modifiedAt: "2026-11-29T12:00:00.000Z",
+    ...partial,
+  };
+};
 
 export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsReport {
   const coverage = emptyCoverageSet();
@@ -43,31 +53,41 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
     testScript: "tsx --test",
     testFramework: "node-test",
     coverageProviders: [],
-    loc: loc(10),
+    loc: loc(20),
     testLoc: loc(5),
     testUtilityLoc: loc(0),
     fileCounts: {
-      production: 1,
+      production: 2,
       unitTests: 1,
       integrationTests: 0,
       e2eTests: 0,
       testUtilities: 0,
       generated: 0,
       excluded: 0,
-      total: 2,
+      total: 3,
     },
     testFileCount: 1,
-    testToProductionCodeRatio: 50,
-    testToProductionFileRatio: 100,
+    testToProductionCodeRatio: 25,
+    testToProductionFileRatio: 50,
     averageProductionFileLoc: 10,
     averageTestFileLoc: 5,
     coverage,
+    coverageSources: { lines: "reported", statements: "unavailable", functions: "reported", branches: "reported" },
+    testScope: {
+      filesWithDirectTests: 1,
+      productionFiles: 2,
+      codeLocWithDirectTests: 10,
+      productionCodeLoc: 20,
+      codePercentage: 50,
+      filePercentage: 50,
+    },
+    evidence: { measured: 1, directTest: 0, none: 1 },
     coverageScope: {
       measuredFiles: 1,
-      productionFiles: 1,
+      productionFiles: 2,
       measuredCodeLoc: 10,
-      productionCodeLoc: 10,
-      measuredCodePercentage: 100,
+      productionCodeLoc: 20,
+      measuredCodePercentage: 50,
     },
   };
 
@@ -80,22 +100,26 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
     config: DEFAULT_CONFIG,
     scope: { packages: [], include: DEFAULT_CONFIG.include, exclude: DEFAULT_CONFIG.exclude },
     summary: {
-      loc: loc(10),
+      loc: loc(20),
       testLoc: loc(5),
       testUtilityLoc: loc(0),
       fileCounts: workspace.fileCounts,
       testFileCount: 1,
-      testToProductionCodeRatio: 50,
-      testToProductionFileRatio: 100,
+      testToProductionCodeRatio: 25,
+      testToProductionFileRatio: 50,
       averageProductionFileLoc: 10,
       averageTestFileLoc: 5,
       coverage,
+      coverageSources: workspace.coverageSources,
+      testScope: workspace.testScope,
+      evidence: workspace.evidence,
       coverageScope: workspace.coverageScope,
     },
     workspaces: [workspace],
     files: [
       file({
         path: "packages/pkg/src/index.ts",
+        evidence: "measured",
         coverage: {
           lines: metric(100, 80),
           statements: emptyMetric(),
@@ -104,6 +128,8 @@ export function makeReport(overrides: Partial<MetricsReport> = {}): MetricsRepor
           format: "lcov",
           reportPath: "packages/pkg/coverage/lcov.info",
           uncoveredLines: [3, 4, 9],
+          statementsDerived: false,
+          lineHits: [{ line: 1, hits: 3 }, { line: 2, hits: 1 }],
         },
         uncoveredLines: [3, 4, 9],
       }),

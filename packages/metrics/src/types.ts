@@ -55,6 +55,7 @@ export type FileCoverage = CoverageSet & {
   reportPath: string;
   uncoveredLines: number[];
   statementsDerived: boolean;
+  lineHits?: Array<{ line: number; hits: number }> | null;
 };
 
 export type FileCounts = {

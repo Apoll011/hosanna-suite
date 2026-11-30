@@ -63,6 +63,12 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
   out.push(
     `  ${pad("Logical statements", 20)} ${formatInteger(summary.loc.logicalStatements).padStart(10)}       AST statements (not physical lines)`,
   );
+  out.push(
+    `  ${pad("Direct-test scope", 20)} ${formatInteger(summary.testScope.filesWithDirectTests).padStart(10)} / ${formatInteger(summary.testScope.productionFiles)} files   ${formatPercent(summary.testScope.codePercentage)} of production LOC has an import-matched test`,
+  );
+  out.push(
+    `  ${pad("Coverage evidence", 20)} ${formatInteger(summary.evidence.measured).padStart(10)} measured   ${formatInteger(summary.evidence.directTest).padStart(6)} direct-test linked   ${formatInteger(summary.evidence.none).padStart(6)} no direct evidence`,
+  );
   out.push("");
 
   out.push(style("Coverage", "section", color));
@@ -92,6 +98,22 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
     out.push(
       style(
         `  Weighted from ${report.coverage.reports.length} report(s); never an average of package percentages.`,
+        "muted",
+        color,
+      ),
+    );
+    if (summary.coverageSources.statements === "derived") {
+      out.push(
+        style(
+          "  Statement coverage is estimated from statement start lines and aggregate line hits, not reported statement counters.",
+          "warning",
+          color,
+        ),
+      );
+    }
+    out.push(
+      style(
+        "  Reports show aggregate execution, not which individual test caused each line hit. Direct test links are inferred from imports.",
         "muted",
         color,
       ),

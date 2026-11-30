@@ -46,6 +46,13 @@ describe("CSV report", () => {
     assert.equal(columns[11], "");
     assert.equal(columns[13], "");
   });
+
+  it("exports inferred test links and coverage provenance", () => {
+    const report = makeReport();
+    const csv = renderCsv(report);
+    assert.ok(csv.includes("evidence,direct_test_file_count,direct_test_code_loc"));
+    assert.ok(csv.includes("measured,1,5,unavailable,packages/pkg/coverage/lcov.info"));
+  });
 });
 
 describe("terminal report", () => {
@@ -86,6 +93,10 @@ describe("HTML report", () => {
     assert.ok(html.includes('for="file-search"'));
     assert.ok(html.includes('aria-sort') === false || html.includes("aria-sort"));
     assert.ok(html.includes('class="skip"'));
+    assert.ok(html.includes('id="file-evidence"'));
+    assert.ok(html.includes("Executed lines and hit counts"));
+    assert.ok(html.includes("Import-matched test files"));
+    assert.ok(html.includes("aggregate hits, not per-test attribution"));
   });
 });
 
