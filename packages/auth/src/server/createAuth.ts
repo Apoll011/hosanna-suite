@@ -560,6 +560,9 @@ function createFullAuth(options: CreateAuthFullOptions): any {
       sentinel({
         apiKey: config.betterAuthApiKey,
         security: {
+          botBlocking: {
+            action: "challenge",
+          },
           credentialStuffing: {
             enabled: true,
             thresholds: {
