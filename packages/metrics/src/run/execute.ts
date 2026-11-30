@@ -59,16 +59,26 @@ export async function runWorkspaceCoverage(options: RunCoverageOptions): Promise
         mkdirSync(tempDirectory, { recursive: true });
         writeFileSync(built.configPath, built.configContent, "utf8");
       }
+      if (built.preloadPath && built.preloadContent !== undefined) {
+        mkdirSync(tempDirectory, { recursive: true });
+        writeFileSync(built.preloadPath, built.preloadContent, "utf8");
+      }
 
       const started = Date.now();
       const execution = await execute(built.command, built.cwd ?? options.root, options.onOutput);
+      const passedWithoutCoverage = isNoCoverageWithoutTestFailures(execution.tail);
       const result: WorkspaceRunResult = {
         workspace: workspace.name,
         command: built.display,
-        status: execution.exitCode === 0 ? "passed" : "failed",
-        exitCode: execution.exitCode,
+        status: execution.exitCode === 0 || passedWithoutCoverage ? "passed" : "failed",
+        exitCode: passedWithoutCoverage ? 0 : execution.exitCode,
         durationMs: Date.now() - started,
-        reason: execution.exitCode === 0 ? null : "test command exited with a non-zero status",
+        reason:
+          execution.exitCode === 0
+            ? null
+            : passedWithoutCoverage
+              ? "tests passed; no production source was executed for coverage"
+              : "test command exited with a non-zero status",
         outputTail: execution.tail,
       };
       results.push(result);
@@ -86,6 +96,15 @@ export async function runWorkspaceCoverage(options: RunCoverageOptions): Promise
     status: failed ? "failed" : passed ? "passed" : "skipped",
     results,
   };
+}
+
+export function isNoCoverageWithoutTestFailures(output: string[]): boolean {
+  const text = output.join("\n");
+  return (
+    text.includes("[MCR] Not found coverage data in dir(s): coverage/.cache") &&
+    /(?:ℹ|#)\s*tests?\s+\d+/.test(text) &&
+    /(?:ℹ|#)\s*fail\s+0/.test(text)
+  );
 }
 
 function execute(

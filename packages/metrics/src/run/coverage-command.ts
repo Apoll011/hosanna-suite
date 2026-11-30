@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import type { TestFramework, WorkspaceInfo } from "../types.js";
 import { quoteForDisplay, tokenizeShell } from "./tokens.js";
@@ -12,6 +13,8 @@ export type CoverageCommand = {
   cwd?: string;
   configPath?: string;
   configContent?: string;
+  preloadPath?: string;
+  preloadContent?: string;
 };
 
 export function buildCoverageCommand(
@@ -80,7 +83,27 @@ function buildNodeTestCommand(
   const usesTsx = tokens
     .slice(0, testIndex)
     .some((token) => token === "tsx" || token.endsWith("/tsx"));
+  const preloadModules: string[] = [];
+  for (let index = 0; index < testIndex; index += 1) {
+    const token = tokens[index]!;
+    if (token !== "--import" && token !== "--require") continue;
+    const specifier = tokens[index + 1];
+    if (!specifier) continue;
+    preloadModules.push(
+      specifier.startsWith(".") || specifier.startsWith("/")
+        ? pathToFileURL(resolve(workspace.dir, specifier)).href
+        : pathToFileURL(workspaceRequire.resolve(specifier)).href,
+    );
+    index += 1;
+  }
+  if (usesTsx) {
+    preloadModules.unshift(pathToFileURL(workspaceRequire.resolve("tsx")).href);
+  }
   const configPath = join(tempDirectory, "monocart.config.mjs");
+  const preloadPath = join(tempDirectory, "monocart.preload.mjs");
+  const preloadContent = preloadModules
+    .map((specifier) => `await import(${JSON.stringify(specifier)});`)
+    .join("\n");
   const workspaceRoot = `${resolve(workspace.dir)}${process.platform === "win32" ? "\\" : "/"}`;
   const configContent = [
     `import { fileURLToPath } from "node:url";`,
@@ -100,7 +123,7 @@ function buildNodeTestCommand(
   const command = [
     process.execPath,
     monocartCli,
-    ...(usesTsx ? ["--import", workspaceRequire.resolve("tsx")] : []),
+    ...(preloadModules.length ? ["--import", preloadPath] : []),
     "-c",
     configPath,
     "test",
@@ -114,6 +137,7 @@ function buildNodeTestCommand(
     cwd: workspace.dir,
     configPath,
     configContent,
+    ...(preloadModules.length ? { preloadPath, preloadContent } : {}),
   };
 }
 

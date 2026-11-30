@@ -47,6 +47,15 @@ describe("buildCoverageCommand", () => {
     assert.equal(built.command.includes("--experimental-test-coverage"), false);
   });
 
+  it("preserves workspace preloads required by the test script", () => {
+    const built = buildCoverageCommand({
+      ...nodeWorkspace,
+      testScript: 'tsx --import ./test/setup-env.ts --test "test/**/*.test.ts"',
+    });
+    assert.ok(built.preloadContent?.includes("tsx/dist/loader.mjs"));
+    assert.ok(built.preloadContent?.includes("/test/setup-env.ts"));
+  });
+
   it("does not run unsupported workspace scripts", () => {
     const built = buildCoverageCommand({ ...nodeWorkspace, testFramework: "unknown" });
     assert.equal(built.command.length, 0);
