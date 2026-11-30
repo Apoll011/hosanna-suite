@@ -93,9 +93,14 @@ describe("resolvePostHogConfig", () => {
 });
 
 describe("POSTHOG_INIT_OPTIONS & buildPostHogOptions", () => {
-  it("disables screen recording by default (no screen replay)", () => {
-    assert.equal(POSTHOG_INIT_OPTIONS.disable_session_recording, true);
+  it("enables session recording by default", () => {
+    assert.equal(POSTHOG_INIT_OPTIONS.disable_session_recording, false);
     const built = buildPostHogOptions({ appName: "studio" });
+    assert.equal(built.disable_session_recording, false);
+  });
+
+  it("allows session recording to be disabled per app", () => {
+    const built = buildPostHogOptions({ appName: "studio", disableSessionRecording: true });
     assert.equal(built.disable_session_recording, true);
   });
 
