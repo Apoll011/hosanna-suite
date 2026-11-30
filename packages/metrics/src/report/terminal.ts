@@ -87,7 +87,7 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
       `  ${pad("Lines", 20)} ${formatCoverage(summary.coverage.lines, color)}   ${formatUnits(summary.coverage.lines)}`,
     );
     out.push(
-      `  ${pad("Statements", 20)} ${formatCoverage(summary.coverage.statements, color)}   ${formatUnits(summary.coverage.statements)}`,
+      `  ${pad("Statements", 20)} ${formatCoverage(summary.coverage.statements, color)}   ${summary.coverageSources.statements === "line-mapped" ? "c8 maps V8 ranges to lines, not independent statements" : formatUnits(summary.coverage.statements)}`,
     );
     out.push(
       `  ${pad("Functions", 20)} ${formatCoverage(summary.coverage.functions, color)}   ${formatUnits(summary.coverage.functions)}`,

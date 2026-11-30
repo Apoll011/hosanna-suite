@@ -283,7 +283,7 @@ tr.no-data td { color: var(--muted); }
 
   <section id="coverage">
     <h2>Coverage by workspace</h2>
-    <p class="muted small">Weighted by reported executable units. “n/a” means the provider did not report that metric.</p>
+    <p class="muted small">Weighted by reported executable units. “n/a” means no independent counter is available for that metric.</p>
     <div class="chart-grid">
       <article class="panel"><h3>Line coverage</h3><div class="chart" id="chart-lines"></div></article>
       <article class="panel"><h3>Function coverage</h3><div class="chart" id="chart-functions"></div></article>
@@ -296,7 +296,7 @@ tr.no-data td { color: var(--muted); }
       <h3>Coverage reports</h3>
       <div class="table-wrap" style="max-height:360px">
         <table aria-label="Coverage report inventory">
-          <thead><tr><th>Workspace</th><th>Report</th><th>Format</th><th class="num">File records</th><th>Last written</th><th>Status</th></tr></thead>
+          <thead><tr><th>Workspace</th><th>Report</th><th>Format</th><th>Statement data</th><th class="num">File records</th><th>Last written</th><th>Status</th></tr></thead>
           <tbody id="coverage-report-rows"></tbody>
         </table>
       </div>
@@ -329,7 +329,7 @@ tr.no-data td { color: var(--muted); }
             <th class="num"><button data-table="workspace" data-key="testScope">Direct test scope</button></th>
             <th class="num"><button data-table="workspace" data-key="measured">Measured files</button></th>
             <th class="num"><button data-table="workspace" data-key="lines">Lines</button></th>
-            <th class="num"><button data-table="workspace" data-key="statements">Statements</button></th>
+            <th class="num" title="n/a when independent statement counters are unavailable"><button data-table="workspace" data-key="statements">Statements</button></th>
             <th class="num"><button data-table="workspace" data-key="functions">Functions</button></th>
             <th class="num"><button data-table="workspace" data-key="branches">Branches</button></th>
           </tr>
@@ -371,7 +371,7 @@ tr.no-data td { color: var(--muted); }
             <th><button data-table="file" data-key="workspace">Workspace</button></th>
             <th class="num"><button data-table="file" data-key="loc">Code LOC</button></th>
             <th class="num"><button data-table="file" data-key="lines">Lines</button></th>
-            <th class="num"><button data-table="file" data-key="statements">Statements</button></th>
+            <th class="num" title="n/a when independent statement counters are unavailable"><button data-table="file" data-key="statements">Statements</button></th>
             <th class="num"><button data-table="file" data-key="functions">Functions</button></th>
             <th class="num"><button data-table="file" data-key="branches">Branches</button></th>
             <th><button data-table="file" data-key="evidence">Evidence</button></th>
@@ -500,6 +500,9 @@ tr.no-data td { color: var(--muted); }
         return esc(f.metric) + ": required " + pct(f.required) + ", actual " + pct(f.actual);
       }).join(" · "));
     }
+    if (summary.coverageSources && summary.coverageSources.statements === "line-mapped") {
+      status.push('<span class="badge">Statements n/a</span> c8 maps V8 execution to source lines, not independent statement counters.');
+    }
     if (DATA.coverage.warnings && DATA.coverage.warnings.length) {
       status.push('<details><summary>' + n(DATA.coverage.warnings.length) + ' coverage warnings</summary><ul class="gap-list">' + DATA.coverage.warnings.map(function (warning) { return '<li>' + esc(warning) + '</li>'; }).join("") + '</ul></details>');
     }
@@ -557,6 +560,7 @@ tr.no-data td { color: var(--muted); }
       return '<tr><td>' + esc(report.workspace) + '</td>' +
         '<td class="path">' + esc(report.path) + '</td>' +
         '<td><span class="badge">' + esc(report.format) + '</span></td>' +
+        '<td><span class="badge ' + (report.statementCoverageSource === "reported" ? "success" : report.statementCoverageSource === "line-mapped" ? "warning" : "na") + '">' + esc(report.statementCoverageSource === "reported" ? "reported" : report.statementCoverageSource === "line-mapped" ? "line-mapped" : "unavailable") + '</span></td>' +
         '<td class="num">' + n(report.records) + '</td>' +
         '<td class="mono small">' + esc(dateLabel(report.modifiedAt)) + '</td>' +
         '<td><span class="status-dot ' + (stale ? "stale" : "") + '">' + (stale ? "older than source" : "not flagged stale") + '</span></td></tr>';
@@ -758,7 +762,13 @@ tr.no-data td { color: var(--muted); }
     var lineHits = coverage && coverage.lineHits ? coverage.lineHits : [];
     var covered = lineHits.filter(function (entry) { return entry.hits > 0; });
     var directTests = file.matchingTestFiles || [];
-    var statementsSource = !coverage ? "no coverage record" : coverage.statements.percentage === null ? "not reported by provider" : "reported by provider";
+    var statementsSource = !coverage
+      ? "no coverage record"
+      : coverage.statementCoverageSource === "line-mapped"
+        ? "c8 maps V8 ranges to lines; no independent statement count"
+        : coverage.statements.percentage === null
+          ? "not reported by provider"
+          : "reported by provider";
     detail.hidden = false;
     detail.innerHTML =
       '<div class="detail-head"><div><h3>' + esc(file.path) + '</h3><div class="muted small">' + esc(file.workspace) + ' · ' + n(file.loc.codeLines) + ' code lines · ' + (file.modifiedAt ? 'modified ' + esc(file.modifiedAt) : 'modification time unavailable') + '</div></div><span class="badge ' + (file.evidence === "measured" ? "success" : file.evidence === "direct-test" ? "accent" : "warning") + '">' + esc(file.evidence || "no direct evidence") + '</span></div>' +

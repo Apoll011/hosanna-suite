@@ -196,10 +196,14 @@ describe("applyCoverageToFiles", () => {
       },
     ];
 
+    const config: MetricsConfig = {
+      ...DEFAULT_CONFIG,
+      coverage: { ...DEFAULT_CONFIG.coverage, formats: ["lcov"] },
+    };
     const coverage = discoverCoverage({
       root,
       workspaces: [workspace("pkg-a", "pkg-a")],
-      config: DEFAULT_CONFIG,
+      config,
     });
 
     const applied = applyCoverageToFiles(files, coverage.records);
