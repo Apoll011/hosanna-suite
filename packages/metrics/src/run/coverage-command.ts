@@ -75,6 +75,9 @@ function buildNodeTestCommand(
         !token.startsWith("--test-coverage-") &&
         !token.startsWith("--test-reporter"),
     );
+  if (!testArgs.some((token) => token === "--test-concurrency" || token.startsWith("--test-concurrency="))) {
+    testArgs.unshift("--test-concurrency=1");
+  }
   const workspaceRequire = createRequire(join(workspace.dir, "package.json"));
   const monocartPackage = createRequire(import.meta.url).resolve(
     "monocart-coverage-reports/package.json",

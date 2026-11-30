@@ -34,6 +34,7 @@ describe("buildCoverageCommand", () => {
     assert.ok(built.command.includes("--import"));
     assert.ok(built.command.includes("-c"));
     assert.ok(built.command.includes("test/**/*.test.ts"));
+    assert.ok(built.command.includes("--test-concurrency=1"));
     assert.equal(built.configPath, "/tmp/metrics-test-v8/monocart.config.mjs");
     assert.match(built.configContent ?? "", /reports: \["json", "lcovonly"\]/);
     assert.match(built.configContent ?? "", /entryFilter/);
