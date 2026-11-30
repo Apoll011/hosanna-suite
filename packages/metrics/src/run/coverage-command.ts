@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+
 import type { TestFramework, WorkspaceInfo } from "../types.js";
 import { quoteForDisplay, tokenizeShell } from "./tokens.js";
 
@@ -6,13 +9,14 @@ export type CoverageCommand = {
   command: string[];
   display: string;
   skippedReason: string | null;
+  cwd?: string;
 };
 
 export function buildCoverageCommand(
   workspace: WorkspaceInfo,
-  options: { coverageDir?: string } = {},
+  options: { coverageDir?: string; tempDirectory?: string } = {},
 ): CoverageCommand {
-  const coverageDir = options.coverageDir ?? "coverage";
+  const coverageDir = resolve(workspace.dir, options.coverageDir ?? "coverage");
   if (!workspace.packageName) {
     return skipped(`Workspace ${workspace.name} has no package.json, so --run cannot invoke it.`);
   }
@@ -23,7 +27,7 @@ export function buildCoverageCommand(
   const framework: TestFramework = workspace.testFramework;
   switch (framework) {
     case "node-test":
-      return buildNodeTestCommand(workspace, coverageDir);
+      return buildNodeTestCommand(workspace, coverageDir, options.tempDirectory);
     case "vitest":
       return buildVitestCommand(workspace, coverageDir);
     case "jest":
@@ -41,7 +45,11 @@ export function buildCoverageCommand(
   }
 }
 
-function buildNodeTestCommand(workspace: WorkspaceInfo, coverageDir: string): CoverageCommand {
+function buildNodeTestCommand(
+  workspace: WorkspaceInfo,
+  coverageDir: string,
+  tempDirectory = resolve(workspace.dir, ".metrics-v8-coverage"),
+): CoverageCommand {
   const tokens = tokenizeShell(workspace.testScript!);
   if (tokens.length === 0) return skipped(`Workspace ${workspace.name} has an empty test script.`);
   if (["pnpm", "npm", "yarn", "bun"].includes(tokens[0]!)) {
@@ -55,34 +63,47 @@ function buildNodeTestCommand(workspace: WorkspaceInfo, coverageDir: string): Co
 
   const { tokens: withoutReporters, reporters, destinations } = extractReporters(tokens);
   const reporterArgs: string[] = [];
-  const pairs = Math.max(reporters.length, destinations.length);
-  for (let index = 0; index < pairs; index += 1) {
-    const reporter = reporters[index] ?? "spec";
+  for (let index = 0; index < reporters.length; index += 1) {
+    const reporter = reporters[index]!;
+    if (reporter === "lcov" || reporter === "v8-coverage") continue;
     const destination = destinations[index] ?? "stdout";
     reporterArgs.push(`--test-reporter=${reporter}`, `--test-reporter-destination=${destination}`);
   }
-  if (reporters.length === 0) {
+  if (reporterArgs.length === 0) {
     reporterArgs.push("--test-reporter=spec", "--test-reporter-destination=stdout");
   }
-  reporterArgs.push(
-    "--test-reporter=lcov",
-    `--test-reporter-destination=${coverageDir}/lcov.info`,
+  const testTokens = withoutReporters.filter(
+    (token) => token !== "--experimental-test-coverage" && !token.startsWith("--test-coverage-"),
   );
-
-  const coverageArgs = [
-    ...(withoutReporters.includes("--experimental-test-coverage")
-      ? []
-      : ["--experimental-test-coverage"]),
-    ...reporterArgs,
+  const c8Path = createRequire(import.meta.url).resolve("c8/bin/c8.js");
+  const command = [
+    process.execPath,
+    c8Path,
+    "--reporter=lcov",
+    "--reporter=json",
+    `--reports-dir=${coverageDir}`,
+    `--temp-directory=${tempDirectory}`,
+    "--",
+    "pnpm",
+    "exec",
+    ...testTokens,
   ];
-  const testIndex = withoutReporters.indexOf("--test");
-  const finalTokens = [
-    ...withoutReporters.slice(0, testIndex + 1),
-    ...coverageArgs,
-    ...withoutReporters.slice(testIndex + 1),
-  ];
 
-  return pnpmExec(workspace, finalTokens);
+  return {
+    command,
+    display: quoteForDisplay([
+      "c8",
+      "--reporter=lcov",
+      "--reporter=json",
+      `--reports-dir=${coverageDir}`,
+      "--",
+      "pnpm",
+      "exec",
+      ...testTokens,
+    ]),
+    skippedReason: null,
+    cwd: workspace.dir,
+  };
 }
 
 function buildVitestCommand(workspace: WorkspaceInfo, coverageDir: string): CoverageCommand {
