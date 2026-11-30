@@ -61,6 +61,23 @@ export function buildAggregate(
       productionFiles.length > 0 ? productionCodeLoc / productionFiles.length : null,
     averageTestFileLoc: testFiles.length > 0 ? testCodeLoc / testFiles.length : null,
     coverage: aggregateCoverage(coverageRecords),
+    coverageScope: coverageScope(productionFiles, productionCodeLoc),
+  };
+}
+
+function coverageScope(
+  productionFiles: SourceFileRecord[],
+  productionCodeLoc: number,
+): AggregateMetrics["coverageScope"] {
+  const measured = productionFiles.filter((file) => file.coverage !== null);
+  const measuredCodeLoc = measured.reduce((total, file) => total + file.loc.codeLines, 0);
+  return {
+    measuredFiles: measured.length,
+    productionFiles: productionFiles.length,
+    measuredCodeLoc,
+    productionCodeLoc,
+    measuredCodePercentage:
+      productionCodeLoc > 0 ? (measuredCodeLoc / productionCodeLoc) * 100 : null,
   };
 }
 

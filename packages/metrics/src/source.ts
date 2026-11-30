@@ -213,31 +213,114 @@ function collectFiles(options: {
   return { files, excludedFiles, warnings, usedGit, testImports };
 }
 
-function attachMatchingTests(files: SourceFileRecord[]): SourceFileRecord[] {
-  const testsByWorkspace = new Map<string, string[]>();
-
+function attachMatchingTests(
+  files: SourceFileRecord[],
+  testImports: Map<string, string[]>,
+): SourceFileRecord[] {
+  const testsByWorkspace = new Map<string, SourceFileRecord[]>();
+  const sourceByPath = new Map<string, SourceFileRecord>();
+  const byAbsolutePath = new Map<string, SourceFileRecord>();
   for (const file of files) {
-    if (!isExecutableTest(file.classification)) continue;
+    byAbsolutePath.set(file.absolutePath, file);
+    if (!isExecutableTest(file.classification)) {
+      if (file.classification === "production") sourceByPath.set(file.absolutePath, file);
+      continue;
+    }
     const list = testsByWorkspace.get(file.workspace) ?? [];
-    list.push(file.path);
+    list.push(file);
     testsByWorkspace.set(file.workspace, list);
+  }
+
+  const importedBy = new Map<string, Set<string>>();
+  for (const [testPath, specifiers] of testImports) {
+    const test = byAbsolutePath.get(testPath);
+    if (!test) continue;
+    for (const specifier of specifiers) {
+      const resolved = resolveImport(specifier, test.absolutePath, sourceByPath);
+      if (!resolved) continue;
+      const set = importedBy.get(resolved.absolutePath) ?? new Set<string>();
+      set.add(test.path);
+      importedBy.set(resolved.absolutePath, set);
+    }
   }
 
   return files.map((file) => {
     if (file.classification !== "production") return file;
+    const matched = new Set(importedBy.get(file.absolutePath) ?? []);
+
     const base = stripSourceExtension(basename(file.path));
-    const candidates = (testsByWorkspace.get(file.workspace) ?? []).filter((testPath) => {
-      const testBase = stripTestExtension(basename(testPath));
-      return testBase === base;
-    });
+    for (const test of testsByWorkspace.get(file.workspace) ?? []) {
+      if (stripTestExtension(basename(test.path)) === base) matched.add(test.path);
+    }
+
+    if (isBarrel(file.path)) {
+      const directory = resolve(file.absolutePath, "..");
+      for (const [path, importers] of importedBy) {
+        const owner = byAbsolutePath.get(path);
+        if (!owner) continue;
+        if (resolve(owner.absolutePath, "..") !== directory) continue;
+        for (const importer of importers) matched.add(importer);
+      }
+    }
 
     return {
       ...file,
-      hasMatchingTestFile: candidates.length > 0,
-      matchingTestFiles: candidates.sort(),
+      hasMatchingTestFile: matched.size > 0,
+      matchingTestFiles: [...matched].sort(),
     };
   });
 }
+
+function isBarrel(filePath: string): boolean {
+  return /(^|\/)index\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$/i.test(filePath);
+}
+
+const IMPORT_PATTERNS = [
+  /\bfrom\s*["']([^"']+)["']/g,
+  /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+  /\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
+  /^\s*import\s*["']([^"']+)["']/gm,
+];
+
+export function extractModuleSpecifiers(text: string): string[] {
+  const specifiers = new Set<string>();
+  for (const pattern of IMPORT_PATTERNS) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const value = match[1];
+      if (value && (value.startsWith(".") || value.startsWith("/"))) specifiers.add(value);
+    }
+  }
+  return [...specifiers];
+}
+
+function resolveImport(
+  specifier: string,
+  importerPath: string,
+  sourceByPath: Map<string, SourceFileRecord>,
+): SourceFileRecord | null {
+  if (!specifier.startsWith(".")) return null;
+  const base = resolve(importerPath, "..", specifier);
+
+  for (const candidate of importCandidates(base)) {
+    const found = sourceByPath.get(candidate);
+    if (found) return found;
+  }
+  return null;
+}
+
+function importCandidates(base: string): string[] {
+  const withoutExtension = base.replace(/\.(js|jsx|mjs|cjs)$/i, "");
+  const candidates: string[] = [];
+  for (const extension of SOURCE_EXTENSIONS) {
+    candidates.push(`${withoutExtension}${extension}`);
+    candidates.push(join(withoutExtension, `index${extension}`));
+  }
+  return candidates;
+}
+
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
 
 function isExecutableTest(classification: FileClassification): boolean {
   return (

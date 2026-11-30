@@ -150,10 +150,15 @@ async function readConfigInput(configPath: string): Promise<MetricsConfigInput> 
   }
 
   if (extension === ".ts") {
-    throw new Error(
-      `Cannot load TypeScript config from the compiled CLI (${configPath}). ` +
-        "Run the CLI through tsx, or use hosanna-metrics.config.json / .mjs.",
-    );
+    try {
+      return await loadModuleConfig(configPath);
+    } catch (error) {
+      throw new Error(
+        `Cannot load TypeScript config ${configPath} without a TypeScript loader. ` +
+          `Run the CLI through tsx (pnpm metrics), or use hosanna-metrics.config.json / .mjs. ` +
+          `Original error: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   return loadModuleConfig(configPath);
@@ -180,11 +185,47 @@ function parseConfigObject(value: unknown, configPath: string): MetricsConfigInp
     if (!config.coverage || typeof config.coverage !== "object" || Array.isArray(config.coverage)) {
       throw new Error(`Invalid metrics config at ${configPath}: coverage must be an object.`);
     }
+    const coverage = config.coverage as Record<string, unknown>;
+    if (coverage.formats !== undefined) {
+      assertStringArray(coverage.formats, "coverage.formats", configPath);
+      for (const format of coverage.formats) {
+        if (format !== "lcov" && format !== "istanbul") {
+          throw new Error(
+            `Invalid metrics config at ${configPath}: coverage.formats may only contain lcov or istanbul.`,
+          );
+        }
+      }
+    }
+    if (coverage.paths !== undefined) {
+      assertStringArray(coverage.paths, "coverage.paths", configPath);
+    }
+    if (coverage.workspaces !== undefined) {
+      if (
+        !coverage.workspaces ||
+        typeof coverage.workspaces !== "object" ||
+        Array.isArray(coverage.workspaces)
+      ) {
+        throw new Error(
+          `Invalid metrics config at ${configPath}: coverage.workspaces must be an object.`,
+        );
+      }
+    }
   }
 
   if (config.output !== undefined) {
     if (!config.output || typeof config.output !== "object" || Array.isArray(config.output)) {
       throw new Error(`Invalid metrics config at ${configPath}: output must be an object.`);
+    }
+    const output = config.output as Record<string, unknown>;
+    if (output.format !== undefined) {
+      if (!["terminal", "html", "json", "csv"].includes(String(output.format))) {
+        throw new Error(
+          `Invalid metrics config at ${configPath}: output.format must be terminal, html, json, or csv.`,
+        );
+      }
+    }
+    if (output.dir !== undefined && typeof output.dir !== "string") {
+      throw new Error(`Invalid metrics config at ${configPath}: output.dir must be a string.`);
     }
   }
 

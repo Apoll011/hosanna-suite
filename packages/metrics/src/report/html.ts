@@ -429,7 +429,7 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
       ["Production LOC", n(summary.loc.codeLines), n(summary.fileCounts.production) + " production files", null],
       ["Test LOC", n(summary.testLoc.codeLines), n(summary.testFileCount) + " test files", null],
       ["Test/code ratio", pct(summary.testToProductionCodeRatio), "test code / production code, not coverage", null],
-      ["Line coverage", pct(summary.coverage.lines.percentage), summary.coverage.lines.percentage === null ? "no report data" : n(summary.coverage.lines.covered) + " / " + n(summary.coverage.lines.total) + " units", summary.coverage.lines.percentage],
+      ["Line coverage", pct(summary.coverage.lines.percentage), summary.coverage.lines.percentage === null ? "no report data" : n(summary.coverage.lines.covered) + " / " + n(summary.coverage.lines.total) + " units in " + n(summary.coverageScope.measuredFiles) + " of " + n(summary.coverageScope.productionFiles) + " files", summary.coverage.lines.percentage],
       ["Branch coverage", pct(summary.coverage.branches.percentage), summary.coverage.branches.percentage === null ? "no report data" : n(summary.coverage.branches.covered) + " / " + n(summary.coverage.branches.total) + " branches", summary.coverage.branches.percentage],
       ["Workspaces", n(DATA.workspaces.length), apps + " apps | " + packages + " packages | " + (DATA.workspaces.length - apps - packages) + " root", null]
     ];
@@ -442,6 +442,13 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
     var notes = "";
     if (!DATA.coverage.available) {
       notes += '<div class="callout warning"><strong>Coverage unavailable</strong>No LCOV or Istanbul JSON reports were found. Tests were not inferred as coverage. Run <code class="mono">pnpm metrics:run</code> or <code class="mono">pnpm metrics -- --run</code>, then regenerate this report.</div>';
+    } else {
+      var scope = DATA.summary.coverageScope;
+      if (scope && scope.measuredCodePercentage !== null && scope.measuredCodePercentage < 100) {
+        notes += '<div class="callout"><strong>Partial coverage data</strong>' +
+          n(scope.measuredFiles) + " of " + n(scope.productionFiles) + " production files are measured (" +
+          pct(scope.measuredCodePercentage) + " of production LOC). Percentages describe only measured code; unmeasured files are not counted as 0%.</div>";
+      }
     }
     if (DATA.run && DATA.run.status === "failed") {
       notes += '<div class="callout danger"><strong>Test run failed</strong>At least one workspace exited with a non-zero status. Coverage below may be incomplete and must not be treated as a successful run.</div>';
@@ -461,7 +468,14 @@ footer { padding: 20px clamp(16px, 4vw, 40px) 40px; color: var(--muted); font-si
   }
 
   function renderCoverageChart(id, key) {
-    var workspaces = DATA.workspaces.slice().sort(function (a, b) { return productionLoc(b) - productionLoc(a) || a.name.localeCompare(b.name); });
+    var workspaces = DATA.workspaces.slice().sort(function (a, b) {
+      var av = coverageValue(a, key);
+      var bv = coverageValue(b, key);
+      if (av === null && bv !== null) return 1;
+      if (bv === null && av !== null) return -1;
+      if (av !== null && bv !== null && av !== bv) return bv - av;
+      return productionLoc(b) - productionLoc(a) || a.name.localeCompare(b.name);
+    });
     var rows = workspaces.map(function (workspace) {
       var metric = workspace.coverage ? workspace.coverage[key] : null;
       var value = metric ? metric.percentage : null;

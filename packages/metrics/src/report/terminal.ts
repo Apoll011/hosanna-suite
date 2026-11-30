@@ -96,6 +96,14 @@ export function renderTerminal(report: MetricsReport, options: TerminalOptions =
         color,
       ),
     );
+    const scope = summary.coverageScope;
+    out.push(
+      style(
+        `  Measured ${formatInteger(scope.measuredFiles)} of ${formatInteger(scope.productionFiles)} production files (${formatPercent(scope.measuredCodePercentage)} of production LOC). Unmeasured files are not counted as 0%.`,
+        "muted",
+        color,
+      ),
+    );
   }
   out.push("");
 

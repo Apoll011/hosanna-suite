@@ -1,0 +1,16 @@
+{
+  "output": {
+    "dir": "metrics-report",
+    "format": "terminal"
+  },
+  "coverage": {
+    "formats": ["lcov", "istanbul"]
+  },
+  "lowCoverageThreshold": 50,
+  "thresholds": {},
+  "exclude": [
+    "**/*.stories.*",
+    "**/routeTree.gen.ts",
+    "packages/types/src/schema.ts"
+  ]
+}

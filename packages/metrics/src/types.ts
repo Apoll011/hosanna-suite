@@ -67,6 +67,14 @@ export type FileCounts = {
   total: number;
 };
 
+export type CoverageScope = {
+  measuredFiles: number;
+  productionFiles: number;
+  measuredCodeLoc: number;
+  productionCodeLoc: number;
+  measuredCodePercentage: number | null;
+};
+
 export type AggregateMetrics = {
   loc: LocStats;
   testLoc: LocStats;
@@ -78,6 +86,7 @@ export type AggregateMetrics = {
   averageProductionFileLoc: number | null;
   averageTestFileLoc: number | null;
   coverage: CoverageSet;
+  coverageScope: CoverageScope;
 };
 
 export type WorkspaceInfo = {
