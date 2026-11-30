@@ -140,7 +140,7 @@ function countLogicalStatements(text: string, language: SourceLanguage, fileName
     let count = 0;
 
     const visit = (node: ts.Node): void => {
-      if (ts.isStatement(node)) count += 1;
+      if (isCountableStatement(node)) count += 1;
       ts.forEachChild(node, visit);
     };
 
@@ -149,6 +149,43 @@ function countLogicalStatements(text: string, language: SourceLanguage, fileName
   } catch {
     return 0;
   }
+}
+
+export function statementStartLines(
+  text: string,
+  language: SourceLanguage,
+  fileName = "source.ts",
+): number[] {
+  try {
+    const sourceFile = ts.createSourceFile(
+      fileName,
+      text,
+      ts.ScriptTarget.Latest,
+      false,
+      scriptKind(language),
+    );
+    const lines: number[] = [];
+
+    const visit = (node: ts.Node): void => {
+      if (isCountableStatement(node)) {
+        lines.push(sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1);
+      }
+      ts.forEachChild(node, visit);
+    };
+
+    visit(sourceFile);
+    return lines;
+  } catch {
+    return [];
+  }
+}
+
+function isCountableStatement(node: ts.Node): boolean {
+  return (
+    ts.isStatement(node) &&
+    node.kind !== ts.SyntaxKind.Block &&
+    node.kind !== ts.SyntaxKind.EmptyStatement
+  );
 }
 
 function lineStarts(text: string): number[] {

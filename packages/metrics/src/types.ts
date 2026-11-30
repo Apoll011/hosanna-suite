@@ -54,6 +54,7 @@ export type FileCoverage = CoverageSet & {
   format: CoverageFormat;
   reportPath: string;
   uncoveredLines: number[];
+  statementsDerived: boolean;
 };
 
 export type FileCounts = {
@@ -75,6 +76,17 @@ export type CoverageScope = {
   measuredCodePercentage: number | null;
 };
 
+export type CoverageAvailability = "reported" | "derived" | "unavailable";
+
+export type TestScope = {
+  filesWithDirectTests: number;
+  productionFiles: number;
+  codeLocWithDirectTests: number;
+  productionCodeLoc: number;
+  codePercentage: number | null;
+  filePercentage: number | null;
+};
+
 export type AggregateMetrics = {
   loc: LocStats;
   testLoc: LocStats;
@@ -87,6 +99,8 @@ export type AggregateMetrics = {
   averageTestFileLoc: number | null;
   coverage: CoverageSet;
   coverageScope: CoverageScope;
+  coverageSources: Record<keyof CoverageSet, CoverageAvailability>;
+  testScope: TestScope;
 };
 
 export type WorkspaceInfo = {
@@ -108,6 +122,8 @@ export type CoverageReportInfo = {
   workspace: string;
   records: number;
   warnings: string[];
+  modifiedAt: string | null;
+  stale: boolean;
 };
 
 export type CoverageReportStatus = {
@@ -131,6 +147,9 @@ export type SourceFileRecord = {
   uncoveredLines: number[];
   hasMatchingTestFile: boolean;
   matchingTestFiles: string[];
+  directTestFileCount: number;
+  directTestCodeLoc: number;
+  modifiedAt: string | null;
 };
 
 export type WorkspaceReport = WorkspaceInfo & AggregateMetrics;
@@ -293,6 +312,7 @@ export type ParsedCoverageRecord = {
   statements: { total: number; covered: number } | null;
   functions: { total: number; covered: number } | null;
   branches: { total: number; covered: number } | null;
+  lineHits?: Map<number, number> | null;
 };
 
 export type ParsedCoverageReport = {
