@@ -77,11 +77,7 @@ export function renderCsv(report: MetricsReport): string {
       file.evidence ?? "",
       String(file.directTestFileCount),
       String(file.directTestCodeLoc),
-      coverage
-        ? coverage.statements.percentage === null
-          ? "unavailable"
-          : "reported"
-        : "unavailable",
+      coverage?.statementCoverageSource ?? "unavailable",
       coverage?.reportPath ?? "",
       coverage?.lineHitCountsAvailable === undefined ? "" : String(coverage.lineHitCountsAvailable),
       jsonCell(coverage?.lineHits),
