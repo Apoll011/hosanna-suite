@@ -8,7 +8,7 @@
  * Never falls back to the API host — session/org calls must hit auth.
  */
 export function getAuthAppUrl(): string {
-  const fromEnv = import.meta.env.VITE_AUTH_URL?.trim();
+  const fromEnv = import.meta.env?.VITE_AUTH_URL?.trim();
   if (fromEnv) return fromEnv.replace(/\/+$/, "");
   return "https://auth.hosanna.live";
 }

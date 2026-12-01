@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/studio`: auth URL fallback threw outside the Vite runtime
+
+- **Situation:** `getAuthAppUrl` dereferenced `import.meta.env` unconditionally. Node-based tests and non-Vite callers had no `env` object, so even the production fallback could not be resolved.
+- **Fix:** optional-chain the Vite environment before reading `VITE_AUTH_URL`.
+- **Guard:** `apps/studio/test/lib/authUrl.test.ts` exercises the production fallback, relative paths, query preservation, and hard navigation with the Vite env absent.
+
 ### `@hosanna/auth-app`: empty base64 data URIs bypassed image-size validation
 
 - **Situation:** the data-URI parser required at least one character after the base64 comma. An empty image URI therefore fell through to raw-base64 parsing, where its header text decoded into non-empty bytes.
