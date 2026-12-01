@@ -160,40 +160,41 @@ export function createNotificationService(deps: NotificationServiceDeps) {
 
       const deadIds: string[] = [];
       await Promise.all(
-        devices.map(async (device: { id: string; userId: string; token: string }) => {
-          const outcome = await fcm.sendFcmToToken(device.token, message);
+        devices.map(async (device) => {
+          const { id, userId, ...target } = device;
+          const outcome = await fcm.sendFcmToTarget(target, message);
           if (outcome.ok) {
             result.push.sent++;
             await logDelivery([
               {
-                userId: device.userId,
+                userId,
                 type: input.type,
                 channel: "push",
                 status: "sent",
-                meta: { deviceId: device.id },
+                meta: { deviceId: id },
               },
             ]);
           } else if (outcome.invalidToken) {
-            deadIds.push(device.id);
+            deadIds.push(id);
             await logDelivery([
               {
-                userId: device.userId,
+                userId,
                 type: input.type,
                 channel: "push",
                 status: "invalid_token",
                 error: outcome.error,
-                meta: { deviceId: device.id },
+                meta: { deviceId: id },
               },
             ]);
           } else {
             await logDelivery([
               {
-                userId: device.userId,
+                userId,
                 type: input.type,
                 channel: "push",
                 status: "failed",
                 error: outcome.error,
-                meta: { deviceId: device.id },
+                meta: { deviceId: id },
               },
             ]);
           }

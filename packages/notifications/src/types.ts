@@ -90,9 +90,12 @@ export interface FcmConfig {
   privateKey?: string;
 }
 
+export type PushDeviceTarget = { fid: string } | { token: string };
+
 export interface RegisterDeviceInput {
   userId: string;
-  token: string;
+  fid?: string;
+  token?: string;
   sessionId?: string | null;
   platform?: PushPlatform;
   appId?: AppId;

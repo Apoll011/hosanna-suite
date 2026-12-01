@@ -207,6 +207,93 @@ export function getAuthPaths(): Record<string, any> {
         },
       },
     },
+    "/notifications/devices": {
+      post: {
+        tags: ["Notifications"],
+        summary: "Register a push device",
+        operationId: "registerNotificationDevice",
+        security: sessionAuth,
+        description:
+          "Register a Firebase Installation ID (FID). The legacy token field remains accepted during client migration.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                oneOf: [{ required: ["fid"] }, { required: ["token"] }],
+                properties: {
+                  fid: { type: "string", minLength: 1, maxLength: 4096 },
+                  token: {
+                    type: "string",
+                    minLength: 8,
+                    maxLength: 4096,
+                    deprecated: true,
+                  },
+                  platform: {
+                    type: "string",
+                    enum: ["android", "ios", "web", "unknown"],
+                  },
+                  appId: {
+                    type: "string",
+                    enum: ["musician", "studio", "auth", "unknown"],
+                  },
+                  enabled: { type: "boolean", default: true },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          201: {
+            description: "Push device registered",
+            content: {
+              "application/json": {
+                schema: { type: "object", properties: { device: { type: "object" } } },
+              },
+            },
+          },
+          400: { description: "Invalid request" },
+        },
+      },
+      delete: {
+        tags: ["Notifications"],
+        summary: "Disable a push device",
+        operationId: "disableNotificationDevice",
+        security: sessionAuth,
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                anyOf: [{ required: ["fid"] }, { required: ["token"] }, { required: ["deviceId"] }],
+                properties: {
+                  fid: { type: "string", minLength: 1, maxLength: 4096 },
+                  token: {
+                    type: "string",
+                    minLength: 8,
+                    maxLength: 4096,
+                    deprecated: true,
+                  },
+                  deviceId: { type: "string", minLength: 1 },
+                  enabled: { type: "boolean", enum: [false] },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Push device disabled",
+            content: {
+              "application/json": { schema: { type: "object", additionalProperties: true } },
+            },
+          },
+          400: { description: "Invalid request" },
+        },
+      },
+    },
     "/erasure/otp": {
       post: {
         tags: ["Erasure"],

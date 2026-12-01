@@ -46,7 +46,7 @@ Songs → Services → Metronome → Circle of fifths → Folders → Settings
 - Cookies (`PersistCookieJar`) **and** Bearer (`set-auth-token` → secure storage)
 - Email + Turnstile (WebView to Studio captcha page) or native Google ID token → `/api/auth/sign-in/social`
 - Sentinel identification is awaited before `/api/auth/*` calls. Flutter persists a per-install visitor ID, sends the modern `X-Sentinel-*` identification headers after KV identify succeeds, and solves/retries PoW challenges. Configure `HOSANNA_SENTINEL_IDENTIFY_URL` to the project-scoped KV ingestion URL for production. Every proxy/CDN must preserve `X-Sentinel-Request-Id` and the relevant `X-Sentinel-*` headers.
-- Push devices: `POST/DELETE /api/notifications/devices` on the **auth** host (canonical `PushDevice` registry); session still mirrors `fcm` / `notify` for compatibility
+- Push devices: `POST/DELETE /api/notifications/devices` on the **auth** host (canonical `PushDevice` registry); Flutter registers FIDs, while legacy registration tokens remain accepted during rollout
 - Entitlement: `GET /api/billing/entitlement` on the **auth** host
 
 **Sync**

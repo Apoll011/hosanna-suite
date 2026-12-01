@@ -39,7 +39,7 @@ flowchart TB
 | Channel   | Mechanism                                | Notes                                                     |
 | --------- | ---------------------------------------- | --------------------------------------------------------- |
 | **inbox** | `better-inbox` via `auth.api.notify`     | In-app bell; read/mark stay on Better Auth client plugins |
-| **push**  | FCM HTTP v1 → **PushDevice** tokens      | Deduped by token; invalid tokens deleted                  |
+| **push**  | Firebase Admin SDK → **PushDevice** FIDs | Deduped by identifier; invalid targets deleted            |
 | **email** | Resend + Handlebars (auth email service) | Injected into the package as `sendEmail`                  |
 
 The bell is `InboxButton` / `useInbox` in `@hosanna/ui` (copy in `@hosanna/i18n` `suite.inbox.*`). Studio mounts it in the address bar and Auth mounts it as `AuthInboxButton` in the home and account headers, both just before the Logos AI toggle. Hosts pass their Better Auth client and `language`.
@@ -83,16 +83,18 @@ Canonical model:
 
 | Table                            | Role                                                                                          |
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `push_device`                    | Unique FCM `token` per device; `userId`, optional `sessionId`, `enabled`, `appId`, `platform` |
-| `session.fcm` / `session.notify` | Kept temporarily for compatibility; sends no longer key off sessions                          |
+| `push_device`                    | Unique `fid` per device; legacy `token` retained during client migration |
+| `session.fcm` / `session.notify` | Legacy registration-token compatibility; sends use `push_device`         |
 
 Lifecycle:
 
-1. **Register / rotate** — `POST /api/notifications/devices` (Flutter on login, token refresh, notify enable).
+1. **Register / rotate** — `POST /api/notifications/devices` (Flutter on login, FID registration, notify enable).
 2. **Disable** — `DELETE /api/notifications/devices` or toggle notify off.
 3. **Logout / session delete** — Better Auth `onSessionRevoked` disables devices bound to that `sessionId`.
-4. **Send** — unique enabled tokens for the user; FCM `UNREGISTERED`/410 deletes the device row.
+4. **Send** — Firebase Admin SDK targets FIDs; legacy registration tokens remain accepted during rollout. Invalid targets delete the device row.
 5. Migration SQL copied `Session.fcm` where `notify = true` into `push_device`.
+
+The Flutter app enables FID registration in Android's application manifest and iOS `Info.plist`. The auth dispatcher uses the Firebase Admin SDK `fid` target; legacy rows continue to use its deprecated `token` target until migrated.
 
 ## HTTP surface (auth host)
 
@@ -100,8 +102,8 @@ Lifecycle:
 POST   /api/notifications              # dispatch (permission: notification.sent)
 GET    /api/notifications/preferences  # catalog + user prefs
 PATCH  /api/notifications/preferences  # upsert global/category/type prefs
-POST   /api/notifications/devices      # register/rotate FCM token
-DELETE /api/notifications/devices      # disable token/device
+POST   /api/notifications/devices      # register/rotate FID (legacy token accepted)
+DELETE /api/notifications/devices      # disable FID, legacy token, or device
 ```
 
 Example dispatch body:

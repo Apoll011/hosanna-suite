@@ -5,14 +5,18 @@ import { prisma } from "@/lib/db/prisma";
 import { AuthHttpError, jsonError, requireAuthSession } from "@/lib/notifications/session";
 
 const registerSchema = z.object({
-  token: z.string().min(8).max(4096),
+  token: z.string().min(8).max(4096).optional(),
+  fid: z.string().min(1).max(4096).optional(),
   platform: z.enum(["android", "ios", "web", "unknown"]).optional(),
   appId: z.enum(["musician", "studio", "auth", "unknown"]).optional(),
   enabled: z.boolean().optional(),
+}).refine((value) => Boolean(value.token) !== Boolean(value.fid), {
+  message: "Provide exactly one of fid or token.",
 });
 
 const disableSchema = z.object({
   token: z.string().min(8).max(4096).optional(),
+  fid: z.string().min(1).max(4096).optional(),
   deviceId: z.string().min(1).optional(),
   enabled: z.literal(false).optional(),
 });
@@ -31,19 +35,19 @@ export async function POST(req: Request) {
       userId: ctx.userId,
       sessionId: ctx.sessionId,
       token: parsed.data.token,
+      fid: parsed.data.fid,
       platform: parsed.data.platform,
       appId: parsed.data.appId ?? "musician",
       enabled: parsed.data.enabled ?? true,
     });
 
-    // Keep session.notify/fcm in sync for backwards compatibility during cutover.
+    const sessionUpdate = parsed.data.fid
+      ? { fcm: null, notify: parsed.data.enabled ?? true }
+      : { fcm: parsed.data.token, notify: parsed.data.enabled ?? true };
     await prisma.session
       .update({
         where: { id: ctx.sessionId },
-        data: {
-          fcm: parsed.data.token,
-          notify: parsed.data.enabled ?? true,
-        },
+        data: sessionUpdate,
       })
       .catch(() => undefined);
 
@@ -62,12 +66,13 @@ export async function DELETE(req: Request) {
     if (!parsed.success) {
       throw new AuthHttpError(400, parsed.error.issues[0]?.message ?? "Invalid body");
     }
-    if (!parsed.data.token && !parsed.data.deviceId) {
-      throw new AuthHttpError(400, "Provide token or deviceId.");
+    if (!parsed.data.fid && !parsed.data.token && !parsed.data.deviceId) {
+      throw new AuthHttpError(400, "Provide fid, token, or deviceId.");
     }
 
     const count = await disablePushDevice(prisma, {
       userId: ctx.userId,
+      fid: parsed.data.fid,
       token: parsed.data.token,
       deviceId: parsed.data.deviceId,
     });
