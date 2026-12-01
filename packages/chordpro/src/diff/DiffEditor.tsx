@@ -411,9 +411,7 @@ export function ChordProDiffEditor({
     <div
       ref={rootRef}
       role="application"
-      aria-label={
-        typeof title === "string" ? title : `${labels.original} / ${labels.modified}`
-      }
+      aria-label={typeof title === "string" ? title : `${labels.original} / ${labels.modified}`}
       className={rootClass}
       data-hcd-theme={theme}
       tabIndex={-1}
