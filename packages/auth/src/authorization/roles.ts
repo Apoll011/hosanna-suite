@@ -89,18 +89,9 @@ export const planningCoordinator = ac.newRole({
   agenda: ["create", "access", "update"],
 });
 
-export const planningLead = ac.newRole({
-  service: ["create", "access", "update"],
-  agenda: ["create", "access", "update"],
-  invitation: ["create"],
-  team: ["access", "create", "update"],
-});
-
-export const planningManager = ac.newRole({
+export const planningAdministrator = ac.newRole({
   service: ["create", "access", "update", "delete"],
   agenda: ["create", "access", "update", "delete"],
-  invitation: ["create"],
-  team: ["access", "create", "update", "delete"],
 });
 
 export const platformAiUser = ac.newRole({
@@ -126,8 +117,7 @@ export const roles = {
   "music.librarian": musicLibrarian,
   "planning.participant": planningParticipant,
   "planning.coordinator": planningCoordinator,
-  "planning.lead": planningLead,
-  "planning.manager": planningManager,
+  "planning.administrator": planningAdministrator,
   "platform.ai-user": platformAiUser,
   "platform.notifier": platformNotifier,
 } as const;
