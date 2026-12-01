@@ -23,6 +23,16 @@ describe("email.service templates (no network)", () => {
     assert.ok(registered.includes("deletion-otp"));
     assert.ok(registered.includes("org-deletion-otp"));
     assert.ok(registered.includes("org-deleted"));
+    assert.ok(registered.length >= 25);
+  });
+
+  it("renders every registered template with missing optional data", () => {
+    for (const name of getRegisteredTemplates()) {
+      const html = renderEmailTemplate(name, {});
+      assert.match(html, /<!DOCTYPE html>/i, name);
+      assert.doesNotMatch(html, /\{\{[^{}]+\}\}/, name);
+      assert.ok(html.length > 100, name);
+    }
   });
 
   it("renders the deletion OTP and org deleted templates", () => {
@@ -55,6 +65,42 @@ describe("email.service templates (no network)", () => {
     assert.ok(html.includes("Hosanna"));
     assert.ok(html.includes("https://studio.hosanna.live/grace"));
     assert.ok(html.includes("<!DOCTYPE html>") || html.includes("<html"));
+  });
+
+  it("normalizes common variable aliases across templates", () => {
+    const welcome = renderEmailTemplate("welcome", {
+      name: "Ada Lovelace",
+      dashboardUrl: "https://studio.hosanna.live/grace",
+    });
+    assert.match(welcome, /Ada/);
+    assert.match(welcome, /https:\/\/studio\.hosanna\.live\/grace/);
+
+    const verification = renderEmailTemplate("verify-email", {
+      firstName: "Ada",
+      verifyLink: "https://auth.hosanna.live/verify",
+      expiryTime: 30,
+    });
+    assert.match(verification, /https:\/\/auth\.hosanna\.live\/verify/);
+
+    const otp = renderEmailTemplate("2fa-code", {
+      firstName: "Ada",
+      twoFactorCode: "123456",
+      expireMinutes: 8,
+    });
+    assert.match(otp, /123456/);
+    assert.match(otp, /8/);
+  });
+
+  it("supports raw HTML documents and wraps inline fragments in the email card layout", () => {
+    const raw = renderEmailTemplate("<!DOCTYPE html><html><body>{{message}}</body></html>", {
+      message: "raw",
+    });
+    assert.match(raw, /<body>raw<\/body>/);
+    assert.equal(raw.includes('<div class="card">'), false);
+
+    const fragment = renderEmailTemplate("<p>{{message}}</p>", { message: "inline" });
+    assert.match(fragment, /<div class="card">/);
+    assert.match(fragment, /<p>inline<\/p>/);
   });
 
   it("registers and renders a custom template without layout wrap", () => {
