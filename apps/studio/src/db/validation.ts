@@ -389,7 +389,15 @@ export function validateAgendaEventRules(event: {
     throw new RequiredFieldError("title", "Event title is required.");
   }
 
-  if (!event.date || !/^\d{4}-\d{2}-\d{2}$/.test(event.date)) {
+  const parsedDate =
+    event.date && /^\d{4}-\d{2}-\d{2}$/.test(event.date)
+      ? new Date(`${event.date}T00:00:00.000Z`)
+      : null;
+  if (
+    !parsedDate ||
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== event.date
+  ) {
     throw new SchemaValidationError(
       "Invalid event date. Expected a local yyyy-mm-dd string.",
       "INVALID_DATE",
@@ -400,13 +408,14 @@ export function validateAgendaEventRules(event: {
     throw new RequiredFieldError("type", "Event type is required.");
   }
 
-  if (!event.time || !/^\d{2}:\d{2}$/.test(event.time)) {
+  const timeParts = event.time?.match(/^(\d{2}):(\d{2})$/);
+  if (!timeParts || Number(timeParts[1]) > 23 || Number(timeParts[2]) > 59) {
     throw new SchemaValidationError("Invalid event time. Expected HH:mm (24h).", "INVALID_TIME");
   }
 
   if (
     typeof event.durationMinutes !== "number" ||
-    isNaN(event.durationMinutes) ||
+    !Number.isFinite(event.durationMinutes) ||
     event.durationMinutes < 0
   ) {
     throw new RequiredFieldError("durationMinutes", "A valid event duration is required.");
