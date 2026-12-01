@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/api`: zero MCP timing limit returned every sample
+
+- **Situation:** `recentToolTimings(0)` used `slice(-0)`, which is `slice(0)` and returned the full buffer. Negative and non-finite limits also had surprising slicing behavior.
+- **Fix:** normalize the limit to a finite, non-negative integer and explicitly return an empty list for zero.
+- **Guard:** `apps/api/test/mcp/lib/pureHelpers.edge.test.ts` covers zero, negative, non-finite, and oversized limits.
+
 ### `@hosanna/studio`: local agenda validation accepted impossible dates, times, and infinite durations
 
 - **Situation:** `validateAgendaEventRules` checked date/time shapes only, so dates such as `2026-02-31` and times such as `24:00` passed. It also accepted `Infinity` as a duration because global `isNaN` only rejects `NaN`.
