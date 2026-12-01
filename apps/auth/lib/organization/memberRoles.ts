@@ -9,10 +9,17 @@ import {
   type RolePresetId,
 } from "@hosanna/auth";
 
-export type RoleArea = "general" | "music" | "planning" | "platform";
+export type RoleArea = "general" | "music" | "planning" | "teams" | "platform";
 
 export const ROLE_GROUPS: ReadonlyArray<{ id: RoleArea; roles: readonly RoleId[] }> = [
-  { id: "general", roles: ["org.member", "org.admin"] },
+  {
+    id: "general",
+    roles: ["org.member", "org.member-viewer", "org.inviter", "org.admin"],
+  },
+  {
+    id: "teams",
+    roles: ["team.viewer", "team.editor", "team.manager"],
+  },
   {
     id: "music",
     roles: ["music.contributor", "music.editor", "music.librarian"],

@@ -14,8 +14,13 @@ export {
   ROLE_PRIORITY,
   admin,
   orgAdmin,
+  orgInviter,
   orgMember,
+  orgMemberViewer,
   owner,
+  teamEditor,
+  teamManager,
+  teamViewer,
   roles,
 } from "./authorization/roles.js";
 export type { AppRole, RoleId, RolePresetId } from "./authorization/roles.js";

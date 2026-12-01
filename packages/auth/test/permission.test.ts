@@ -7,6 +7,7 @@ import {
   orgAdmin,
   orgMember,
   owner,
+  canAssignRole,
   roles,
   statement,
   toPermissionRequest,
@@ -41,6 +42,8 @@ describe("statement resources", () => {
       "export",
       "backup",
       "notification",
+      "member",
+      "team",
     ] as const) {
       assert.ok(resource in statement);
       assert.ok(Array.isArray(statement[resource]));
@@ -58,6 +61,8 @@ describe("roles catalog", () => {
       "music.librarian",
       "org.admin",
       "org.member",
+      "org.member-viewer",
+      "org.inviter",
       "owner",
       "planning.coordinator",
       "planning.lead",
@@ -65,6 +70,9 @@ describe("roles catalog", () => {
       "planning.participant",
       "platform.ai-user",
       "platform.notifier",
+      "team.editor",
+      "team.manager",
+      "team.viewer",
     ]);
   });
 
@@ -81,6 +89,26 @@ describe("role authorization", () => {
     assert.equal(orgMember.authorize(toPermissionRequest("agenda.access")).success, true);
     assert.equal(orgMember.authorize(toPermissionRequest("song.create")).success, false);
     assert.equal(orgMember.authorize(toPermissionRequest("settings.manage")).success, false);
+    assert.equal(orgMember.authorize(toPermissionRequest("member.access")).success, false);
+    assert.equal(orgMember.authorize(toPermissionRequest("team.access")).success, false);
+  });
+
+  it("keeps member, invitation, and team read roles narrow", () => {
+    assert.equal(roles["org.member-viewer"].authorize(toPermissionRequest("member.access")).success, true);
+    assert.equal(roles["org.member-viewer"].authorize(toPermissionRequest("member.update")).success, false);
+    assert.equal(roles["org.inviter"].authorize(toPermissionRequest("invitation.create")).success, true);
+    assert.equal(roles["org.inviter"].authorize(toPermissionRequest("invitation.cancel")).success, false);
+    assert.equal(roles["team.viewer"].authorize(toPermissionRequest("team.access")).success, true);
+    assert.equal(roles["team.viewer"].authorize(toPermissionRequest("team.update")).success, false);
+    assert.equal(roles["team.editor"].authorize(toPermissionRequest("team.update")).success, true);
+    assert.equal(roles["team.editor"].authorize(toPermissionRequest("team.delete")).success, false);
+    assert.equal(roles["team.manager"].authorize(toPermissionRequest("team.delete")).success, true);
+  });
+
+  it("does not let scoped team leads grant workspace-wide team editing", () => {
+    assert.equal(canAssignRole(["planning.lead"], ["team.viewer"]), true);
+    assert.equal(canAssignRole(["planning.lead"], ["team.editor"]), false);
+    assert.equal(canAssignRole(["team.editor"], ["team.viewer"]), true);
   });
 
   it("allows owner full billing and backup control", () => {

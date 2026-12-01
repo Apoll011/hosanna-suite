@@ -25,9 +25,19 @@ describe("canManageTeam", () => {
     assert.equal(canManageTeam({ roles: ["planning.lead"], action: "delete" }), false);
   });
 
-  it("allows managers to manage any team", () => {
-    assert.equal(canManageTeam({ roles: ["planning.manager"], action: "delete" }), true);
-    assert.equal(canManageTeam({ roles: ["planning.manager"], action: "update" }), true);
+  it("allows managers and team managers to manage any team", () => {
+    for (const role of ["planning.manager", "team.manager"]) {
+      assert.equal(canManageTeam({ roles: [role], action: "create" }), true);
+      assert.equal(canManageTeam({ roles: [role], action: "update" }), true);
+      assert.equal(canManageTeam({ roles: [role], action: "delete" }), true);
+    }
+  });
+
+  it("allows editors to update any team but not create or delete", () => {
+    assert.equal(canManageTeam({ roles: ["team.editor"], action: "create" }), false);
+    assert.equal(canManageTeam({ roles: ["team.editor"], action: "update" }), true);
+    assert.equal(canManageTeam({ roles: ["team.editor"], action: "delete" }), false);
+    assert.equal(canManageTeam({ roles: ["team.viewer"], action: "update" }), false);
   });
 
   it("unions permissions across every held role", () => {

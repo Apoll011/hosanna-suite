@@ -11,13 +11,27 @@ export const orgMember = ac.newRole({
   export: ["pdf"],
 });
 
+export const orgMemberViewer = ac.newRole({ member: ["access"] });
+
+export const orgInviter = ac.newRole({ invitation: ["create"] });
+
+export const teamViewer = ac.newRole({ team: ["access"] });
+
+export const teamEditor = ac.newRole({ team: ["access", "update"] });
+
+export const teamManager = ac.newRole({
+  team: ["access", "create", "update", "delete"],
+});
+
 /** Governance layer. No content, billing, or backup import. */
 const governanceStatements = {
+  ...adminAc.statements,
+  member: ["access", ...adminAc.statements.member],
+  team: ["access", ...adminAc.statements.team],
   settings: ["manage"],
   ai: ["manage", "use"],
   backup: ["export"],
   notification: ["sent"],
-  ...adminAc.statements,
 } as const;
 
 export const orgAdmin = ac.newRole({ ...governanceStatements });
@@ -39,6 +53,8 @@ export const owner = ac.newRole({
   backup: ["export", "import"],
   notification: ["sent"],
   ...ownerAc.statements,
+  member: ["access", ...ownerAc.statements.member],
+  team: ["access", ...ownerAc.statements.team],
 });
 
 export const musicContributor = ac.newRole({
@@ -73,14 +89,14 @@ export const planningLead = ac.newRole({
   service: ["create", "access", "update"],
   agenda: ["create", "access", "update"],
   invitation: ["create"],
-  team: ["create", "update"],
+  team: ["access", "create", "update"],
 });
 
 export const planningManager = ac.newRole({
   service: ["create", "access", "update", "delete"],
   agenda: ["create", "access", "update", "delete"],
   invitation: ["create"],
-  team: ["create", "update", "delete"],
+  team: ["access", "create", "update", "delete"],
 });
 
 export const platformAiUser = ac.newRole({
@@ -96,6 +112,11 @@ export const roles = {
   admin,
   "org.admin": orgAdmin,
   "org.member": orgMember,
+  "org.member-viewer": orgMemberViewer,
+  "org.inviter": orgInviter,
+  "team.viewer": teamViewer,
+  "team.editor": teamEditor,
+  "team.manager": teamManager,
   "music.contributor": musicContributor,
   "music.editor": musicEditor,
   "music.librarian": musicLibrarian,
@@ -118,6 +139,11 @@ export const ROLE_PRIORITY: readonly RoleId[] = [
   "admin",
   "org.admin",
   "planning.manager",
+  "team.manager",
+  "org.member-viewer",
+  "org.inviter",
+  "team.editor",
+  "team.viewer",
   "music.librarian",
   "planning.lead",
   "music.editor",

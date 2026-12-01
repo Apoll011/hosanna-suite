@@ -165,6 +165,16 @@ export function canAssignRole(actor: RoleSource, target: RoleSource): boolean {
   if (actorRoles.includes("admin") || actorRoles.includes("org.admin")) return true;
 
   const actorPermissions = new Set(effectivePermissions(actorRoles));
+  const targetNeedsUnscopedTeamUpdate = targetRoles.some(
+    (role) => role !== "planning.lead" && can([role], "team.update"),
+  );
+  if (
+    targetNeedsUnscopedTeamUpdate &&
+    !hasUnscopedTeamPermission(actorRoles, "update")
+  ) {
+    return false;
+  }
+
   return targetRoles.every((role) =>
     permissionsForRole(role).every((permission) => actorPermissions.has(permission)),
   );
