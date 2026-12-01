@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/i18n`: dictionary lookup traversed inherited object properties
+
+- **Situation:** `lookup` used the `in` operator, so a dictionary created with a prototype could resolve inherited keys such as `inherited`, and paths could traverse built-in object properties instead of own translation entries.
+- **Fix:** require each path segment to be an own property with `Object.hasOwn`.
+- **Guard:** `packages/i18n/test/edge-cases.test.ts` verifies that inherited entries do not resolve, while own entries still do.
+
 ### `@hosanna/analytics`: `formatError` leaked non-string messages into captured properties
 
 - **Situation:** for plain object errors, `formatError` set string fields conditionally and then called `Object.assign(properties, errorObj)`, which overwrote them with the raw values. `formatError({ message: 42 })` produced `properties.message === 42`, while the type promises a string, and non-string `name`/`digest` leaked too.
