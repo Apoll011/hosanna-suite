@@ -74,9 +74,8 @@ describe("email.service templates (no network)", () => {
       church_name: "Grace Church",
       inviter_name: "Ada",
       invite_link: "https://auth.hosanna.live/invite/abc",
-      locale: "en",
       roles: ["org.member", "org.admin", "planning.coordinator"],
-    });
+    }, "en");
 
     assert.ok(html.includes("Grace Church"));
     assert.ok(html.includes("https://auth.hosanna.live/invite/abc"));
@@ -91,8 +90,7 @@ describe("email.service templates (no network)", () => {
       church_name: "Grace Church",
       inviter_name: "Ada",
       invite_link: "https://auth.hosanna.live/invite/abc",
-      locale: "en",
-    });
+    }, "en");
     assert.equal(html.includes("Your invitation includes this access"), false);
   });
 });
