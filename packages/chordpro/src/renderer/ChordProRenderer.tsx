@@ -701,23 +701,25 @@ const LyricsRenderer = React.memo(
                     : undefined,
               }}
             >
-              {showChords && hasChord && (
-                <span
-                  role={onChordClick ? "button" : undefined}
-                  tabIndex={onChordClick ? 0 : undefined}
-                  className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 transition-all cursor-pointer hover:opacity-80"
-                  style={{ fontSize: "0.85em", lineHeight: "1" }}
-                  onClick={() => onChordClick?.(transposed)}
-                  onKeyDown={(event) => {
-                    if (!onChordClick) return;
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    onChordClick(transposed);
-                  }}
-                >
-                  {transposed}
-                </span>
-              )}
+              {showChords &&
+                hasChord &&
+                (onChordClick ? (
+                  <button
+                    type="button"
+                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 transition-all cursor-pointer hover:opacity-80"
+                    style={{ fontSize: "0.85em", lineHeight: "1" }}
+                    onClick={() => onChordClick(transposed)}
+                  >
+                    {transposed}
+                  </button>
+                ) : (
+                  <span
+                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 transition-all"
+                    style={{ fontSize: "0.85em", lineHeight: "1" }}
+                  >
+                    {transposed}
+                  </span>
+                ))}
               <span className="text-slate-800 dark:text-slate-200 whitespace-pre">
                 {seg.text || "\u00A0"}
               </span>
@@ -755,19 +757,19 @@ const ChordSectionRenderer = React.memo(
               {measure.chords.map((chordSeg, cIdx) => {
                 const transposed = transposeChord(chordSeg.chord, transpose);
 
-                return (
+                return onChordClick ? (
+                  <button
+                    key={cIdx}
+                    type="button"
+                    className="font-mono text-[14px] text-slate-600 dark:text-slate-400 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                    onClick={() => onChordClick(transposed)}
+                  >
+                    {transposed}
+                  </button>
+                ) : (
                   <span
                     key={cIdx}
-                    role={onChordClick ? "button" : undefined}
-                    tabIndex={onChordClick ? 0 : undefined}
-                    className="font-mono text-[14px] text-slate-600 dark:text-slate-400 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
-                    onClick={() => onChordClick?.(transposed)}
-                    onKeyDown={(event) => {
-                      if (!onChordClick) return;
-                      if (event.key !== "Enter" && event.key !== " ") return;
-                      event.preventDefault();
-                      onChordClick(transposed);
-                    }}
+                    className="font-mono text-[14px] text-slate-600 dark:text-slate-400"
                   >
                     {transposed}
                   </span>
