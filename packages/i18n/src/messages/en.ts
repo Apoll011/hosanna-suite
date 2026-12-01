@@ -268,6 +268,7 @@ export const sharedEn: typeof sharedPt = {
       clearSearch: "Clear search",
       open: "Open command palette",
       search: "Search",
+      close: "Close command palette",
     },
     comingSoon: "Coming soon",
     switcher: {
@@ -277,6 +278,7 @@ export const sharedEn: typeof sharedPt = {
       empty: "No apps available.",
       error: "Could not load apps.",
       goHome: "Hosanna Home",
+      current: "Current app",
     },
     accountMenu: {
       open: "Account menu",
@@ -294,6 +296,7 @@ export const sharedEn: typeof sharedPt = {
       title: "Notifications",
       buttonTitle: "Notification inbox",
       unreadCount: "{count} unread",
+      unreadItem: "Unread",
       markAllRead: "Mark all as read",
       readAll: "Read all",
       all: "All ({count})",

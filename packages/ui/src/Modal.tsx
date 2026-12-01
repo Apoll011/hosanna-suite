@@ -6,6 +6,8 @@
 import { X } from "lucide-react";
 import React, { useEffect, useId, useRef, useState } from "react";
 
+import { useFocusTrap } from "./useFocusTrap";
+
 export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -29,9 +31,10 @@ export const Modal: React.FC<ModalProps> = ({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
-  const wasOpenRef = useRef(false);
   const [rendered, setRendered] = useState(isOpen);
   const [shown, setShown] = useState(false);
+
+  useFocusTrap(isOpen, panelRef, { focusPanel: true });
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -55,13 +58,6 @@ export const Modal: React.FC<ModalProps> = ({
     if (isOpen) {
       document.body.style.overflow = "hidden";
       window.addEventListener("keydown", handleKeyDown);
-      // Focus panel only on open, not every parent re-render.
-      if (!wasOpenRef.current) {
-        requestAnimationFrame(() => panelRef.current?.focus());
-      }
-      wasOpenRef.current = true;
-    } else {
-      wasOpenRef.current = false;
     }
     return () => {
       document.body.style.overflow = "";
@@ -87,6 +83,9 @@ export const Modal: React.FC<ModalProps> = ({
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && e.key === "Escape") onClose();
       }}
     >
       <div

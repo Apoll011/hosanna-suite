@@ -26,9 +26,9 @@
   --brand-400: #2dd4bf;
   --brand-100: #ccfbf1;
 
-  --success-500: #059669;
-  --warning-500: #d97706;
-  --danger-500: #e11d48;
+  --success-500: #047857;
+  --warning-500: #b45309;
+  --danger-500: #be123c;
 
   --m3-primary: var(--brand-500);
   --m3-primary-light: var(--brand-100);
@@ -38,10 +38,13 @@
   --m3-bg: #f4f6f8;
   --m3-sidebar: #eef1f4;
   --m3-border: #d0d7e0;
+  --m3-control-border: #7e8896;
   --m3-hover: #e8ecf0;
   --m3-toolbar: #eef1f4;
   --m3-card: #ffffff;
   --m3-input: #6b7280;
+  --m3-on-primary: #ffffff;
+  --m3-on-danger: #ffffff;
   --m3-success: var(--success-500);
   --m3-warning: var(--warning-500);
   --m3-danger: var(--danger-500);
@@ -78,9 +81,12 @@
   --m3-card: #181b23;
   --m3-hover: #1f2330;
   --m3-border: #2d3244;
+  --m3-control-border: #646e84;
   --m3-text: #eceef2;
   --m3-secondary: #9aa0b0;
-  --m3-input: #636a7a;
+  --m3-input: #7b8496;
+  --m3-on-primary: #0b0d12;
+  --m3-on-danger: #0b0d12;
   --m3-success: #34d399;
   --m3-warning: #fbbf24;
   --m3-danger: #fb7185;
@@ -98,10 +104,13 @@
   --color-m3-bg: var(--m3-bg);
   --color-m3-sidebar: var(--m3-sidebar);
   --color-m3-border: var(--m3-border);
+  --color-m3-control-border: var(--m3-control-border);
   --color-m3-hover: var(--m3-hover);
   --color-m3-toolbar: var(--m3-toolbar);
   --color-m3-card: var(--m3-card);
   --color-m3-input: var(--m3-input);
+  --color-m3-on-primary: var(--m3-on-primary);
+  --color-m3-on-danger: var(--m3-on-danger);
   --color-m3-success: var(--m3-success);
   --color-m3-warning: var(--m3-warning);
   --color-m3-danger: var(--m3-danger);
@@ -223,7 +232,27 @@ html.dark {
   box-shadow: var(--shadow-lg);
 }
 
+.bg-m3-primary {
+  color: var(--m3-on-primary);
+}
+
+.bg-m3-danger {
+  color: var(--m3-on-danger);
+}
+
 .focus-ring:focus-visible {
+  outline: 2px solid var(--m3-primary);
+  outline-offset: 2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[role="radio"]:focus-visible,
+[role="checkbox"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
   outline: 2px solid var(--m3-primary);
   outline-offset: 2px;
 }

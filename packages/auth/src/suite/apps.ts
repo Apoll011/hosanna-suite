@@ -161,7 +161,7 @@ export const SUITE_APP_REGISTRY: readonly SuiteAppDefinition[] = [
     logoHost: "studio",
     status: "live",
     sortOrder: 20,
-    accent: "#0284c7",
+    accent: "#0369a1",
     categories: ["worship"],
   },
   {

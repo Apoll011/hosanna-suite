@@ -6,6 +6,7 @@
 import { Bell, Building2, CheckCheck, CreditCard, Info, Shield, Users, X } from "lucide-react";
 import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { sharedUiT, type Language } from "./sharedT";
+import { useFocusTrap } from "./useFocusTrap";
 import { usePresence } from "./usePresence";
 
 export type InboxNotification = {
@@ -211,19 +212,19 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
     switch (type) {
       case "assignment_created":
       case "assignment_removed":
-        return <Users className="w-4 h-4 text-emerald-500" />;
+        return <Users className="w-4 h-4 text-m3-success" aria-hidden />;
       case "service_date_changed":
       case "service_location_changed":
       case "service_updated":
-        return <Building2 className="w-4 h-4 text-m3-primary" />;
+        return <Building2 className="w-4 h-4 text-m3-primary" aria-hidden />;
       case "organization":
-        return <Building2 className="w-4 h-4 text-m3-primary" />;
+        return <Building2 className="w-4 h-4 text-m3-primary" aria-hidden />;
       case "team":
-        return <Users className="w-4 h-4 text-emerald-500" />;
+        return <Users className="w-4 h-4 text-m3-success" aria-hidden />;
       case "security":
-        return <Shield className="w-4 h-4 text-amber-500" />;
+        return <Shield className="w-4 h-4 text-m3-warning" aria-hidden />;
       case "billing":
-        return <CreditCard className="w-4 h-4 text-purple-500" />;
+        return <CreditCard className="w-4 h-4 text-m3-secondary" aria-hidden />;
       default:
         return <Info className="w-4 h-4 text-m3-secondary" />;
     }
@@ -243,7 +244,7 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
       <div className="p-4 border-b border-m3-border/60 flex items-center justify-between bg-m3-sidebar/50">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-xl bg-m3-primary/10 text-m3-primary flex items-center justify-center font-bold">
-            <Bell className="w-4 h-4" />
+            <Bell className="w-4 h-4" aria-hidden />
           </div>
           <div>
             <h3 className="text-sm font-bold text-m3-text">{t("suite.inbox.title")}</h3>
@@ -256,20 +257,24 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
         <div className="flex items-center gap-1">
           {inbox.unreadCount > 0 && (
             <button
+              type="button"
               onClick={inbox.markAllRead}
               title={t("suite.inbox.markAllRead")}
-              className="p-1.5 text-xs text-m3-primary hover:bg-m3-primary/10 rounded-lg transition-colors flex items-center gap-1 font-semibold cursor-pointer"
+              aria-label={t("suite.inbox.markAllRead")}
+              className="p-1.5 text-xs text-m3-primary hover:bg-m3-primary/10 rounded-lg transition-colors flex items-center gap-1 font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
             >
-              <CheckCheck className="w-3.5 h-3.5" />
+              <CheckCheck className="w-3.5 h-3.5" aria-hidden />
               <span className="hidden sm:inline">{t("suite.inbox.readAll")}</span>
             </button>
           )}
           {onClose && (
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 text-m3-secondary hover:text-m3-text rounded-lg hover:bg-m3-hover transition-colors cursor-pointer"
+              aria-label={t("suite.inbox.close")}
+              className="p-1.5 text-m3-secondary hover:text-m3-text rounded-lg hover:bg-m3-hover transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden />
             </button>
           )}
         </div>
@@ -277,6 +282,8 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
 
       <div className="flex border-b border-m3-border/60 text-xs px-2 pt-2 bg-m3-sidebar/30">
         <button
+          type="button"
+          aria-pressed={filter === "all"}
           onClick={() => setFilter("all")}
           className={`relative px-3 py-1.5 font-bold rounded-t-lg transition-colors cursor-pointer ${
             filter === "all"
@@ -287,6 +294,8 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
           {t("suite.inbox.all", { count: inbox.notifications.length })}
         </button>
         <button
+          type="button"
+          aria-pressed={filter === "unread"}
           onClick={() => setFilter("unread")}
           className={`relative px-3 py-1.5 font-bold rounded-t-lg transition-colors cursor-pointer ${
             filter === "unread"
@@ -315,14 +324,15 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
               const bodyContent = notif.body || notif.message;
 
               return (
-                <div
+                <button
                   key={notif.id}
+                  type="button"
                   onClick={() => {
                     inbox.markRead(notif.id);
                     if (onNavigate) onNavigate(notif);
                     setSelectedNotif(notif);
                   }}
-                  className={`p-3 transition-colors cursor-pointer flex gap-3 items-start group ${
+                  className={`p-3 text-left w-full transition-colors cursor-pointer flex gap-3 items-start group focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-m3-primary ${
                     !notif.read ? "bg-m3-primary/5 hover:bg-m3-hover" : "hover:bg-m3-hover"
                   }`}
                 >
@@ -334,7 +344,10 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
                     <div className="flex items-center justify-between gap-2 mb-0.5">
                       <span className="text-xs font-bold text-m3-text truncate">{notif.title}</span>
                       {!notif.read && (
-                        <span className="w-2 h-2 rounded-full bg-m3-primary shrink-0" />
+                        <>
+                          <span className="w-2 h-2 rounded-full bg-m3-primary shrink-0" />
+                          <span className="sr-only">{t("suite.inbox.unreadItem")}</span>
+                        </>
                       )}
                     </div>
                     {bodyContent && (
@@ -346,7 +359,7 @@ export const InboxPanel: React.FC<InboxPanelProps> = ({
                       {formatDate(notif.createdAt)}
                     </span>
                   </div>
-                </div>
+                </button>
               );
             })}
             {inbox.hasMore && (
@@ -414,7 +427,9 @@ export const InboxButton: React.FC<InboxButtonProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const panelMounted = usePresence(isOpen);
   const panelId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(isOpen, panelRef);
 
   const inbox = useInbox(client, { pollInterval, pageSize, organizationId });
 
@@ -428,7 +443,6 @@ export const InboxButton: React.FC<InboxButtonProps> = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !isOpen) return;
       setIsOpen(false);
-      containerRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -440,8 +454,9 @@ export const InboxButton: React.FC<InboxButtonProps> = ({
   return (
     <div className={`relative inline-block ${className}`} ref={containerRef}>
       <button
+        type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative p-2 text-m3-secondary hover:text-m3-text hover:bg-m3-hover rounded-xl transition-colors cursor-pointer focus:outline-none"
+        className="relative p-2 text-m3-secondary hover:text-m3-text hover:bg-m3-hover rounded-xl transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         title={t("suite.inbox.buttonTitle")}
         aria-label={t("suite.inbox.buttonTitle")}
         aria-haspopup="dialog"
@@ -458,7 +473,11 @@ export const InboxButton: React.FC<InboxButtonProps> = ({
 
       {panelMounted && (
         <div
+          ref={panelRef}
           id={panelId}
+          role="dialog"
+          aria-label={t("suite.inbox.title")}
+          tabIndex={-1}
           className={`absolute right-0 top-12 z-50 [--hosanna-origin:top_right] ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
           aria-hidden={!isOpen}
           inert={!isOpen}

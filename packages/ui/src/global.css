@@ -63,6 +63,14 @@
   --hosanna-ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.bg-m3-primary {
+  color: var(--m3-on-primary, #ffffff);
+}
+
+.bg-m3-danger {
+  color: var(--m3-on-danger, #ffffff);
+}
+
 .hosanna-hold-button {
   position: relative;
   display: inline-flex;
@@ -111,7 +119,7 @@
 .hosanna-hold-button[data-complete] {
   background: var(--m3-danger);
   border-color: var(--m3-danger);
-  color: white;
+  color: var(--m3-on-danger, white);
 }
 .hosanna-hold-button[data-complete] .hosanna-hold-fill {
   opacity: 0;

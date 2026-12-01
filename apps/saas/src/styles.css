@@ -75,7 +75,7 @@
   --card-foreground: #1d1b20;
   --popover: #ffffff;
   --popover-foreground: #1d1b20;
-  --primary: #0284c7; /* m3-primary */
+  --primary: #0369a1; /* m3-primary */
   --primary-foreground: #ffffff;
   --primary-dark: #075985; /* m3-primary-dark */
   --primary-light: #e0f2fe; /* m3-primary-light */
@@ -85,13 +85,13 @@
   --muted-foreground: #49454f; /* m3-secondary */
   --accent: #e0f2fe; /* m3-primary-light */
   --accent-foreground: #075985;
-  --gold: #0284c7; /* legacy token → primary */
+  --gold: #0369a1; /* legacy token → primary */
   --gold-foreground: #ffffff;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: #ffffff;
   --border: #cbd5e1; /* m3-border */
   --input: #79747e; /* m3-input */
-  --ring: #0284c7;
+  --ring: #0369a1;
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);

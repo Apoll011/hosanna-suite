@@ -8,17 +8,17 @@
 
 :root {
   /* --- Primitive: brand --- */
-  --brand-500: #0284c7;
-  --brand-600: #0369a1;
+  --brand-500: #0369a1;
+  --brand-600: #075985;
   --brand-400: #38bdf8;
   --brand-100: #e0f2fe;
 
   /* --- Primitive: status --- */
-  --success-500: #059669;
+  --success-500: #047857;
   --success-100: #d1fae5;
-  --warning-500: #d97706;
+  --warning-500: #b45309;
   --warning-100: #fef3c7;
-  --danger-500: #e11d48;
+  --danger-500: #be123c;
   --danger-100: #ffe4e6;
 
   /* --- Semantic surfaces (light) --- */
@@ -30,10 +30,13 @@
   --m3-bg: #f4f6f8;
   --m3-sidebar: #eef1f4;
   --m3-border: #d0d7e0;
+  --m3-control-border: #7e8896;
   --m3-hover: #e8ecf0;
   --m3-toolbar: #eef1f4;
   --m3-card: #ffffff;
   --m3-input: #6b7280;
+  --m3-on-primary: #ffffff;
+  --m3-on-danger: #ffffff;
 
   /* --- Semantic status --- */
   --m3-success: var(--success-500);
@@ -86,10 +89,13 @@
   --m3-card: #181b23;
   --m3-hover: #1f2330;
   --m3-border: #2d3244;
+  --m3-control-border: #646e84;
 
   --m3-text: #eceef2;
   --m3-secondary: #9aa0b0;
-  --m3-input: #636a7a;
+  --m3-input: #7b8496;
+  --m3-on-primary: #0b0d12;
+  --m3-on-danger: #0b0d12;
 
   --m3-success: #34d399;
   --m3-warning: #fbbf24;
@@ -109,10 +115,13 @@
   --color-m3-bg: var(--m3-bg);
   --color-m3-sidebar: var(--m3-sidebar);
   --color-m3-border: var(--m3-border);
+  --color-m3-control-border: var(--m3-control-border);
   --color-m3-hover: var(--m3-hover);
   --color-m3-toolbar: var(--m3-toolbar);
   --color-m3-card: var(--m3-card);
   --color-m3-input: var(--m3-input);
+  --color-m3-on-primary: var(--m3-on-primary);
+  --color-m3-on-danger: var(--m3-on-danger);
   --color-m3-success: var(--m3-success);
   --color-m3-warning: var(--m3-warning);
   --color-m3-danger: var(--m3-danger);
@@ -257,6 +266,16 @@ body {
 
 .shadow-float-lg {
   box-shadow: var(--shadow-lg);
+}
+
+/* Solid accent fills pick the readable foreground for the active theme. */
+
+.bg-m3-primary {
+  color: var(--m3-on-primary);
+}
+
+.bg-m3-danger {
+  color: var(--m3-on-danger);
 }
 
 /* Focus ring — visible keyboard focus without click rings */

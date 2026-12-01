@@ -35,6 +35,8 @@ export const GoogleTextField = React.forwardRef<HTMLInputElement, GoogleTextFiel
   ) => {
     const generatedId = useId();
     const inputId = id || generatedId;
+    const errorId = error ? `${inputId}-error` : undefined;
+    const helperId = helperText && !error ? `${inputId}-helper` : undefined;
     const [isFocused, setIsFocused] = useState(false);
 
     const hasValue =
@@ -54,7 +56,7 @@ export const GoogleTextField = React.forwardRef<HTMLInputElement, GoogleTextFiel
               ? "border-m3-danger ring-1 ring-m3-danger"
               : isFocused
                 ? "border-m3-primary ring-2 ring-m3-primary/25"
-                : "border-m3-border hover:border-m3-primary/40"
+                : "border-m3-control-border hover:border-m3-primary/40"
           }`}
         >
           {leadingIcon && (
@@ -97,6 +99,8 @@ export const GoogleTextField = React.forwardRef<HTMLInputElement, GoogleTextFiel
               setIsFocused(false);
               onBlur?.(e);
             }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={errorId || helperId}
             className={`w-full h-full bg-transparent px-3.5 py-3 sm:py-3.5 text-sm text-m3-text rounded-md focus:outline-none placeholder-transparent ${className}`}
             {...props}
           />
@@ -105,11 +109,17 @@ export const GoogleTextField = React.forwardRef<HTMLInputElement, GoogleTextFiel
         </div>
 
         {error ? (
-          <p className="mt-1 ml-1 text-xs text-m3-danger flex items-center gap-1 animate-in fade-in duration-150">
+          <p
+            id={errorId}
+            role="alert"
+            className="mt-1 ml-1 text-xs text-m3-danger flex items-center gap-1 animate-in fade-in duration-150"
+          >
             <span>{error}</span>
           </p>
         ) : helperText ? (
-          <p className="mt-1 ml-1 text-caption">{helperText}</p>
+          <p id={helperId} className="mt-1 ml-1 text-caption">
+            {helperText}
+          </p>
         ) : null}
       </div>
     );

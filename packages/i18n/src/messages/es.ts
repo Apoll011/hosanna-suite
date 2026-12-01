@@ -272,6 +272,7 @@ export const sharedEs: typeof sharedPt = {
       clearSearch: "Borrar búsqueda",
       open: "Abrir paleta de comandos",
       search: "Buscar",
+      close: "Cerrar paleta de comandos",
     },
     comingSoon: "Próximamente",
     switcher: {
@@ -281,6 +282,7 @@ export const sharedEs: typeof sharedPt = {
       empty: "No hay aplicaciones disponibles.",
       error: "No se pudieron cargar las aplicaciones.",
       goHome: "Inicio Hosanna",
+      current: "Aplicación actual",
     },
     accountMenu: {
       open: "Menú de cuenta",
@@ -298,6 +300,7 @@ export const sharedEs: typeof sharedPt = {
       title: "Notificaciones",
       buttonTitle: "Buzón de notificaciones",
       unreadCount: "{count} no leída(s)",
+      unreadItem: "No leída",
       markAllRead: "Marcar todas como leídas",
       readAll: "Leer todas",
       all: "Todas ({count})",

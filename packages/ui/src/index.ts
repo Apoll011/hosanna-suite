@@ -96,6 +96,7 @@ export {
 } from "./suiteLabels";
 export { Surface, type SurfaceProps } from "./Surface";
 export { Tabs, type TabItem } from "./Tabs";
+export { useFocusTrap } from "./useFocusTrap";
 export { usePresence } from "./usePresence";
 export {
   WorkspaceAddressBar,

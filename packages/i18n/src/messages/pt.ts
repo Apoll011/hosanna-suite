@@ -268,6 +268,7 @@ export const sharedPt = {
       clearSearch: "Limpar pesquisa",
       open: "Abrir paleta de comandos",
       search: "Pesquisar",
+      close: "Fechar paleta de comandos",
     },
     comingSoon: "Em breve",
     switcher: {
@@ -277,6 +278,7 @@ export const sharedPt = {
       empty: "Sem aplicações disponíveis.",
       error: "Não foi possível carregar as aplicações.",
       goHome: "Início Hosanna",
+      current: "Aplicação atual",
     },
     accountMenu: {
       open: "Menu da conta",
@@ -294,6 +296,7 @@ export const sharedPt = {
       title: "Notificações",
       buttonTitle: "Inbox de notificações",
       unreadCount: "{count} não lida(s)",
+      unreadItem: "Não lida",
       markAllRead: "Marcar todas como lidas",
       readAll: "Ler todas",
       all: "Todas ({count})",

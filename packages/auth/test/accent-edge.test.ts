@@ -24,7 +24,7 @@ describe("suite app accent tokens", () => {
   });
 
   it("returns stable app tokens and matching light/dark CSS variables", () => {
-    assert.equal(getSuiteAppAccent("music"), "#0284c7");
+    assert.equal(getSuiteAppAccent("music"), "#0369a1");
     const tokens = getSuiteAppBrandTokens("music");
     assert.deepEqual(suiteAppAccentCssVars("music"), {
       "--brand-500": tokens.accent,
@@ -40,6 +40,6 @@ describe("suite app accent tokens", () => {
       "--m3-primary-dark": tokens.accentOnDarkPressed,
       "--m3-primary-light": tokens.accentOnDarkSoft,
     });
-    assert.match(suiteAppAccentStyle("music"), /--brand-500:#0284c7/);
+    assert.match(suiteAppAccentStyle("music"), /--brand-500:#0369a1/);
   });
 });

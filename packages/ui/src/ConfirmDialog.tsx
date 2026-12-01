@@ -4,9 +4,10 @@
  */
 
 import { AlertTriangle } from "lucide-react";
-import React, { useEffect } from "react";
+import React, { useEffect, useId, useRef } from "react";
 
 import { Button } from "./Button";
+import { useFocusTrap } from "./useFocusTrap";
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -32,6 +33,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   variant = "danger",
   isLoading = false,
 }) => {
+  const titleId = useId();
+  const messageId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useFocusTrap(isOpen, panelRef);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -47,16 +54,18 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
       role="presentation"
-      onClick={() => {
-        if (!isLoading) onClose();
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !isLoading) onClose();
       }}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-sm surface shadow-float-lg p-5 space-y-4 hosanna-surface-enter"
-        onClick={(e) => e.stopPropagation()}
+        aria-labelledby={titleId}
+        aria-describedby={messageId}
+        tabIndex={-1}
+        className="w-full max-w-sm surface shadow-float-lg p-5 space-y-4 hosanna-surface-enter outline-none"
       >
         <div className="flex items-start gap-3">
           {variant === "danger" && (
@@ -68,10 +77,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             </div>
           )}
           <div className="min-w-0">
-            <h2 id="confirm-dialog-title" className="text-title text-m3-text">
+            <h2 id={titleId} className="text-title text-m3-text">
               {title}
             </h2>
-            <p className="text-sm text-m3-secondary mt-1.5 leading-relaxed">{message}</p>
+            <p id={messageId} className="text-sm text-m3-secondary mt-1.5 leading-relaxed">
+              {message}
+            </p>
           </div>
         </div>
         <div className="flex justify-end gap-2">

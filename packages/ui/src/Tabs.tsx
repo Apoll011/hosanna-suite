@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import React from "react";
+import React, { useRef } from "react";
 
 export interface TabItem {
   id: string;
@@ -29,6 +29,47 @@ export const Tabs: React.FC<TabsProps> = ({
   variant = "underline",
   "aria-label": ariaLabel = "Tabs",
 }) => {
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const enabledIndexes = items
+    .map((item, index) => (item.disabled ? -1 : index))
+    .filter((index) => index >= 0);
+
+  const focusTab = (index: number) => {
+    const button = tabRefs.current[index];
+    if (!button) return;
+    button.focus();
+    onChange(items[index].id);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const currentPosition = enabledIndexes.indexOf(index);
+    if (currentPosition < 0) return;
+
+    let nextIndex: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+        nextIndex = enabledIndexes[(currentPosition + 1) % enabledIndexes.length];
+        break;
+      case "ArrowLeft":
+        nextIndex =
+          enabledIndexes[(currentPosition - 1 + enabledIndexes.length) % enabledIndexes.length];
+        break;
+      case "Home":
+        nextIndex = enabledIndexes[0];
+        break;
+      case "End":
+        nextIndex = enabledIndexes[enabledIndexes.length - 1];
+        break;
+      default:
+        return;
+    }
+
+    if (nextIndex == null) return;
+    event.preventDefault();
+    focusTab(nextIndex);
+  };
+
   return (
     <div
       role="tablist"
@@ -39,7 +80,7 @@ export const Tabs: React.FC<TabsProps> = ({
           : "rounded-md bg-m3-sidebar/80 p-1"
       } ${className}`}
     >
-      {items.map((item) => {
+      {items.map((item, index) => {
         const selected = item.id === value;
         const base =
           "inline-flex items-center gap-2 shrink-0 box-border px-3.5 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed " +
@@ -59,6 +100,9 @@ export const Tabs: React.FC<TabsProps> = ({
         return (
           <button
             key={item.id}
+            ref={(element) => {
+              tabRefs.current[index] = element;
+            }}
             type="button"
             role="tab"
             aria-selected={selected}
@@ -66,6 +110,7 @@ export const Tabs: React.FC<TabsProps> = ({
             tabIndex={selected ? 0 : -1}
             disabled={item.disabled}
             onClick={() => onChange(item.id)}
+            onKeyDown={(event) => handleKeyDown(event, index)}
             className={`${base} ${styles}`}
           >
             {item.icon && (
