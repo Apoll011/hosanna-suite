@@ -75,7 +75,8 @@ function createFakeIndexedDb() {
             onerror: null as (() => void) | null,
             onabort: null as (() => void) | null,
             objectStore: (storeName: string) => {
-              if (!list.includes(storeName)) throw new Error(`store not in transaction: ${storeName}`);
+              if (!list.includes(storeName))
+                throw new Error(`store not in transaction: ${storeName}`);
               const store = current.stores.get(storeName);
               if (!store) throw new Error(`missing store: ${storeName}`);
               return {

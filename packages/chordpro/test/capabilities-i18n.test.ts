@@ -2,10 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import {
-  explainChordProDirective,
-  getChordProCapabilities,
-} from "../src/parser/capabilities";
+import { explainChordProDirective, getChordProCapabilities } from "../src/parser/capabilities";
 import {
   chordProEn,
   chordProEs,
@@ -39,10 +36,11 @@ describe("ChordPro capability manifest", () => {
       [...new Set(manifest.directives.map((directive) => directive.support))].sort(),
       ["formatter-only", "parsed"],
     );
-    assert.deepEqual(
-      [...new Set(manifest.features.map((feature) => feature.support))].sort(),
-      ["implemented", "not_implemented", "partial"],
-    );
+    assert.deepEqual([...new Set(manifest.features.map((feature) => feature.support))].sort(), [
+      "implemented",
+      "not_implemented",
+      "partial",
+    ]);
   });
 
   it("marks Hosanna-specific metadata directives", () => {
@@ -50,13 +48,7 @@ describe("ChordPro capability manifest", () => {
       .filter((directive) => directive.hosannaSpecific)
       .map((directive) => directive.name)
       .sort();
-    assert.deepEqual(specific, [
-      "duration",
-      "key_note",
-      "song_number",
-      "tags",
-      "youtube",
-    ]);
+    assert.deepEqual(specific, ["duration", "key_note", "song_number", "tags", "youtube"]);
   });
 
   it("explains directives by canonical name and alias, case-insensitively", () => {
@@ -100,8 +92,14 @@ describe("ChordPro i18n messages", () => {
     assert.deepEqual(Object.keys(chordProEs), ptKeys);
 
     for (const key of ptKeys) {
-      assert.equal(typeof chordProEn[key as keyof typeof chordProEn], typeof chordProPt[key as keyof typeof chordProPt]);
-      assert.equal(typeof chordProEs[key as keyof typeof chordProEs], typeof chordProPt[key as keyof typeof chordProPt]);
+      assert.equal(
+        typeof chordProEn[key as keyof typeof chordProEn],
+        typeof chordProPt[key as keyof typeof chordProPt],
+      );
+      assert.equal(
+        typeof chordProEs[key as keyof typeof chordProEs],
+        typeof chordProPt[key as keyof typeof chordProPt],
+      );
     }
   });
 

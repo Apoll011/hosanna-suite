@@ -115,12 +115,18 @@ describe("suite app localization collections", () => {
       if (key === "suite.studio.description") return "Planning workspace";
       return key;
     });
-    assert.deepEqual(localized.map(({ name, description }) => [name, description]), [
-      ["Música", "English description"],
-      ["studio", "Planning workspace"],
-    ]);
+    assert.deepEqual(
+      localized.map(({ name, description }) => [name, description]),
+      [
+        ["Música", "English description"],
+        ["studio", "Planning workspace"],
+      ],
+    );
     assert.equal(source[0]?.name, "music");
-    assert.deepEqual(localizeSuiteApps([], (key) => key), []);
+    assert.deepEqual(
+      localizeSuiteApps([], (key) => key),
+      [],
+    );
   });
 });
 

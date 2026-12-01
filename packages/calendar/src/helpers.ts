@@ -266,9 +266,7 @@ export function calculateMonthEventPositions(
       const bDuration = differenceInDays(getEventEnd(b), getEventStart(b));
       return bDuration - aDuration || getEventStart(a).getTime() - getEventStart(b).getTime();
     }),
-    ...[...singleDayEvents].sort(
-      (a, b) => getEventStart(a).getTime() - getEventStart(b).getTime(),
-    ),
+    ...[...singleDayEvents].sort((a, b) => getEventStart(a).getTime() - getEventStart(b).getTime()),
   ];
 
   sortedEvents.forEach((event) => {

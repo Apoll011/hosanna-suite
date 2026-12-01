@@ -64,17 +64,11 @@ describe("mascot constants", () => {
 
 describe("isResting and isPokeable", () => {
   it("treats idle and helping as resting", () => {
-    assert.deepEqual(
-      MOODS.filter(isResting),
-      ["idle", "helping"],
-    );
+    assert.deepEqual(MOODS.filter(isResting), ["idle", "helping"]);
   });
 
   it("allows pokes only on resting, happy or sleeping moods", () => {
-    assert.deepEqual(
-      MOODS.filter(isPokeable),
-      ["idle", "happy", "sleeping", "helping"],
-    );
+    assert.deepEqual(MOODS.filter(isPokeable), ["idle", "happy", "sleeping", "helping"]);
     for (const mood of ["thinking", "working", "oops", "celebrating"] as LogosMood[]) {
       assert.equal(isPokeable(mood), false, mood);
     }

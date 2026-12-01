@@ -6,11 +6,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import { aiContextBridge } from "../src/core/bridge/contextBridge.ts";
-import {
-  EXCERPT_MAX,
-  buildPageContext,
-  contextKey,
-} from "../src/core/bridge/pageContext.ts";
+import { EXCERPT_MAX, buildPageContext, contextKey } from "../src/core/bridge/pageContext.ts";
 import type { PageContextSnapshot } from "../src/types/index.ts";
 
 const view = (name: string) => () => name;
@@ -32,17 +28,20 @@ describe("buildPageContext song editor", () => {
       updatedAt: "2024-01-01",
       folderId: "f1",
     });
-    assert.deepEqual(buildPageContext("/acme/songs/s1", "/acme", { id: "s1" }, view("song-editor")), {
-      kind: "song_editor",
-      route: "/acme/songs/s1",
-      songId: "s1",
-      title: "Amazing",
-      artist: "Ada",
-      updatedAt: "2024-01-01",
-      folderId: "f1",
-      contentExcerpt: "{title: Amazing}",
-      contentTruncated: undefined,
-    });
+    assert.deepEqual(
+      buildPageContext("/acme/songs/s1", "/acme", { id: "s1" }, view("song-editor")),
+      {
+        kind: "song_editor",
+        route: "/acme/songs/s1",
+        songId: "s1",
+        title: "Amazing",
+        artist: "Ada",
+        updatedAt: "2024-01-01",
+        folderId: "f1",
+        contentExcerpt: "{title: Amazing}",
+        contentTruncated: undefined,
+      },
+    );
   });
 
   it("falls back to bridge ids and explorer folder", () => {
@@ -61,7 +60,13 @@ describe("buildPageContext song editor", () => {
 
   it("omits the excerpt when content is disabled", () => {
     aiContextBridge.setSong({ songId: "s1", title: "T", content: "x".repeat(200) });
-    const ctx = buildPageContext("/acme/songs/s1", "/acme", { id: "s1" }, view("song-editor"), false);
+    const ctx = buildPageContext(
+      "/acme/songs/s1",
+      "/acme",
+      { id: "s1" },
+      view("song-editor"),
+      false,
+    );
     assert.equal(ctx.contentExcerpt, undefined);
     assert.equal(ctx.contentTruncated, undefined);
   });
@@ -109,7 +114,12 @@ describe("buildPageContext service editor", () => {
         { id: "e2", type: "header", title: "Welcome" },
       ],
     });
-    const ctx = buildPageContext("/acme/services/svc", "/acme", { id: "svc" }, view("service-editor"));
+    const ctx = buildPageContext(
+      "/acme/services/svc",
+      "/acme",
+      { id: "svc" },
+      view("service-editor"),
+    );
     assert.equal(ctx.kind, "service_editor");
     assert.equal(ctx.serviceId, "svc");
     assert.equal(ctx.title, "Sunday");
@@ -169,7 +179,11 @@ describe("buildPageContext service editor", () => {
   });
 
   it("omits the service excerpt when content is disabled", () => {
-    aiContextBridge.setService({ serviceId: "svc", title: "T", elements: [{ id: "e1", type: "song" }] });
+    aiContextBridge.setService({
+      serviceId: "svc",
+      title: "T",
+      elements: [{ id: "e1", type: "song" }],
+    });
     const ctx = buildPageContext(
       "/services/svc",
       "/acme",
@@ -179,7 +193,9 @@ describe("buildPageContext service editor", () => {
     );
     assert.equal(ctx.contentExcerpt, undefined);
     assert.equal(ctx.contentTruncated, undefined);
-    assert.deepEqual(ctx.serviceElementsSummary, [{ id: "e1", type: "song", title: undefined, songId: undefined }]);
+    assert.deepEqual(ctx.serviceElementsSummary, [
+      { id: "e1", type: "song", title: undefined, songId: undefined },
+    ]);
   });
 });
 
@@ -223,13 +239,25 @@ describe("buildPageContext other views", () => {
   });
 
   it("prefers the explorer collection id over the route param", () => {
-    aiContextBridge.setExplorer({ folderId: null, collectionId: "explorer-c", selectedSongIds: ["s1"] });
-    assert.deepEqual(buildPageContext("/x/collections/param-c", "/x", { id: "param-c" }, view("collection-detail")), {
-      kind: "collection_detail",
-      route: "/x/collections/param-c",
+    aiContextBridge.setExplorer({
+      folderId: null,
       collectionId: "explorer-c",
       selectedSongIds: ["s1"],
     });
+    assert.deepEqual(
+      buildPageContext(
+        "/x/collections/param-c",
+        "/x",
+        { id: "param-c" },
+        view("collection-detail"),
+      ),
+      {
+        kind: "collection_detail",
+        route: "/x/collections/param-c",
+        collectionId: "explorer-c",
+        selectedSongIds: ["s1"],
+      },
+    );
 
     aiContextBridge.setExplorer({ folderId: null });
     const fallback = buildPageContext(
@@ -293,6 +321,9 @@ describe("contextKey", () => {
   });
 
   it("ignores editor content", () => {
-    assert.equal(contextKey(ctx({ contentExcerpt: "one" })), contextKey(ctx({ contentExcerpt: "two" })));
+    assert.equal(
+      contextKey(ctx({ contentExcerpt: "one" })),
+      contextKey(ctx({ contentExcerpt: "two" })),
+    );
   });
 });

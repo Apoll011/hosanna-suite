@@ -5,10 +5,7 @@ import { SongImportRegistry } from "../../../src/lib/import/registry.js";
 import type { ImportSink } from "../../../src/lib/import/sink.js";
 import type { SongImportProvider } from "../../../src/lib/import/types.js";
 
-function provider(
-  id: string,
-  overrides: Partial<SongImportProvider> = {},
-): SongImportProvider {
+function provider(id: string, overrides: Partial<SongImportProvider> = {}): SongImportProvider {
   return {
     id,
     name: `Provider ${id}`,
@@ -76,14 +73,26 @@ describe("interactive import matching and partitioning", () => {
       interactive: true,
       supportedExtensions: [".sheet"],
       prepare: async () => ({}) as never,
-      commit: async () => ({ providerId: "sheet", fileTypeName: "sheet", created: 0, failed: 0, ignored: 0 }),
+      commit: async () => ({
+        providerId: "sheet",
+        fileTypeName: "sheet",
+        created: 0,
+        failed: 0,
+        ignored: 0,
+      }),
       Modal: () => null,
     });
     const byContent = provider("custom", {
       interactive: true,
       supportedExtensions: [".bin"],
       prepare: async () => ({}) as never,
-      commit: async () => ({ providerId: "custom", fileTypeName: "custom", created: 0, failed: 0, ignored: 0 }),
+      commit: async () => ({
+        providerId: "custom",
+        fileTypeName: "custom",
+        created: 0,
+        failed: 0,
+        ignored: 0,
+      }),
       Modal: () => null,
       matchesFile: async (file) => file.name.startsWith("recognize-"),
     });
@@ -91,7 +100,10 @@ describe("interactive import matching and partitioning", () => {
     registry.register(byContent);
 
     assert.equal(await registry.matchInteractiveProvider(new File([], "song.SHEET")), byExtension);
-    assert.equal(await registry.matchInteractiveProvider(new File([], "recognize-song.bin")), byContent);
+    assert.equal(
+      await registry.matchInteractiveProvider(new File([], "recognize-song.bin")),
+      byContent,
+    );
     assert.equal(await registry.matchInteractiveProvider(new File([], "ordinary.bin")), null);
   });
 
@@ -101,7 +113,13 @@ describe("interactive import matching and partitioning", () => {
       interactive: true,
       supportedExtensions: [".sheet"],
       prepare: async () => ({}) as never,
-      commit: async () => ({ providerId: "sheets", fileTypeName: "Sheets", created: 0, failed: 0, ignored: 0 }),
+      commit: async () => ({
+        providerId: "sheets",
+        fileTypeName: "Sheets",
+        created: 0,
+        failed: 0,
+        ignored: 0,
+      }),
       Modal: () => null,
     });
     const direct = provider("txt", { supportedExtensions: [".txt"] });
@@ -130,7 +148,13 @@ describe("direct provider imports", () => {
         supportedExtensions: [".txt"],
         import: async (files, ctx) => {
           calls.push({ files, ctx });
-          return { providerId: "txt", fileTypeName: "Text", created: files.length, failed: 0, ignored: 0 };
+          return {
+            providerId: "txt",
+            fileTypeName: "Text",
+            created: files.length,
+            failed: 0,
+            ignored: 0,
+          };
         },
       }),
     );
@@ -148,7 +172,13 @@ describe("direct provider imports", () => {
         supportedExtensions: [".special"],
         interactive: true,
         prepare: async () => ({}) as never,
-        commit: async () => ({ providerId: "interactive", fileTypeName: "Interactive", created: 0, failed: 0, ignored: 0 }),
+        commit: async () => ({
+          providerId: "interactive",
+          fileTypeName: "Interactive",
+          created: 0,
+          failed: 0,
+          ignored: 0,
+        }),
         Modal: () => null,
       }),
     );
@@ -183,7 +213,10 @@ describe("direct provider imports", () => {
       { providerId: "txt", fileTypeName: "TXT", created: 2, failed: 0, ignored: 0 },
       { providerId: "csv", fileTypeName: "CSV", created: 0, failed: 1, ignored: 0 },
     ]);
-    assert.deepEqual(calls.map(({ files: group }) => group.length), [2, 1]);
+    assert.deepEqual(
+      calls.map(({ files: group }) => group.length),
+      [2, 1],
+    );
     assert.deepEqual(calls[0]?.ctx, {
       songData: { artist: "Ada" },
       db,

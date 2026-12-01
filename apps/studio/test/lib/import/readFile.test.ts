@@ -25,14 +25,11 @@ describe("file reading progress helpers", () => {
       await readFileTextWithProgress(smallText, (progress) => textProgress.push(progress)),
       "Hosanna 🎵",
     );
-    assert.deepEqual(textProgress, [
-      { bytesRead: smallText.size, totalBytes: smallText.size },
-    ]);
+    assert.deepEqual(textProgress, [{ bytesRead: smallText.size, totalBytes: smallText.size }]);
 
     const emptyProgress: Array<{ bytesRead: number; totalBytes: number }> = [];
-    const emptyBuffer = await readFileBufferWithProgress(
-      new File([], "empty.bin"),
-      (progress) => emptyProgress.push(progress),
+    const emptyBuffer = await readFileBufferWithProgress(new File([], "empty.bin"), (progress) =>
+      emptyProgress.push(progress),
     );
     assert.equal(emptyBuffer.byteLength, 0);
     assert.deepEqual(emptyProgress, [{ bytesRead: 0, totalBytes: 0 }]);
@@ -42,7 +39,9 @@ describe("file reading progress helpers", () => {
     const expected = "𝄞line 🎵\n".repeat(80_000);
     const file = new File([expected], "large.txt");
     const textProgress: Array<{ bytesRead: number; totalBytes: number }> = [];
-    const readText = await readFileTextWithProgress(file, (progress) => textProgress.push(progress));
+    const readText = await readFileTextWithProgress(file, (progress) =>
+      textProgress.push(progress),
+    );
     assert.equal(readText, expected);
     assert.ok(textProgress.length >= 2);
     assert.deepEqual(textProgress.at(-1), { bytesRead: file.size, totalBytes: file.size });

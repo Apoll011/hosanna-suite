@@ -13,13 +13,13 @@ afterEach(() => {
 describe("unwrapApiResult", () => {
   it("returns successful data and uses an empty object for no-content responses", async () => {
     assert.deepEqual(
-      await unwrapApiResult({ data: { id: "song" }, response: new Response("{}", { status: 200 }) }),
+      await unwrapApiResult({
+        data: { id: "song" },
+        response: new Response("{}", { status: 200 }),
+      }),
       { id: "song" },
     );
-    assert.deepEqual(
-      await unwrapApiResult({ response: new Response(null, { status: 204 }) }),
-      {},
-    );
+    assert.deepEqual(await unwrapApiResult({ response: new Response(null, { status: 204 }) }), {});
   });
 
   it("normalizes nested, string, and message-only error response bodies", async () => {
@@ -50,14 +50,11 @@ describe("unwrapApiResult", () => {
         response: new Response(null, { status: 422 }),
       }),
       (error: unknown) =>
-        error instanceof ApiError &&
-        error.message === "Legacy message" &&
-        error.code === undefined,
+        error instanceof ApiError && error.message === "Legacy message" && error.code === undefined,
     );
     await assert.rejects(
       unwrapApiResult({ response: new Response(null, { status: 503 }) }),
-      (error: unknown) =>
-        error instanceof ApiError && error.message === "Server error (503)",
+      (error: unknown) => error instanceof ApiError && error.message === "Server error (503)",
     );
   });
 });
@@ -78,21 +75,21 @@ describe("ApiClient request handling", () => {
   it("builds credentialed URLs, normalizes headers, and parses JSON responses", async () => {
     let requestUrl = "";
     let requestInit: RequestInit | undefined;
-    const responses = [
-      Response.json({ ok: true }),
-      new Response(null, { status: 204 }),
-    ];
+    const responses = [Response.json({ ok: true }), new Response(null, { status: 204 })];
     mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
       requestUrl = String(input);
       requestInit = init;
       return responses.shift() ?? new Response(null, { status: 204 });
     });
     const client = new ApiClient("https://api.example.test/");
-    assert.deepEqual(await client.request("/songs", {
-      method: "POST",
-      headers: { "X-Trace": "trace", Ignored: undefined } as Record<string, string>,
-      body: JSON.stringify({ title: "Song" }),
-    }), { ok: true });
+    assert.deepEqual(
+      await client.request("/songs", {
+        method: "POST",
+        headers: { "X-Trace": "trace", Ignored: undefined } as Record<string, string>,
+        body: JSON.stringify({ title: "Song" }),
+      }),
+      { ok: true },
+    );
     assert.equal(requestUrl, "https://api.example.test/songs");
     assert.equal(requestInit?.credentials, "include");
     assert.deepEqual(requestInit?.headers, {
@@ -128,7 +125,9 @@ describe("ApiClient request handling", () => {
     client.onUnauthorized(() => {
       unauthorized += 1;
     });
-    mock.method(globalThis, "fetch", async () => Response.json({ error: "no session" }, { status: 401 }));
+    mock.method(globalThis, "fetch", async () =>
+      Response.json({ error: "no session" }, { status: 401 }),
+    );
     await assert.rejects(client.request_raw("/songs"), { status: 401 });
     await assert.rejects(client.request_raw("/auth/session"), { status: 401 });
     assert.equal(unauthorized, 1);

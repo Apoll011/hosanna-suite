@@ -76,30 +76,22 @@ describe("widget registry validation", () => {
   it("rejects inconsistent min, default, and max size constraints", () => {
     assert.throws(
       () =>
-        createWidgetRegistry([
-          widget({ minSize: { w: 5, h: 2 }, defaultSize: { w: 4, h: 2 } }),
-        ]),
+        createWidgetRegistry([widget({ minSize: { w: 5, h: 2 }, defaultSize: { w: 4, h: 2 } })]),
       /12-column grid/,
     );
     assert.throws(
       () =>
-        createWidgetRegistry([
-          widget({ minSize: { w: 2, h: 3 }, defaultSize: { w: 4, h: 2 } }),
-        ]),
+        createWidgetRegistry([widget({ minSize: { w: 2, h: 3 }, defaultSize: { w: 4, h: 2 } })]),
       /12-column grid/,
     );
     assert.throws(
       () =>
-        createWidgetRegistry([
-          widget({ maxSize: { w: 3, h: 2 }, defaultSize: { w: 4, h: 2 } }),
-        ]),
+        createWidgetRegistry([widget({ maxSize: { w: 3, h: 2 }, defaultSize: { w: 4, h: 2 } })]),
       /12-column grid/,
     );
     assert.throws(
       () =>
-        createWidgetRegistry([
-          widget({ maxSize: { w: 4, h: 3 }, defaultSize: { w: 4, h: 4 } }),
-        ]),
+        createWidgetRegistry([widget({ maxSize: { w: 4, h: 3 }, defaultSize: { w: 4, h: 4 } })]),
       /12-column grid/,
     );
   });
@@ -456,9 +448,7 @@ describe("widget configuration normalization", () => {
     const result = normalizeLayout(
       {
         version: 1,
-        items: [
-          { instanceId: "x", widget: "auth.recent", x: 0, y: 0, w: 4, h: 2, config },
-        ],
+        items: [{ instanceId: "x", widget: "auth.recent", x: 0, y: 0, w: 4, h: 2, config }],
         hidden: [],
         seen: [],
       },
@@ -476,9 +466,10 @@ describe("default layouts", () => {
       widget({ id: "role.member", defaultFor: [{ role: "member", priority: 1 }] }),
     ]);
     assert.deepEqual(
-      buildDefaultLayout({ ...ownerContext, roles: ["member"], orgRole: "owner" }, registry).items.map(
-        (item) => item.widget,
-      ),
+      buildDefaultLayout(
+        { ...ownerContext, roles: ["member"], orgRole: "owner" },
+        registry,
+      ).items.map((item) => item.widget),
       ["role.member"],
     );
     assert.deepEqual(
@@ -505,10 +496,7 @@ describe("default layouts", () => {
       }),
       widget({ id: "c.widget", defaultFor: [{ role: "admin", priority: 8 }] }),
     ]);
-    const result = buildDefaultLayout(
-      { ...ownerContext, roles: ["owner", "admin"] },
-      registry,
-    );
+    const result = buildDefaultLayout({ ...ownerContext, roles: ["owner", "admin"] }, registry);
     assert.deepEqual(
       result.items.map((item) => item.widget),
       ["a.widget", "b.widget", "c.widget"],
@@ -576,20 +564,13 @@ describe("merging newly eligible widgets", () => {
         ["auth.singleton:introduced", 6],
       ],
     );
-    assert.deepEqual(result.seen, [
-      "auth.known",
-      "auth.hidden",
-      "auth.singleton",
-      "auth.optional",
-    ]);
+    assert.deepEqual(result.seen, ["auth.known", "auth.hidden", "auth.singleton", "auth.optional"]);
   });
 
   it("skips singletons that already exist and never duplicates seen widgets", () => {
     const result = mergeNewEligibleWidgets(
       layout({
-        items: [
-          { instanceId: "custom", widget: "auth.singleton", x: 0, y: 0, w: 4, h: 2 },
-        ],
+        items: [{ instanceId: "custom", widget: "auth.singleton", x: 0, y: 0, w: 4, h: 2 }],
         seen: [],
       }),
       context,
@@ -600,12 +581,7 @@ describe("merging newly eligible widgets", () => {
       result.items.map((item) => item.widget),
       ["auth.singleton", "auth.known", "auth.hidden"],
     );
-    assert.deepEqual(result.seen, [
-      "auth.known",
-      "auth.hidden",
-      "auth.singleton",
-      "auth.optional",
-    ]);
+    assert.deepEqual(result.seen, ["auth.known", "auth.hidden", "auth.singleton", "auth.optional"]);
   });
 });
 
@@ -778,7 +754,10 @@ describe("persistence helpers", () => {
     const cancelled = cancelDashboardDraft(draft);
     assert.equal((cancelled.items[0]?.config?.nested as { value: number }).value, 1);
     (cancelled.items[0]!.config!.nested as { value: number }).value = 7;
-    assert.equal((cancelDashboardDraft(draft).items[0]?.config?.nested as { value: number }).value, 1);
+    assert.equal(
+      (cancelDashboardDraft(draft).items[0]?.config?.nested as { value: number }).value,
+      1,
+    );
   });
 
   it("normalizes and writes a committed draft exactly once", async () => {

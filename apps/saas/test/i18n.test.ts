@@ -2,11 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { DEFAULT_LANGUAGE } from "@hosanna/i18n";
-import {
-  detectUserLanguage,
-  SUPPORTED_LANGUAGES,
-  translations,
-} from "../src/lib/i18n/index.js";
+import { detectUserLanguage, SUPPORTED_LANGUAGES, translations } from "../src/lib/i18n/index.js";
 
 const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 const previousStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
@@ -38,9 +34,11 @@ function installBrowser(options: {
     setItem() {},
   };
   const navigator = options.navigatorThrows
-    ? Object.defineProperty({}, "languages", { get: () => {
-        throw new Error("navigator blocked");
-      } })
+    ? Object.defineProperty({}, "languages", {
+        get: () => {
+          throw new Error("navigator blocked");
+        },
+      })
     : {
         languages: options.languages,
         language: options.language ?? "en-US",

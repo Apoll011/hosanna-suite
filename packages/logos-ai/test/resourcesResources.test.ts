@@ -23,7 +23,10 @@ const songProposal = (partial: Partial<StagedProposal> = {}): StagedProposal => 
   ...partial,
 });
 
-const serviceProposal = (payload: unknown, partial: Partial<StagedProposal> = {}): StagedProposal => ({
+const serviceProposal = (
+  payload: unknown,
+  partial: Partial<StagedProposal> = {},
+): StagedProposal => ({
   kind: "service",
   entityId: "svc1",
   payload,
@@ -97,7 +100,9 @@ describe("serviceResource", () => {
     assert.equal(serviceResource.kind, "service");
     assert.equal(serviceResource.domainId, "music.service");
     assert.equal(
-      serviceResource.ownerApp(thinHostProfile("auth", { capabilities: [], planningAppId: "planner" })),
+      serviceResource.ownerApp(
+        thinHostProfile("auth", { capabilities: [], planningAppId: "planner" }),
+      ),
       "planner",
     );
     assert.equal(serviceResource.ownerApp(thinHostProfile("auth")), "studio");

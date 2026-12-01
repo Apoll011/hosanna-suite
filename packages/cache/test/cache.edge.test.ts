@@ -28,7 +28,10 @@ describe("scoped cache keys", () => {
   it("trims segments and drops empty parts", () => {
     assert.equal(orgCacheKey("  org_1  ", " songs ", "", "  "), "org:org_1:songs");
     assert.equal(orgCacheKey("org_1"), "org:org_1");
-    assert.equal(orgUserCacheKey(" org_1 ", " user_1 ", " role ", ""), "org:org_1:user:user_1:role");
+    assert.equal(
+      orgUserCacheKey(" org_1 ", " user_1 ", " role ", ""),
+      "org:org_1:user:user_1:role",
+    );
     assert.equal(orgUserCacheKey("org_1", "user_1"), "org:org_1:user:user_1");
     assert.equal(userCacheKey(" user_1 ", " export ", ""), "user:user_1:export");
     assert.equal(userCacheKey("user_1"), "user:user_1");

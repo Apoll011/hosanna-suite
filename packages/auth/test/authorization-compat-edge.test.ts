@@ -32,7 +32,10 @@ describe("role query token boundaries", () => {
 
   it("does not confuse a role with a token substring", () => {
     const query = whereMemberHasAnyRole("music.editor");
-    assert.equal(query.OR.some((condition) => JSON.stringify(condition).includes("supermusic.editor")), false);
+    assert.equal(
+      query.OR.some((condition) => JSON.stringify(condition).includes("supermusic.editor")),
+      false,
+    );
   });
 });
 
@@ -67,9 +70,8 @@ describe("deprecated role permission compatibility", () => {
     assert.ok(modern.allowed.includes("song.update"));
     assert.equal(modern.allowed.includes("billing.manage"), false);
     assert.equal(modern.allowed.length + modern.denied.length, allDomainPermissions().length);
-    assert.deepEqual(
-      resolveEffectivePermissions({ orgRole: null, appRoles: null }).roles,
-      ["org.member"],
-    );
+    assert.deepEqual(resolveEffectivePermissions({ orgRole: null, appRoles: null }).roles, [
+      "org.member",
+    ]);
   });
 });

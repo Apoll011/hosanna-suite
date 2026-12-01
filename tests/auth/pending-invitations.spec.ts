@@ -21,10 +21,7 @@ const STUDIO_APP = {
   accessible: true,
 };
 
-async function mockSignedInAccount(
-  page: Page,
-  options: { apps?: Array<typeof STUDIO_APP> } = {},
-) {
+async function mockSignedInAccount(page: Page, options: { apps?: Array<typeof STUDIO_APP> } = {}) {
   const apps = options.apps ?? [STUDIO_APP];
   await page.addInitScript(() => {
     localStorage.setItem(

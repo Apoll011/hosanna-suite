@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  AnalyticsErrorBoundary,
-  AnalyticsProvider,
-} from "../src/react.js";
+import { AnalyticsErrorBoundary, AnalyticsProvider } from "../src/react.js";
 import type { ReactElement } from "react";
 import type { AnalyticsClient } from "../src/types.js";
 
-function clientWithCapture(errors: Array<[unknown, Record<string, unknown> | undefined]>): AnalyticsClient {
+function clientWithCapture(
+  errors: Array<[unknown, Record<string, unknown> | undefined]>,
+): AnalyticsClient {
   return {
     appName: "test",
     isReady: () => false,

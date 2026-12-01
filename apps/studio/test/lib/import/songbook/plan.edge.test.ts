@@ -84,7 +84,10 @@ describe("SongbookPro import planning", () => {
     assert.deepEqual(plan.collections, []);
     assert.equal(plan.songs.length, 3);
     assert.ok(plan.songs.every((song) => song.collectionKeys.length === 0));
-    assert.equal(plan.songs.find((song) => song.folderKey === "setlist:0")?.path, "Unfiled/Unfiled.pro");
+    assert.equal(
+      plan.songs.find((song) => song.folderKey === "setlist:0")?.path,
+      "Unfiled/Unfiled.pro",
+    );
   });
 
   it("does not create collections for stale selected setlists", () => {

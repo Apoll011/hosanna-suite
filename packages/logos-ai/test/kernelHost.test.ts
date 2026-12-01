@@ -192,6 +192,9 @@ describe("createLogosHost", () => {
         }),
       }),
     );
-    await assert.rejects(host.api.updateSong?.("s1", { updatedAt: "v1" }) ?? Promise.resolve(), /conflict/);
+    await assert.rejects(
+      host.api.updateSong?.("s1", { updatedAt: "v1" }) ?? Promise.resolve(),
+      /conflict/,
+    );
   });
 });

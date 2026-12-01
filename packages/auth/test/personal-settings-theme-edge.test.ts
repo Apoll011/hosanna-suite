@@ -163,8 +163,9 @@ describe("theme transitions", () => {
     });
     assert.equal(hidden.mediaQueries.length, 0);
     const reduced = installBrowser();
-    (globalThis.window as unknown as { matchMedia: (query: string) => { matches: boolean } }).matchMedia =
-      (query) => ({ matches: query.includes("prefers-reduced-motion: reduce") });
+    (
+      globalThis.window as unknown as { matchMedia: (query: string) => { matches: boolean } }
+    ).matchMedia = (query) => ({ matches: query.includes("prefers-reduced-motion: reduce") });
     runThemeTransition(() => {
       applied += 1;
     });
@@ -179,7 +180,10 @@ describe("theme transitions", () => {
     browser.setStartViewTransition((callback) => {
       callback();
       callbackRan = true;
-      return { ready: Promise.reject(new Error("ready")), finished: Promise.reject(new Error("done")) };
+      return {
+        ready: Promise.reject(new Error("ready")),
+        finished: Promise.reject(new Error("done")),
+      };
     });
     runThemeTransition(() => {
       applied += 1;

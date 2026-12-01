@@ -20,7 +20,13 @@ function invokeValidation(
     if (error !== undefined) errors.push(error);
   }) as NextFunction;
   validate(schemas)(req, {} as Response, next);
-  return { req, errors, get nextCalls() { return nextCalls; } };
+  return {
+    req,
+    errors,
+    get nextCalls() {
+      return nextCalls;
+    },
+  };
 }
 
 function responseRecorder() {
@@ -36,7 +42,15 @@ function responseRecorder() {
       return this;
     },
   } as unknown as Response;
-  return { response, get statusCode() { return statusCode; }, get body() { return body; } };
+  return {
+    response,
+    get statusCode() {
+      return statusCode;
+    },
+    get body() {
+      return body;
+    },
+  };
 }
 
 describe("request validation middleware", () => {
@@ -90,13 +104,10 @@ describe("request validation middleware", () => {
     assert.ok(error instanceof AppError);
     assert.equal(error.status, 400);
     assert.equal(error.code, "VALIDATION_ERROR");
-    assert.deepEqual(
-      error.details,
-      [
-        { path: "profile.email", message: "Invalid email address" },
-        { path: "age", message: "Invalid input: expected int, received number" },
-      ],
-    );
+    assert.deepEqual(error.details, [
+      { path: "profile.email", message: "Invalid email address" },
+      { path: "age", message: "Invalid input: expected int, received number" },
+    ]);
   });
 
   it("passes non-Zod errors to Express unchanged", () => {

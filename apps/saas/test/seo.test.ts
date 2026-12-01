@@ -25,18 +25,21 @@ describe("applyRouteMeta", () => {
 
   it("creates tags, updates route metadata, and keeps one canonical link", () => {
     const originalDocument = globalThis.document;
-    const tags = new Map<string, {
-      tagName: string;
-      textContent: string | null;
-      attributes: Map<string, string>;
-      setAttribute(name: string, value: string): void;
-      getAttribute(name: string): string | null;
-      remove(): void;
-    }>();
+    const tags = new Map<
+      string,
+      {
+        tagName: string;
+        textContent: string | null;
+        attributes: Map<string, string>;
+        setAttribute(name: string, value: string): void;
+        getAttribute(name: string): string | null;
+        remove(): void;
+      }
+    >();
     const selectorKey = (selector: string) => selector;
     const head = {
       querySelector: (selector: string) => tags.get(selectorKey(selector)) ?? null,
-      appendChild: (element: (typeof tags extends Map<string, infer T> ? T : never)) => {
+      appendChild: (element: typeof tags extends Map<string, infer T> ? T : never) => {
         const key =
           element.tagName === "LINK"
             ? `link[rel="${element.getAttribute("rel")}"]`
@@ -76,9 +79,18 @@ describe("applyRouteMeta", () => {
     try {
       applyRouteMeta(ROUTE_META["/"]!);
       assert.equal(fakeDocument.title, ROUTE_META["/"]?.title);
-      assert.equal(tags.get('meta[name="description"]')?.getAttribute("content"), ROUTE_META["/"]?.description);
-      assert.equal(tags.get('meta[name="keywords"]')?.getAttribute("content"), ROUTE_META["/"]?.keywords);
-      assert.equal(tags.get('meta[property="og:image"]')?.getAttribute("content"), "https://hosanna.live/og-image.jpg");
+      assert.equal(
+        tags.get('meta[name="description"]')?.getAttribute("content"),
+        ROUTE_META["/"]?.description,
+      );
+      assert.equal(
+        tags.get('meta[name="keywords"]')?.getAttribute("content"),
+        ROUTE_META["/"]?.keywords,
+      );
+      assert.equal(
+        tags.get('meta[property="og:image"]')?.getAttribute("content"),
+        "https://hosanna.live/og-image.jpg",
+      );
       assert.equal(tags.get('link[rel="canonical"]')?.getAttribute("href"), SITE_URL);
 
       const before = tags.size;
@@ -86,7 +98,10 @@ describe("applyRouteMeta", () => {
       assert.equal(tags.size, before - 1);
       assert.equal(fakeDocument.title, ROUTE_META["/about"]?.title);
       assert.equal(tags.get('link[rel="canonical"]')?.getAttribute("href"), `${SITE_URL}/about`);
-      assert.equal(tags.get('meta[property="og:title"]')?.getAttribute("content"), ROUTE_META["/about"]?.title);
+      assert.equal(
+        tags.get('meta[property="og:title"]')?.getAttribute("content"),
+        ROUTE_META["/about"]?.title,
+      );
       assert.equal(tags.has('meta[name="keywords"]'), false);
     } finally {
       globalThis.document = originalDocument;

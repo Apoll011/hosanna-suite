@@ -11,10 +11,7 @@ import {
   servicePath,
   songPath,
 } from "../src/resources/paths.ts";
-import {
-  studioPathForNavigate,
-  studioPathForPrint,
-} from "../src/core/bridge/studioPaths.ts";
+import { studioPathForNavigate, studioPathForPrint } from "../src/core/bridge/studioPaths.ts";
 
 describe("songPath and servicePath", () => {
   it("handles missing and falsy ids", () => {
@@ -47,7 +44,10 @@ describe("libraryPathForNavigate edge cases", () => {
 
   it("maps folder, collection, agenda and settings kinds", () => {
     assert.equal(libraryPathForNavigate({ kind: "folder", id: "f1" }, "/acme"), "/acme/folders/f1");
-    assert.equal(libraryPathForNavigate({ kind: "collection", id: "c1" }, "/acme"), "/acme/collections/c1");
+    assert.equal(
+      libraryPathForNavigate({ kind: "collection", id: "c1" }, "/acme"),
+      "/acme/collections/c1",
+    );
     assert.equal(libraryPathForNavigate({ kind: "agenda", id: "a1" }, "/acme"), "/acme/agenda/a1");
     assert.equal(libraryPathForNavigate({ kind: "folders" }, "/acme"), "/acme/folders");
     assert.equal(libraryPathForNavigate({ kind: "collections" }, "/acme"), "/acme/collections");
@@ -86,13 +86,19 @@ describe("libraryPathForPrint edge cases", () => {
     assert.equal(libraryPathForPrint({ kind: "song" }, "/acme"), "/acme/songs");
     assert.equal(libraryPathForPrint({ kind: "song", ids: [] }, "/acme"), "/acme/songs");
     assert.equal(libraryPathForPrint({ kind: "song", ids: ["a", "b"] }, "/acme"), "/acme/songs/a");
-    assert.equal(libraryPathForPrint({ kind: "service", ids: ["svc"] }, "/acme"), "/acme/services/svc");
+    assert.equal(
+      libraryPathForPrint({ kind: "service", ids: ["svc"] }, "/acme"),
+      "/acme/services/svc",
+    );
     assert.equal(libraryPathForPrint({ kind: "service", ids: [] }, "/acme"), "/acme/services");
   });
 
   it("maps folder, collection and event kinds", () => {
     assert.equal(libraryPathForPrint({ kind: "folder", ids: ["f1"] }, "/acme"), "/acme/folders/f1");
-    assert.equal(libraryPathForPrint({ kind: "collection", ids: ["c1"] }, "/acme"), "/acme/collections/c1");
+    assert.equal(
+      libraryPathForPrint({ kind: "collection", ids: ["c1"] }, "/acme"),
+      "/acme/collections/c1",
+    );
     assert.equal(libraryPathForPrint({ kind: "event", ids: ["a1"] }, "/acme"), "/acme/agenda/a1");
     assert.equal(libraryPathForPrint({ kind: "event" }, "/acme"), "/acme/agenda");
   });

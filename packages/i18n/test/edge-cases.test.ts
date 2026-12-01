@@ -46,7 +46,10 @@ describe("translation path and interpolation edge cases", () => {
   });
 
   it("leaves invalid and unknown placeholders untouched", () => {
-    assert.equal(interpolate("{known} {unknown} {with-dash} {1}", { known: "ok", "1": 2 }), "ok {unknown} {with-dash} 2");
+    assert.equal(
+      interpolate("{known} {unknown} {with-dash} {1}", { known: "ok", "1": 2 }),
+      "ok {unknown} {with-dash} 2",
+    );
     assert.equal(interpolate("{x} {x}", { x: 0 }), "0 0");
     assert.equal(interpolate("{x}", { x: Number.NaN }), "NaN");
   });
@@ -89,7 +92,11 @@ describe("deepMerge edge cases", () => {
 });
 
 describe("shared message catalog integrity", () => {
-  function flatten(value: unknown, path = "", output = new Map<string, string>()): Map<string, string> {
+  function flatten(
+    value: unknown,
+    path = "",
+    output = new Map<string, string>(),
+  ): Map<string, string> {
     if (typeof value === "string") {
       output.set(path, value);
       return output;
@@ -124,15 +131,11 @@ describe("shared message catalog integrity", () => {
     }));
     const baseline = entries[0]!;
     for (const [key, baselineText] of baseline.messages) {
-      const expected = [...baselineText.matchAll(/\{(\w+)\}/g)]
-        .map((match) => match[1]!)
-        .sort();
+      const expected = [...baselineText.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!).sort();
       for (const locale of entries.slice(1)) {
         const translated = locale.messages.get(key);
         assert.notEqual(translated, undefined, `${locale.language}.${key} is missing`);
-        const actual = [...translated!.matchAll(/\{(\w+)\}/g)]
-          .map((match) => match[1]!)
-          .sort();
+        const actual = [...translated!.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!).sort();
         assert.deepEqual(actual, expected, `${locale.language}.${key}`);
       }
     }

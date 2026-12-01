@@ -196,7 +196,10 @@ describe("directive completion helpers", () => {
 
   it("builds a sorted, duplicate-free suggestion list without short aliases", () => {
     const names = directiveSuggestionNames();
-    assert.equal(names.every((name, index) => index === 0 || names[index - 1] <= name), true);
+    assert.equal(
+      names.every((name, index) => index === 0 || names[index - 1] <= name),
+      true,
+    );
     assert.equal(new Set(names).size, names.length);
     assert.equal(names.includes("title"), true);
     assert.equal(names.includes("start_of_verse"), true);
@@ -316,12 +319,7 @@ describe("lint editor integration", () => {
       }),
     };
 
-    const controller = attachChordProLinter(
-      ace,
-      { session },
-      (next) => diagnostics.push(next),
-      0,
-    );
+    const controller = attachChordProLinter(ace, { session }, (next) => diagnostics.push(next), 0);
 
     controller.lint("[H]\n[C");
     await new Promise((resolve) => setTimeout(resolve, 20));

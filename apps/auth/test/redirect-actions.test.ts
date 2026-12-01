@@ -39,10 +39,7 @@ describe("redirect navigation actions", () => {
     const browser = installBrowser();
     navigateToRedirectTarget("/account");
     navigateToRedirectTarget("https://studio.hosanna.live/grace");
-    assert.deepEqual(browser.assigned, [
-      "/account",
-      "https://studio.hosanna.live/grace",
-    ]);
+    assert.deepEqual(browser.assigned, ["/account", "https://studio.hosanna.live/grace"]);
   });
 
   it("stores the active organization before navigating after setup", () => {

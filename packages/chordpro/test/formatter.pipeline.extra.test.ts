@@ -141,10 +141,7 @@ describe("normalizeLine: chord brackets", () => {
   });
 
   it("respects the notation alias option", () => {
-    assert.equal(
-      normalize("[CΔ7]x", { normalizeNotationAliases: false }).content,
-      "[CΔ7]x",
-    );
+    assert.equal(normalize("[CΔ7]x", { normalizeNotationAliases: false }).content, "[CΔ7]x");
   });
 
   it("normalizes annotation brackets but leaves bracketed words alone", () => {
@@ -155,10 +152,7 @@ describe("normalizeLine: chord brackets", () => {
   });
 
   it("honors the chord/lyric spacing option", () => {
-    assert.equal(
-      normalize("[C] Hi", { normalizeChordLyricSpacing: false }).content,
-      "[C] Hi",
-    );
+    assert.equal(normalize("[C] Hi", { normalizeChordLyricSpacing: false }).content, "[C] Hi");
   });
 });
 
@@ -191,7 +185,10 @@ describe("formatChordPro: document level", () => {
   it("normalizes CRLF and bare CR line endings", () => {
     const crlf = formatChordPro("[C]Hi\r\n[G]Bye");
     assert.equal(crlf.content, "[C]Hi\n[G]Bye");
-    assert.deepEqual(crlf.changes.map((change) => change.type), ["line_ending"]);
+    assert.deepEqual(
+      crlf.changes.map((change) => change.type),
+      ["line_ending"],
+    );
 
     const cr = formatChordPro("[C]Hi\r[G]Bye");
     assert.equal(cr.content, "[C]Hi\n[G]Bye");

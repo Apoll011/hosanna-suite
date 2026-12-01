@@ -49,7 +49,10 @@ before(() => {
       "",
     ].join("\n"),
   );
-  write("pkg/test/format.test.ts", 'import { format } from "../src/http/format.ts";\nvoid format;\n');
+  write(
+    "pkg/test/format.test.ts",
+    'import { format } from "../src/http/format.ts";\nvoid format;\n',
+  );
   write("pkg/test/helpers/setup-env.ts", 'process.env.TEST = "1";\n');
   write("pkg/test/fixtures/sample.ts", "export const fixture = 1;\n");
 

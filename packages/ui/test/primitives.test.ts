@@ -8,13 +8,8 @@ import { EmptyState } from "../src/EmptyState.js";
 import { SuiteAppIcon } from "../src/SuiteAppIcon.js";
 import { Spinner, type SpinnerProps } from "../src/Spinner.js";
 
-function renderComponent<P>(
-  component: FC<P> | MemoExoticComponent<FC<P>>,
-  props: P,
-): ReactElement {
-  const render = "type" in component
-    ? (component as MemoExoticComponent<FC<P>>).type
-    : component;
+function renderComponent<P>(component: FC<P> | MemoExoticComponent<FC<P>>, props: P): ReactElement {
+  const render = "type" in component ? (component as MemoExoticComponent<FC<P>>).type : component;
   return render(props) as ReactElement;
 }
 

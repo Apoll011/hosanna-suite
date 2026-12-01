@@ -44,9 +44,7 @@ describe("createHttpCatalog reads", () => {
     const { calls, request } = fakeRequest(() => songRow());
     const catalog = createHttpCatalog({ request, organizationId: "org-1" });
     assert.deepEqual(await catalog.get("song", "a/b c"), songRow());
-    assert.deepEqual(calls, [
-      { path: "/songs/a%2Fb%20c", init: { organizationId: "org-1" } },
-    ]);
+    assert.deepEqual(calls, [{ path: "/songs/a%2Fb%20c", init: { organizationId: "org-1" } }]);
   });
 
   it("maps 404 errors to null but rethrows everything else", async () => {
@@ -94,7 +92,10 @@ describe("createHttpCatalog song updates", () => {
       catalog.update("song", "s1", { title: "x" }),
       /song not found or missing updatedAt/,
     );
-    assert.deepEqual(calls.map((c) => c.init?.method ?? "GET"), ["GET"]);
+    assert.deepEqual(
+      calls.map((c) => c.init?.method ?? "GET"),
+      ["GET"],
+    );
   });
 
   it("sends only defined patch fields", async () => {
@@ -160,7 +161,10 @@ describe("createHttpCatalog service updates", () => {
       catalog.update("service", "svc", { name: "x" }),
       /service not found or missing updatedAt/,
     );
-    assert.deepEqual(calls.map((c) => c.init?.method ?? "GET"), ["GET"]);
+    assert.deepEqual(
+      calls.map((c) => c.init?.method ?? "GET"),
+      ["GET"],
+    );
   });
 
   it("writes elements, then metadata with the new updatedAt", async () => {

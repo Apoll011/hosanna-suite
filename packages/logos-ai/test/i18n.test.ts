@@ -5,12 +5,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  chatEn,
-  logosAiMessages,
-  logosAiMessagesEn,
-  settingsEn,
-} from "../src/i18n/index.ts";
+import { chatEn, logosAiMessages, logosAiMessagesEn, settingsEn } from "../src/i18n/index.ts";
 import { logosAiMessages as sourceEn } from "../src/i18n/en.ts";
 import { logosAiMessages as sourceEs } from "../src/i18n/es.ts";
 import { logosAiMessages as sourcePt } from "../src/i18n/pt.ts";

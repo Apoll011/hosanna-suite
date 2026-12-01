@@ -5,11 +5,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  asDeferredOffer,
-  parseToolActions,
-  unwrapToolJson,
-} from "../src/actions/parse.ts";
+import { asDeferredOffer, parseToolActions, unwrapToolJson } from "../src/actions/parse.ts";
 import type { LogosAction } from "../src/actions/types.ts";
 
 function proposalOf(actions: LogosAction[]) {
@@ -51,7 +47,9 @@ describe("unwrapToolJson", () => {
   it("unwraps nested text envelopes and falls back to the envelope itself", () => {
     assert.deepEqual(unwrapToolJson({ text: '{"a":1}' }), { a: 1 });
     assert.deepEqual(unwrapToolJson({ text: { a: 1 } }), { text: { a: 1 } });
-    assert.deepEqual(unwrapToolJson({ text: '{"inner":{"deep":true}}' }), { inner: { deep: true } });
+    assert.deepEqual(unwrapToolJson({ text: '{"inner":{"deep":true}}' }), {
+      inner: { deep: true },
+    });
     assert.deepEqual(unwrapToolJson({ text: "plain words" }), { text: "plain words" });
   });
 
@@ -167,14 +165,25 @@ describe("parseToolActions confirmations", () => {
       const confirm = confirmOf(
         parseToolActions("x", { confirmation: { action, id: "1", title: "T", detail: "d" } }),
       );
-      assert.deepEqual(confirm, { action, id: "1", title: "T", detail: "d", folderAction: undefined });
+      assert.deepEqual(confirm, {
+        action,
+        id: "1",
+        title: "T",
+        detail: "d",
+        folderAction: undefined,
+      });
     }
   });
 
   it("falls back to the id for a blank title and normalizes folderAction", () => {
     const confirm = confirmOf(
       parseToolActions("x", {
-        confirmation: { action: "delete_folder", id: "f1", title: "   ", folderAction: "delete_songs" },
+        confirmation: {
+          action: "delete_folder",
+          id: "f1",
+          title: "   ",
+          folderAction: "delete_songs",
+        },
       }),
     );
     assert.equal(confirm?.title, "f1");
@@ -272,10 +281,7 @@ describe("parseToolActions host directives", () => {
     );
     assert.deepEqual(print?.options, ["oops"]);
 
-    assert.equal(
-      printOf(parseToolActions("x", { studioPrint: true, kind: 3, ids: ["a"] })),
-      null,
-    );
+    assert.equal(printOf(parseToolActions("x", { studioPrint: true, kind: 3, ids: ["a"] })), null);
     assert.equal(
       printOf(parseToolActions("x", { studioPrint: true, kind: "song", ids: ["a"], options: "x" }))
         ?.options,

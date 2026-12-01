@@ -96,7 +96,14 @@ export function createS3Storage(config: S3StorageConfig): ObjectStorage {
               : input.body instanceof Blob
                 ? input.body.size
                 : undefined);
-          return parse(keyOf(input.key), size, input.contentType, result.ETag, new Date(), input.metadata);
+          return parse(
+            keyOf(input.key),
+            size,
+            input.contentType,
+            result.ETag,
+            new Date(),
+            input.metadata,
+          );
         });
       },
       async download(key) {

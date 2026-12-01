@@ -13,13 +13,14 @@ import {
 import { runDeferredOffer } from "../src/actions/dispatch.ts";
 import type { LogosAction } from "../src/actions/types.ts";
 import { createCatalog } from "../src/catalog/create.ts";
-import {
-  AI_NAVIGATE_EVENT,
-  AI_PRINT_EVENT,
-} from "../src/core/bridge/contextBridge.ts";
+import { AI_NAVIGATE_EVENT, AI_PRINT_EVENT } from "../src/core/bridge/contextBridge.ts";
 import { maybeDispatchHostActions } from "../src/core/bridge/hostActions.ts";
 import { AI_OPEN_APP_EVENT } from "../src/core/bridge/openApp.ts";
-import { AUTH_HOST_PROFILE, STUDIO_HOST_PROFILE, thinHostProfile } from "../src/kernel/capabilities.ts";
+import {
+  AUTH_HOST_PROFILE,
+  STUDIO_HOST_PROFILE,
+  thinHostProfile,
+} from "../src/kernel/capabilities.ts";
 import { createLogosHost, type LogosHost } from "../src/kernel/host.ts";
 import { aiProposals } from "../src/proposals/store.ts";
 
@@ -204,10 +205,7 @@ describe("dispatchLogosActions", () => {
   it("treats sync and unknown action types as no-ops", () => {
     const events = installWindowCapture();
     dispatchLogosActions(
-      [
-        { type: "sync", reason: "changed" },
-        { type: "mystery" } as unknown as LogosAction,
-      ],
+      [{ type: "sync", reason: "changed" }, { type: "mystery" } as unknown as LogosAction],
       stubHost(STUDIO_HOST_PROFILE),
     );
     assert.deepEqual(events, []);

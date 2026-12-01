@@ -56,10 +56,7 @@ describe("simplifyChords", () => {
   });
 
   it("keeps slash bass notes intact", () => {
-    assert.equal(
-      chordsOf(parseChordPro("[Cmaj7/E]x").simplifyChords(3))[0],
-      "C/E",
-    );
+    assert.equal(chordsOf(parseChordPro("[Cmaj7/E]x").simplifyChords(3))[0], "C/E");
   });
 });
 
@@ -131,16 +128,12 @@ describe("removeChords", () => {
 
   it("keeps lyric text and drops chord labels", () => {
     const result = parseChordPro("[C]Hello [G]world").removeChords();
-    assert.deepEqual(result.sections[0].lines[0].segments, [
-      { chord: "", text: "Hello world" },
-    ]);
+    assert.deepEqual(result.sections[0].lines[0].segments, [{ chord: "", text: "Hello world" }]);
   });
 
   it("cleans display hyphenation when requested", () => {
     const result = parseChordPro("[C]Let  me   go_ _ _   now").removeChords(true);
-    assert.deepEqual(result.sections[0].lines[0].segments, [
-      { chord: "", text: "Let me go now" },
-    ]);
+    assert.deepEqual(result.sections[0].lines[0].segments, [{ chord: "", text: "Let me go now" }]);
   });
 });
 
@@ -172,10 +165,7 @@ describe("selectVariant and instrument", () => {
   });
 
   it("keeps transformations chainable", () => {
-    const result = parseChordPro("{key: C}\n[C]x")
-      .transpose(2)
-      .instrument("piano")
-      .withCapo(3);
+    const result = parseChordPro("{key: C}\n[C]x").transpose(2).instrument("piano").withCapo(3);
     assert.equal(result.metadata.key, "D");
     assert.equal(result.metadata.instrument, "piano");
     assert.equal(result.metadata.capo, "3");

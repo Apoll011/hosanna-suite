@@ -18,7 +18,10 @@ const base = {
 
 describe("export schema defaults", () => {
   it("fills optional collections, folders, songs, and tags with empty defaults", () => {
-    const result = parseHosannaExport({ ...base, songs: [{ id: "s1", title: "Song", content: "" }] });
+    const result = parseHosannaExport({
+      ...base,
+      songs: [{ id: "s1", title: "Song", content: "" }],
+    });
     assert.equal(result.ok, true);
     if (!result.ok) return;
     assert.deepEqual(result.data, {

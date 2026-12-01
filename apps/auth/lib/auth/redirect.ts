@@ -119,13 +119,11 @@ export async function redirectAfterSuccessfulAuth(
       localStorage.setItem("active_org_slug", slug);
       try {
         await client.organization.setActive({ organizationSlug: slug });
-      } catch {
-      }
+      } catch {}
       window.location.assign(authHomePath());
       return;
     }
-  } catch {
-  }
+  } catch {}
 
   window.location.assign("/onboarding");
 }

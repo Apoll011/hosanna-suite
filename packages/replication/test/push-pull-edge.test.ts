@@ -71,10 +71,7 @@ function httpWithResponses(responses: unknown[]): {
   return { http, calls };
 }
 
-function doc(
-  id: string,
-  overrides: Partial<Doc> = {},
-): Doc {
+function doc(id: string, overrides: Partial<Doc> = {}): Doc {
   return {
     id,
     updatedAt: "2026-12-01T10:00:00.000Z",
@@ -118,10 +115,7 @@ describe("pushWithConflictRetry", () => {
     });
 
     const arrayResponse = httpWithResponses([[]]);
-    assert.deepEqual(
-      await pushWithConflictRetry(arrayResponse.http, "songs", [changes[0]!]),
-      [],
-    );
+    assert.deepEqual(await pushWithConflictRetry(arrayResponse.http, "songs", [changes[0]!]), []);
   });
 
   it("retries a cold-cache conflict using the returned server snapshot", async () => {
@@ -185,14 +179,9 @@ describe("pullCollection", () => {
     ]);
     const cache: ServerCache = new Map();
 
-    const dirty = await pullCollection(
-      collection,
-      "songs",
-      http,
-      storage(),
-      cache,
-      { initialCheckpoint: null },
-    );
+    const dirty = await pullCollection(collection, "songs", http, storage(), cache, {
+      initialCheckpoint: null,
+    });
 
     assert.equal(dirty, true);
     assert.equal(calls.length, 2);
@@ -245,9 +234,12 @@ describe("pullCollection", () => {
       { documents: [], checkpoint: null },
     ]);
     const cache: ServerCache = new Map([["gone", { ...doc("gone"), _deleted: false }]]);
-    assert.equal(await pullCollection(collection, "songs", http, storage(), cache, {
-      initialCheckpoint: null,
-    }), true);
+    assert.equal(
+      await pullCollection(collection, "songs", http, storage(), cache, {
+        initialCheckpoint: null,
+      }),
+      true,
+    );
     assert.deepEqual(state.purged, [["gone"]]);
     assert.deepEqual(state.merged, []);
     assert.equal(cache.has("gone"), false);

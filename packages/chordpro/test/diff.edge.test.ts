@@ -20,14 +20,7 @@ describe("tokenizeLine", () => {
   });
 
   it("keeps chords atomic and splits punctuation and whitespace", () => {
-    assert.deepEqual(tokenizeLine("[C]hello, world!"), [
-      "[C]",
-      "hello",
-      ",",
-      " ",
-      "world",
-      "!",
-    ]);
+    assert.deepEqual(tokenizeLine("[C]hello, world!"), ["[C]", "hello", ",", " ", "world", "!"]);
     assert.deepEqual(tokenizeLine("[C][G]"), ["[C]", "[G]"]);
   });
 
@@ -202,7 +195,10 @@ describe("buildItems", () => {
     const fold = collapsed.find((item) => item.kind === "fold");
     assert.ok(fold);
     const expanded = buildItems(diff, 0, new Set([fold.id]));
-    assert.equal(expanded.some((item) => item.kind === "fold"), false);
+    assert.equal(
+      expanded.some((item) => item.kind === "fold"),
+      false,
+    );
   });
 });
 
@@ -226,7 +222,10 @@ describe("buildSplitItems", () => {
   it("keeps fold items intact", () => {
     const items = buildItems(computeDiff("a\nb\nc\nd\ne", "a\nB\nc\nd\ne"), 0);
     const split = buildSplitItems(items);
-    assert.equal(split.some((item) => item.kind === "fold"), true);
+    assert.equal(
+      split.some((item) => item.kind === "fold"),
+      true,
+    );
   });
 });
 

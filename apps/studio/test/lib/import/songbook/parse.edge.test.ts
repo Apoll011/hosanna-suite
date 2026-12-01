@@ -28,25 +28,34 @@ function song(overrides: Record<string, unknown> = {}) {
 describe("parseSongbookBackupJson", () => {
   it("strips a BOM and preamble, filters deleted rows, and sorts folders", () => {
     const parsed = parseSongbookBackupJson(
-      encodeBackup({
-        folders: [
-          { Id: 2, Name: "Zulu", Order: 2 },
-          { Id: 3, Name: "Deleted", Order: 0, Deleted: true },
-          { Id: 1, Name: "Alpha", Order: 1 },
-          { Id: 4, Name: "Also Alpha", Order: 1 },
-          null,
-        ],
-        songs: [song(), song({ Id: 2, Deleted: true }), { Id: "bad" }],
-      }, "\uFEFFBackup version 3\n"),
+      encodeBackup(
+        {
+          folders: [
+            { Id: 2, Name: "Zulu", Order: 2 },
+            { Id: 3, Name: "Deleted", Order: 0, Deleted: true },
+            { Id: 1, Name: "Alpha", Order: 1 },
+            { Id: 4, Name: "Also Alpha", Order: 1 },
+            null,
+          ],
+          songs: [song(), song({ Id: 2, Deleted: true }), { Id: "bad" }],
+        },
+        "\uFEFFBackup version 3\n",
+      ),
       "archive.sbpbackup",
     );
     assert.equal(parsed.sourceLabel, "archive.sbpbackup");
-    assert.deepEqual(parsed.folders.map(({ id, name }) => [id, name]), [
-      [1, "Alpha"],
-      [4, "Also Alpha"],
-      [2, "Zulu"],
-    ]);
-    assert.deepEqual(parsed.songs.map(({ id }) => id), [1]);
+    assert.deepEqual(
+      parsed.folders.map(({ id, name }) => [id, name]),
+      [
+        [1, "Alpha"],
+        [4, "Also Alpha"],
+        [2, "Zulu"],
+      ],
+    );
+    assert.deepEqual(
+      parsed.songs.map(({ id }) => id),
+      [1],
+    );
   });
 
   it("normalizes aliases, defaults, JSON arrays, and duration fallbacks", () => {
@@ -56,8 +65,8 @@ describe("parseSongbookBackupJson", () => {
           song({
             Name: "  ",
             Author: "  ",
-            _folders: "[1,2,\"3\",null]",
-            _tags: "[\" praise \",\"\",5,\"Hymn\"]",
+            _folders: '[1,2,"3",null]',
+            _tags: '[" praise ","",5,"Hymn"]',
             SongNumber: 0,
             Duration: 0,
             Duration2: 94,
@@ -151,11 +160,14 @@ describe("parseSongbookBackupJsonAsync", () => {
     assert.equal(parsed.sourceLabel, "large backup");
     assert.equal(parsed.songs.length, 104);
     assert.deepEqual(progress[0], { phase: "processing", done: 0, total: 1 });
-    assert.deepEqual(progress.find((item) => item.done === 100), {
-      phase: "processing",
-      done: 100,
-      total: 105,
-    });
+    assert.deepEqual(
+      progress.find((item) => item.done === 100),
+      {
+        phase: "processing",
+        done: 100,
+        total: 105,
+      },
+    );
     assert.deepEqual(progress.at(-1), { phase: "processing", done: 105, total: 105 });
   });
 
@@ -175,10 +187,7 @@ describe("SongbookPro file detection and import", () => {
     assert.equal(looksLikeSongbookBackupFile(new File([], "song.txt")), false);
 
     const content = encodeBackup({ songs: [song()], folders: [] });
-    assert.equal(
-      await detectSongbookBackupFile(new File([content], "unknown.txt")),
-      true,
-    );
+    assert.equal(await detectSongbookBackupFile(new File([content], "unknown.txt")), true);
     assert.equal(
       await detectSongbookBackupFile(
         new File(['{"folders":[],"songs":[{"name":"Song","content":"x"}]}'], "unknown.json"),
@@ -192,14 +201,19 @@ describe("SongbookPro file detection and import", () => {
   it("parses text files and reports read and parse progress", async () => {
     const events: Array<{ phase: string; done: number; total: number; label?: string }> = [];
     const content = encodeBackup({ folders: [], songs: [song()] });
-    const parsed = await parseSongbookBackupFile(
-      new File([content], "datafile.txt"),
-      (progress) => events.push(progress),
+    const parsed = await parseSongbookBackupFile(new File([content], "datafile.txt"), (progress) =>
+      events.push(progress),
     );
     assert.equal(parsed.sourceLabel, "datafile.txt");
     assert.equal(parsed.songs[0]?.id, 1);
-    assert.equal(events.some((event) => event.phase === "reading"), true);
-    assert.equal(events.some((event) => event.phase === "processing"), true);
+    assert.equal(
+      events.some((event) => event.phase === "reading"),
+      true,
+    );
+    assert.equal(
+      events.some((event) => event.phase === "processing"),
+      true,
+    );
     assert.equal(events[0]?.label, "datafile.txt");
   });
 

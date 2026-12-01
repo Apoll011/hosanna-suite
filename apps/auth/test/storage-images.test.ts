@@ -2,7 +2,11 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 import { createMemoryStorage } from "@hosanna/storage";
-import { createAuthImageStorage, isBase64Image, isExternalImageUrl } from "../lib/storage/images.js";
+import {
+  createAuthImageStorage,
+  isBase64Image,
+  isExternalImageUrl,
+} from "../lib/storage/images.js";
 
 afterEach(() => mock.restoreAll());
 
@@ -47,12 +51,18 @@ describe("auth image storage", () => {
 
   it("encodes media path identifiers and recognizes supported base64 forms", () => {
     const images = createAuthImageStorage(createMemoryStorage(), "https://auth.hosanna.live");
-    assert.equal(images.imageUrl("user", "user/one"), "https://auth.hosanna.live/api/media/user/user%2Fone");
+    assert.equal(
+      images.imageUrl("user", "user/one"),
+      "https://auth.hosanna.live/api/media/user/user%2Fone",
+    );
     assert.equal(isBase64Image("data:image/avif;base64,AAAA"), true);
     assert.equal(isBase64Image("A".repeat(100)), true);
     assert.equal(isBase64Image("A".repeat(99)), false);
     assert.equal(isBase64Image("data:text/plain;base64,AAAA"), false);
-    assert.equal(isExternalImageUrl("https://auth.hosanna.live/avatar.png", "https://auth.hosanna.live"), true);
+    assert.equal(
+      isExternalImageUrl("https://auth.hosanna.live/avatar.png", "https://auth.hosanna.live"),
+      true,
+    );
     assert.equal(isExternalImageUrl("mailto:user@example.com", "https://auth.hosanna.live"), false);
     assert.equal(isExternalImageUrl("not a url", "https://auth.hosanna.live"), false);
   });
@@ -94,15 +104,30 @@ describe("auth image storage", () => {
       }),
     ];
     mock.method(globalThis, "fetch", async () => responses.shift()!);
-    await assert.rejects(images.uploadUrlAvatar("user-3", "https://cdn.example/plain"), /did not return an image/);
-    await assert.rejects(images.uploadUrlAvatar("user-3", "https://cdn.example/error"), /Failed to fetch image: 502/);
-    await assert.rejects(images.uploadUrlAvatar("user-3", "https://cdn.example/large"), /exceeds the 10 MB limit/);
-    await assert.rejects(images.uploadUrlAvatar("user-3", "https://cdn.example/empty"), /between 1 byte and 10 MB/);
+    await assert.rejects(
+      images.uploadUrlAvatar("user-3", "https://cdn.example/plain"),
+      /did not return an image/,
+    );
+    await assert.rejects(
+      images.uploadUrlAvatar("user-3", "https://cdn.example/error"),
+      /Failed to fetch image: 502/,
+    );
+    await assert.rejects(
+      images.uploadUrlAvatar("user-3", "https://cdn.example/large"),
+      /exceeds the 10 MB limit/,
+    );
+    await assert.rejects(
+      images.uploadUrlAvatar("user-3", "https://cdn.example/empty"),
+      /between 1 byte and 10 MB/,
+    );
   });
 
   it("rejects empty base64 data and unsupported image mime types", async () => {
     const images = createAuthImageStorage(createMemoryStorage(), "https://auth.hosanna.live");
-    await assert.rejects(images.uploadBase64Avatar("user-4", "data:image/png;base64,"), /between 1 byte and 10 MB/);
+    await assert.rejects(
+      images.uploadBase64Avatar("user-4", "data:image/png;base64,"),
+      /between 1 byte and 10 MB/,
+    );
     await assert.rejects(
       images.uploadOrganizationLogo("org-4", "data:image/svg+xml;base64,PHN2Zz4="),
       /Unsupported image content type/,

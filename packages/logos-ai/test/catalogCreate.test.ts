@@ -46,7 +46,10 @@ describe("createCatalog.get", () => {
 describe("createCatalog.update", () => {
   it("throws when the kind has no handler", async () => {
     const catalog = createCatalog({ handlers: {} });
-    await assert.rejects(catalog.update("service", "svc1", { name: "x" }), /no handler for service/);
+    await assert.rejects(
+      catalog.update("service", "svc1", { name: "x" }),
+      /no handler for service/,
+    );
   });
 
   it("passes an explicit updatedAt straight through", async () => {
@@ -91,7 +94,10 @@ describe("createCatalog.update", () => {
       const catalog = createCatalog({
         handlers: { song: { get, update: async () => undefined } },
       });
-      await assert.rejects(catalog.update("song", "s1", { title: "New" }), /not found or missing updatedAt/);
+      await assert.rejects(
+        catalog.update("song", "s1", { title: "New" }),
+        /not found or missing updatedAt/,
+      );
     }
   });
 

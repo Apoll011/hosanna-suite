@@ -134,10 +134,10 @@ describe("resolvePostHogConfig precedence", () => {
       { NEXT_PUBLIC_POSTHOG_DEV: true as const },
       { POSTHOG_DEV: "true" as const },
     ]) {
-      assert.deepEqual(
-        resolvePostHogConfig({ ...env, POSTHOG_KEY: "k", POSTHOG_HOST: "h" }),
-        { token: "k", host: "h" },
-      );
+      assert.deepEqual(resolvePostHogConfig({ ...env, POSTHOG_KEY: "k", POSTHOG_HOST: "h" }), {
+        token: "k",
+        host: "h",
+      });
     }
   });
 });
@@ -277,15 +277,20 @@ describe("analytics client with a stubbed PostHog", () => {
     posthog.init = ((_key: string, options: { loaded?: (instance: unknown) => void }) => {
       loaded = options.loaded;
     }) as typeof posthog.init;
-    posthog.capture = ((...args: unknown[]) => calls.push(["capture", args])) as typeof posthog.capture;
+    posthog.capture = ((...args: unknown[]) =>
+      calls.push(["capture", args])) as typeof posthog.capture;
     posthog.captureException = ((...args: unknown[]) =>
       calls.push(["captureException", args])) as typeof posthog.captureException;
-    posthog.identify = ((...args: unknown[]) => calls.push(["identify", args])) as typeof posthog.identify;
+    posthog.identify = ((...args: unknown[]) =>
+      calls.push(["identify", args])) as typeof posthog.identify;
     posthog.reset = (() => calls.push(["reset", []])) as typeof posthog.reset;
-    posthog.register = ((...args: unknown[]) => calls.push(["register", args])) as typeof posthog.register;
+    posthog.register = ((...args: unknown[]) =>
+      calls.push(["register", args])) as typeof posthog.register;
     posthog.isFeatureEnabled = (() => true) as typeof posthog.isFeatureEnabled;
     posthog.getFeatureFlag = (() => "variant-a") as typeof posthog.getFeatureFlag;
-    posthog.getFeatureFlagPayload = (() => ({ payload: true })) as typeof posthog.getFeatureFlagPayload;
+    posthog.getFeatureFlagPayload = (() => ({
+      payload: true,
+    })) as typeof posthog.getFeatureFlagPayload;
     posthog.reloadFeatureFlags = (() => Promise.resolve()) as typeof posthog.reloadFeatureFlags;
     posthog.onFeatureFlags = (() => () => {
       unsubscribed = true;
@@ -337,7 +342,10 @@ describe("analytics client with a stubbed PostHog", () => {
       assert.deepEqual(calls[0], ["capture", ["logout", undefined]]);
       assert.deepEqual(calls[1], ["capture", ["custom-event", { a: 1 }]]);
       assert.deepEqual(calls[2], ["capture", ["$pageview", {}]]);
-      assert.deepEqual(calls[3], ["capture", ["$pageview", { $current_url: "/songs", extra: true }]]);
+      assert.deepEqual(calls[3], [
+        "capture",
+        ["$pageview", { $current_url: "/songs", extra: true }],
+      ]);
       assert.equal(calls[4]?.[0], "captureException");
       assert.deepEqual(calls[5], ["identify", ["user-1", { plan: "free" }]]);
       assert.deepEqual(calls[6], ["register", [{ org: "org-1" }]]);
@@ -670,7 +678,8 @@ describe("consent persistence with fake browser globals", () => {
     try {
       browser.store.set(CONSENT_STORAGE_KEY, JSON.stringify({ choice: "all", timestamp: 1 }));
       for (const raw of ["ads", "%E0%A4%A", ""]) {
-        (globalThis.document as unknown as { cookie: string }).cookie = `${CONSENT_COOKIE_NAME}=${raw}`;
+        (globalThis.document as unknown as { cookie: string }).cookie =
+          `${CONSENT_COOKIE_NAME}=${raw}`;
         assert.deepEqual(getStoredConsent(), { choice: "all", timestamp: 1 }, raw);
       }
     } finally {

@@ -49,7 +49,10 @@ describe("searchWeb query handling", () => {
     ]);
     assert.equal(calls.length, 1);
     assert.equal(calls[0]?.init?.method, "POST");
-    assert.equal((calls[0]?.init?.headers as Record<string, string>)["User-Agent"].includes("Chrome"), true);
+    assert.equal(
+      (calls[0]?.init?.headers as Record<string, string>)["User-Agent"].includes("Chrome"),
+      true,
+    );
     assert.equal(calls[0]?.init?.body, "q=hymn");
   });
 

@@ -91,7 +91,10 @@ describe("deriveThreadTitle", () => {
   it("counts UTF-16 units for unicode titles", () => {
     const emoji = "😀".repeat(30);
     assert.equal(emoji.length, 60);
-    assert.equal(deriveThreadTitle(thread([message("user", [{ type: "text", text: emoji }])])), emoji);
+    assert.equal(
+      deriveThreadTitle(thread([message("user", [{ type: "text", text: emoji }])])),
+      emoji,
+    );
 
     const longer = "é".repeat(61);
     assert.equal(

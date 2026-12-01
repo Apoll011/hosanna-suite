@@ -15,7 +15,8 @@ import type {
 } from "../types.js";
 import { StorageError, StorageNotFoundError } from "../types.js";
 
-type Entry = { bytes: Uint8Array; metadata: ObjectMetadata };type PendingUpload = {
+type Entry = { bytes: Uint8Array; metadata: ObjectMetadata };
+type PendingUpload = {
   tenant: string;
   key: string;
   contentType?: string;
@@ -169,7 +170,8 @@ function cloneMetadata(value: ObjectMetadata): ObjectMetadata {
   return { ...value, metadata: { ...value.metadata } };
 }
 
-async function bodyBytes(body: UploadInput["body"]): Promise<Uint8Array> {  if (body instanceof Uint8Array) return body;
+async function bodyBytes(body: UploadInput["body"]): Promise<Uint8Array> {
+  if (body instanceof Uint8Array) return body;
   if (body instanceof Blob) return new Uint8Array(await body.arrayBuffer());
   if (body instanceof Readable) {
     const parts: Uint8Array[] = [];

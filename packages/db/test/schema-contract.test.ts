@@ -158,9 +158,7 @@ describe("database schema contract", () => {
     const directories = migrations.filter((entry) => !entry.endsWith(".toml"));
     assert.ok(directories.length > 0);
     for (const directory of directories) {
-      const files = await readdir(
-        new URL(`../prisma/migrations/${directory}/`, import.meta.url),
-      );
+      const files = await readdir(new URL(`../prisma/migrations/${directory}/`, import.meta.url));
       assert.ok(files.includes("migration.sql"), `${directory} is missing migration.sql`);
       const sql = await readFile(
         new URL(`../prisma/migrations/${directory}/migration.sql`, import.meta.url),

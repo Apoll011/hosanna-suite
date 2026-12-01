@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-  BASELINE_ROLE,
-  OWNER_ROLE,
-  roles,
-} from "../src/authorization/roles.js";
+import { BASELINE_ROLE, OWNER_ROLE, roles } from "../src/authorization/roles.js";
 import { CURRENT_DPA_VERSION, CURRENT_TERMS_VERSION } from "../src/legal/terms.js";
 import { pluginLocaleOverrides } from "../src/i18n/plugin-locale-overrides.js";
 

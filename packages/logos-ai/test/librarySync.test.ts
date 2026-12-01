@@ -6,10 +6,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { AI_LIBRARY_CHANGED_EVENT } from "../src/core/bridge/contextBridge.ts";
-import {
-  maybeSyncLibrary,
-  shouldSyncLibraryAfterTool,
-} from "../src/core/bridge/librarySync.ts";
+import { maybeSyncLibrary, shouldSyncLibraryAfterTool } from "../src/core/bridge/librarySync.ts";
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, "window");

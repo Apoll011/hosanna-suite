@@ -96,12 +96,19 @@ describe("song paths and song rules", () => {
     assert.equal(await computeSongPath(db, " Grace ", null), "Grace.pro");
     assert.equal(await computeSongPath(db, "Grace", null, " custom/path "), "custom/path");
     assert.equal(await computeSongPath(db, " Grace ", "f1"), "Choir/Grace.pro");
-    assert.equal(await computeSongPath(db, "Grace", "f1", undefined, "New Name"), "New Name/Grace.pro");
+    assert.equal(
+      await computeSongPath(db, "Grace", "f1", undefined, "New Name"),
+      "New Name/Grace.pro",
+    );
     assert.deepEqual(folderReads, ["f1"]);
   });
 
   it("rejects missing or soft-deleted folders when calculating paths", async () => {
-    for (const folder of [undefined, { id: "f1", name: "Trash", isDeleted: true }, { id: "f1", name: "Trash", _deleted: true }]) {
+    for (const folder of [
+      undefined,
+      { id: "f1", name: "Trash", isDeleted: true },
+      { id: "f1", name: "Trash", _deleted: true },
+    ]) {
       const { db } = fakeDatabase({ folders: folder ? [folder] : [] });
       await assert.rejects(computeSongPath(db, "Song", "f1"), (error: unknown) => {
         assert.ok(error instanceof ForeignKeyError);
@@ -115,16 +122,13 @@ describe("song paths and song rules", () => {
   it("validates required song titles, path uniqueness, and update self-exclusion", async () => {
     const { db } = fakeDatabase({ songs: [{ id: "existing", title: "Song", path: "Song.pro" }] });
     await assert.rejects(validateSongRules(db, { title: "   " }), RequiredFieldError);
-    await assert.rejects(
-      validateSongRules(db, { title: "Song" }),
-      (error: unknown) => {
-        assert.ok(error instanceof UniqueConstraintError);
-        assert.deepEqual(error.fields, ["orgId", "path"]);
-        assert.equal(error.targetValue, "Song.pro");
-        assert.match(error.message, /root level/);
-        return true;
-      },
-    );
+    await assert.rejects(validateSongRules(db, { title: "Song" }), (error: unknown) => {
+      assert.ok(error instanceof UniqueConstraintError);
+      assert.deepEqual(error.fields, ["orgId", "path"]);
+      assert.equal(error.targetValue, "Song.pro");
+      assert.match(error.message, /root level/);
+      return true;
+    });
     assert.deepEqual(await validateSongRules(db, { id: "existing", title: "Song" }), {
       path: "Song.pro",
       folderId: null,
@@ -150,9 +154,10 @@ describe("song paths and song rules", () => {
       ],
     });
     const changed = await computeFolderSongPaths(db, "f1", { folderNameOverride: "New" });
-    assert.deepEqual(changed.map(({ doc, newPath }) => [doc.id, newPath]), [
-      ["one", "New/One.pro"],
-    ]);
+    assert.deepEqual(
+      changed.map(({ doc, newPath }) => [doc.id, newPath]),
+      [["one", "New/One.pro"]],
+    );
     assert.deepEqual(songQueries[0], {
       folderId: "f1",
       isDeleted: { $ne: true },
@@ -204,7 +209,10 @@ describe("folder and collection rules", () => {
   });
 
   it("validates collection names", async () => {
-    await assert.rejects(validateCollectionRules(fakeDatabase().db, { name: "  " }), RequiredFieldError);
+    await assert.rejects(
+      validateCollectionRules(fakeDatabase().db, { name: "  " }),
+      RequiredFieldError,
+    );
     await validateCollectionRules(fakeDatabase().db, { name: "Collection" });
   });
 
@@ -218,7 +226,10 @@ describe("folder and collection rules", () => {
     });
     const renamed = await validateFolderRename(valid.db, "f1", " New ");
     assert.equal(renamed.folderDoc.name, "Old");
-    assert.deepEqual(renamed.songsToUpdate.map(({ newPath }) => newPath), ["New/Song.pro"]);
+    assert.deepEqual(
+      renamed.songsToUpdate.map(({ newPath }) => newPath),
+      ["New/Song.pro"],
+    );
 
     const conflict = fakeDatabase({
       folders: [{ id: "f1", name: "Old" }],
@@ -267,16 +278,40 @@ describe("song move and service/event rules", () => {
       durationMinutes: 0,
     };
     assert.throws(() => validateAgendaEventRules({ ...valid, title: " " }), RequiredFieldError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, date: "2026-1-1" }), SchemaValidationError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, date: "2026-02-31" }), SchemaValidationError);
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, date: "2026-1-1" }),
+      SchemaValidationError,
+    );
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, date: "2026-02-31" }),
+      SchemaValidationError,
+    );
     assert.doesNotThrow(() => validateAgendaEventRules({ ...valid, date: "2024-02-29" }));
     assert.throws(() => validateAgendaEventRules({ ...valid, type: "" }), RequiredFieldError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, time: "24:00" }), SchemaValidationError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, time: "12:60" }), SchemaValidationError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, time: "9:30" }), SchemaValidationError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, durationMinutes: -1 }), RequiredFieldError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, durationMinutes: Number.NaN }), RequiredFieldError);
-    assert.throws(() => validateAgendaEventRules({ ...valid, durationMinutes: Number.POSITIVE_INFINITY }), RequiredFieldError);
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, time: "24:00" }),
+      SchemaValidationError,
+    );
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, time: "12:60" }),
+      SchemaValidationError,
+    );
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, time: "9:30" }),
+      SchemaValidationError,
+    );
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, durationMinutes: -1 }),
+      RequiredFieldError,
+    );
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, durationMinutes: Number.NaN }),
+      RequiredFieldError,
+    );
+    assert.throws(
+      () => validateAgendaEventRules({ ...valid, durationMinutes: Number.POSITIVE_INFINITY }),
+      RequiredFieldError,
+    );
     assert.doesNotThrow(() => validateAgendaEventRules(valid));
   });
 });
@@ -296,10 +331,13 @@ describe("batch song validation", () => {
       { onProgress: (done, total) => progress.push([done, total]) },
     );
     assert.deepEqual(folderReads, ["f1"]);
-    assert.deepEqual(result.map(({ path, folderId, _deleted }) => [path, folderId, _deleted]), [
-      ["Worship/Song A.pro", "f1", false],
-      ["Worship/Song B.pro", "f1", false],
-    ]);
+    assert.deepEqual(
+      result.map(({ path, folderId, _deleted }) => [path, folderId, _deleted]),
+      [
+        ["Worship/Song A.pro", "f1", false],
+        ["Worship/Song B.pro", "f1", false],
+      ],
+    );
     assert.equal(result[0]?.artist, "Artist");
     assert.deepEqual(result[1]?.collectionIds, ["c1"]);
     assert.deepEqual(progress, [

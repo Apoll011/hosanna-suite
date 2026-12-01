@@ -82,7 +82,10 @@ describe("built-in instrument registry", () => {
     assert.equal(instrumentRegistry.get("piano"), pianoInstrument);
     assert.equal(instrumentRegistry.get("ukulele"), ukuleleInstrument);
     assert.deepEqual(
-      instrumentRegistry.list().map((profile) => profile.id).sort(),
+      instrumentRegistry
+        .list()
+        .map((profile) => profile.id)
+        .sort(),
       ["guitar", "piano", "ukulele"],
     );
   });

@@ -135,7 +135,10 @@ describe("parseChordProDocument edge cases", () => {
       style: "warning",
     });
     assert.equal(song.sections[1].lines[0].type, "comment");
-    assert.equal(song.sections[1].lines[0].type === "comment" ? song.sections[1].lines[0].text : "", "plain");
+    assert.equal(
+      song.sections[1].lines[0].type === "comment" ? song.sections[1].lines[0].text : "",
+      "plain",
+    );
     assert.deepEqual(song.sections[2].lines[0], {
       type: "comment_italic",
       text: "x",
@@ -159,7 +162,10 @@ describe("parseChordProDocument edge cases", () => {
     const song = parseChordPro("{start_of_tab}\n# not comment\n\n e|--|\n{end_of_tab}");
     assert.equal(song.sections[0].type, "tab");
     assert.equal(song.sections[0].lines[0].type, "tab");
-    assert.equal(song.sections[0].lines[0].type === "tab" ? song.sections[0].lines[0].text : "", "# not comment");
+    assert.equal(
+      song.sections[0].lines[0].type === "tab" ? song.sections[0].lines[0].text : "",
+      "# not comment",
+    );
   });
 
   it("parses bar-delimited grids with measures", () => {
@@ -246,10 +252,7 @@ describe("analyzeSong numeric and empty inputs", () => {
   });
 
   it("detects annotations from inline comment lines and sections", () => {
-    assert.equal(
-      analyzeSong(parseChordPro("{comment: hi}\n[C]x")).hasAnnotations,
-      true,
-    );
+    assert.equal(analyzeSong(parseChordPro("{comment: hi}\n[C]x")).hasAnnotations, true);
     assert.equal(analyzeSong(parseChordPro("[C]x")).hasAnnotations, false);
   });
 });

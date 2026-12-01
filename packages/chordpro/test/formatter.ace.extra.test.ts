@@ -200,9 +200,7 @@ describe("formatAceSelection", () => {
 describe("registerFormatShortcut", () => {
   it("ignores missing editors and editors without commands", () => {
     assert.doesNotThrow(() => registerFormatShortcut(null));
-    assert.doesNotThrow(() =>
-      registerFormatShortcut({} as unknown as AceEditorLike),
-    );
+    assert.doesNotThrow(() => registerFormatShortcut({} as unknown as AceEditorLike));
   });
 
   it("registers Ctrl/Cmd+Shift+F and formats through the command", () => {

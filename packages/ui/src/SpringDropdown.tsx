@@ -374,7 +374,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
             {props.startAdornment}
           </span>
         ) : null}
-        <span className="max-w-[140px] truncate">{summary}</span>
+        <span className="max-w-35 truncate">{summary}</span>
         <ChevronDown
           ref={chevronRef}
           className="ml-auto h-3.5 w-3.5 shrink-0 text-m3-secondary"
@@ -394,7 +394,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
         <span
           ref={highlightRef}
           aria-hidden
-          className="pointer-events-none absolute left-[5px] right-[5px] top-0 rounded-lg bg-m3-hover"
+          className="pointer-events-none absolute left-1.25 right-1.25 top-0 rounded-lg bg-m3-hover"
           style={{ opacity: 0 }}
         />
         {options.map((option, index) => {

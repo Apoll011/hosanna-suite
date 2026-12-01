@@ -138,14 +138,8 @@ describe("normalizeChordContent", () => {
   });
 
   it("respects the notation alias option", () => {
-    assert.equal(
-      normalizeChordContent("cΔ7", { normalizeNotationAliases: true }).result,
-      "Cmaj7",
-    );
-    assert.equal(
-      normalizeChordContent("cΔ7", { normalizeNotationAliases: false }).result,
-      "CΔ7",
-    );
+    assert.equal(normalizeChordContent("cΔ7", { normalizeNotationAliases: true }).result, "Cmaj7");
+    assert.equal(normalizeChordContent("cΔ7", { normalizeNotationAliases: false }).result, "CΔ7");
   });
 
   it("leaves already-normalized and non-chord content alone", () => {
@@ -247,8 +241,14 @@ describe("directive line rebuilding", () => {
   };
 
   it("expands aliases when requested", () => {
-    assert.equal(buildDirectiveLine(parse("t: Song"), { expandDirectiveAliases: true }), "{title: Song}");
-    assert.equal(buildDirectiveLine(parse("t: Song"), { expandDirectiveAliases: false }), "{t: Song}");
+    assert.equal(
+      buildDirectiveLine(parse("t: Song"), { expandDirectiveAliases: true }),
+      "{title: Song}",
+    );
+    assert.equal(
+      buildDirectiveLine(parse("t: Song"), { expandDirectiveAliases: false }),
+      "{t: Song}",
+    );
   });
 
   it("normalizes values while expanding aliases", () => {
@@ -307,7 +307,10 @@ describe("directive tables", () => {
       Object.keys(DIRECTIVE_ALIAS_MAP).every((name) => name === name.toLowerCase()),
       true,
     );
-    assert.equal([...KNOWN_DIRECTIVES].every((name) => name === name.toLowerCase()), true);
+    assert.equal(
+      [...KNOWN_DIRECTIVES].every((name) => name === name.toLowerCase()),
+      true,
+    );
   });
 
   it("does not treat arbitrary x_ names as known directives", () => {

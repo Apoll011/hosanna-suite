@@ -58,10 +58,7 @@ export default tseslint.config(
           ],
         },
       ],
-      "jsx-a11y/label-has-associated-control": [
-        "error",
-        { assert: "either", depth: 3 },
-      ],
+      "jsx-a11y/label-has-associated-control": ["error", { assert: "either", depth: 3 }],
       "jsx-a11y/no-aria-hidden-on-focusable": "error",
       "jsx-a11y/no-autofocus": "warn",
       "jsx-a11y/no-noninteractive-element-interactions": [

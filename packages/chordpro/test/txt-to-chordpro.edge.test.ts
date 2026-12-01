@@ -24,8 +24,7 @@ describe("detectSourceFormat", () => {
   });
 
   it("detects CifraClub metadata and syllable hyphenation", () => {
-    const source =
-      "Tom: G\nCapotraste: 2\n[Refrão]\nG D\nDeus-que-tomou-meu-lugar dans-une-vie";
+    const source = "Tom: G\nCapotraste: 2\n[Refrão]\nG D\nDeus-que-tomou-meu-lugar dans-une-vie";
     assert.equal(detectSourceFormat(source), "cifraclub");
   });
 

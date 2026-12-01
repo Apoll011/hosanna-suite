@@ -15,7 +15,9 @@ const bytesOf = async (stream: ReadableStream<Uint8Array>) =>
 async function nodeBytes(stream: Readable): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   for await (const chunk of stream) {
-    chunks.push(typeof chunk === "string" ? new TextEncoder().encode(chunk) : new Uint8Array(chunk));
+    chunks.push(
+      typeof chunk === "string" ? new TextEncoder().encode(chunk) : new Uint8Array(chunk),
+    );
   }
   return new Uint8Array(Buffer.concat(chunks));
 }
@@ -81,7 +83,10 @@ describe("memory storage body handling", () => {
     const tenant = createMemoryStorage().forTenant(`node-${crypto.randomUUID()}`);
     await tenant.upload({ key: "doc.txt", body: new TextEncoder().encode("line one\nline two") });
     const stream = await tenant.downloadNode("doc.txt");
-    assert.deepEqual([...(await nodeBytes(stream))], [...new TextEncoder().encode("line one\nline two")]);
+    assert.deepEqual(
+      [...(await nodeBytes(stream))],
+      [...new TextEncoder().encode("line one\nline two")],
+    );
   });
 });
 
@@ -109,7 +114,11 @@ describe("memory storage keys and tenants", () => {
   it("rejects blank, slash-containing, dot, and parent tenant ids", () => {
     const storage = createMemoryStorage();
     for (const tenant of ["", " ", "\t", "/", "a/b", ".", ".."]) {
-      assert.throws(() => storage.forTenant(tenant), { code: "INVALID_INPUT" }, tenant || "<empty>");
+      assert.throws(
+        () => storage.forTenant(tenant),
+        { code: "INVALID_INPUT" },
+        tenant || "<empty>",
+      );
     }
   });
 
@@ -230,9 +239,12 @@ describe("memory storage multipart uploads", () => {
     await assert.rejects(other.uploadMultipartPart(upload, 1, new Uint8Array([1])), {
       code: "UPLOAD_NOT_FOUND",
     });
-    await assert.rejects(owner.uploadMultipartPart({ ...upload, key: "other.bin" }, 1, new Uint8Array()), {
-      code: "UPLOAD_NOT_FOUND",
-    });
+    await assert.rejects(
+      owner.uploadMultipartPart({ ...upload, key: "other.bin" }, 1, new Uint8Array()),
+      {
+        code: "UPLOAD_NOT_FOUND",
+      },
+    );
     await assert.rejects(owner.completeMultipartUpload({ ...upload, key: "other.bin" }, []), {
       code: "UPLOAD_NOT_FOUND",
     });

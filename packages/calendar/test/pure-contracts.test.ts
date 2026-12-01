@@ -7,17 +7,14 @@ import { COLOR_MAP, ICON_MAP, getAvatarGradient, getInitials } from "../src/util
 
 describe("calendar event validation", () => {
   it("applies defaults while preserving optional nullable fields", () => {
-    assert.deepEqual(
-      eventSchema.parse({ title: "Service", date: "2026-12-01" }),
-      {
-        title: "Service",
-        date: "2026-12-01",
-        type: "Culto Dominical",
-        time: "10:00",
-        durationMinutes: 90,
-        color: "blue",
-      },
-    );
+    assert.deepEqual(eventSchema.parse({ title: "Service", date: "2026-12-01" }), {
+      title: "Service",
+      date: "2026-12-01",
+      type: "Culto Dominical",
+      time: "10:00",
+      durationMinutes: 90,
+      color: "blue",
+    });
     assert.deepEqual(
       eventSchema.parse({
         title: "Service",

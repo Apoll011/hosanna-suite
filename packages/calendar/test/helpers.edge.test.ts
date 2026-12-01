@@ -87,34 +87,36 @@ describe("event grouping and bounds", () => {
     const overlapping = event("overlap", "2026-03-01T09:30:00", "2026-03-01T11:30:00");
     const input = [late, overlapping, early];
     const groups = groupEvents(input);
-    assert.deepEqual(groups.map((group) => group.map(({ id }) => id)), [
-      ["early", "late"],
-      ["overlap"],
-    ]);
-    assert.deepEqual(input.map(({ id }) => id), ["late", "overlap", "early"]);
+    assert.deepEqual(
+      groups.map((group) => group.map(({ id }) => id)),
+      [["early", "late"], ["overlap"]],
+    );
+    assert.deepEqual(
+      input.map(({ id }) => id),
+      ["late", "overlap", "early"],
+    );
   });
 
   it("clamps event block tops to the visible window and divides group widths", () => {
     const before = event("before", "2026-03-01T06:00:00", "2026-03-01T07:00:00");
     const after = event("after", "2026-03-01T23:00:00", "2026-03-02T00:00:00");
-    assert.deepEqual(
-      getEventBlockStyle(before, new Date(2026, 2, 1), 1, 2, { from: 8, to: 18 }),
-      { top: "0%", width: "50%", left: "50%" },
-    );
-    assert.deepEqual(
-      getEventBlockStyle(after, new Date(2026, 2, 1), 0, 0, { from: 8, to: 18 }),
-      { top: "150%", width: "100%", left: "0%" },
-    );
+    assert.deepEqual(getEventBlockStyle(before, new Date(2026, 2, 1), 1, 2, { from: 8, to: 18 }), {
+      top: "0%",
+      width: "50%",
+      left: "50%",
+    });
+    assert.deepEqual(getEventBlockStyle(after, new Date(2026, 2, 1), 0, 0, { from: 8, to: 18 }), {
+      top: "150%",
+      width: "100%",
+      left: "0%",
+    });
   });
 
   it("expands visible hours for early, late, and cross-midnight events", () => {
-    const result = getVisibleHours(
-      { from: 8, to: 17 },
-      [
-        event("early", "2026-03-01T06:30:00", "2026-03-01T07:00:00"),
-        event("late", "2026-03-01T22:15:00", "2026-03-01T23:30:00"),
-      ],
-    );
+    const result = getVisibleHours({ from: 8, to: 17 }, [
+      event("early", "2026-03-01T06:30:00", "2026-03-01T07:00:00"),
+      event("late", "2026-03-01T22:15:00", "2026-03-01T23:30:00"),
+    ]);
     assert.equal(result.earliestEventHour, 6);
     assert.equal(result.latestEventHour, 24);
     assert.deepEqual([result.hours[0], result.hours.at(-1), result.hours.length], [6, 23, 18]);
@@ -132,7 +134,10 @@ describe("event grouping and bounds", () => {
         new Date(now.getTime() - 5_000).toISOString(),
       ),
     ]);
-    assert.deepEqual(result.map(({ id }) => id), ["active"]);
+    assert.deepEqual(
+      result.map(({ id }) => id),
+      ["active"],
+    );
   });
 
   it("uses configured weekday hours as a half-open interval", () => {
@@ -160,8 +165,14 @@ describe("month event placement", () => {
 
     assert.equal(positions.long, 0);
     assert.equal(positions.other, 1);
-    assert.deepEqual(multiDay.map(({ id }) => id), multiBefore);
-    assert.deepEqual(singleDay.map(({ id }) => id), singleBefore);
+    assert.deepEqual(
+      multiDay.map(({ id }) => id),
+      multiBefore,
+    );
+    assert.deepEqual(
+      singleDay.map(({ id }) => id),
+      singleBefore,
+    );
   });
 
   it("returns events that overlap a day and sorts multi-day events before single-day events", () => {

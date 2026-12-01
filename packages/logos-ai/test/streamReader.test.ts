@@ -34,14 +34,11 @@ describe("readUiMessageStream", () => {
     const events = await collect(
       responseOf([
         'data: {"type":"start"}\n\n',
-        ': keepalive\n',
+        ": keepalive\n",
         'data: {"type":"text-delta","id":"t","delta":"hi"}\n',
       ]),
     );
-    assert.deepEqual(events, [
-      { type: "start" },
-      { type: "text-delta", id: "t", delta: "hi" },
-    ]);
+    assert.deepEqual(events, [{ type: "start" }, { type: "text-delta", id: "t", delta: "hi" }]);
   });
 
   it("parses bare JSON lines and ignores [DONE] plus blank lines", async () => {
@@ -69,7 +66,9 @@ describe("readUiMessageStream", () => {
     const bytes = encoder.encode('data: {"type":"text-delta","id":"t","delta":"olá"}\n');
     const accentStart = bytes.indexOf(0xc3);
     assert.ok(accentStart > 0);
-    const events = await collect(responseOf([bytes.slice(0, accentStart + 1), bytes.slice(accentStart + 1)]));
+    const events = await collect(
+      responseOf([bytes.slice(0, accentStart + 1), bytes.slice(accentStart + 1)]),
+    );
     assert.deepEqual(events, [{ type: "text-delta", id: "t", delta: "olá" }]);
   });
 

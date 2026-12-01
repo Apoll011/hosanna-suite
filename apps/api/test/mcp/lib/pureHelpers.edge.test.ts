@@ -20,11 +20,7 @@ import {
   FOLDER_ICON_IDS,
   shouldStudioSyncAfterTool,
 } from "../../../src/mcp/lib/studioUi.js";
-import {
-  isToolError,
-  mapToolError,
-  toolError,
-} from "../../../src/mcp/lib/toolErrors.js";
+import { isToolError, mapToolError, toolError } from "../../../src/mcp/lib/toolErrors.js";
 import {
   recentToolTimings,
   recordToolTiming,
@@ -61,7 +57,13 @@ describe("MCP content clipping", () => {
 
 describe("native web provider capabilities", () => {
   it("enables native search and fetch only for DeepSeek", () => {
-    for (const provider of ["deepseek", "openai", "anthropic", "google", "openai_compatible"] as const) {
+    for (const provider of [
+      "deepseek",
+      "openai",
+      "anthropic",
+      "google",
+      "openai_compatible",
+    ] as const) {
       assert.equal(providerSupportsNativeSearch(provider), provider === "deepseek");
       assert.equal(providerSupportsNativeFetch(provider), provider === "deepseek");
     }
@@ -132,7 +134,13 @@ describe("MCP service plan validation", () => {
         },
         { id: "scripture", type: "scripture", title: "Reading", position: 3 },
         { id: "message", type: "message", title: "Long message", duration: 9_001 },
-        { id: "hour", type: "song", title: "Long song", songId: "00000000-0000-4000-8000-000000000003", duration: 3_601 },
+        {
+          id: "hour",
+          type: "song",
+          title: "Long song",
+          songId: "00000000-0000-4000-8000-000000000003",
+          duration: 3_601,
+        },
       ],
       {
         getById: async (id: string) => {
@@ -157,8 +165,20 @@ describe("MCP service plan validation", () => {
 
     const shortSongs = await validateServicePlan(
       [
-        { id: "short1", type: "song", title: "Short 1", songId: "00000000-0000-4000-8000-000000000011", duration: 20 },
-        { id: "short2", type: "song", title: "Short 2", songId: "00000000-0000-4000-8000-000000000012", duration: 40 },
+        {
+          id: "short1",
+          type: "song",
+          title: "Short 1",
+          songId: "00000000-0000-4000-8000-000000000011",
+          duration: 20,
+        },
+        {
+          id: "short2",
+          type: "song",
+          title: "Short 2",
+          songId: "00000000-0000-4000-8000-000000000012",
+          duration: 40,
+        },
       ],
       { getById: async (id: string) => ({ id }) } as never,
     );
@@ -216,19 +236,27 @@ describe("MCP tool error normalization", () => {
     assert.deepEqual((trashed.details as { id: string }).id, "s1");
 
     assert.equal(
-      mapToolError(new ResourceAccessError("NOT_FOUND", "Gone", { id: "s2", kind: "song" }))
-        .code,
+      mapToolError(new ResourceAccessError("NOT_FOUND", "Gone", { id: "s2", kind: "song" })).code,
       "not_found",
     );
     assert.equal(mapToolError(new IdempotencyConflictError("reuse")).field, "clientRequestId");
-    assert.equal(mapToolError(new ProviderError("musicbrainz", "slow", "rate_limited")).retryable, true);
+    assert.equal(
+      mapToolError(new ProviderError("musicbrainz", "slow", "rate_limited")).retryable,
+      true,
+    );
     assert.equal(mapToolError(new ProviderError("youtube", "bad auth", "auth")).retryable, false);
     assert.equal(mapToolError(new ProviderError("web", "down")).code, "provider_unavailable");
-    assert.equal(mapToolError(AppError.conflict("stale"), { current: { updatedAt: "now" } }).canonicalCode, "STALE");
+    assert.equal(
+      mapToolError(AppError.conflict("stale"), { current: { updatedAt: "now" } }).canonicalCode,
+      "STALE",
+    );
     assert.equal(mapToolError(AppError.forbidden()).code, "permission_denied");
     assert.equal(mapToolError(AppError.subscriptionRequired()).code, "subscription_required");
     assert.equal(mapToolError(AppError.notFound("SONG_NOT_FOUND", "missing")).code, "not_found");
-    assert.equal(mapToolError(AppError.badRequest("invalid", { field: "name" })).code, "validation_error");
+    assert.equal(
+      mapToolError(AppError.badRequest("invalid", { field: "name" })).code,
+      "validation_error",
+    );
     assert.equal(mapToolError(new Error("too many requests")).retryable, true);
     assert.equal(mapToolError(new Error("unexpected")).code, "internal_error");
     assert.equal(mapToolError(null).message, "Unknown error");
@@ -252,7 +280,10 @@ describe("MCP tool timing ring buffer", () => {
     assert.ok(summary.sampleCount >= 4);
     assert.deepEqual(summary.byTool["songs.get"], { count: 4, p50Ms: 20, p95Ms: 40 });
     const recent = recentToolTimings(2);
-    assert.deepEqual(recent.map(({ durationMs }) => durationMs), [40, 20]);
+    assert.deepEqual(
+      recent.map(({ durationMs }) => durationMs),
+      [40, 20],
+    );
     assert.equal(recent[0]?.ok, false);
     assert.deepEqual(recentToolTimings(0), []);
     assert.deepEqual(recentToolTimings(-2), []);

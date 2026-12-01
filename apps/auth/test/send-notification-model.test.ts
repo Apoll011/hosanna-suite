@@ -123,11 +123,7 @@ describe("notification composer serialization", () => {
 
 describe("notification payload creation", () => {
   it("rejects blank text or missing recipients and channels", () => {
-    for (const overrides of [
-      { text: "   " },
-      { targets: [] },
-      { channels: [] },
-    ]) {
+    for (const overrides of [{ text: "   " }, { targets: [] }, { channels: [] }]) {
       assert.equal(
         buildNotificationPayload({
           organizationId: "org-1",

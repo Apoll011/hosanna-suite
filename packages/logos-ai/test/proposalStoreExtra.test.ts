@@ -18,7 +18,10 @@ describe("proposal capacity", () => {
     assert.equal(all.length, 50);
     assert.equal(all[0].key, "song:s54");
     assert.equal(all[49].key, "song:s5");
-    assert.equal(all.some((p) => p.key === "song:s4"), false);
+    assert.equal(
+      all.some((p) => p.key === "song:s4"),
+      false,
+    );
   });
 
   it("replaces an existing proposal without growing the list", () => {
@@ -78,7 +81,10 @@ describe("service proposal status", () => {
       "stale",
     );
     assert.equal(
-      aiProposals.statusOf("service:svc", JSON.stringify([...elements, { id: "e2", type: "header" }])),
+      aiProposals.statusOf(
+        "service:svc",
+        JSON.stringify([...elements, { id: "e2", type: "header" }]),
+      ),
       "stale",
     );
   });

@@ -324,7 +324,9 @@ describe("settleRunningTools", () => {
     const tools = next.parts.filter((p) => p.type === "tool");
     assert.equal(tools.length, 3);
     assert.deepEqual(
-      tools.map((p) => (p.type === "tool" ? [p.tool.status, p.tool.errorText, p.tool.endedAt] : [])),
+      tools.map((p) =>
+        p.type === "tool" ? [p.tool.status, p.tool.errorText, p.tool.endedAt] : [],
+      ),
       [
         ["error", "Stopped by user", 5000],
         ["done", undefined, undefined],

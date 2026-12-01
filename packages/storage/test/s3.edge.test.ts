@@ -143,7 +143,10 @@ describe("S3 adapter against a local fake endpoint", () => {
 
   it("lists with prefix and cursor options", async () => {
     const result = await tenant().list({ prefix: "a", limit: 10, cursor: "token" });
-    assert.deepEqual(result.objects.map((item) => item.key), ["a.txt"]);
+    assert.deepEqual(
+      result.objects.map((item) => item.key),
+      ["a.txt"],
+    );
     assert.equal(result.objects[0]?.etag, "e1");
     assert.equal(result.nextCursor, undefined);
   });

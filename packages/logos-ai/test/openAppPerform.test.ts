@@ -92,7 +92,10 @@ describe("performOpenApp", () => {
         },
       },
     );
-    performOpenApp({ app: "", path: "/", openIn: "new" }, { resolveOrigin: () => "https://hosanna.live" });
+    performOpenApp(
+      { app: "", path: "/", openIn: "new" },
+      { resolveOrigin: () => "https://hosanna.live" },
+    );
     assert.deepEqual(apps, ["studio"]);
     assert.deepEqual(
       opened.map((o) => o.url),

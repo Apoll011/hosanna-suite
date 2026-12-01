@@ -16,7 +16,8 @@ import {
 
 function codes(content: string): string[] {
   return lintChordPro(content).map(
-    (diagnostic) => `${diagnostic.code}@${diagnostic.line}:${diagnostic.column}-${diagnostic.endColumn}`,
+    (diagnostic) =>
+      `${diagnostic.code}@${diagnostic.line}:${diagnostic.column}-${diagnostic.endColumn}`,
   );
 }
 
@@ -151,10 +152,7 @@ describe("lintChordPro: empty and malformed brackets", () => {
 
   it("ignores bracket content inside comments and tab blocks", () => {
     assert.deepEqual(codes("# [bad"), []);
-    assert.deepEqual(
-      codes("{start_of_tab}\n[bad\n{end_of_tab}\n[bad"),
-      ["unclosed-bracket@3:0-4"],
-    );
+    assert.deepEqual(codes("{start_of_tab}\n[bad\n{end_of_tab}\n[bad"), ["unclosed-bracket@3:0-4"]);
   });
 });
 
