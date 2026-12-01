@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/analytics`: `formatError` leaked non-string messages into captured properties
+
+- **Situation:** for plain object errors, `formatError` set string fields conditionally and then called `Object.assign(properties, errorObj)`, which overwrote them with the raw values. `formatError({ message: 42 })` produced `properties.message === 42`, while the type promises a string, and non-string `name`/`digest` leaked too.
+- **Fix:** copy unknown fields first, then apply `message`, `name`, and `digest` only when they are strings. Non-string known fields are dropped and `message` stays `"Unknown error"`.
+- **Guard:** `packages/analytics/test/analytics.edge.test.ts` covers number, object, and array messages plus non-string name and digest values.
+
 ### `@hosanna/dashboard`: default widget config was shared between instances
 
 - **Situation:** `buildDefaultLayout`, `mergeNewEligibleWidgets`, and `addWidget` copied `definition.config.defaults` with a shallow spread. Any nested default (for example `{ nested: { value: 1 } }`) was shared between every instance and with the widget definition itself, so editing one widget's config mutated the defaults used by later instances and later layout builds.

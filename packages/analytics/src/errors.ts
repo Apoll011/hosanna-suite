@@ -38,17 +38,11 @@ export function formatError(
   }
 
   if (typeof error === "object" && error !== null) {
-    const errorObj = error as Record<string, unknown>;
-    if (typeof errorObj.message === "string") {
-      properties.message = errorObj.message;
-    }
-    if (typeof errorObj.name === "string") {
-      properties.name = errorObj.name;
-    }
-    if (typeof errorObj.digest === "string") {
-      properties.digest = errorObj.digest;
-    }
-    Object.assign(properties, errorObj);
+    const { message, name, digest, ...rest } = error as Record<string, unknown>;
+    Object.assign(properties, rest);
+    if (typeof message === "string") properties.message = message;
+    if (typeof name === "string") properties.name = name;
+    if (typeof digest === "string") properties.digest = digest;
     return { errorInstance: new Error(properties.message), properties };
   }
 
