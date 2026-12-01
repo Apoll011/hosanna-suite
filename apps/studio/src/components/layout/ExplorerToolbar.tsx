@@ -106,6 +106,13 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
     ],
     [t],
   );
+  // Services and collections share the songs sort state, whose defaults ("number")
+  // have no matching option here. Map them onto the sort actually applied.
+  const activeSortBy = useMemo(() => {
+    if (view === "services") return sortBy === "title" ? "title" : "updatedAt";
+    if (view === "collections") return sortBy === "artist" ? "updatedAt" : sortBy;
+    return sortBy;
+  }, [view, sortBy]);
   const [isCollectionMenuOpen, setIsCollectionMenuOpen] = useState(false);
   const collectionMenuRef = useRef<HTMLDivElement>(null);
 
@@ -143,11 +150,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         <SpringDropdown
           mode="single"
           options={sortOptions}
-          selected={
-            view === "services" && sortBy === "title"
-              ? `updatedAt-${sortOrder}`
-              : `${sortBy}-${sortOrder}`
-          }
+          selected={`${activeSortBy}-${sortOrder}`}
           onChange={(value) => {
             const [sortField, order] = value.split("-");
             if (
