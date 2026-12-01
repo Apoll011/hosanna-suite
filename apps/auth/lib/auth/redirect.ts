@@ -86,11 +86,19 @@ export function navigateAfterOrgReady(
   navigateToRedirectTarget(resolvePostOrgDestination(slug, searchParams));
 }
 
+type RedirectAuthClient = {
+  organization: {
+    list: (options: Record<string, never>) => Promise<{ data: Array<{ slug?: string }> | null }>;
+    setActive: (options: { organizationSlug: string }) => Promise<unknown>;
+  };
+};
+
 /**
  * After successful auth: honor redirect/returnUrl, else org → /home, else onboarding.
  */
 export async function redirectAfterSuccessfulAuth(
   searchParams?: URLSearchParams | { get: (key: string) => string | null },
+  client: RedirectAuthClient = authClient,
 ): Promise<void> {
   const explicit = searchParams ? readRedirectParam(searchParams) : null;
   if (explicit) {
@@ -99,8 +107,8 @@ export async function redirectAfterSuccessfulAuth(
   }
 
   try {
-    const { data: orgs } = await authClient.organization.list({});
-    const list = (orgs as Array<{ slug?: string }> | null) ?? [];
+    const { data: orgs } = await client.organization.list({});
+    const list = orgs ?? [];
     const storedSlug =
       typeof localStorage !== "undefined" ? localStorage.getItem("active_org_slug") : null;
     const slug =
@@ -110,15 +118,13 @@ export async function redirectAfterSuccessfulAuth(
     if (slug) {
       localStorage.setItem("active_org_slug", slug);
       try {
-        await authClient.organization.setActive({ organizationSlug: slug });
+        await client.organization.setActive({ organizationSlug: slug });
       } catch {
-        /* home still opens even if setActive fails */
       }
       window.location.assign(authHomePath());
       return;
     }
   } catch {
-    // fall through to onboarding
   }
 
   window.location.assign("/onboarding");
