@@ -378,7 +378,7 @@ export function OrgActivityPage() {
                   teamValue || (kind?.startsWith("team") ? t("organization.loginActivity.unknownTeam") : null);
                 const targetName =
                   readString(data, "memberName", "inviteeName", "targetName") ||
-                  (kind && ["teamCreated", "teamUpdated", "teamDeleted"].includes(kind)
+                  (kind === "teamCreated" || kind === "teamUpdated" || kind === "teamDeleted"
                     ? teamName
                     : null);
                 const targetEmail = readString(data, "memberEmail", "inviteeEmail", "targetEmail");
