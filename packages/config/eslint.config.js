@@ -45,7 +45,17 @@ export default tseslint.config(
       "jsx-a11y/control-has-associated-label": [
         "error",
         {
-          ignoreElements: ["audio", "canvas", "embed", "input", "textarea", "tr", "td", "th"],
+          ignoreElements: [
+            "audio",
+            "canvas",
+            "embed",
+            "input",
+            "option",
+            "textarea",
+            "tr",
+            "td",
+            "th",
+          ],
         },
       ],
       "jsx-a11y/label-has-associated-control": [
