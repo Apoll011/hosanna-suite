@@ -11,6 +11,9 @@ import {
   logosAiMessagesEn,
   settingsEn,
 } from "../src/i18n/index.ts";
+import { logosAiMessages as sourceEn } from "../src/i18n/en.ts";
+import { logosAiMessages as sourceEs } from "../src/i18n/es.ts";
+import { logosAiMessages as sourcePt } from "../src/i18n/pt.ts";
 
 const LANGUAGES = ["pt", "en", "es"] as const;
 
@@ -76,5 +79,8 @@ describe("Logos i18n dictionaries", () => {
     assert.equal(logosAiMessages.en.ai.chat.title, "Logos AI");
     assert.equal(logosAiMessagesEn.ai.chat, chatEn);
     assert.equal(logosAiMessagesEn.ai.settings, settingsEn);
+    assert.deepEqual(logosAiMessages.pt, sourcePt);
+    assert.deepEqual(logosAiMessages.en, sourceEn);
+    assert.deepEqual(logosAiMessages.es, sourceEs);
   });
 });

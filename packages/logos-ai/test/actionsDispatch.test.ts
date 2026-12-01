@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   dispatchLogosActions,
   parseToolActions,
-  runDeferredOffer,
   stageProposalActions,
 } from "../src/actions/index.ts";
+import { runDeferredOffer } from "../src/actions/dispatch.ts";
 import type { LogosAction } from "../src/actions/types.ts";
 import { createCatalog } from "../src/catalog/create.ts";
 import {
