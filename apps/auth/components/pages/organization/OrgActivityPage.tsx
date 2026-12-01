@@ -32,6 +32,7 @@ import {
   UserMinus,
   UserPlus,
   UserRoundCog,
+  Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -49,7 +50,15 @@ const ACTIVITY_ICONS: Record<OrganizationActivityEventKind, typeof Activity> = {
   memberInvited: Mail,
   inviteAccepted: MailCheck,
   inviteCanceled: MailX,
+  inviteRejected: MailX,
+  organizationCreated: Building2,
   organizationUpdated: Building2,
+  organizationDeleted: Building2,
+  teamCreated: Users,
+  teamUpdated: Users,
+  teamDeleted: Users,
+  teamMemberAdded: UserPlus,
+  teamMemberRemoved: UserMinus,
 };
 
 type AuditEvent = {
@@ -91,14 +100,37 @@ function getEventLabel(
       return t("organization.loginActivity.events.inviteAccepted");
     case "inviteCanceled":
       return t("organization.loginActivity.events.inviteCanceled");
+    case "inviteRejected":
+      return t("organization.loginActivity.events.inviteRejected");
+    case "organizationCreated":
+      return t("organization.loginActivity.events.organizationCreated");
     case "organizationUpdated":
       return t("organization.loginActivity.events.organizationUpdated");
+    case "organizationDeleted":
+      return t("organization.loginActivity.events.organizationDeleted");
+    case "teamCreated":
+      return t("organization.loginActivity.events.teamCreated");
+    case "teamUpdated":
+      return t("organization.loginActivity.events.teamUpdated");
+    case "teamDeleted":
+      return t("organization.loginActivity.events.teamDeleted");
+    case "teamMemberAdded":
+      return t("organization.loginActivity.events.teamMemberAdded");
+    case "teamMemberRemoved":
+      return t("organization.loginActivity.events.teamMemberRemoved");
     default:
       if (eventType === "user_signed_in") return t("loginHistory.events.signedIn");
       if (eventType === "user_signed_out") return t("loginHistory.events.signedOut");
       if (eventType === "session_created") return t("loginHistory.events.sessionCreated");
       if (eventType === "session_revoked") return t("loginHistory.events.sessionRevoked");
-      if (eventType === "sessions_revoked_all") return t("loginHistory.events.sessionsRevokedAll");
+      if (eventType === "sessions_revoked_all" || eventType === "all_sessions_revoked") {
+        return t("loginHistory.events.sessionsRevokedAll");
+      }
+      if (eventType === "user_sign_in_failed") return t("loginHistory.events.signInFailed");
+      if (eventType === "user_impersonated") return t("loginHistory.events.impersonationStarted");
+      if (eventType === "user_impersonated_stopped") {
+        return t("loginHistory.events.impersonationStopped");
+      }
       return humanizeValue(eventType);
   }
 }
@@ -109,6 +141,7 @@ function getActivitySummary({
   action,
   target,
   organization,
+  team,
   t,
 }: {
   kind: OrganizationActivityEventKind | null;
@@ -116,6 +149,7 @@ function getActivitySummary({
   action: string;
   target: string;
   organization: string;
+  team: string;
   t: TranslateFn;
 }): string {
   const person = target || t("organization.loginActivity.unknownActor");

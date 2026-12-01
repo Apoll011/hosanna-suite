@@ -7,7 +7,15 @@ export type OrganizationActivityEventKind =
   | "memberInvited"
   | "inviteAccepted"
   | "inviteCanceled"
-  | "organizationUpdated";
+  | "inviteRejected"
+  | "organizationCreated"
+  | "organizationUpdated"
+  | "organizationDeleted"
+  | "teamCreated"
+  | "teamUpdated"
+  | "teamDeleted"
+  | "teamMemberAdded"
+  | "teamMemberRemoved";
 
 const EVENT_KINDS: Record<string, OrganizationActivityEventKind> = {
   organization_member_role_updated: "memberRoleUpdated",
@@ -16,7 +24,15 @@ const EVENT_KINDS: Record<string, OrganizationActivityEventKind> = {
   organization_member_invited: "memberInvited",
   organization_member_invite_accepted: "inviteAccepted",
   organization_member_invite_canceled: "inviteCanceled",
+  organization_member_invite_rejected: "inviteRejected",
+  organization_created: "organizationCreated",
   organization_updated: "organizationUpdated",
+  organization_deleted: "organizationDeleted",
+  organization_team_created: "teamCreated",
+  organization_team_updated: "teamUpdated",
+  organization_team_deleted: "teamDeleted",
+  organization_team_member_added: "teamMemberAdded",
+  organization_team_member_removed: "teamMemberRemoved",
 };
 
 export function organizationActivityKind(eventType: string): OrganizationActivityEventKind | null {
