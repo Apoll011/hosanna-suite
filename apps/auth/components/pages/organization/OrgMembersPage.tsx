@@ -764,12 +764,14 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
           }
         />
 
-        <Tabs
-          items={tabItems}
-          value={activeSubTab}
-          onChange={(id) => setSubTab(id as SubTab)}
-          aria-label={t("org.members.title")}
-        />
+        {tabItems.length > 1 ? (
+          <Tabs
+            items={tabItems}
+            value={activeSubTab}
+            onChange={(id) => setSubTab(id as SubTab)}
+            aria-label={t("org.members.title")}
+          />
+        ) : null}
 
         <Input
           value={searchQuery}
