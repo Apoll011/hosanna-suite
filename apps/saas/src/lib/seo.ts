@@ -108,7 +108,11 @@ export function applyRouteMeta(meta: RouteMeta): void {
   if (typeof document === "undefined") return;
   document.title = meta.title;
   setMeta("description", meta.description);
-  if (meta.keywords) setMeta("keywords", meta.keywords);
+  if (meta.keywords) {
+    setMeta("keywords", meta.keywords);
+  } else {
+    document.head.querySelector('meta[name="keywords"]')?.remove();
+  }
   setMeta("og:title", meta.title);
   setMeta("og:description", meta.description);
   setMeta("og:url", meta.url);

@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/saas`: client navigation retained the previous route's SEO keywords
+
+- **Situation:** `applyRouteMeta` updated keywords when a route supplied them, but left the home page's keywords in the document when navigating to a route without a keywords field.
+- **Fix:** remove the keywords meta element when the active route has no keywords.
+- **Guard:** `apps/saas/test/seo.test.ts` checks initial tag creation, subsequent tag updates, canonical reuse, and stale keyword removal.
+
 ### `@hosanna/metrics`: direct-test matching missed TypeScript-extension imports
 
 - **Situation:** the source matcher resolved tests importing `./module.js` to `module.ts`, but did not strip an explicit `.ts`, `.tsx`, `.mts`, or `.cts` suffix. Packages using TypeScript extension imports therefore reported false gaps in direct-test scope even when tests imported the source directly.
