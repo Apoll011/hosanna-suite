@@ -980,6 +980,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/notifications/devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Register a push device
+     * @description Register a Firebase Installation ID (FID). The legacy token field remains accepted during client migration.
+     */
+    post: operations["registerNotificationDevice"];
+    /** Disable a push device */
+    delete: operations["disableNotificationDevice"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3321,6 +3342,93 @@ export interface operations {
             [key: string]: unknown;
           };
         };
+      };
+    };
+  };
+  registerNotificationDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          fid?: string;
+          /** @deprecated */
+          token?: string;
+          /** @enum {string} */
+          platform?: "android" | "ios" | "web" | "unknown";
+          /** @enum {string} */
+          appId?: "musician" | "studio" | "auth" | "unknown";
+          /** @default true */
+          enabled?: boolean;
+        } & (unknown | unknown);
+      };
+    };
+    responses: {
+      /** @description Push device registered */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            device?: Record<string, never>;
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  disableNotificationDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json":
+          | {
+              fid?: string;
+              /** @deprecated */
+              token?: string;
+              deviceId?: string;
+              /** @enum {boolean} */
+              enabled?: false;
+            }
+          | unknown
+          | unknown
+          | unknown;
+      };
+    };
+    responses: {
+      /** @description Push device disabled */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: unknown;
+          };
+        };
+      };
+      /** @description Invalid request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
