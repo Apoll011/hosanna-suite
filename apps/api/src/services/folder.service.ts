@@ -147,7 +147,7 @@ export class FolderService {
 
     void notifyOrg({
       organizationId: this.tenantId,
-      roles: ["owner", "admin"],
+      roles: ["owner", "admin", "org.admin"],
       type: "library.folder_deleted_with_content",
       title: t(this.locale, "notification.folder_deleted_title"),
       description: t(this.locale, "notification.folder_deleted_description", {

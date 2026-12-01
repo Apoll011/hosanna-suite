@@ -81,8 +81,8 @@ Previously FCM tokens lived on **`Session.fcm`**. Stale tokens survived logout, 
 
 Canonical model:
 
-| Table                            | Role                                                                                          |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
+| Table                            | Role                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------ |
 | `push_device`                    | Unique `fid` per device; legacy `token` retained during client migration |
 | `session.fcm` / `session.notify` | Legacy registration-token compatibility; sends use `push_device`         |
 
@@ -111,7 +111,7 @@ Example dispatch body:
 ```json
 {
   "organizationId": "org_…",
-  "roles": ["owner", "admin"],
+  "roles": ["owner", "org.admin"],
   "type": "backup.restored",
   "title": "Backup restored",
   "body": "…",

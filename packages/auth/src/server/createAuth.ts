@@ -704,7 +704,13 @@ function createFullAuth(options: CreateAuthFullOptions): any {
           beforeAddMember: async ({ member }) => {
             const assigned = normalizeAssignedRoles(member.role);
             if (assigned.includes("owner")) {
-              throw new Error("Owner is exclusive and cannot be added as a member role.");
+              const existing = await prisma.member.count({
+                where: { organizationId: member.organizationId },
+              });
+              if (existing > 0) {
+                throw new Error("Owner is exclusive and cannot be added as a member role.");
+              }
+              return { data: { ...member, role: "owner" } };
             }
             return { data: { ...member, role: serializeAssignedRoles(assigned) } };
           },
@@ -978,7 +984,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
                 await emails.sendRoleChangedEmail(user.email, {
                   first_name: user.name,
                   church_name: organization.name,
-                  new_role: member.role,
+                  new_role: parseRoles(member.role).join(" + "),
                   roles: parseRoles(member.role),
                   added_roles: added,
                   removed_roles: removed,

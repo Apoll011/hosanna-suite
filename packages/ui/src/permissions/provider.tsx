@@ -39,9 +39,13 @@ function normalizeRoles(
   roles: readonly string[] | null | undefined,
   role: string | null | undefined,
 ): RoleId[] {
-  const source = roles ?? role;
-  if (!source) return [];
-  const parsed = parseRoles(source);
+  if (roles !== undefined && roles !== null) {
+    if (roles.length === 0) return [];
+    const parsed = parseRoles(roles);
+    return parsed.length > 0 ? parsed : [BASELINE_ROLE];
+  }
+  if (!role) return [];
+  const parsed = parseRoles(role);
   return parsed.length > 0 ? parsed : [BASELINE_ROLE];
 }
 

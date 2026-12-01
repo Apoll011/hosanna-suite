@@ -354,7 +354,6 @@ export function OrgMembersPage() {
     const currentRoleValue = parseRoles(selected.role).includes("owner")
       ? "owner"
       : primaryRole(selected.role);
-    const promotingOwner = editingRole && draftRole === "owner" && currentRoleValue !== "owner";
     const showDanger = isSelf || capabilities.canManageMembers;
     const canEditRole = capabilities.canManageMembers && !isSelf;
     const userId = selected.userId || selected.user?.id || null;
@@ -503,9 +502,6 @@ export function OrgMembersPage() {
                         className={selectClass}
                         disabled={busy}
                       >
-                        {capabilities.isOwner ? (
-                          <option value="owner">{t("settings.roles.owner")}</option>
-                        ) : null}
                         {MEMBER_ROLES.map((role) => (
                           <option key={role} value={role}>
                             {roleLabel(role, t)}
@@ -513,13 +509,6 @@ export function OrgMembersPage() {
                         ))}
                       </select>
                     </div>
-
-                    {promotingOwner ? (
-                      <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                        <p>{t("settings.memberProfile.promoteOwnerWarning", { name })}</p>
-                      </div>
-                    ) : null}
 
                     <div className="flex justify-end gap-2 pt-1">
                       <Button

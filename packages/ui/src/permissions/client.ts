@@ -171,6 +171,8 @@ export function usePermissionValue<T, D = null>(
 
 function rolesFromSource(source: RoleSource): RoleId[] | null {
   if (!source) return null;
+  if (Array.isArray(source) && source.length === 0) return null;
+  if (typeof source === "string" && source.trim() === "") return null;
   const parsed = parseRoles(source);
   return parsed.length > 0 ? parsed : [BASELINE_ROLE];
 }
