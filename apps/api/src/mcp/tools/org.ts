@@ -115,7 +115,9 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
           .union([z.string(), z.array(z.string())])
           .optional()
           .default("org.member")
-          .describe("Org role ids: org.member, org.inviter, team.viewer, team.editor, planning.coordinator, …"),
+          .describe(
+            "Org role ids: org.member, org.inviter, team.viewer, team.editor, planning.coordinator, …",
+          ),
         roles: z
           .array(z.string())
           .optional()

@@ -49,24 +49,24 @@ Roles are a single additive list stored on `member.role` / `invitation.role` as
 comma-joined tokens (Better Auth's native multi-role model). Each role carries
 one area of responsibility; the effective permission set is the union.
 
-| Role                      | Grants                                                        |
-| ------------------------- | ------------------------------------------------------------- |
-| `owner`                   | Everything, billing, backup import. Exclusive role token      |
-| `admin` / `org.admin`     | Governance: members, invitations, teams, settings, AI, audits |
-| `org.member`              | Read-only baseline (songs, services, collections, agenda)     |
-| `org.member-viewer`       | Read member profiles                                          |
-| `org.inviter`             | Create and resend invitations                                 |
-| `music.contributor`       | Create/update/import songs                                    |
-| `music.editor`            | Contributor + folders/collections + library health            |
-| `music.librarian`         | Editor + song/folder/collection deletion                      |
-| `planning.participant`    | Update services and agenda                                    |
-| `planning.coordinator`    | Create/access/update services and agenda                      |
-| `planning.administrator`  | Coordinator + service/agenda deletion                         |
-| `team.viewer`             | Read teams and their members                                  |
-| `team.editor`             | Read member profiles; edit any team's name and membership     |
-| `team.manager`            | Read member profiles; create/edit/delete any team             |
-| `platform.ai-user`        | `ai.use`                                                      |
-| `platform.notifier`       | `notification.sent`                                           |
+| Role                     | Grants                                                        |
+| ------------------------ | ------------------------------------------------------------- |
+| `owner`                  | Everything, billing, backup import. Exclusive role token      |
+| `admin` / `org.admin`    | Governance: members, invitations, teams, settings, AI, audits |
+| `org.member`             | Read-only baseline (songs, services, collections, agenda)     |
+| `org.member-viewer`      | Read member profiles                                          |
+| `org.inviter`            | Create and resend invitations                                 |
+| `music.contributor`      | Create/update/import songs                                    |
+| `music.editor`           | Contributor + folders/collections + library health            |
+| `music.librarian`        | Editor + song/folder/collection deletion                      |
+| `planning.participant`   | Update services and agenda                                    |
+| `planning.coordinator`   | Create/access/update services and agenda                      |
+| `planning.administrator` | Coordinator + service/agenda deletion                         |
+| `team.viewer`            | Read teams and their members                                  |
+| `team.editor`            | Read member profiles; edit any team's name and membership     |
+| `team.manager`           | Read member profiles; create/edit/delete any team             |
+| `platform.ai-user`       | `ai.use`                                                      |
+| `platform.notifier`      | `notification.sent`                                           |
 
 Every non-owner assignment is normalized to include `org.member`. Owner is
 stored alone. Invites default to `org.member`; unknown tokens are ignored, and

@@ -194,11 +194,7 @@ export function OrgOverviewPage() {
                 );
                 return (
                   <li key={link.href}>
-                    {link.permission ? (
-                      <Can permission={link.permission}>{content}</Can>
-                    ) : (
-                      content
-                    )}
+                    {link.permission ? <Can permission={link.permission}>{content}</Can> : content}
                   </li>
                 );
               })}

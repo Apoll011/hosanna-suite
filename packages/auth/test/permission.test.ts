@@ -93,10 +93,22 @@ describe("role authorization", () => {
   });
 
   it("keeps member, invitation, and team read roles narrow", () => {
-    assert.equal(roles["org.member-viewer"].authorize(toPermissionRequest("member.access")).success, true);
-    assert.equal(roles["org.member-viewer"].authorize(toPermissionRequest("member.update")).success, false);
-    assert.equal(roles["org.inviter"].authorize(toPermissionRequest("invitation.create")).success, true);
-    assert.equal(roles["org.inviter"].authorize(toPermissionRequest("invitation.cancel")).success, false);
+    assert.equal(
+      roles["org.member-viewer"].authorize(toPermissionRequest("member.access")).success,
+      true,
+    );
+    assert.equal(
+      roles["org.member-viewer"].authorize(toPermissionRequest("member.update")).success,
+      false,
+    );
+    assert.equal(
+      roles["org.inviter"].authorize(toPermissionRequest("invitation.create")).success,
+      true,
+    );
+    assert.equal(
+      roles["org.inviter"].authorize(toPermissionRequest("invitation.cancel")).success,
+      false,
+    );
     assert.equal(roles["team.viewer"].authorize(toPermissionRequest("team.access")).success, true);
     assert.equal(roles["team.viewer"].authorize(toPermissionRequest("team.update")).success, false);
     assert.equal(roles["team.editor"].authorize(toPermissionRequest("team.update")).success, true);

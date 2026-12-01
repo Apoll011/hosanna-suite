@@ -209,13 +209,14 @@ export function checkPermissionAnyLocally(
  * Super efficient: Fires exactly ONE batched API request, checking synchronous cache/role first.
  */
 export function useCanAll(permissions: PermissionString[]): PermResult {
-  const { roles, roleLoading, cacheScope: providerCacheScope, checkPermissions } =
-    usePermissionsContext();
+  const {
+    roles,
+    roleLoading,
+    cacheScope: providerCacheScope,
+    checkPermissions,
+  } = usePermissionsContext();
   const cacheScope = `${providerCacheScope}:${roles.join(",")}`;
-  const cacheKey = useMemo(
-    () => getCacheKey(permissions, cacheScope),
-    [permissions, cacheScope],
-  );
+  const cacheKey = useMemo(() => getCacheKey(permissions, cacheScope), [permissions, cacheScope]);
   const rolesKey = roles.join(",");
 
   const [result, setResult] = useState<PermResult>(() => {
@@ -294,13 +295,14 @@ export function useCanAll(permissions: PermissionString[]): PermResult {
  * concurrently. Caching handles the efficiency natively.
  */
 export function useCanAny(permissions: PermissionString[]): PermResult {
-  const { roles, roleLoading, cacheScope: providerCacheScope, checkPermissions } =
-    usePermissionsContext();
+  const {
+    roles,
+    roleLoading,
+    cacheScope: providerCacheScope,
+    checkPermissions,
+  } = usePermissionsContext();
   const cacheScope = `${providerCacheScope}:${roles.join(",")}`;
-  const cacheKey = useMemo(
-    () => getCacheKey(permissions, cacheScope),
-    [permissions, cacheScope],
-  );
+  const cacheKey = useMemo(() => getCacheKey(permissions, cacheScope), [permissions, cacheScope]);
   const rolesKey = roles.join(",");
 
   const [result, setResult] = useState<PermResult>(() => {

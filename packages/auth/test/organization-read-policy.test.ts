@@ -14,20 +14,29 @@ describe("filterOrganizationReadData", () => {
   };
 
   it("keeps only the caller's membership and hides teams without read access", () => {
-    assert.deepEqual(filterOrganizationReadData(organization, "u1", { members: false, teams: false }), {
-      members: [organization.members[0]],
-      teams: [],
-    });
+    assert.deepEqual(
+      filterOrganizationReadData(organization, "u1", { members: false, teams: false }),
+      {
+        members: [organization.members[0]],
+        teams: [],
+      },
+    );
   });
 
   it("returns organization member data and teams only when separately allowed", () => {
-    assert.deepEqual(filterOrganizationReadData(organization, "u1", { members: true, teams: false }), {
-      members: organization.members,
-      teams: [],
-    });
-    assert.deepEqual(filterOrganizationReadData(organization, "u1", { members: false, teams: true }), {
-      members: [organization.members[0]],
-      teams: organization.teams,
-    });
+    assert.deepEqual(
+      filterOrganizationReadData(organization, "u1", { members: true, teams: false }),
+      {
+        members: organization.members,
+        teams: [],
+      },
+    );
+    assert.deepEqual(
+      filterOrganizationReadData(organization, "u1", { members: false, teams: true }),
+      {
+        members: [organization.members[0]],
+        teams: organization.teams,
+      },
+    );
   });
 });
