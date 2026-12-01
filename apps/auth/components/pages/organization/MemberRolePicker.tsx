@@ -32,6 +32,8 @@ export interface MemberRolePickerProps {
   value: readonly string[];
   onChange: (roles: RoleId[]) => void;
   actorRoles: readonly string[];
+  /** Roles that must stay selected, for example the last member manager's admin role. */
+  keepSelected?: readonly string[];
   disabled?: boolean;
   showPresets?: boolean;
   idPrefix?: string;
@@ -41,6 +43,7 @@ export function MemberRolePicker({
   value,
   onChange,
   actorRoles,
+  keepSelected,
   disabled = false,
   showPresets = true,
   idPrefix = "role",
@@ -51,6 +54,7 @@ export function MemberRolePicker({
   const presets = showPresets ? availablePresets(actorRoles) : [];
   const activePreset = matchingPreset(value);
   const onlyBaseline = grantable.size <= 1;
+  const kept = new Set(keepSelected ?? []);
 
   return (
     <div className="space-y-4">
@@ -102,8 +106,9 @@ export function MemberRolePicker({
                 {roles.map((role) => {
                   const checked = selected.has(role);
                   const locked = role === "org.member";
+                  const held = locked || (checked && kept.has(role));
                   const allowed = locked || grantable.has(role);
-                  const roleDisabled = disabled || locked || !allowed;
+                  const roleDisabled = disabled || held || !allowed;
                   return (
                     <button
                       key={role}
@@ -113,7 +118,13 @@ export function MemberRolePicker({
                       aria-checked={checked}
                       aria-disabled={roleDisabled}
                       disabled={roleDisabled}
-                      title={!allowed ? t("settings.members.cannotGrant") : undefined}
+                      title={
+                        !allowed
+                          ? t("settings.members.cannotGrant")
+                          : checked && kept.has(role)
+                            ? t("settings.members.lastManager")
+                            : undefined
+                      }
                       onClick={() => onChange(toggleRole(value, role, !checked))}
                       className={cn(
                         "flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
@@ -146,7 +157,7 @@ export function MemberRolePicker({
                             <span className="text-[10px] font-medium uppercase tracking-wide text-m3-secondary">
                               {t("settings.members.baselineIncluded")}
                             </span>
-                          ) : !allowed ? (
+                          ) : !allowed || (checked && kept.has(role)) ? (
                             <Lock className="h-3 w-3 text-m3-secondary" aria-hidden="true" />
                           ) : null}
                         </span>

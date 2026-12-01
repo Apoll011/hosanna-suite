@@ -12,7 +12,7 @@ import {
   isLastMemberManager,
   memberRoleIds,
 } from "@/lib/organization/memberRoles";
-import { isOwner, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
+import { can, isOwner, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
 import {
   Badge,
   Button,
@@ -585,6 +585,11 @@ export function OrgMembersPage() {
                   value={draftRoles}
                   onChange={setDraftRoles}
                   actorRoles={activeRoles}
+                  keepSelected={
+                    lastManager
+                      ? selectedRoles.filter((role) => can([role], "member.update"))
+                      : undefined
+                  }
                   idPrefix="member-role"
                   disabled={savingRoles}
                 />
