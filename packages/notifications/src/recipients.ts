@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { whereMemberHasAnyRole } from "@hosanna/auth";
 import type { DispatchTarget } from "./types.js";
 
 /**
@@ -19,7 +20,7 @@ export async function resolveRecipients(prisma: any, target: DispatchTarget): Pr
     const members = (await prisma.member.findMany({
       where: {
         organizationId,
-        ...(roleFilter ? { role: { in: roleFilter } } : {}),
+        ...(roleFilter ? whereMemberHasAnyRole(roleFilter) : {}),
       },
       select: { userId: true },
     })) as Array<{ userId: string }>;
@@ -64,7 +65,7 @@ export async function resolveRecipients(prisma: any, target: DispatchTarget): Pr
           where: {
             organizationId: orgIds.length === 1 ? orgIds[0] : { in: orgIds },
             userId: { in: teamUserIds },
-            role: { in: roleFilter },
+            ...whereMemberHasAnyRole(roleFilter),
           },
           select: { userId: true },
         })) as Array<{ userId: string }>;
