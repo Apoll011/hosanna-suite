@@ -120,11 +120,16 @@ function buildTranslationVars(
     "platform.notifier": "role_platform_notifier",
   };
   const invitationRoles = Array.isArray(normVars.roles) ? (normVars.roles as string[]) : [];
-  const rolesList = invitationRoles
-    .map((role) => invitationRoleKeys[role])
-    .filter((key): key is string => Boolean(key))
-    .map((key) => tc(`email.church_invitation.${key}`))
-    .join(" · ");
+  const localizedRoleNames = invitationRoles.map((role) => {
+    const key = invitationRoleKeys[role];
+    return key ? tc(`email.church_invitation.${key}`) : role;
+  });
+  const rolesList = localizedRoleNames.join(" · ");
+  const roleChangedTc = (key: string) =>
+    compileTString(t(loc, key as any), {
+      ...normVars,
+      new_role: localizedRoleNames.join(" + ") || normVars.new_role,
+    });
 
   return {
     roles_list: rolesList,
@@ -211,11 +216,11 @@ function buildTranslationVars(
     t_promoted_to_admin_body2: tc("email.promoted_to_admin.body2"),
     t_promoted_to_admin_cta: tc("email.promoted_to_admin.cta"),
 
-    t_role_changed_subject: tc("email.role_changed.subject"),
-    t_role_changed_heading: tc("email.role_changed.heading"),
-    t_role_changed_salutation: tc("email.role_changed.salutation"),
-    t_role_changed_body1: tc("email.role_changed.body1"),
-    t_role_changed_body2: tc("email.role_changed.body2"),
+    t_role_changed_subject: roleChangedTc("email.role_changed.subject"),
+    t_role_changed_heading: roleChangedTc("email.role_changed.heading"),
+    t_role_changed_salutation: roleChangedTc("email.role_changed.salutation"),
+    t_role_changed_body1: roleChangedTc("email.role_changed.body1"),
+    t_role_changed_body2: roleChangedTc("email.role_changed.body2"),
 
     t_removed_from_church_subject: tc("email.removed_from_church.subject"),
     t_removed_from_church_heading: tc("email.removed_from_church.heading"),

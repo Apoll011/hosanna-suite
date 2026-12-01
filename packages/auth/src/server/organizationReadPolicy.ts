@@ -44,15 +44,23 @@ export function organizationReadPolicy(prisma: PrismaClient) {
   const requirePermission = async (
     ctx: Parameters<ReturnType<typeof createAuthMiddleware>>[0],
     permission: PermissionString,
+    path: string,
   ) => {
-    const session = await getSessionFromCtx(ctx);
-    if (!session) throw APIError.from("UNAUTHORIZED", { message: "Unauthenticated" });
+    const session = await getSessionFromCtx(
+      ctx as unknown as Parameters<typeof getSessionFromCtx>[0],
+    );
+    if (!session) {
+      throw APIError.from("UNAUTHORIZED", {
+        message: "Unauthenticated",
+        code: "UNAUTHORIZED",
+      });
+    }
 
     const query = asRecord(ctx.query);
     const body = asRecord(ctx.body);
     const input = query ?? body;
     const teamId =
-      ctx.path === "/organization/list-team-members"
+      path === "/organization/list-team-members"
         ? readString(input, "teamId") ?? session.session.activeTeamId
         : null;
     let organizationId =
@@ -75,7 +83,7 @@ export function organizationReadPolicy(prisma: PrismaClient) {
       }
     }
 
-    if (ctx.path === "/organization/list-user-teams" && !organizationId) {
+    if (path === "/organization/list-user-teams" && !organizationId) {
       const memberships = await prisma.member.findMany({
         where: { userId: session.user.id },
         select: { role: true },
@@ -84,42 +92,47 @@ export function organizationReadPolicy(prisma: PrismaClient) {
     }
 
     if (!organizationId || !can(await roleFor(organizationId, session.user.id), permission)) {
-      throw APIError.from("FORBIDDEN", { message: `Missing permission: ${permission}` });
+      throw APIError.from("FORBIDDEN", {
+        message: `Missing permission: ${permission}`,
+        code: "MISSING_PERMISSION",
+      });
     }
 
-    if (ctx.path === "/organization/list-user-teams") {
+    if (path === "/organization/list-user-teams") {
       const requestedUserId = readString(input, "userId");
       if (
         requestedUserId &&
         requestedUserId !== session.user.id &&
         !can(await roleFor(organizationId, session.user.id), "member.access")
       ) {
-        throw APIError.from("FORBIDDEN", { message: "Missing permission: member.access" });
+        throw APIError.from("FORBIDDEN", {
+          message: "Missing permission: member.access",
+          code: "MISSING_PERMISSION",
+        });
       }
     }
   };
+
+  const permissionHook = (path: string, permission: PermissionString) => ({
+    matcher: (context: { path?: string }) => context.path === path,
+    handler: createAuthMiddleware(async (ctx) => {
+      await requirePermission(ctx, permission, path);
+    }),
+  });
 
   return {
     id: "organization-read-policy",
     hooks: {
       before: [
-        {
-          matcher: (ctx: { path: string }) =>
-            ctx.path === "/organization/list-members" ||
-            ctx.path === "/organization/list-teams" ||
-            ctx.path === "/organization/list-team-members" ||
-            ctx.path === "/organization/list-user-teams",
-          handler: createAuthMiddleware(async (ctx) => {
-            const permission =
-              ctx.path === "/organization/list-members" ? "member.access" : "team.access";
-            await requirePermission(ctx, permission);
-          }),
-        },
+        permissionHook("/organization/list-members", "member.access"),
+        permissionHook("/organization/list-teams", "team.access"),
+        permissionHook("/organization/list-team-members", "team.access"),
+        permissionHook("/organization/list-user-teams", "team.access"),
       ],
       after: [
         {
-          matcher: (ctx: { path: string }) =>
-            ctx.path === "/organization/get-full-organization",
+          matcher: (context: { path?: string }) =>
+            context.path === "/organization/get-full-organization",
           handler: createAuthMiddleware(async (ctx) => {
             const returned = asRecord(ctx.context.returned);
             let data = returned;
@@ -133,7 +146,9 @@ export function organizationReadPolicy(prisma: PrismaClient) {
             }
             if (!data) return;
 
-            const session = await getSessionFromCtx(ctx);
+            const session = await getSessionFromCtx(
+              ctx as unknown as Parameters<typeof getSessionFromCtx>[0],
+            );
             const organizationId = readString(data, "id");
             if (!session || !organizationId) return;
             const role = await roleFor(organizationId, session.user.id);

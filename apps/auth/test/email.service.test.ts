@@ -89,6 +89,22 @@ describe("email.service templates (no network)", () => {
     assert.ok(html.includes("Your invitation includes this access"));
   });
 
+  it("localizes role names in role-change emails", () => {
+    const html = renderEmailTemplate(
+      "role-changed",
+      {
+        church_name: "Grace Church",
+        new_role: "team.editor + org.inviter",
+        roles: ["team.editor", "org.inviter"],
+      },
+      "pt-PT",
+    );
+
+    assert.ok(html.includes("Editor de equipas + Gestor de convites"));
+    assert.equal(html.includes("team.editor"), false);
+    assert.equal(html.includes("org.inviter"), false);
+  });
+
   it("omits the access block when an invitation has no roles", () => {
     const html = renderEmailTemplate(
       "church-invitation",
