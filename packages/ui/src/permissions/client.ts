@@ -283,7 +283,9 @@ export function useCanAll(permissions: PermissionString[]): PermResult {
     };
   }, [cacheKey, rolesKey, roleLoading, checkPermissions]);
 
-  return roleLoading ? DEFAULT_RESULT : result;
+  if (roleLoading) return DEFAULT_RESULT;
+  const local = checkPermissionsLocally(permissions, roles);
+  return local === null ? result : { granted: local, loading: false, error: null };
 }
 
 /**
