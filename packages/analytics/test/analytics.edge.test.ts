@@ -433,6 +433,123 @@ describe("analytics client with a stubbed PostHog", () => {
       console.info = originalInfo;
     }
   });
+
+  it("keeps all client methods safe when PostHog methods throw", () => {
+    const originalWindow = globalThis.window;
+    const original = {
+      init: posthog.init,
+      capture: posthog.capture,
+      captureException: posthog.captureException,
+      identify: posthog.identify,
+      reset: posthog.reset,
+      register: posthog.register,
+      isFeatureEnabled: posthog.isFeatureEnabled,
+      getFeatureFlag: posthog.getFeatureFlag,
+      getFeatureFlagPayload: posthog.getFeatureFlagPayload,
+      reloadFeatureFlags: posthog.reloadFeatureFlags,
+      onFeatureFlags: posthog.onFeatureFlags,
+      getEarlyAccessFeatures: posthog.getEarlyAccessFeatures,
+      updateEarlyAccessFeatureEnrollment: posthog.updateEarlyAccessFeatureEnrollment,
+    };
+    const warnings: unknown[][] = [];
+    const originalWarn = console.warn;
+    const fail = () => {
+      throw new Error("sdk failure");
+    };
+    posthog.init = (() => {}) as typeof posthog.init;
+    posthog.capture = fail as typeof posthog.capture;
+    posthog.captureException = fail as typeof posthog.captureException;
+    posthog.identify = fail as typeof posthog.identify;
+    posthog.reset = fail as typeof posthog.reset;
+    posthog.register = fail as typeof posthog.register;
+    posthog.isFeatureEnabled = fail as typeof posthog.isFeatureEnabled;
+    posthog.getFeatureFlag = fail as typeof posthog.getFeatureFlag;
+    posthog.getFeatureFlagPayload = fail as typeof posthog.getFeatureFlagPayload;
+    posthog.reloadFeatureFlags = fail as typeof posthog.reloadFeatureFlags;
+    posthog.onFeatureFlags = fail as typeof posthog.onFeatureFlags;
+    posthog.getEarlyAccessFeatures = fail as typeof posthog.getEarlyAccessFeatures;
+    posthog.updateEarlyAccessFeatureEnrollment =
+      fail as typeof posthog.updateEarlyAccessFeatureEnrollment;
+    console.warn = (...args: unknown[]) => warnings.push(args);
+    try {
+      globalThis.window = {} as Window & typeof globalThis;
+      const client = createAnalyticsClient({
+        appName: "failure-test",
+        enabled: true,
+        apiKey: "key",
+        apiHost: "https://posthog.example",
+        debug: true,
+      });
+      assert.equal(client.isReady(), true);
+      assert.doesNotThrow(() => {
+        client.track("event");
+        client.trackCustom("custom");
+        client.trackPageview();
+        client.captureException(new Error("error"));
+        client.identify("user");
+        client.reset();
+        client.registerProperties({ property: true });
+        client.reloadFeatureFlags();
+        client.onFeatureFlags(() => {});
+        client.updateEarlyAccessFeatureEnrollment("flag", true);
+      });
+      assert.equal(client.isFeatureEnabled("flag"), false);
+      assert.equal(client.getFeatureFlag("flag"), undefined);
+      assert.equal(client.getFeatureFlagPayload("flag"), undefined);
+      const features: unknown[] = [];
+      client.getEarlyAccessFeatures((items) => features.push(...items));
+      assert.deepEqual(features, []);
+      assert.equal(warnings.length, 7);
+    } finally {
+      globalThis.window = originalWindow;
+      console.warn = originalWarn;
+      posthog.init = original.init;
+      posthog.capture = original.capture;
+      posthog.captureException = original.captureException;
+      posthog.identify = original.identify;
+      posthog.reset = original.reset;
+      posthog.register = original.register;
+      posthog.isFeatureEnabled = original.isFeatureEnabled;
+      posthog.getFeatureFlag = original.getFeatureFlag;
+      posthog.getFeatureFlagPayload = original.getFeatureFlagPayload;
+      posthog.reloadFeatureFlags = original.reloadFeatureFlags;
+      posthog.onFeatureFlags = original.onFeatureFlags;
+      posthog.getEarlyAccessFeatures = original.getEarlyAccessFeatures;
+      posthog.updateEarlyAccessFeatureEnrollment = original.updateEarlyAccessFeatureEnrollment;
+    }
+  });
+
+  it("leaves the client disabled when PostHog initialization throws", () => {
+    const originalWindow = globalThis.window;
+    const originalInit = posthog.init;
+    const originalError = console.error;
+    const errors: unknown[][] = [];
+    posthog.init = (() => {
+      throw new Error("init failed");
+    }) as typeof posthog.init;
+    console.error = (...args: unknown[]) => errors.push(args);
+    try {
+      globalThis.window = {} as Window & typeof globalThis;
+      const client = createAnalyticsClient({
+        appName: "init-failure",
+        enabled: true,
+        apiKey: "key",
+        apiHost: "https://posthog.example",
+        debug: true,
+      });
+      assert.equal(client.isReady(), false);
+      assert.equal(client.getPostHog(), undefined);
+      assert.equal(client.isFeatureEnabled("flag"), false);
+      const features: unknown[] = [];
+      client.getEarlyAccessFeatures((items) => features.push(...items));
+      assert.deepEqual(features, []);
+      assert.equal(errors.length, 1);
+    } finally {
+      globalThis.window = originalWindow;
+      console.error = originalError;
+      posthog.init = originalInit;
+    }
+  });
 });
 
 describe("global analytics client", () => {
