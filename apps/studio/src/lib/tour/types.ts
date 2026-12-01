@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { TranslationKey } from "../i18n";
-import type { AppRole, PermissionString } from "@hosanna/auth";
+import type { PermissionString, RoleId } from "@hosanna/auth";
 
 /** Stable ids for modular tour blocks (permission-driven). */
 export type TourBlockId =
@@ -52,7 +52,7 @@ export type TourTranslate = (
 ) => string;
 
 export interface BuildProductTourOptions {
-  role: AppRole;
+  role: RoleId;
   flags: TourFeatureFlags;
   t: TourTranslate;
 }

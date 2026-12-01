@@ -13,14 +13,14 @@ import type { TranslationKey } from "@/src/lib/i18n";
 import { driver, type Driver, type PopoverDOM } from "driver.js";
 import "driver.js/dist/driver.css";
 import "../tour.css";
-import type { AppRole } from "@hosanna/auth";
+import type { RoleId } from "@hosanna/auth";
 import { roleHasAnyPermission, roleHasPermission } from "../permissions";
 import { onOnboardingEvent, waitForOnboardingEvent } from "./events";
 import { INTERACTIVE_MODULES, type InteractiveStepDef } from "./modules";
 import { setActiveOnboardingWaitFor } from "./navigationPolicy";
 
 export interface InteractiveRunOptions {
-  role: AppRole;
+  role: RoleId;
   collectionsEnabled: boolean;
   agendaEnabled: boolean;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
@@ -178,7 +178,7 @@ function waitForSelector(
 
 function stepAllowed(
   step: InteractiveStepDef,
-  role: AppRole,
+  role: RoleId,
   ctx: { collectionsEnabled: boolean; agendaEnabled: boolean },
 ): boolean {
   if (step.when && !step.when(ctx)) return false;

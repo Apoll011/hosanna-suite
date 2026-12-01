@@ -4,20 +4,15 @@
  * Used by the tour block composer (no network round-trip).
  */
 
-import { roles, type AppRole, type PermissionString } from "@hosanna/auth";
+import { can, type PermissionString, type RoleSource } from "@hosanna/auth";
 
-export function roleHasPermission(role: AppRole, permission: PermissionString): boolean {
-  const roleConfig = roles[role];
-  if (!roleConfig) return false;
-
-  const dotIndex = permission.indexOf(".");
-  const resource = permission.slice(0, dotIndex) as keyof typeof roleConfig.statements;
-  const action = permission.slice(dotIndex + 1);
-
-  const allowedActions = roleConfig.statements[resource];
-  return Array.isArray(allowedActions) && allowedActions.includes(action);
+export function roleHasPermission(role: RoleSource, permission: PermissionString): boolean {
+  return can(role, permission);
 }
 
-export function roleHasAnyPermission(role: AppRole, permissions: PermissionString[]): boolean {
-  return permissions.some((p) => roleHasPermission(role, p));
+export function roleHasAnyPermission(
+  role: RoleSource,
+  permissions: PermissionString[],
+): boolean {
+  return permissions.some((permission) => roleHasPermission(role, permission));
 }

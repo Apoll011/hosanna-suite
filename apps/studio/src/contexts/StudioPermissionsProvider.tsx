@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import type { AppRole, PermissionString } from "@hosanna/auth";
+import type { PermissionString } from "@hosanna/auth";
 import { PermissionsProvider, groupPermissions } from "@hosanna/ui";
 import React, { useCallback } from "react";
 import { authClient } from "../lib/authClient";
@@ -25,7 +25,7 @@ export const StudioPermissionsProvider: React.FC<{ children: React.ReactNode }> 
 
   return (
     <PermissionsProvider
-      role={(user?.role as AppRole) ?? null}
+      roles={user?.roles ?? (user?.role ? [user.role] : [])}
       roleLoading={isLoading}
       checkPermissions={checkPermissions}
     >

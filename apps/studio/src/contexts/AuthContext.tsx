@@ -31,6 +31,7 @@ import {
   readCachedUserId,
 } from "../lib/authSessionCache";
 import { clearPermissionCache } from "@hosanna/ui";
+import { parseRoles, primaryRole } from "@hosanna/auth";
 import { isTransientNetworkError } from "@hosanna/replication/replication";
 import { captureException, identify, posthog, track } from "../lib/posthog";
 import { createResumeRefetchGate } from "../lib/resumeRefetch";
@@ -55,6 +56,8 @@ export interface SessionUser {
   createdAt: Date;
   updatedAt: Date;
   role?: string;
+  /** Full organization role list; `role` is the primary display value. */
+  roles?: string[];
   metadata?: string | null;
   [key: string]: unknown;
 }
@@ -97,7 +100,7 @@ export type Organization = {
   members?: {
     id: string;
     organizationId: string;
-    role: "admin" | "editor" | "guest" | "member" | "musician" | "owner" | "teamLeader";
+    role: string;
     createdAt: Date;
     userId: string;
     teamId?: string;
@@ -112,7 +115,7 @@ export type Organization = {
     id: string;
     organizationId: string;
     email: string;
-    role: "admin" | "editor" | "guest" | "member" | "musician" | "owner" | "teamLeader";
+    role: string;
     status: InvitationStatus;
     inviterId: string;
     expiresAt: Date;
@@ -313,7 +316,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       let activeOrg: Organization | null = null;
-      let userRole: string | undefined = undefined;
+      let userRoles: string[] = [];
 
       const [initialOrgRes, orgsRes] = await Promise.all([
         authClient.organization.getFullOrganization({ query: {} }),
@@ -368,12 +371,12 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         const currentUserMember = activeOrg.members?.find((m) => m.userId === sessionUser.id);
 
         if (currentUserMember) {
-          userRole = currentUserMember.role;
+          userRoles = parseRoles(currentUserMember.role);
         } else {
           const { data: roleData } = await authClient.organization.getActiveMemberRole({
             query: {},
           });
-          userRole = roleData?.role || undefined;
+          userRoles = roleData?.role ? parseRoles(String(roleData.role)) : [];
         }
       } else {
         localStorage.removeItem("active_org_slug");
@@ -401,7 +404,8 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       const fullUser = {
         ...sessionUser,
-        role: userRole,
+        roles: userRoles,
+        role: userRoles.length > 0 ? primaryRole(userRoles) : undefined,
       } as SessionUser;
 
       // Prefer the local personal-settings snapshot when caching the user so a
@@ -418,7 +422,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       identify(fullUser.id, {
         name: fullUser.name,
         email: fullUser.email,
-        role: userRole,
+        role: fullUser.role,
         organization_id: activeOrg?.id,
         organization_name: activeOrg?.name,
       });

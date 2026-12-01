@@ -113,7 +113,7 @@ export const DEMO_ORGANIZATION: Organization = {
     {
       id: "demo-member-2",
       organizationId: "demo-org-id",
-      role: "editor",
+      role: "org.member,music.editor",
       createdAt: new Date("2024-01-01T00:00:00.000Z"),
       userId: "demo-user-2",
       user: {
@@ -126,7 +126,7 @@ export const DEMO_ORGANIZATION: Organization = {
     {
       id: "demo-member-3",
       organizationId: "demo-org-id",
-      role: "musician",
+      role: "org.member,music.contributor",
       createdAt: new Date("2024-01-01T00:00:00.000Z"),
       userId: "demo-user-3",
       user: {
