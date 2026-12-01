@@ -80,4 +80,10 @@ describe("lookupCachedAny vs AND-batch cache", () => {
     assert.equal(lookupCachedAny(["song.create", "ai.use"]), false);
     assert.equal(lookupCachedAny(["song.create", "song.access"]), true);
   });
+
+  it("keeps cached grants separate between permission scopes", () => {
+    rememberAndResult(["team.access"], true, "org-a:user-1");
+    assert.equal(lookupCachedAny(["team.access"], "org-a:user-1"), true);
+    assert.equal(lookupCachedAny(["team.access"], "org-b:user-1"), null);
+  });
 });

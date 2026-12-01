@@ -62,13 +62,14 @@ export function groupPermissions(permissions: PermissionString[]): PermissionReq
 }
 
 /** Creates a deterministic string key for caching (e.g., "project:create,delete|sale:create") */
-function getCacheKey(permissions: PermissionString[]): string {
-  if (permissions.length === 0) return "empty";
+function getCacheKey(permissions: PermissionString[], cacheScope = "global"): string {
   const grouped = groupPermissions(permissions);
-  return Object.keys(grouped)
-    .sort()
-    .map((res) => `${res}:${grouped[res as Resource]!.sort().join(",")}`)
-    .join("|");
+  const permissionKey =
+    Object.keys(grouped)
+      .sort()
+      .map((res) => `${res}:${grouped[res as Resource]!.sort().join(",")}`)
+      .join("|") || "empty";
+  return `${cacheScope}|${permissionKey}`;
 }
 
 /**
@@ -76,11 +77,15 @@ function getCacheKey(permissions: PermissionString[]): string {
  * permission as granted; a denial only records the batch key (individuals may
  * still be granted — see `lookupCachedAny`).
  */
-export function rememberAndResult(permissions: PermissionString[], granted: boolean): void {
-  permCache.set(getCacheKey(permissions), granted);
+export function rememberAndResult(
+  permissions: PermissionString[],
+  granted: boolean,
+  cacheScope = "global",
+): void {
+  permCache.set(getCacheKey(permissions, cacheScope), granted);
   if (granted) {
     for (const p of permissions) {
-      permCache.set(getCacheKey([p]), true);
+      permCache.set(getCacheKey([p], cacheScope), true);
     }
   }
 }
@@ -93,18 +98,21 @@ export function rememberAndResult(permissions: PermissionString[], granted: bool
  * cached AND **false** must not imply ANY false — one of the permissions may
  * still be granted. Returns `null` when the cache is not decisive.
  */
-export function lookupCachedAny(permissions: PermissionString[]): boolean | null {
+export function lookupCachedAny(
+  permissions: PermissionString[],
+  cacheScope = "global",
+): boolean | null {
   if (permissions.length === 0) return true;
 
   for (const p of permissions) {
-    if (permCache.get(getCacheKey([p])) === true) return true;
+    if (permCache.get(getCacheKey([p], cacheScope)) === true) return true;
   }
 
-  const batchKey = getCacheKey(permissions);
+  const batchKey = getCacheKey(permissions, cacheScope);
   if (permCache.get(batchKey) === true) return true;
 
   // Only treat as denied when every permission is individually known-false.
-  if (permissions.every((p) => permCache.get(getCacheKey([p])) === false)) {
+  if (permissions.every((p) => permCache.get(getCacheKey([p], cacheScope)) === false)) {
     return false;
   }
 
@@ -117,10 +125,11 @@ export function lookupCachedAny(permissions: PermissionString[]): boolean | null
 function fetchPermissionsBatch(
   permissions: PermissionString[],
   checkPermissions: (permissions: PermissionString[]) => Promise<boolean>,
+  cacheScope: string,
 ): Promise<boolean> {
   if (permissions.length === 0) return Promise.resolve(true);
 
-  const cacheKey = getCacheKey(permissions);
+  const cacheKey = getCacheKey(permissions, cacheScope);
 
   if (permCache.has(cacheKey)) return Promise.resolve(permCache.get(cacheKey)!);
 
@@ -128,7 +137,7 @@ function fetchPermissionsBatch(
 
   const promise = checkPermissions(permissions)
     .then((granted) => {
-      rememberAndResult(permissions, granted);
+      rememberAndResult(permissions, granted, cacheScope);
       return granted;
     })
     .finally(() => {
@@ -200,12 +209,17 @@ export function checkPermissionAnyLocally(
  * Super efficient: Fires exactly ONE batched API request, checking synchronous cache/role first.
  */
 export function useCanAll(permissions: PermissionString[]): PermResult {
-  const { roles, roleLoading } = usePermissionsContext();
-  const { checkPermissions } = usePermissionsContext();
-  const cacheKey = useMemo(() => getCacheKey(permissions), [permissions]);
+  const { roles, roleLoading, cacheScope: providerCacheScope, checkPermissions } =
+    usePermissionsContext();
+  const cacheScope = `${providerCacheScope}:${roles.join(",")}`;
+  const cacheKey = useMemo(
+    () => getCacheKey(permissions, cacheScope),
+    [permissions, cacheScope],
+  );
   const rolesKey = roles.join(",");
 
   const [result, setResult] = useState<PermResult>(() => {
+    if (roleLoading) return DEFAULT_RESULT;
     if (permCache.has(cacheKey)) {
       return {
         granted: permCache.get(cacheKey)!,
@@ -213,10 +227,9 @@ export function useCanAll(permissions: PermissionString[]): PermResult {
         error: null,
       };
     }
-    if (roleLoading) return DEFAULT_RESULT;
     const local = checkPermissionsLocally(permissions, roles);
     if (local !== null) {
-      rememberAndResult(permissions, local);
+      rememberAndResult(permissions, local, cacheScope);
       return {
         granted: local,
         loading: false,
@@ -230,6 +243,12 @@ export function useCanAll(permissions: PermissionString[]): PermResult {
   useEffect(() => {
     mounted.current = true;
 
+    // Wait for the org roles to resolve before deciding / calling the API.
+    if (roleLoading) {
+      setResult(DEFAULT_RESULT);
+      return;
+    }
+
     // Fast path: if already cached, skip setting loading state entirely to prevent flicker
     if (permCache.has(cacheKey)) {
       const cached = permCache.get(cacheKey)!;
@@ -242,22 +261,16 @@ export function useCanAll(permissions: PermissionString[]): PermResult {
       return;
     }
 
-    // Wait for the org roles to resolve before deciding / calling the API.
-    if (roleLoading) {
-      setResult(DEFAULT_RESULT);
-      return;
-    }
-
     const local = checkPermissionsLocally(permissions, roles);
     if (local !== null) {
-      rememberAndResult(permissions, local);
+      rememberAndResult(permissions, local, cacheScope);
       setResult({ granted: local, loading: false, error: null });
       return;
     }
 
     setResult({ granted: false, loading: true, error: null });
 
-    fetchPermissionsBatch(permissions, checkPermissions)
+    fetchPermissionsBatch(permissions, checkPermissions, cacheScope)
       .then((granted) => {
         if (mounted.current) setResult({ granted, loading: false, error: null });
       })
@@ -270,7 +283,7 @@ export function useCanAll(permissions: PermissionString[]): PermResult {
     };
   }, [cacheKey, rolesKey, roleLoading, checkPermissions]);
 
-  return result;
+  return roleLoading ? DEFAULT_RESULT : result;
 }
 
 /**
@@ -279,17 +292,21 @@ export function useCanAll(permissions: PermissionString[]): PermResult {
  * concurrently. Caching handles the efficiency natively.
  */
 export function useCanAny(permissions: PermissionString[]): PermResult {
-  const { roles, roleLoading } = usePermissionsContext();
-  const { checkPermissions } = usePermissionsContext();
-  const cacheKey = useMemo(() => getCacheKey(permissions), [permissions]);
+  const { roles, roleLoading, cacheScope: providerCacheScope, checkPermissions } =
+    usePermissionsContext();
+  const cacheScope = `${providerCacheScope}:${roles.join(",")}`;
+  const cacheKey = useMemo(
+    () => getCacheKey(permissions, cacheScope),
+    [permissions, cacheScope],
+  );
   const rolesKey = roles.join(",");
 
   const [result, setResult] = useState<PermResult>(() => {
-    const cached = lookupCachedAny(permissions);
+    if (roleLoading) return DEFAULT_RESULT;
+    const cached = lookupCachedAny(permissions, cacheScope);
     if (cached !== null) {
       return { granted: cached, loading: false, error: null };
     }
-    if (roleLoading) return DEFAULT_RESULT;
     const local = checkPermissionAnyLocally(permissions, roles);
     if (local !== null) {
       return { granted: local, loading: false, error: null };
@@ -302,7 +319,12 @@ export function useCanAny(permissions: PermissionString[]): PermResult {
     mounted.current = true;
 
     const checkAny = async () => {
-      const cached = lookupCachedAny(permissions);
+      if (roleLoading) {
+        if (mounted.current) setResult(DEFAULT_RESULT);
+        return;
+      }
+
+      const cached = lookupCachedAny(permissions, cacheScope);
       if (cached !== null) {
         if (mounted.current) {
           setResult((prev) =>
@@ -311,11 +333,6 @@ export function useCanAny(permissions: PermissionString[]): PermResult {
               : { granted: cached, loading: false, error: null },
           );
         }
-        return;
-      }
-
-      if (roleLoading) {
-        if (mounted.current) setResult(DEFAULT_RESULT);
         return;
       }
 
@@ -331,7 +348,7 @@ export function useCanAny(permissions: PermissionString[]): PermResult {
 
       try {
         const results = await Promise.all(
-          permissions.map((p) => fetchPermissionsBatch([p], checkPermissions)),
+          permissions.map((p) => fetchPermissionsBatch([p], checkPermissions, cacheScope)),
         );
         const granted = results.some(Boolean);
 
@@ -348,7 +365,7 @@ export function useCanAny(permissions: PermissionString[]): PermResult {
     };
   }, [cacheKey, rolesKey, roleLoading, checkPermissions]);
 
-  return result;
+  return roleLoading ? DEFAULT_RESULT : result;
 }
 
 export function useActiveRole(): {
@@ -393,12 +410,12 @@ export function useAnyRole(...rolesToMatch: RoleId[]) {
 /**
  * Evaluates and pre-caches all permissions for a role or role list.
  */
-export function preloadPermissionsForRole(roles: RoleSource): void {
+export function preloadPermissionsForRole(roles: RoleSource, cacheScope = "global"): void {
   const held = rolesFromSource(roles);
   if (!held) return;
 
   for (const permission of allPermissions()) {
-    permCache.set(getCacheKey([permission]), can(held, permission));
+    permCache.set(getCacheKey([permission], cacheScope), can(held, permission));
   }
 }
 
@@ -407,15 +424,16 @@ export function preloadPermissionsForRole(roles: RoleSource): void {
  * as soon as the authenticated user's roles are loaded.
  */
 export function usePreloadPermissions(): { isReady: boolean } {
-  const { roles, loading } = useActiveRole();
+  const { roles, roleLoading, cacheScope } = usePermissionsContext();
+  const scopedCacheKey = `${cacheScope}:${roles.join(",")}`;
 
   useEffect(() => {
-    if (roles.length > 0 && !loading) {
-      preloadPermissionsForRole(roles);
+    if (roles.length > 0 && !roleLoading) {
+      preloadPermissionsForRole(roles, scopedCacheKey);
     }
-  }, [roles, loading]);
+  }, [roles, roleLoading, scopedCacheKey]);
 
-  return { isReady: !loading && roles.length > 0 };
+  return { isReady: !roleLoading && roles.length > 0 };
 }
 
 export { primaryRole };

@@ -20,6 +20,7 @@ export interface PermissionsProviderProps {
   /** @deprecated Use `roles`. */
   role?: RoleId | string | null;
   roleLoading: boolean;
+  cacheScope?: string;
   /** Remote check used when local role table can't decide */
   checkPermissions: (permissions: PermissionString[]) => Promise<boolean>;
   children: ReactNode;
@@ -30,6 +31,7 @@ export interface PermissionsContextValue {
   /** @deprecated Display value. Use `roles`. */
   role: RoleId | null;
   roleLoading: boolean;
+  cacheScope: string;
   checkPermissions: (permissions: PermissionString[]) => Promise<boolean>;
 }
 
@@ -53,6 +55,7 @@ export function PermissionsProvider({
   roles,
   role,
   roleLoading,
+  cacheScope = "global",
   checkPermissions,
   children,
 }: PermissionsProviderProps) {
@@ -62,9 +65,10 @@ export function PermissionsProvider({
       roles: held,
       role: held.length > 0 ? primaryRole(held) : null,
       roleLoading,
+      cacheScope,
       checkPermissions,
     };
-  }, [roles, role, roleLoading, checkPermissions]);
+  }, [roles, role, roleLoading, cacheScope, checkPermissions]);
 
   return <PermissionsContext.Provider value={value}>{children}</PermissionsContext.Provider>;
 }

@@ -36,6 +36,7 @@ const ORGS_KEY = "hosanna.auth.cached_org_list";
 export function readCachedActiveOrg(): CachedActiveOrganization | null {
   const parsed = readJson<CachedActiveOrganization>(ORG_KEY);
   if (!parsed || typeof parsed.id !== "string" || typeof parsed.slug !== "string") return null;
+  delete parsed.members;
   return parsed;
 }
 
@@ -44,7 +45,7 @@ export function writeCachedActiveOrg(org: CachedActiveOrganization | null): void
     removeKey(ORG_KEY);
     return;
   }
-  writeJson(ORG_KEY, org);
+  writeJson(ORG_KEY, { ...org, members: undefined });
 }
 
 export function readCachedOrgList(): CachedOrgSummary[] | null {
