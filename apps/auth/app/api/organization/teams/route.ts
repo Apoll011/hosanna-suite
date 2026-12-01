@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canManageTeam } from "@hosanna/auth";
+import { can, canManageTeam } from "@hosanna/auth";
 import { withAuthCors } from "@hosanna/auth/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
@@ -13,6 +13,7 @@ async function listTeams() {
     const ctx = await requireAuthSession();
     if (!ctx.organizationId || ctx.roles.length === 0)
       throw new AuthHttpError(403, "An active organization is required.");
+    if (!can(ctx.roles, "team.access")) throw new AuthHttpError(403, "Missing permission");
     const records = await prisma.team.findMany({
       where: { organizationId: ctx.organizationId },
       orderBy: { name: "asc" },
