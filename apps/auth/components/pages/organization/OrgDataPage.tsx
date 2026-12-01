@@ -4,6 +4,7 @@
 import { AccountCenter } from "@/components/account/AccountCenter";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { isOnlyOrganizationOwner } from "@/lib/organization/memberRoles";
+import { OrganizationLeaveModal } from "./OrganizationLeaveModal";
 import { authClient } from "@/lib/auth/client";
 import { backupApi, type BackupDocument } from "@/lib/services/backup-api";
 import { useI18n } from "@/lib/ui/i18n";
@@ -23,7 +24,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export function OrgDataPage() {
   const { t } = useI18n();
-  const { organization, capabilities, isLoading, user } = useActiveOrganization();
+  const { organization, capabilities, isLoading, isRefreshing, user, refresh } =
+    useActiveOrganization();
   const isOnlyOwner = isOnlyOrganizationOwner(organization?.members ?? [], user?.id ?? "");
   const canExportPerm = useCan("backup.export");
   const canImportPerm = useCan("backup.import");
@@ -187,6 +189,12 @@ export function OrgDataPage() {
       setDangerBusy(false);
       setLeaveOpen(false);
     }
+  };
+
+  const handleOwnershipTransferred = async () => {
+    setLeaveOpen(false);
+    showToast(t("settings.memberProfile.transferSuccess"), "success");
+    await refresh();
   };
 
   const handleOpenDelete = async () => {
@@ -429,7 +437,7 @@ export function OrgDataPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={isOnlyOwner}
+                  disabled={isRefreshing}
                   aria-describedby={isOnlyOwner ? "leave-owner-restriction" : undefined}
                   onClick={() => setLeaveOpen(true)}
                 >
@@ -563,30 +571,16 @@ export function OrgDataPage() {
           </div>
         </Modal>
 
-        <Modal
+        <OrganizationLeaveModal
           isOpen={leaveOpen}
           onClose={() => setLeaveOpen(false)}
-          title={t("settings.memberProfile.leaveConfirmTitle")}
-        >
-          <div className="space-y-4 pt-2">
-            <p className="text-sm text-m3-secondary">
-              {t("settings.memberProfile.leaveConfirmText")}
-            </p>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setLeaveOpen(false)}>
-                {t("common.back")}
-              </Button>
-              <Button
-                variant="primary"
-                isLoading={dangerBusy}
-                disabled={isOnlyOwner}
-                onClick={() => void handleLeave()}
-              >
-                {t("settings.memberProfile.leaveOrg")}
-              </Button>
-            </div>
-          </div>
-        </Modal>
+          isOnlyOwner={isOnlyOwner}
+          members={organization.members ?? []}
+          currentUserId={user?.id ?? ""}
+          isLeaving={dangerBusy}
+          onLeave={() => void handleLeave()}
+          onTransferred={handleOwnershipTransferred}
+        />
 
         <Modal
           isOpen={deleteOpen}

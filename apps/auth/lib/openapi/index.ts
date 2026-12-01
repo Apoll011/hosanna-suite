@@ -148,6 +148,46 @@ export function getAuthPaths(): Record<string, any> {
         },
       },
     },
+    "/organization/transfer-ownership": {
+      post: {
+        tags: ["Organizations"],
+        summary: "Transfer organization ownership",
+        operationId: "transferOrganizationOwnership",
+        security: sessionAuth,
+        description:
+          "Transfers ownership to another existing member. The current sole owner becomes an organization administrator and remains a member.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["targetMemberId"],
+                properties: { targetMemberId: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Ownership transferred",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["success"],
+                  properties: { success: { type: "boolean" } },
+                },
+              },
+            },
+          },
+          400: { description: "Invalid request or target member" },
+          403: { description: "Only an organization owner can transfer ownership" },
+          404: { description: "Organization not found" },
+          409: { description: "Ownership or target membership changed" },
+        },
+      },
+    },
     "/notifications": {
       post: {
         tags: ["Notifications"],
@@ -487,6 +527,7 @@ export function buildAuthOpenApiDoc() {
       { name: "Notifications" },
       { name: "Billing" },
       { name: "Backup" },
+      { name: "Organizations" },
       { name: "Cron" },
       { name: "Erasure" },
     ],

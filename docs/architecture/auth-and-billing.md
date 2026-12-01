@@ -80,7 +80,10 @@ Helpers live in `packages/auth/src/authorization/access.ts`:
 `whereMemberHasAnyRole` (`roleQuery.ts`) for exact CSV-token Prisma filters.
 Organization hooks in `createAuth.ts` enforce baseline insertion, owner
 exclusivity, last-member-manager protection, invitation escalation checks,
-role-change audit events, cache invalidation, and role-change email.
+role-change audit events, cache invalidation, and role-change email. The Auth
+app's `POST /api/organization/transfer-ownership` is the only UI ownership
+transfer path: it requires the active owner, atomically promotes another current
+member and leaves the former owner as `org.admin` plus `org.member`.
 
 Middleware: `requirePermission` / `requireAll` / `requireAny` / `requireRole`
 check the union of roles. API request context exposes `roles` (authoritative)

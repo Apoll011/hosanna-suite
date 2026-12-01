@@ -868,6 +868,15 @@ export const es: typeof pt = {
       leaveOrg: "Salir de la organización",
       onlyOwnerLeaveNote:
         "Eres la única persona propietaria. Nombra a otra persona propietaria o transfiere la propiedad antes de salir.",
+      onlyOwnerLeaveTitle: "Transfiere la propiedad antes de salir",
+      transferOwnershipDesc:
+        "Elige a otro miembro de la organización para que sea el nuevo propietario. Seguirás como administrador y podrás salir después.",
+      transferOwnership: "Transferir propiedad",
+      transferTargetLabel: "Nuevo propietario",
+      transferTargetPlaceholder: "Selecciona un miembro",
+      transferNoMembers: "Añade otro miembro antes de transferir la propiedad.",
+      transferSuccess: "Propiedad transferida. Ahora eres administrador y puedes salir.",
+      transferError: "No se pudo transferir la propiedad. Inténtalo de nuevo.",
       removeMember: "Eliminar miembro",
       rbacTitle: "Acceso",
       changeRole: "Editar acceso",

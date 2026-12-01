@@ -14,6 +14,7 @@ import {
   isOnlyOrganizationOwner,
   matchingPreset,
   memberRoleIds,
+  planOrganizationOwnershipTransfer,
   presetRoles,
   wouldLoseMemberManagement,
   toggleRole,
@@ -113,8 +114,8 @@ describe("toggleRole", () => {
 
 describe("organization owner guardrails", () => {
   const members = [
-    { userId: "owner-1", role: "owner" },
-    { userId: "member-1", role: "org.member" },
+    { id: "owner-member", userId: "owner-1", role: "owner" },
+    { id: "regular-member", userId: "member-1", role: "org.member" },
   ];
 
   it("detects the current user's sole ownership", () => {
@@ -124,8 +125,38 @@ describe("organization owner guardrails", () => {
 
   it("allows leaving when another owner exists", () => {
     assert.equal(
-      isOnlyOrganizationOwner([...members, { userId: "owner-2", role: "owner" }], "owner-1"),
+      isOnlyOrganizationOwner(
+        [...members, { id: "second-owner", userId: "owner-2", role: "owner" }],
+        "owner-1",
+      ),
       false,
+    );
+  });
+
+  it("plans a transfer that keeps the current owner as an admin", () => {
+    const result = planOrganizationOwnershipTransfer(members, "owner-1", "regular-member");
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.plan.currentOwnerNextRole, "org.admin,org.member");
+    assert.equal(result.plan.targetOwner.id, "regular-member");
+  });
+
+  it("rejects transfers by non-owners, to self, or when another owner exists", () => {
+    assert.deepEqual(planOrganizationOwnershipTransfer(members, "member-1", "owner-1"), {
+      ok: false,
+      reason: "not_owner",
+    });
+    assert.deepEqual(planOrganizationOwnershipTransfer(members, "owner-1", "owner-member"), {
+      ok: false,
+      reason: "invalid_target",
+    });
+    assert.deepEqual(
+      planOrganizationOwnershipTransfer(
+        [...members, { id: "owner-2", userId: "owner-2", role: "owner" }],
+        "owner-1",
+        "member-1",
+      ),
+      { ok: false, reason: "not_sole_owner" },
     );
   });
 });

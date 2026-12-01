@@ -866,6 +866,15 @@ export const pt = {
       leaveOrg: "Sair da organização",
       onlyOwnerLeaveNote:
         "É o único proprietário. Nomeie outro proprietário ou transfira a propriedade antes de sair.",
+      onlyOwnerLeaveTitle: "Transfira a propriedade antes de sair",
+      transferOwnershipDesc:
+        "Escolha outro membro da organização para ser o novo proprietário. Continuará como administrador e poderá sair depois.",
+      transferOwnership: "Transferir propriedade",
+      transferTargetLabel: "Novo proprietário",
+      transferTargetPlaceholder: "Selecione um membro",
+      transferNoMembers: "Adicione outro membro antes de transferir a propriedade.",
+      transferSuccess: "Propriedade transferida. Agora é administrador e pode sair.",
+      transferError: "Não foi possível transferir a propriedade. Tente novamente.",
       removeMember: "Remover membro",
       rbacTitle: "Acesso",
       changeRole: "Editar acesso",

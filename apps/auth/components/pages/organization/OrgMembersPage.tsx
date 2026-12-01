@@ -51,6 +51,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
 import { MemberRolePicker } from "./MemberRolePicker";
+import { OrganizationLeaveModal } from "./OrganizationLeaveModal";
 
 type OrgInvitation = {
   id: string;
@@ -99,7 +100,7 @@ function SelectedRoleSummary({ roles }: { roles: readonly string[] }) {
 
 export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: SubTab } = {}) {
   const { t, locale } = useI18n();
-  const { user, organization, activeRoles, capabilities, isLoading, refresh } =
+  const { user, organization, activeRoles, capabilities, isLoading, isRefreshing, refresh } =
     useActiveOrganization();
   const { granted: canAccessMembers, loading: permissionLoading } = useCan("member.access");
 
@@ -436,6 +437,12 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
     }
   };
 
+  const handleOwnershipTransferred = async () => {
+    setConfirmLeave(false);
+    showToast(t("settings.memberProfile.transferSuccess"), "success");
+    await refresh();
+  };
+
   const formatRelativeDays = (date?: string | Date) => {
     if (!date) return "";
     const diffDays = Math.round((new Date(date).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
@@ -679,7 +686,7 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={isOnlyOwner}
+                  disabled={isRefreshing}
                   aria-describedby={isOnlyOwner ? "leave-owner-restriction" : undefined}
                   onClick={() => setConfirmLeave(true)}
                 >
@@ -731,30 +738,16 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
             </div>
           </Modal>
 
-          <Modal
+          <OrganizationLeaveModal
             isOpen={confirmLeave}
             onClose={() => setConfirmLeave(false)}
-            title={t("settings.memberProfile.leaveConfirmTitle")}
-          >
-            <div className="space-y-4 pt-2">
-              <p className="text-sm text-m3-secondary">
-                {t("settings.memberProfile.leaveConfirmText")}
-              </p>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setConfirmLeave(false)}>
-                  {t("common.back")}
-                </Button>
-                <Button
-                  variant="primary"
-                  isLoading={busy}
-                  disabled={isOnlyOwner}
-                  onClick={() => void handleLeave()}
-                >
-                  {t("settings.memberProfile.leaveOrg")}
-                </Button>
-              </div>
-            </div>
-          </Modal>
+            isOnlyOwner={isOnlyOwner}
+            members={members}
+            currentUserId={user?.id ?? ""}
+            isLeaving={busy}
+            onLeave={() => void handleLeave()}
+            onTransferred={handleOwnershipTransferred}
+          />
         </div>
       </AccountCenter>
     );

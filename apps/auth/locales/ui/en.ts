@@ -866,6 +866,15 @@ export const en: typeof pt = {
       leaveOrg: "Leave organization",
       onlyOwnerLeaveNote:
         "You are the only owner. Appoint another owner or transfer ownership before leaving.",
+      onlyOwnerLeaveTitle: "Transfer ownership before leaving",
+      transferOwnershipDesc:
+        "Choose another organization member to become the owner. You will remain an administrator and can leave afterward.",
+      transferOwnership: "Transfer ownership",
+      transferTargetLabel: "New owner",
+      transferTargetPlaceholder: "Select a member",
+      transferNoMembers: "Add another member before transferring ownership.",
+      transferSuccess: "Ownership transferred. You are now an administrator and can leave.",
+      transferError: "Could not transfer ownership. Please try again.",
       removeMember: "Remove member",
       rbacTitle: "Access",
       changeRole: "Edit access",
