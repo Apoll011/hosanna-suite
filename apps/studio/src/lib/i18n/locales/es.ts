@@ -6,6 +6,11 @@
 import type { pt } from "./pt";
 
 export const es: typeof pt = {
+  planningApp: {
+    calendar: "Calendario",
+    events: "Eventos",
+    switchWorkspaceError: "No se pudo cambiar de espacio de trabajo. Inténtalo de nuevo.",
+  },
   common: {
     library: "Biblioteca",
     services: "Cultos",

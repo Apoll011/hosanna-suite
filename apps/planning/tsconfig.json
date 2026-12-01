@@ -1,0 +1,11 @@
+{
+  "extends": "@hosanna/config/tsconfig/vite.json",
+  "compilerOptions": {
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "paths": {
+      "@/*": ["../studio/*"]
+    }
+  },
+  "include": ["src", "../studio/src/types/vite-env.d.ts"]
+}

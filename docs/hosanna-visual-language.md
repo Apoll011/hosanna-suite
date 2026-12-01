@@ -10,7 +10,7 @@ This is not a new brand brief. It records what already ships. Prefer tokens and 
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CSS tokens        | `apps/studio/src/index.css`, mirrored in `apps/auth/app/globals.css`                                                                                                                                        |
 | Shared primitives | `packages/ui` (`Button`, `Input`, `Badge`, `Tabs`, `Modal`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
-| Workspace chrome  | Studio `AppSidebar`, explorer menus/toolbars, service Plan/Read, address-bar suite controls                                                                                                                 |
+| Workspace chrome  | `@hosanna/ui` workspace shell; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                                              |
 | Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                     |
 
 When Studio and Auth disagree, **Studio tokens win** and Auth should catch up — except Auth has no lyric/score surface, so it may omit `--font-lyric`.
@@ -317,7 +317,7 @@ Shared interaction primitives in `@hosanna/ui` include `SpringDropdown` for spri
 
 ### Workspace shell
 
-`@hosanna/ui` provides configurable `WorkspaceSidebar` and `WorkspaceAddressBar` components alongside `WorkspaceFrame`, `WorkspaceMain`, and `WorkspaceSurface`. Hosts supply app identity, logo, localized navigation items, permission-filtered links, per-view breadcrumbs and optional search configuration. Route changes, permissions, and app-specific sections remain host-owned. The shared shell owns responsive layout, navigation affordances, breadcrumb rendering, search controls, and motion.
+`@hosanna/ui` provides configurable `WorkspaceSidebar` and `WorkspaceAddressBar` components alongside `WorkspaceFrame`, `WorkspaceMain`, and `WorkspaceSurface`. Studio and Planning supply app identity, logo, localized navigation items, permission-filtered links, per-view breadcrumbs and optional search configuration. Route changes, permissions, and app-specific sections remain host-owned. The shared shell owns responsive layout, navigation affordances, breadcrumb rendering, search controls, and motion.
 
 Use `SpringDropdown` for selection controls, including leading icons or text labels inside its trigger. Shared `ContextMenuSurface` and `CommandPalette` own their interaction surfaces and keyboard behavior. Hosts provide context actions and command definitions. Selection menus use the spring dropdown motion, while action and context menus use the shared anchored surface transition.
 

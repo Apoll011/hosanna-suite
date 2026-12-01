@@ -4,12 +4,14 @@ Hosanna is **local-first** for the core library: clients own a full org copy and
 
 ## Local stores
 
-| Client  | Engine                      | Collections                                         |
-| ------- | --------------------------- | --------------------------------------------------- |
-| Studio  | IndexedDB (`src/db/engine`) | songs, folders, collections, services, agendaEvents |
-| Flutter | Drift / SQLite              | songs, folders, collections, services               |
+| Client   | Engine                              | Collections                                         |
+| -------- | ----------------------------------- | --------------------------------------------------- |
+| Studio   | IndexedDB (`@hosanna/replication`)  | songs, folders, collections, services, agendaEvents |
+| Planning | Shared Studio IndexedDB + sync flow | songs, folders, collections, services, agendaEvents |
+| Flutter  | Drift / SQLite                      | songs, folders, collections, services               |
 
 Studio also replicates `agendaEvents`. Flutter’s sync adapters today cover the four library/service collections; agenda may follow the same protocol when added on mobile.
+Planning currently consumes Studio's provider and replication wiring directly, so both browser apps share the same organization-scoped local data and checkpoints.
 
 ### Local row flags
 

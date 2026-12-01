@@ -32,6 +32,27 @@
 
 ---
 
+## Hosanna Planning
+
+**What it is:** Preact + Vite application for calendar, events, and services.
+
+Planning uses the configurable workspace shell from `@hosanna/ui` and consumes
+Studio's established client providers and domain pages. This keeps both apps on
+the same Better Auth session, organization scope, IndexedDB database, API
+client, permissions, and five-collection replication lifecycle. It does not
+create a separate auth client, local database, or replication manager.
+
+**Initial routes:** `/:org/calendar` is the landing page, `/:org/events` is the
+agenda/events view, and `/:org/services` plus `/:org/services/:id` provide the
+service list and editor. Legacy `/:org/agenda` redirects to Events.
+
+Planning's Calendar, Events, and Services screens reuse Studio page
+implementations and their existing hooks and API integrations. App navigation
+and the workspace shell are Planning-owned; shared shell primitives remain in
+`@hosanna/ui`.
+
+---
+
 ## Hosanna Flutter app (`Hosanna`)
 
 **What it is:** Musician-facing app (formerly Capacitor). Offline-first with Drift/SQLite.
@@ -96,11 +117,11 @@ ChordPro tools can work without org context; library/service tools need session 
 
 ## Client comparison
 
-| Concern        | Studio                    | Flutter                            | MCP                    |
-| -------------- | ------------------------- | ---------------------------------- | ---------------------- |
-| Primary UX     | Plan & edit               | Perform & read                     | Automate via AI        |
-| Local store    | IndexedDB                 | Drift/SQLite                       | None                   |
-| Sync           | Full 5 collections        | songs/folders/collections/services | N/A (direct API tools) |
-| Auth transport | Cookies                   | Cookies + Bearer                   | OAuth / Bearer         |
-| ChordPro       | `@hosanna/chordpro`       | Dart port                          | Server-side package    |
-| AI             | Logos UI → `/api/ai/chat` | —                                  | MCP tools              |
+| Concern        | Studio                    | Planning                    | Flutter                            | MCP                 |
+| -------------- | ------------------------- | --------------------------- | ---------------------------------- | ------------------- |
+| Primary UX     | Library & edit            | Calendar, events & services | Perform & read                     | Automate via AI     |
+| Local store    | IndexedDB                 | Shared Studio IndexedDB     | Drift/SQLite                       | None                |
+| Sync           | Full 5 collections        | Shared Studio replication   | songs/folders/collections/services | N/A                 |
+| Auth transport | Cookies                   | Shared Studio Better Auth   | Cookies + Bearer                   | OAuth / Bearer      |
+| ChordPro       | `@hosanna/chordpro`       | Shared service/song data    | Dart port                          | Server-side package |
+| AI             | Logos UI → `/api/ai/chat` | —                           | —                                  | MCP tools           |
