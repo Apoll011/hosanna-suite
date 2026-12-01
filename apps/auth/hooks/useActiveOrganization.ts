@@ -228,26 +228,36 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
 
   const setActive = useCallback(
     async (org: OrgSummary) => {
-      // Optimistic paint so the switcher + pages update immediately.
-      setOrganization((prev) => {
-        if (prev?.id === org.id) return prev;
-        const optimistic: ActiveOrganization = {
-          id: org.id,
-          name: org.name,
-          slug: org.slug,
-          logo: org.logo ?? null,
-          metadata: {},
-          members: [],
-        };
-        writeCachedActiveOrg(optimistic);
-        return optimistic;
-      });
+      if (organization?.id === org.id) return;
+      const previous = organization;
+      const optimistic: ActiveOrganization = {
+        id: org.id,
+        name: org.name,
+        slug: org.slug,
+        logo: org.logo ?? null,
+        metadata: {},
+        members: [],
+      };
+      setIsRefreshing(true);
+      setOrganization(optimistic);
+      writeCachedActiveOrg(optimistic);
       localStorage.setItem("active_org_slug", org.slug);
 
-      await authClient.organization.setActive({ organizationSlug: org.slug });
-      await refresh();
+      try {
+        const { error } = await authClient.organization.setActive({
+          organizationSlug: org.slug,
+        });
+        if (error) throw new Error(error.message ?? "Organization switch failed");
+        await refresh();
+      } catch (error) {
+        applyOrg(previous);
+        if (previous?.slug) localStorage.setItem("active_org_slug", previous.slug);
+        else localStorage.removeItem("active_org_slug");
+        setIsRefreshing(false);
+        throw error;
+      }
     },
-    [refresh],
+    [applyOrg, organization, refresh],
   );
 
   const switchOrganization = useCallback(
