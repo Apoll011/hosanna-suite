@@ -32,7 +32,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import type { Organization as AuthOrganization } from "../../contexts/AuthContext";
@@ -228,6 +228,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     onSelectFolder,
     rootFoldersCount,
     rootSongsCount,
+    select,
     shortName,
     slugPrefix,
     t,
