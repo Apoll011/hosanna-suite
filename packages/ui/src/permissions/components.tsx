@@ -5,7 +5,8 @@
 
 "use client";
 
-import type { AppRole, PermissionString } from "@hosanna/auth";
+import type { RoleId, PermissionString } from "@hosanna/auth";
+import { ROLE_PRIORITY } from "@hosanna/auth";
 import React, { type ReactNode } from "react";
 import {
   useActiveRole,
@@ -122,7 +123,7 @@ interface RoleGateProps extends GateBaseProps<{
   matched: boolean;
   loading: boolean;
 }> {
-  role: AppRole;
+  role: RoleId;
 }
 
 export const RoleGate: React.FC<RoleGateProps> = ({
@@ -140,7 +141,7 @@ interface AnyRoleGateProps extends GateBaseProps<{
   matched: boolean;
   loading: boolean;
 }> {
-  roles: AppRole[];
+  roles: RoleId[];
 }
 
 export const AnyRoleGate: React.FC<AnyRoleGateProps> = ({
@@ -156,7 +157,7 @@ export const AnyRoleGate: React.FC<AnyRoleGateProps> = ({
 
 interface RoleSwitchProps {
   /** Map roles to specific components */
-  roles: Partial<Record<AppRole, ReactNode>>;
+  roles: Partial<Record<RoleId, ReactNode>>;
   fallback?: ReactNode;
   loading?: ReactNode;
 }
@@ -177,9 +178,12 @@ export const RoleSwitch: React.FC<RoleSwitchProps> = ({
   fallback = null,
   loading: loadingSlot = null,
 }) => {
-  const { role, loading } = useActiveRole();
+  const { roles: activeRoles, loading } = useActiveRole();
   if (loading) return <>{loadingSlot}</>;
-  if (role && roles[role]) return <>{roles[role]}</>;
+  const match =
+    ROLE_PRIORITY.find((role) => activeRoles.includes(role) && roles[role] !== undefined) ??
+    activeRoles.find((role) => roles[role] !== undefined);
+  if (match && roles[match]) return <>{roles[match]}</>;
   return <>{fallback}</>;
 };
 
@@ -208,7 +212,7 @@ export function withPermission<P extends object>(
  */
 export function withRole<P extends object>(
   WrappedComponent: React.ComponentType<P>,
-  role: AppRole,
+  role: RoleId,
   FallbackComponent?: React.ComponentType<P>,
 ) {
   return function WithRoleWrapper(props: P) {
