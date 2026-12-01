@@ -392,8 +392,12 @@ export function OrgActivityPage() {
                 const role = readString(data, "role", "inviteeRole", "memberRole");
                 const roleChanges = diffActivityRoles(oldRole, newRole);
                 const currentRoles = splitActivityRoles(newRole);
-                const teamName = readString(data, "teamName", "team");
                 const triggerContext = readString(data, "triggerContext");
+                const outcome = readString(data, "outcome");
+                const reason = readString(data, "reason");
+                const evaluatedChecks = Array.isArray(data?.evaluatedChecks)
+                  ? data.evaluatedChecks.filter((item): item is string => typeof item === "string").join(", ")
+                  : null;
                 const ua = readString(data, "userAgent", "user_agent", "ua");
                 const info = parseUserAgent(ua);
                 const DeviceIcon = DEVICE_ICONS[info.deviceType];
@@ -410,15 +414,17 @@ export function OrgActivityPage() {
                   action: eventLabel,
                   target,
                   organization: organizationName,
+                  team: teamName || t("organization.loginActivity.unknownTeam"),
                   t,
                 });
                 const EventIcon = kind
                   ? ACTIVITY_ICONS[kind]
-                  : log.eventType === "user_signed_in"
+                  : log.eventType === "user_signed_in" || log.eventType === "user_sign_in_failed"
                     ? LogIn
                     : log.eventType === "user_signed_out" ||
                         log.eventType === "session_revoked" ||
-                        log.eventType === "sessions_revoked_all"
+                        log.eventType === "sessions_revoked_all" ||
+                        log.eventType === "all_sessions_revoked"
                       ? LogOut
                       : Activity;
 
@@ -517,7 +523,7 @@ export function OrgActivityPage() {
                         </p>
                       )}
 
-                      {(teamName || triggerContext || ua || ip || locationParts.length > 0) && (
+                      {(teamName || triggerContext || outcome || reason || evaluatedChecks || ua || ip || locationParts.length > 0) && (
                         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-m3-secondary">
                           {teamName && (
                             <span>
