@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { listAgendaEventsQuerySchema } from "../../routes/agendaEvent.routes.js";
+import { listAgendaEventsQuerySchema } from "../../validators/agendaEvent.validators.js";
 import { idParamSchema } from "../../validators/common.validators.js";
 import {
   jsonResp,
