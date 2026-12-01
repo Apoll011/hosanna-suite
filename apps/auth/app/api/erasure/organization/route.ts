@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { hasRole } from "@hosanna/auth";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
     if (!ctx.organizationId) {
       throw new AuthHttpError(400, "No active organization.");
     }
-    if (ctx.role !== "owner") {
+    if (!hasRole(ctx.roles, "owner")) {
       throw new AuthHttpError(403, "Only an organization owner can delete the organization.");
     }
 

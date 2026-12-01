@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PermissionString } from "@hosanna/auth";
-import { roles, toPermissionRequest, type AppRole } from "@hosanna/auth";
+import { can, resolveRoles, type PermissionString, type RoleId } from "@hosanna/auth";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/prisma";
@@ -9,7 +8,7 @@ export type AuthRequestContext = {
   userId: string;
   sessionId: string;
   organizationId: string | null;
-  role: AppRole | null;
+  roles: RoleId[];
   locale: string;
 };
 
@@ -22,28 +21,27 @@ export async function requireAuthSession(): Promise<AuthRequestContext> {
   const organizationId =
     (session.session as { activeOrganizationId?: string | null }).activeOrganizationId ?? null;
 
-  let role: AppRole | null = null;
+  let roles: RoleId[] = [];
   if (organizationId) {
     const member = await prisma.member.findFirst({
       where: { organizationId, userId: session.user.id },
       select: { role: true },
     });
-    role = (member?.role?.toLowerCase() as AppRole) ?? null;
+    roles = resolveRoles(member?.role);
   }
 
   return {
     userId: session.user.id,
     sessionId: session.session.id,
     organizationId,
-    role,
+    roles,
     locale: "pt-PT",
   };
 }
 
 export function assertPermission(ctx: AuthRequestContext, permission: PermissionString) {
-  if (!ctx.role) throw new AuthHttpError(403, "An active organization is required.");
-  const role = roles[ctx.role];
-  if (!role || !role.authorize(toPermissionRequest(permission)).success) {
+  if (!ctx.organizationId) throw new AuthHttpError(403, "An active organization is required.");
+  if (!can(ctx.roles, permission)) {
     throw new AuthHttpError(403, "Missing permission");
   }
 }

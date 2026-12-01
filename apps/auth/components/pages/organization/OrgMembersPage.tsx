@@ -7,7 +7,7 @@ import { useActiveOrganization, type OrgMember } from "@/hooks/useActiveOrganiza
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
 import { orgInitials, roleLabel, selectClass } from "@/lib/organization/ui";
-import type { AppRole } from "@hosanna/auth";
+import { parseRoles, primaryRole, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
 import {
   Badge,
   Button,
@@ -37,7 +37,21 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-const INVITE_ROLES: AppRole[] = ["admin", "teamLeader", "editor", "musician", "member", "guest"];
+const INVITE_ROLES: RoleId[] = [
+  "org.member",
+  "org.admin",
+  "music.contributor",
+  "music.editor",
+  "music.librarian",
+  "planning.participant",
+  "planning.coordinator",
+  "planning.lead",
+  "planning.manager",
+  "platform.ai-user",
+  "platform.notifier",
+];
+
+const MEMBER_ROLES: RoleId[] = INVITE_ROLES;
 
 type OrgInvitation = {
   id: string;
@@ -61,13 +75,13 @@ export function OrgMembersPage() {
   const [loadingInvites, setLoadingInvites] = useState(false);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<AppRole>("member");
+  const [inviteRole, setInviteRole] = useState<RoleId>("org.member");
   const [isInviting, setIsInviting] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);
   const [cancelInvite, setCancelInvite] = useState<OrgInvitation | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
   const [editingRole, setEditingRole] = useState(false);
-  const [draftRole, setDraftRole] = useState("member");
+  const [draftRole, setDraftRole] = useState("org.member");
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -172,7 +186,7 @@ export function OrgMembersPage() {
       }
       showToast(t("settings.members.inviteSuccess", { email: inviteEmail }), "success");
       setInviteEmail("");
-      setInviteRole("member");
+      setInviteRole("org.member");
       setIsInviteOpen(false);
       await fetchInvitations();
     } catch (err) {
@@ -190,7 +204,7 @@ export function OrgMembersPage() {
     try {
       const { error } = await authClient.organization.inviteMember({
         email: invite.email,
-        role: invite.role as AppRole,
+        role: invite.role as RoleId,
         organizationId: organization?.id,
         resend: true,
       });
@@ -237,7 +251,7 @@ export function OrgMembersPage() {
     try {
       await authClient.organization.updateMemberRole({
         memberId: selected.id,
-        role: draftRole as "owner" | "admin" | "member",
+        role: draftRole === "owner" ? "owner" : serializeAssignedRoles(draftRole),
       });
       showToast(t("settings.members.roleUpdated"), "success");
       setEditingRole(false);
@@ -337,7 +351,10 @@ export function OrgMembersPage() {
           year: "numeric",
         }).format(new Date(selected.createdAt))
       : null;
-    const promotingOwner = editingRole && draftRole === "owner" && selected.role !== "owner";
+    const currentRoleValue = parseRoles(selected.role).includes("owner")
+      ? "owner"
+      : primaryRole(selected.role);
+    const promotingOwner = editingRole && draftRole === "owner" && currentRoleValue !== "owner";
     const showDanger = isSelf || capabilities.canManageMembers;
     const canEditRole = capabilities.canManageMembers && !isSelf;
     const userId = selected.userId || selected.user?.id || null;
@@ -463,7 +480,7 @@ export function OrgMembersPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setDraftRole(selected.role);
+                        setDraftRole(currentRoleValue);
                         setEditingRole(true);
                       }}
                       className="inline-flex shrink-0 cursor-pointer items-center gap-1 text-xs font-semibold text-m3-primary hover:underline"
@@ -489,12 +506,11 @@ export function OrgMembersPage() {
                         {capabilities.isOwner ? (
                           <option value="owner">{t("settings.roles.owner")}</option>
                         ) : null}
-                        <option value="admin">{t("settings.roles.admin")}</option>
-                        <option value="teamLeader">{t("settings.roles.teamLeader")}</option>
-                        <option value="editor">{t("settings.roles.editor")}</option>
-                        <option value="musician">{t("settings.roles.musician")}</option>
-                        <option value="member">{t("settings.roles.member")}</option>
-                        <option value="guest">{t("settings.roles.guest")}</option>
+                        {MEMBER_ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {roleLabel(role, t)}
+                          </option>
+                        ))}
                       </select>
                     </div>
 
@@ -512,7 +528,7 @@ export function OrgMembersPage() {
                         disabled={busy}
                         onClick={() => {
                           setEditingRole(false);
-                          setDraftRole(selected.role);
+                          setDraftRole(currentRoleValue);
                         }}
                       >
                         {t("common.cancel")}
@@ -521,7 +537,7 @@ export function OrgMembersPage() {
                         variant="primary"
                         size="sm"
                         isLoading={busy}
-                        disabled={draftRole === selected.role}
+                        disabled={draftRole === currentRoleValue}
                         onClick={() => void handleRoleSave()}
                       >
                         {t("settings.memberProfile.saveRole")}
@@ -863,7 +879,7 @@ export function OrgMembersPage() {
               <label className="text-label block mb-1.5">{t("settings.members.roleLabel")}</label>
               <select
                 value={inviteRole}
-                onChange={(e) => setInviteRole(e.target.value as AppRole)}
+                onChange={(e) => setInviteRole(e.target.value as RoleId)}
                 className={selectClass}
               >
                 {INVITE_ROLES.map((role) => (
@@ -871,9 +887,6 @@ export function OrgMembersPage() {
                     {roleLabel(role, t)}
                   </option>
                 ))}
-                {capabilities.isOwner ? (
-                  <option value="owner">{t("settings.roles.owner")}</option>
-                ) : null}
               </select>
             </div>
             <div className="flex justify-end gap-2 pt-2">

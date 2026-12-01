@@ -11,7 +11,7 @@ const MAXIMUM_TEAMS = 50;
 async function listTeams() {
   try {
     const ctx = await requireAuthSession();
-    if (!ctx.organizationId || !ctx.role)
+    if (!ctx.organizationId || ctx.roles.length === 0)
       throw new AuthHttpError(403, "An active organization is required.");
     const records = await prisma.team.findMany({
       where: { organizationId: ctx.organizationId },
@@ -35,7 +35,7 @@ async function listTeams() {
         image: membership.user.image,
       })),
     }));
-    return Response.json({ teams, canCreate: canManageTeam({ role: ctx.role, action: "create" }) });
+    return Response.json({ teams, canCreate: canManageTeam({ roles: ctx.roles, action: "create" }) });
   } catch (err) {
     return jsonError(err);
   }
@@ -44,9 +44,9 @@ async function listTeams() {
 async function createTeam(req: Request) {
   try {
     const ctx = await requireAuthSession();
-    if (!ctx.organizationId || !ctx.role)
+    if (!ctx.organizationId || ctx.roles.length === 0)
       throw new AuthHttpError(403, "An active organization is required.");
-    if (!canManageTeam({ role: ctx.role, action: "create" }))
+    if (!canManageTeam({ roles: ctx.roles, action: "create" }))
       throw new AuthHttpError(403, "Missing permission");
     const parsed = createSchema.safeParse(await req.json());
     if (!parsed.success)
@@ -67,7 +67,7 @@ async function createTeam(req: Request) {
         createdAt: new Date(),
       },
     });
-    if (ctx.role.toLowerCase().replaceAll(/[_-]/g, "") === "teamleader") {
+    if (ctx.roles.includes("planning.lead")) {
       await prisma.teamMember.create({
         data: {
           id: crypto.randomUUID(),

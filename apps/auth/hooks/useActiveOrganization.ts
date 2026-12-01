@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
+import { can, hasRole, primaryRole, resolveRoles } from "@hosanna/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { authClient } from "@/lib/auth/client";
 import {
@@ -106,23 +107,19 @@ export type OrgCapabilities = {
   canManageAi: boolean;
 };
 
-function capabilitiesForRole(role: string | null): OrgCapabilities {
-  const r = (role || "").toLowerCase();
-  const isOwner = r === "owner";
-  const isAdmin = r === "admin";
-  const isTeamLeader = r === "teamleader" || r === "team_leader" || r === "leader";
+function capabilitiesForRoles(roles: string[]): OrgCapabilities {
   return {
-    canManageOrg: isOwner || isAdmin,
-    canManageInvites: isOwner || isAdmin || isTeamLeader,
-    isOwner,
-    canManageBilling: isOwner,
-    canAccessBilling: isOwner,
-    canExportBackup: isOwner || isAdmin,
-    canImportBackup: isOwner,
-    canViewLoginActivity: isOwner || isAdmin,
-    canManageMembers: isOwner || isAdmin,
-    canSendNotifications: isOwner || isAdmin || isTeamLeader,
-    canManageAi: isOwner || isAdmin,
+    canManageOrg: can(roles, "organization.update"),
+    canManageInvites: can(roles, "invitation.create"),
+    isOwner: hasRole(roles, "owner"),
+    canManageBilling: can(roles, "billing.manage"),
+    canAccessBilling: can(roles, "billing.access"),
+    canExportBackup: can(roles, "backup.export"),
+    canImportBackup: can(roles, "backup.import"),
+    canViewLoginActivity: can(roles, "member.update"),
+    canManageMembers: can(roles, "member.update"),
+    canSendNotifications: can(roles, "notification.sent"),
+    canManageAi: can(roles, "ai.manage"),
   };
 }
 
@@ -133,6 +130,8 @@ export type ActiveOrganizationValue = {
   organization: ActiveOrganization | null;
   metadata: Record<string, unknown>;
   activeMember: OrgMember | null;
+  activeRoles: string[];
+  /** @deprecated Display value. Use `activeRoles`. */
   activeRole: string | null;
   capabilities: OrgCapabilities;
   /** True only when there is no cached/live org yet. */
@@ -268,8 +267,9 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     return organization.members.find((m) => m.userId === user.id) ?? null;
   }, [organization?.members, user?.id]);
 
-  const activeRole = activeMember?.role ?? null;
-  const capabilities = useMemo(() => capabilitiesForRole(activeRole), [activeRole]);
+  const activeRoles = useMemo(() => resolveRoles(activeMember?.role), [activeMember?.role]);
+  const activeRole = activeRoles.length > 0 ? primaryRole(activeRoles) : null;
+  const capabilities = useMemo(() => capabilitiesForRoles(activeRoles), [activeRoles]);
 
   const metadata = useMemo(() => parseMetadata(organization?.metadata), [organization?.metadata]);
 
@@ -280,6 +280,7 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     organization,
     metadata,
     activeMember,
+    activeRoles,
     activeRole,
     capabilities,
     isLoading: (userLoading || isLoading) && !organization,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { TranslateFn } from "@/lib/ui/i18n";
+import type { TranslateFn, TranslationKey } from "@/lib/ui/i18n";
 
 export function orgInitials(name?: string | null): string {
   if (!name?.trim()) return "·";
@@ -11,28 +11,42 @@ export function orgInitials(name?: string | null): string {
     .slice(0, 2);
 }
 
+const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
+  owner: "settings.roles.owner",
+  admin: "settings.roles.admin",
+  "org.admin": "settings.roles.orgAdmin",
+  "org.member": "settings.roles.orgMember",
+  "music.contributor": "settings.roles.musicContributor",
+  "music.editor": "settings.roles.musicEditor",
+  "music.librarian": "settings.roles.musicLibrarian",
+  "planning.participant": "settings.roles.planningParticipant",
+  "planning.coordinator": "settings.roles.planningCoordinator",
+  "planning.lead": "settings.roles.planningLead",
+  "planning.manager": "settings.roles.planningManager",
+  "platform.ai-user": "settings.roles.platformAiUser",
+  "platform.notifier": "settings.roles.platformNotifier",
+  // Removed keys stay readable on old invitations and cached rows.
+  teamleader: "settings.roles.teamLeader",
+  team_leader: "settings.roles.teamLeader",
+  leader: "settings.roles.teamLeader",
+  editor: "settings.roles.editor",
+  musician: "settings.roles.musician",
+  guest: "settings.roles.guest",
+  member: "settings.roles.member",
+};
+
 export function roleLabel(role: string, t: TranslateFn): string {
-  const key = role?.toLowerCase();
-  switch (key) {
-    case "owner":
-      return t("settings.roles.owner");
-    case "admin":
-      return t("settings.roles.admin");
-    case "teamleader":
-    case "team_leader":
-    case "leader":
-      return t("settings.roles.teamLeader");
-    case "editor":
-      return t("settings.roles.editor");
-    case "musician":
-      return t("settings.roles.musician");
-    case "guest":
-      return t("settings.roles.guest");
-    case "member":
-      return t("settings.roles.member");
-    default:
-      return role || t("settings.roles.member");
-  }
+  const tokens = role
+    .split(",")
+    .map((token) => token.trim())
+    .filter(Boolean);
+  const labels = tokens.map((token) => {
+    const key = ROLE_LABEL_KEYS[token] ?? ROLE_LABEL_KEYS[token.toLowerCase()];
+    return key ? t(key) : token;
+  });
+
+  if (labels.length > 0) return labels.join(" + ");
+  return t("settings.roles.orgMember");
 }
 
 export const DEFAULT_ACCENT_COLOR = "#0284c7";

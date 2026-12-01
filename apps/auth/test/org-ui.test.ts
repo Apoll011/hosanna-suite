@@ -46,6 +46,10 @@ describe("roleLabel", () => {
   it("maps known roles to i18n keys", () => {
     assert.equal(roleLabel("owner", t), "settings.roles.owner");
     assert.equal(roleLabel("admin", t), "settings.roles.admin");
+    assert.equal(roleLabel("org.admin", t), "settings.roles.orgAdmin");
+    assert.equal(roleLabel("org.member", t), "settings.roles.orgMember");
+    assert.equal(roleLabel("music.editor", t), "settings.roles.musicEditor");
+    assert.equal(roleLabel("planning.lead", t), "settings.roles.planningLead");
     assert.equal(roleLabel("teamLeader", t), "settings.roles.teamLeader");
     assert.equal(roleLabel("team_leader", t), "settings.roles.teamLeader");
     assert.equal(roleLabel("leader", t), "settings.roles.teamLeader");
@@ -65,8 +69,15 @@ describe("roleLabel", () => {
     assert.equal(roleLabel("custom-role", t), "custom-role");
   });
 
-  it("falls back to member key for empty role", () => {
-    assert.equal(roleLabel("", t), "settings.roles.member");
+  it("falls back to the baseline member key for empty role", () => {
+    assert.equal(roleLabel("", t), "settings.roles.orgMember");
+  });
+
+  it("joins multiple roles with a plus separator", () => {
+    assert.equal(
+      roleLabel("org.member,music.editor", t),
+      "settings.roles.orgMember + settings.roles.musicEditor",
+    );
   });
 });
 

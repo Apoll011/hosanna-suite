@@ -11,7 +11,7 @@ type RouteContext = { params: Promise<{ teamId: string }> };
 async function authorize(req: Request, context: RouteContext) {
   const { teamId } = await context.params;
   const ctx = await requireAuthSession();
-  if (!ctx.organizationId || !ctx.role)
+  if (!ctx.organizationId || ctx.roles.length === 0)
     throw new AuthHttpError(403, "An active organization is required.");
   const team = await prisma.team.findFirst({
     where: { id: teamId, organizationId: ctx.organizationId },
@@ -24,7 +24,7 @@ async function authorize(req: Request, context: RouteContext) {
       select: { id: true },
     }),
   );
-  if (!canManageTeam({ role: ctx.role, action: "update", isTeamMember }))
+  if (!canManageTeam({ roles: ctx.roles, action: "update", isTeamMember }))
     throw new AuthHttpError(403, "Missing permission");
   const parsed = memberSchema.safeParse(await req.json());
   if (!parsed.success)

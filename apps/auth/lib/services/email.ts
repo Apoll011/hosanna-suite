@@ -1167,6 +1167,9 @@ export async function sendRoleChangedEmail(
     churchName?: string;
     new_role: string;
     newRole?: string;
+    roles?: string[];
+    added_roles?: string[];
+    removed_roles?: string[];
     first_name?: string;
     firstName?: string;
     name?: string;
