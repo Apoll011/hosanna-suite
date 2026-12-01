@@ -320,7 +320,7 @@ Helpers:
 - **Roles are additive.** `effectivePermissions(roles)` unions every area role;
   `org.member` is the read-only baseline on every non-owner assignment.
 - **Dotted ids are roles, not a second system.** `music.editor`,
-  `planning.lead`, and `finance.treasurer` live in the same catalog. App areas
+  `planning.coordinator`, and `finance.treasurer` live in the same catalog. App areas
   add roles there (see `packages/auth/src/authorization/roles.ts`), not in a
   parallel `APP_ROLE_PERMISSIONS` map.
 - `permissionsReportForUser({ roles })` → `allowed` / `denied` over all domain

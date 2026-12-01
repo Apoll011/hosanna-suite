@@ -49,27 +49,30 @@ Roles are a single additive list stored on `member.role` / `invitation.role` as
 comma-joined tokens (Better Auth's native multi-role model). Each role carries
 one area of responsibility; the effective permission set is the union.
 
-| Role                   | Grants                                                        |
-| ---------------------- | ------------------------------------------------------------- |
-| `owner`                | Everything, billing, backup import. Exclusive role token      |
-| `admin` / `org.admin`  | Governance: members, invitations, teams, settings, AI, audits |
-| `org.member`           | Read-only baseline (songs, services, collections, agenda)     |
-| `music.contributor`    | Create/update/import songs                                    |
-| `music.editor`         | Contributor + folders/collections + library health            |
-| `music.librarian`      | Editor + song/folder/collection deletion                      |
-| `planning.participant` | Update services and agenda                                    |
-| `planning.coordinator` | Create/access/update services and agenda                      |
-| `planning.lead`        | Coordinator + invitations + teams they belong to              |
-| `planning.manager`     | Lead + service/agenda/team deletion                           |
-| `platform.ai-user`     | `ai.use`                                                      |
-| `platform.notifier`    | `notification.sent`                                           |
+| Role                      | Grants                                                        |
+| ------------------------- | ------------------------------------------------------------- |
+| `owner`                   | Everything, billing, backup import. Exclusive role token      |
+| `admin` / `org.admin`     | Governance: members, invitations, teams, settings, AI, audits |
+| `org.member`              | Read-only baseline (songs, services, collections, agenda)     |
+| `org.member-viewer`       | Read member profiles                                          |
+| `org.inviter`             | Create and resend invitations                                 |
+| `music.contributor`       | Create/update/import songs                                    |
+| `music.editor`            | Contributor + folders/collections + library health            |
+| `music.librarian`         | Editor + song/folder/collection deletion                      |
+| `planning.participant`    | Update services and agenda                                    |
+| `planning.coordinator`    | Create/access/update services and agenda                      |
+| `planning.administrator`  | Coordinator + service/agenda deletion                         |
+| `team.viewer`             | Read teams and their members                                  |
+| `team.editor`             | Read member profiles; edit any team's name and membership     |
+| `team.manager`            | Read member profiles; create/edit/delete any team             |
+| `platform.ai-user`        | `ai.use`                                                      |
+| `platform.notifier`       | `notification.sent`                                           |
 
 Every non-owner assignment is normalized to include `org.member`. Owner is
-stored alone. Invites default to `org.member`; removed or unknown tokens are
-ignored, and an empty result falls back to `org.member`, never to elevated
-access. Legacy `admin` rows keep working as an alias of `org.admin`; removed
-tokens (`teamLeader`, `editor`, `musician`, `member`, `guest`) downgrade to the
-baseline.
+stored alone. Invites default to `org.member`; unknown tokens are ignored, and
+an empty result falls back to `org.member`, never to elevated access. Legacy
+`admin` rows keep working as an alias of `org.admin`. `planning.lead` and
+`planning.manager` were removed from the role catalog.
 
 Helpers live in `packages/auth/src/authorization/access.ts`:
 `parseRoles`, `resolveRoles`, `normalizeAssignedRoles`, `effectivePermissions`,
@@ -91,11 +94,12 @@ scope reads and writes by the authenticated session's `activeOrganizationId`
 and verify each added person is already an organization member.
 
 The `team` resource uses the shared role statements. Owners, governance
-admins, and `planning.manager` manage any team. `planning.lead` can create a
-team, then update membership and its name only while they belong to that team;
-team deletion remains an owner/admin/manager action. The Auth page caches each
-org's team list locally and refreshes it from the server on entry and after
-writes.
+admins, and `team.manager` can create, edit, and delete any team. `team.editor`
+can edit any team's name and membership; `team.viewer` is read-only. The editor
+and manager roles also grant member-profile access for the team member picker.
+The Auth page caches each org's team list locally and refreshes it from the
+server on entry and after writes. Better Auth's organization read endpoints
+filter member and team data by these permissions.
 
 ## Billing (Stripe)
 
