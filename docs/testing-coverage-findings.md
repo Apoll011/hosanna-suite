@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/calendar`: month event placement sorted caller-owned arrays in place
+
+- **Situation:** `calculateMonthEventPositions` called `.sort()` directly on both `multiDayEvents` and `singleDayEvents`. Rendering a month could therefore reorder arrays held by the caller, changing subsequent agenda/list ordering.
+- **Fix:** sort shallow copies of both input arrays before assigning positions.
+- **Guard:** `packages/calendar/test/helpers.edge.test.ts` asserts that both arrays preserve their original order while long events receive the expected rows.
+
 ### `@hosanna/i18n`: dictionary lookup traversed inherited object properties
 
 - **Situation:** `lookup` used the `in` operator, so a dictionary created with a prototype could resolve inherited keys such as `inherited`, and paths could traverse built-in object properties instead of own translation entries.

@@ -261,12 +261,14 @@ export function calculateMonthEventPositions(
   });
 
   const sortedEvents = [
-    ...multiDayEvents.sort((a, b) => {
+    ...[...multiDayEvents].sort((a, b) => {
       const aDuration = differenceInDays(getEventEnd(a), getEventStart(a));
       const bDuration = differenceInDays(getEventEnd(b), getEventStart(b));
       return bDuration - aDuration || getEventStart(a).getTime() - getEventStart(b).getTime();
     }),
-    ...singleDayEvents.sort((a, b) => getEventStart(a).getTime() - getEventStart(b).getTime()),
+    ...[...singleDayEvents].sort(
+      (a, b) => getEventStart(a).getTime() - getEventStart(b).getTime(),
+    ),
   ];
 
   sortedEvents.forEach((event) => {
