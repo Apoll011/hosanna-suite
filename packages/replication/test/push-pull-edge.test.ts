@@ -173,7 +173,7 @@ describe("pullCollection", () => {
     ];
     const firstCheckpoint = { updatedAt: 100, id: "live" };
     const secondCheckpoint = { updatedAt: 200, id: "gone" };
-    const { http, calls } = httpWithResponses([
+    const { http } = httpWithResponses([
       { documents: firstPage, checkpoint: firstCheckpoint },
       { documents: [], checkpoint: secondCheckpoint },
     ]);
