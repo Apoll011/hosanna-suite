@@ -13,7 +13,7 @@ import {
   readOrgAppearance,
   type OrgAppearance,
 } from "@/lib/organization/ui";
-import { Button, Cannot, Input, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
+import { Button, Can, Cannot, Input, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
 import { Camera, Check, ImagePlus, PenLine, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -310,9 +310,10 @@ export function OrgProfilePage() {
               </div>
             </div>
 
-            <hr className="border-m3-border/60" />
+            <Can permission="organization.update">
+              <hr className="border-m3-border/60" />
 
-            <div className="space-y-4">
+              <div className="space-y-4">
               <div>
                 <h3 className="text-sm font-semibold text-m3-text">
                   {t("settings.workspace.visualIdentityTitle")}
@@ -435,7 +436,8 @@ export function OrgProfilePage() {
                   </div>
                 </div>
               )}
-            </div>
+              </div>
+            </Can>
 
             {canEdit ? (
               <div className="flex justify-end gap-2 pt-2 border-t border-m3-border/60">
