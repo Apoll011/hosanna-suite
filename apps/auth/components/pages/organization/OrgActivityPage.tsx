@@ -177,11 +177,11 @@ function getActivitySummary({
     case "organizationDeleted":
       return t("organization.loginActivity.summaries.organizationDeleted", { actor, organization });
     case "teamCreated":
-      return t("organization.loginActivity.summaries.teamCreated", { actor, target: person });
+      return t("organization.loginActivity.summaries.teamCreated", { actor, team });
     case "teamUpdated":
-      return t("organization.loginActivity.summaries.teamUpdated", { actor, target: person });
+      return t("organization.loginActivity.summaries.teamUpdated", { actor, team });
     case "teamDeleted":
-      return t("organization.loginActivity.summaries.teamDeleted", { actor, target: person });
+      return t("organization.loginActivity.summaries.teamDeleted", { actor, team });
     case "teamMemberAdded":
       return t("organization.loginActivity.summaries.teamMemberAdded", {
         actor,
@@ -263,10 +263,10 @@ export function OrgActivityPage() {
       const { events: orgEvents, error: orgError } = await fetchOrganizationAuditEvents(
         organization.id,
       );
-      if (orgError) throw new Error(orgError || t("loginHistory.loadError"));
+      if (orgError) throw new Error(orgError || t("organization.loginActivity.loadError"));
       setEvents(orgEvents);
     } catch (err) {
-      setError((err as Error)?.message || t("loginHistory.loadError"));
+      setError((err as Error)?.message || t("organization.loginActivity.loadError"));
       setEvents([]);
     } finally {
       setIsLoading(false);
@@ -354,7 +354,7 @@ export function OrgActivityPage() {
               onClick={() => void fetchLogs()}
               disabled={isLoading}
               aria-label={t("common.refresh")}
-              className="p-1.5 text-m3-secondary hover:text-m3-text rounded-lg hover:bg-m3-hover cursor-pointer disabled:opacity-50"
+              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-m3-secondary hover:bg-m3-hover hover:text-m3-text cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
             </button>
@@ -399,6 +399,11 @@ export function OrgActivityPage() {
                   "inviterEmail",
                   "acceptedByEmail",
                   "cancelledByEmail",
+                  "rejectedByEmail",
+                  "createdByEmail",
+                  "updatedByEmail",
+                  "deletedByEmail",
+                  "actorEmail",
                   "email",
                   "identifier",
                 );
@@ -406,9 +411,24 @@ export function OrgActivityPage() {
                   actorName || actorEmail || t("organization.loginActivity.unknownActor");
                 const teamValue = readString(data, "teamName", "team");
                 const teamName =
-                  teamValue || (kind?.startsWith("team") ? t("organization.loginActivity.unknownTeam") : null);
-                const targetName = readString(data, "memberName", "inviteeName", "targetName");
-                const targetEmail = readString(data, "memberEmail", "inviteeEmail", "targetEmail");
+                  teamValue ||
+                  (kind?.startsWith("team") ? t("organization.loginActivity.unknownTeam") : null);
+                const targetName = readString(
+                  data,
+                  "memberName",
+                  "inviteeName",
+                  "targetName",
+                  "targetUserName",
+                  "impersonatedUserName",
+                );
+                const targetEmail = readString(
+                  data,
+                  "memberEmail",
+                  "inviteeEmail",
+                  "targetEmail",
+                  "targetUserEmail",
+                  "impersonatedUserEmail",
+                );
                 const target = targetName || targetEmail || "";
                 const organizationName = readString(data, "organizationName") || organization.name;
                 const targetIdentity = [targetName, targetEmail]
@@ -423,7 +443,9 @@ export function OrgActivityPage() {
                 const outcome = readString(data, "outcome");
                 const reason = readString(data, "reason");
                 const evaluatedChecks = Array.isArray(data?.evaluatedChecks)
-                  ? data.evaluatedChecks.filter((item): item is string => typeof item === "string").join(", ")
+                  ? data.evaluatedChecks
+                      .filter((item): item is string => typeof item === "string")
+                      .join(", ")
                   : null;
                 const ua = readString(data, "userAgent", "user_agent", "ua");
                 const info = parseUserAgent(ua);
@@ -551,7 +573,14 @@ export function OrgActivityPage() {
                         </p>
                       )}
 
-                      {(teamName || triggerContext || outcome || reason || evaluatedChecks || ua || ip || locationParts.length > 0) && (
+                      {(teamName ||
+                        triggerContext ||
+                        outcome ||
+                        reason ||
+                        evaluatedChecks ||
+                        ua ||
+                        ip ||
+                        locationParts.length > 0) && (
                         <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-m3-secondary">
                           {teamName && (
                             <span>
@@ -560,12 +589,14 @@ export function OrgActivityPage() {
                           )}
                           {triggerContext && (
                             <span>
-                              {t("organization.loginActivity.details.context")}: {humanizeValue(triggerContext)}
+                              {t("organization.loginActivity.details.context")}:{" "}
+                              {humanizeValue(triggerContext)}
                             </span>
                           )}
                           {outcome && (
                             <span>
-                              {t("organization.loginActivity.details.outcome")}: {humanizeValue(outcome)}
+                              {t("organization.loginActivity.details.outcome")}:{" "}
+                              {humanizeValue(outcome)}
                             </span>
                           )}
                           {reason && (
@@ -581,7 +612,8 @@ export function OrgActivityPage() {
                           {locationParts.length > 0 && (
                             <span className="inline-flex items-center gap-1">
                               <Globe className="h-3 w-3" aria-hidden="true" />
-                              {t("organization.loginActivity.details.location")}: {locationParts.join(", ")}
+                              {t("organization.loginActivity.details.location")}:{" "}
+                              {locationParts.join(", ")}
                             </span>
                           )}
                           {ip && (
@@ -605,7 +637,9 @@ export function OrgActivityPage() {
               })}
             </div>
           ) : (
-            <p className="text-xs text-m3-secondary py-6 text-center">{t("loginHistory.empty")}</p>
+            <p className="text-xs text-m3-secondary py-6 text-center">
+              {t("organization.loginActivity.empty")}
+            </p>
           )}
         </Surface>
       </div>
