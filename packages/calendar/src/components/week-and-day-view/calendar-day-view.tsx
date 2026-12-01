@@ -172,7 +172,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
           </button>
 
           {/* Date badge */}
-          <div
+          <button
+            type="button"
+            aria-label={`Expand calendar for ${format(selectedDate, "MMMM d")}`}
             onClick={() => setIsLeftPanelCollapsed(false)}
             className="mt-4 flex flex-col items-center cursor-pointer hover:opacity-80 transition-opacity"
             title="Click to expand"
@@ -183,17 +185,19 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
             <span className="text-sm font-extrabold text-m3-primary mt-0.5">
               {format(selectedDate, "d")}
             </span>
-          </div>
+          </button>
 
           {/* Event count dot */}
           {dayEvents.length > 0 && (
-            <div
+            <button
+              type="button"
+              aria-label={`${dayEvents.length} events scheduled, expand calendar`}
               className="mt-3 size-5 rounded-full bg-m3-primary/15 text-m3-primary text-[10px] font-bold flex items-center justify-center cursor-pointer"
               onClick={() => setIsLeftPanelCollapsed(false)}
               title={`${dayEvents.length} events scheduled`}
             >
               {dayEvents.length}
-            </div>
+            </button>
           )}
         </div>
       ) : (
@@ -358,7 +362,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       )}
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={0}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:00`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:00`)
                           }
@@ -367,7 +373,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       </DroppableTimeBlock>
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={15}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:15`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:15`)
                           }
@@ -378,7 +386,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-m3-border/30"></div>
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={30}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:30`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:30`)
                           }
@@ -387,7 +397,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       </DroppableTimeBlock>
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={45}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:45`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:45`)
                           }

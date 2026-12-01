@@ -116,13 +116,23 @@ export function EditEventDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 py-2">
           <div>
-            <label className="block text-xs font-semibold text-m3-text mb-1">Title</label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
+            <label
+              htmlFor="edit-event-title"
+              className="block text-xs font-semibold text-m3-text mb-1"
+            >
+              Title
+            </label>
+            <Input
+              id="edit-event-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-m3-text mb-1.5">Color</label>
-            <div className="flex items-center gap-2">
+            <span className="block text-xs font-semibold text-m3-text mb-1.5">Color</span>
+            <div role="group" aria-label="Color" className="flex items-center gap-2">
               {COLOR_OPTIONS.map((opt) => {
                 const isSelected = color === opt.color;
                 return (
@@ -147,10 +157,20 @@ export function EditEventDialog({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-m3-text mb-1">Type</label>
+            <label
+              htmlFor="edit-event-type"
+              className="block text-xs font-semibold text-m3-text mb-1"
+            >
+              Type
+            </label>
             <div className="relative">
               <Tag className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-m3-secondary pointer-events-none" />
-              <Input value={type} onChange={(e) => setType(e.target.value)} className="pl-9" />
+              <Input
+                id="edit-event-type"
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className="pl-9"
+              />
             </div>
             <div className="flex flex-wrap gap-1.5 mt-1.5">
               {PRESET_TYPES.map((preset) => (
@@ -172,10 +192,16 @@ export function EditEventDialog({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-m3-text mb-1">Date</label>
+              <label
+                htmlFor="edit-event-date"
+                className="block text-xs font-semibold text-m3-text mb-1"
+              >
+                Date
+              </label>
               <div className="relative">
                 <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-m3-secondary pointer-events-none" />
                 <Input
+                  id="edit-event-date"
                   type="date"
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
@@ -186,10 +212,16 @@ export function EditEventDialog({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-m3-text mb-1">Start Time</label>
+              <label
+                htmlFor="edit-event-time"
+                className="block text-xs font-semibold text-m3-text mb-1"
+              >
+                Start Time
+              </label>
               <div className="relative">
                 <Clock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-m3-secondary pointer-events-none" />
                 <Input
+                  id="edit-event-time"
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
@@ -202,10 +234,19 @@ export function EditEventDialog({
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-m3-text">Duration</label>
+              <span
+                id="edit-event-duration-label"
+                className="block text-xs font-semibold text-m3-text"
+              >
+                Duration
+              </span>
               <span className="text-xs font-medium text-m3-secondary">{durationMinutes} min</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div
+              role="group"
+              aria-labelledby="edit-event-duration-label"
+              className="flex items-center gap-1.5"
+            >
               {DURATION_PRESETS.map((d) => (
                 <button
                   key={d}
@@ -224,12 +265,16 @@ export function EditEventDialog({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-m3-text mb-1">
+            <label
+              htmlFor="edit-event-location"
+              className="block text-xs font-semibold text-m3-text mb-1"
+            >
               Location (optional)
             </label>
             <div className="relative">
               <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-m3-secondary pointer-events-none" />
               <Input
+                id="edit-event-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Main Auditorium, Room 201, etc."
@@ -239,12 +284,16 @@ export function EditEventDialog({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-m3-text mb-1">
+            <label
+              htmlFor="edit-event-notes"
+              className="block text-xs font-semibold text-m3-text mb-1"
+            >
               Notes (optional)
             </label>
             <div className="relative">
               <FileText className="absolute left-3 top-3 size-4 text-m3-secondary pointer-events-none" />
               <Textarea
+                id="edit-event-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Additional instructions or notes..."
