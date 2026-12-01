@@ -41,6 +41,7 @@ import type {
 } from "./types.js";
 import { Stripe } from "stripe";
 import { withFirebaseAppCheckBypass } from "./appCheck.js";
+import { organizationReadPolicy } from "./organizationReadPolicy.js";
 
 export type {
   CreateAuthOptions,
@@ -176,6 +177,7 @@ function createSlimAuth(options: CreateAuthSlimOptions): any {
       inbox(),
       bearer(),
       jwt(),
+      organizationReadPolicy(prisma),
       organization({
         organizationLimit: 1,
         membershipLimit: 500,
@@ -571,6 +573,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
       inbox(),
       bearer(),
       jwt(),
+      organizationReadPolicy(prisma),
       openAPI({
         path: "/reference",
       }),
