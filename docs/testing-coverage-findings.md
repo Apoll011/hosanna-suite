@@ -1,0 +1,41 @@
+# Testing coverage findings
+
+Log of bugs surfaced while expanding package test coverage. Each entry records the failing situation, the fix, and the test that now guards it.
+
+## 2026-12-01
+
+### `@hosanna/storage`: S3 `upload` and `head` sliced tenant prefixes off the wrong string
+
+- **Situation:** `ObjectMetadata` is produced by slicing the tenant prefix from the fully qualified S3 key. `upload` passed the caller's relative key (`"upload.bin"`) and `head` passed the caller's relative key too, so `parse` sliced `tenant.length + 1` characters off the relative key. Results: `upload(...).key` became `"bin"`, and `head(...).key` became `"ne.txt"` for tenant `tenant` and key `songs/one.txt`. `copy` inherits the bad source metadata. `list` and `completeMultipartUpload` had the same off-by-prefix risk in the fallback path.
+- **Fix:** pass `keyOf(key)` (the tenant-qualified key) into `parse` from `upload`, `head`, and the `completeMultipartUpload` fallback. `list` already used the fully qualified `item.Key`.
+- **Guard:** `packages/storage/test/s3.edge.test.ts` runs the adapter against a local HTTP S3 stand-in and asserts uploaded/head keys, metadata, streams, listing, and signing.
+
+### `@hosanna/storage`: memory `downloadNode` streamed individual byte numbers
+
+- **Situation:** `Readable.from(get(key).bytes)` treats the `Uint8Array` as an iterable of numbers, so `downloadNode` emitted one numeric chunk per byte instead of byte buffers. Consumers reading chunks as binary data received zeros and wrong lengths.
+- **Fix:** wrap the bytes in a single-element array and convert to `Buffer` before constructing the stream.
+- **Guard:** `packages/storage/test/memory.edge.test.ts` reads the Node stream and compares the concatenated bytes with the upload.
+
+### `@hosanna/storage`: memory `head` and `upload` returned live metadata references
+
+- **Situation:** `upload` returned the same metadata object stored in the map, and `head` returned the internal entry. Mutating `stored.metadata` or `head().metadata` changed what later reads saw, unlike `list`, which already copied metadata.
+- **Fix:** store and return cloned metadata from both paths.
+- **Guard:** `packages/storage/test/memory.edge.test.ts` mutates upload and head results and asserts later reads are unchanged.
+
+### `@hosanna/cache`: explicit `redisUrl: null` fell back to `REDIS_URL`
+
+- **Situation:** `createCache` and `createSecondaryStorage` resolved the Redis URL with `opts.redisUrl ?? process.env.REDIS_URL`. Because `??` treats `null` as missing, passing `redisUrl: null` to deliberately force the in-memory backend still connected to Redis whenever `REDIS_URL` was set in the environment. Tests using `createSecondaryStorage({ redisUrl: null })` started a real connection and left the process hanging.
+- **Fix:** check `!== undefined` instead of `??`, so an explicit `null` overrides the environment while an omitted option still falls back to it.
+- **Guard:** `packages/cache/test/cache.edge.test.ts` covers explicit null with `REDIS_URL` set, empty-string URLs, and lazy Redis failures without a URL.
+
+### `@hosanna/types`: whitespace-only export source identifiers passed validation
+
+- **Situation:** `parseHosannaExport` rejected whitespace-only folder names, collection names, and song titles because those fields use `z.string().trim().min(1)`. `source.app` and `source.orgId` used plain `z.string().min(1)`, so `{ source: { app: "  " } }` and `{ source: { orgId: " " } }` were accepted and preserved verbatim. Export metadata could therefore carry blank provenance.
+- **Fix:** trim both source fields before the non-empty check. Padded values are normalized (`" org_1 "` becomes `"org_1"`) and whitespace-only values are rejected with `invalid_schema`.
+- **Guard:** `packages/types/test/hosannaExport.edge.test.ts` covers blank, padded, and tab-only source identifiers.
+
+### `@hosanna/db`: `Collection` lacks the soft-delete purge index used by sibling models
+
+- **Situation:** every soft-deletable model (`Folder`, `Collection`, `Song`, `Service`, `AgendaEvent`) stores `_deleted` and `purge_at`, but only `Collection` has no `@@index([deleted, purgeAt])`. A purge query filtering on those columns scans the whole table.
+- **Status:** recorded by the schema contract test. The fix needs a Prisma index migration, which changes the shared database schema, so it is pending explicit approval.
+- **Guard:** `packages/db/test/schema-contract.test.ts` asserts soft-delete fields on all five models and the purge index on the four that have it.

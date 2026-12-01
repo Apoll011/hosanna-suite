@@ -15,8 +15,7 @@ import type {
 } from "../types.js";
 import { StorageError, StorageNotFoundError } from "../types.js";
 
-type Entry = { bytes: Uint8Array; metadata: ObjectMetadata };
-type PendingUpload = {
+type Entry = { bytes: Uint8Array; metadata: ObjectMetadata };type PendingUpload = {
   tenant: string;
   key: string;
   contentType?: string;
@@ -48,7 +47,7 @@ export function createMemoryStorage(): ObjectStorage {
         ...(contentType ? { contentType } : {}),
         lastModified: new Date(),
       };
-      entries.set(scoped(key), { bytes: bytes.slice(), metadata: value });
+      entries.set(scoped(key), { bytes: bytes.slice(), metadata: cloneMetadata(value) });
       return value;
     };
     return {
@@ -59,7 +58,7 @@ export function createMemoryStorage(): ObjectStorage {
         return new Blob([get(key).bytes]).stream();
       },
       async downloadNode(key) {
-        return Readable.from(get(key).bytes);
+        return Readable.from([Buffer.from(get(key).bytes)]);
       },
       async delete(key) {
         entries.delete(scoped(key));
@@ -71,7 +70,8 @@ export function createMemoryStorage(): ObjectStorage {
         return entries.has(scoped(key));
       },
       async head(key) {
-        return entries.get(scoped(key))?.metadata ?? null;
+        const entry = entries.get(scoped(key));
+        return entry ? cloneMetadata(entry.metadata) : null;
       },
       async list(input: ListInput = {}): Promise<ListResult> {
         const prefix = `${tenant}/${input.prefix ? `${cleanKey(input.prefix).replace(/\/$/, "")}/` : ""}`;
@@ -165,8 +165,11 @@ export function createMemoryStorage(): ObjectStorage {
   };
 }
 
-async function bodyBytes(body: UploadInput["body"]): Promise<Uint8Array> {
-  if (body instanceof Uint8Array) return body;
+function cloneMetadata(value: ObjectMetadata): ObjectMetadata {
+  return { ...value, metadata: { ...value.metadata } };
+}
+
+async function bodyBytes(body: UploadInput["body"]): Promise<Uint8Array> {  if (body instanceof Uint8Array) return body;
   if (body instanceof Blob) return new Uint8Array(await body.arrayBuffer());
   if (body instanceof Readable) {
     const parts: Uint8Array[] = [];

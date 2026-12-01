@@ -6,8 +6,8 @@ export const HOSANNA_EXPORT_CURRENT_VERSION = 1 as const;
 export const HOSANNA_EXPORT_MAX_BYTES = 25 * 1024 * 1024;
 
 export const HosannaExportSourceSchema = z.object({
-  orgId: z.string().min(1).optional(),
-  app: z.string().min(1),
+  orgId: z.string().trim().min(1).optional(),
+  app: z.string().trim().min(1),
 });
 
 export const HosannaExportFolderSchema = z.object({

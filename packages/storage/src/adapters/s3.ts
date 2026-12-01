@@ -96,7 +96,7 @@ export function createS3Storage(config: S3StorageConfig): ObjectStorage {
               : input.body instanceof Blob
                 ? input.body.size
                 : undefined);
-          return parse(input.key, size, input.contentType, result.ETag, new Date(), input.metadata);
+          return parse(keyOf(input.key), size, input.contentType, result.ETag, new Date(), input.metadata);
         });
       },
       async download(key) {
@@ -152,7 +152,7 @@ export function createS3Storage(config: S3StorageConfig): ObjectStorage {
             new HeadObjectCommand({ Bucket: config.bucket, Key: keyOf(key) }),
           );
           return parse(
-            key,
+            keyOf(key),
             result.ContentLength,
             result.ContentType,
             result.ETag,
@@ -354,7 +354,7 @@ export function createS3Storage(config: S3StorageConfig): ObjectStorage {
             }),
           );
           const metadata = await this.head(upload.key);
-          return metadata ?? parse(upload.key, 0, undefined, result.ETag);
+          return metadata ?? parse(keyOf(upload.key), 0, undefined, result.ETag);
         });
       },
       async abortMultipartUpload(upload) {
