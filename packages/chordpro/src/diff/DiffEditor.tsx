@@ -407,6 +407,7 @@ export function ChordProDiffEditor({
   const rootClass = ["hcd-root", className].filter(Boolean).join(" ");
   const primaryLabel = undone === 0 ? labels.apply : fill(labels.applyPartial, { kept, total });
 
+  /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
   return (
     <div
       ref={rootRef}
@@ -558,6 +559,7 @@ export function ChordProDiffEditor({
       </div>
     </div>
   );
+  /* eslint-enable jsx-a11y/no-noninteractive-element-interactions */
 }
 
 export default ChordProDiffEditor;

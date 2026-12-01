@@ -55,21 +55,8 @@ export function ChordRoll({
             ? (profile.getSubLabel?.(item.fingering.shape) ?? null)
             : null;
 
-          return (
-            <div
-              key={idx}
-              role={onChordClick ? "button" : undefined}
-              tabIndex={onChordClick ? 0 : undefined}
-              onClick={() => onChordClick?.(item.transposed)}
-              onKeyDown={(event) => {
-                if (!onChordClick) return;
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                onChordClick(item.transposed);
-              }}
-              className={`flex flex-col items-center p-2 transition-all cursor-pointer hover:opacity-85 shrink-0 ${cardWidthClass}`}
-              title="Clique para ver detalhes do acorde"
-            >
+          const content = (
+            <>
               {/* Chord Name Header */}
               <span className="text-xs font-black text-m3-primary dark:text-m3-dark-primary font-mono mb-1.5">
                 {item.transposed}
@@ -92,6 +79,23 @@ export function ChordRoll({
                   {subLabel}
                 </span>
               )}
+            </>
+          );
+
+          const cardClasses = `flex flex-col items-center p-2 transition-all shrink-0 ${cardWidthClass}`;
+          return onChordClick ? (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onChordClick(item.transposed)}
+              className={`${cardClasses} cursor-pointer hover:opacity-85`}
+              title="Clique para ver detalhes do acorde"
+            >
+              {content}
+            </button>
+          ) : (
+            <div key={idx} className={cardClasses}>
+              {content}
             </div>
           );
         })}
