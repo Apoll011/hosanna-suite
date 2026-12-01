@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/studio`: local agenda validation accepted impossible dates, times, and infinite durations
+
+- **Situation:** `validateAgendaEventRules` checked date/time shapes only, so dates such as `2026-02-31` and times such as `24:00` passed. It also accepted `Infinity` as a duration because global `isNaN` only rejects `NaN`.
+- **Fix:** round-trip the date through UTC to validate the calendar day, bound hours/minutes to 23:59, and require finite durations.
+- **Guard:** `apps/studio/test/db/validation.test.ts` covers leap days, impossible dates, malformed and out-of-range times, and non-finite durations.
+
 ### `@hosanna/auth-app`: duplicate notification mentions repeated in outgoing text
 
 - **Situation:** `serializeComposerMessage` deduplicated mention targets but concatenated every chip label into the submitted message. Repeated chips could therefore duplicate recipient names in the message body.
