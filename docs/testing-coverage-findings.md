@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/dashboard`: default widget config was shared between instances
+
+- **Situation:** `buildDefaultLayout`, `mergeNewEligibleWidgets`, and `addWidget` copied `definition.config.defaults` with a shallow spread. Any nested default (for example `{ nested: { value: 1 } }`) was shared between every instance and with the widget definition itself, so editing one widget's config mutated the defaults used by later instances and later layout builds.
+- **Fix:** clone defaults with `structuredClone` before attaching them to a new instance.
+- **Guard:** `packages/dashboard/test/core.edge.test.ts` mutates a nested default from a built layout and asserts the next build still starts from the original value.
+
 ### `@hosanna/storage`: S3 `upload` and `head` sliced tenant prefixes off the wrong string
 
 - **Situation:** `ObjectMetadata` is produced by slicing the tenant prefix from the fully qualified S3 key. `upload` passed the caller's relative key (`"upload.bin"`) and `head` passed the caller's relative key too, so `parse` sliced `tenant.length + 1` characters off the relative key. Results: `upload(...).key` became `"bin"`, and `head(...).key` became `"ne.txt"` for tenant `tenant` and key `songs/one.txt`. `copy` inherits the bad source metadata. `list` and `completeMultipartUpload` had the same off-by-prefix risk in the fallback path.

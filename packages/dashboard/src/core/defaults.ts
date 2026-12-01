@@ -44,7 +44,9 @@ export function buildDefaultLayout(
       x,
       y,
       ...size,
-      ...(definition.config?.defaults ? { config: { ...definition.config.defaults } } : {}),
+      ...(definition.config?.defaults
+        ? { config: structuredClone(definition.config.defaults) }
+        : {}),
     });
   }
   return normalizeLayout(
@@ -73,7 +75,9 @@ export function mergeNewEligibleWidgets(
       x: 0,
       y: next.items.reduce((bottom, item) => Math.max(bottom, item.y + item.h), 0),
       ...base,
-      ...(definition.config?.defaults ? { config: { ...definition.config.defaults } } : {}),
+      ...(definition.config?.defaults
+        ? { config: structuredClone(definition.config.defaults) }
+        : {}),
     });
     existing.add(definition.id);
   }
