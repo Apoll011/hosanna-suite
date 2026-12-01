@@ -6,7 +6,7 @@ import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useBrowserSearch } from "@/hooks/useBrowserSearch";
 import type { TranslationKey } from "@/lib/ui/i18n";
 import { useI18n } from "@/lib/ui/i18n";
-import type { RoleId, PermissionString } from "@hosanna/auth";
+import type { PermissionString, RoleId } from "@hosanna/auth";
 import { AnyRoleGate, Can, CanAny } from "@hosanna/ui";
 import {
   Activity,
@@ -15,7 +15,6 @@ import {
   CreditCard,
   Database,
   MapPin,
-  Mail,
   User,
   Users,
   UsersRound,
@@ -49,12 +48,6 @@ const ORG_ITEMS: OrgNavItem[] = [
     labelKey: "account.nav.members",
     icon: Users,
     permission: "member.access",
-  },
-  {
-    href: "/account/organization/invitations",
-    labelKey: "account.nav.invitations",
-    icon: Mail,
-    permission: "invitation.create",
   },
   {
     href: "/account/organization/teams",
