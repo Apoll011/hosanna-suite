@@ -173,7 +173,7 @@ describe("pullCollection", () => {
     ];
     const firstCheckpoint = { updatedAt: 100, id: "live" };
     const secondCheckpoint = { updatedAt: 200, id: "gone" };
-    const { http } = httpWithResponses([
+    const { http, calls } = httpWithResponses([
       { documents: firstPage, checkpoint: firstCheckpoint },
       { documents: [], checkpoint: secondCheckpoint },
     ]);
@@ -229,7 +229,7 @@ describe("pullCollection", () => {
 
   it("purges deleted rows without merging and returns false for an empty response", async () => {
     const { collection, state } = collectionFakes();
-    const { http, calls } = httpWithResponses([
+    const { http } = httpWithResponses([
       { documents: [{ ...doc("gone"), _deleted: true }], checkpoint: null },
       { documents: [], checkpoint: null },
     ]);
