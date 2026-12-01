@@ -12,7 +12,6 @@ import {
   AccountMenu,
   AnyRoleGate,
   Badge,
-  Can,
   WorkspaceNavItem,
   WorkspaceSidebar,
   useCan,
@@ -141,10 +140,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     };
   }, [orgMenuMounted]);
 
-  const select = (path: string) => {
-    navigate(path);
-    if (window.innerWidth < 768) setIsSidebarOpen(false);
-  };
+  const select = useCallback(
+    (path: string) => {
+      navigate(path);
+      if (window.innerWidth < 768) setIsSidebarOpen(false);
+    },
+    [navigate],
+  );
 
   const navItems = useMemo<WorkspaceSidebarItem[]>(() => {
     const items: WorkspaceSidebarItem[] = [

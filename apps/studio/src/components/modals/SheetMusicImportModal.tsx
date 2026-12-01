@@ -141,11 +141,11 @@ export const SheetMusicImportModal: React.FC<SheetMusicImportModalProps> = ({
 }) => {
   const { t } = useI18n();
   const { foldersQuery } = useFolders();
-  const folders = foldersQuery.data?.folders ?? [];
+  const folders = foldersQuery.data?.folders;
   const folderOptions = useMemo<SpringDropdownOption<string>[]>(
     () => [
       { id: "", label: t("forms.rootLevel") },
-      ...folders.map((folder) => ({ id: folder.id, label: folder.name })),
+      ...(folders ?? []).map((folder) => ({ id: folder.id, label: folder.name })),
     ],
     [folders, t],
   );

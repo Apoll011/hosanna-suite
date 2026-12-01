@@ -28,7 +28,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarDays,
-  Check,
   ChevronRight,
   Crown,
   Info,

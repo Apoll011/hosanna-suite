@@ -679,7 +679,6 @@ export function WorkspaceUsageWidget({ instance }: WidgetRendererProps) {
   const preview = useWidgetPreview();
   const liveOrg = useActiveOrganization();
   const organization = preview ? preview.organization : liveOrg.organization;
-  const activeRole = preview ? preview.activeRole : liveOrg.activeRole;
   const activeRoles = preview ? [preview.activeRole] : liveOrg.activeRoles;
   const capabilities = preview
     ? { canManageOrg: true, canExportBackup: true }

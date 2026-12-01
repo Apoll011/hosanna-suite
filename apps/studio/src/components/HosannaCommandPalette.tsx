@@ -61,7 +61,7 @@ export interface HosannaCommandPaletteProps {
 }
 
 function InnerPalette(props: HosannaCommandPaletteProps) {
-  const { t, language } = useI18n();
+  const { language } = useI18n();
   useAiCommandPaletteActions();
   const { isSearching } = useRxDbSearch({
     slugPrefix: props.slugPrefix,

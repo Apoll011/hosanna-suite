@@ -25,22 +25,20 @@ export const EditorSettingsPanel: React.FC<EditorSettingsPanelProps> = ({
   const resetSettings = propResetSettings ?? hookState.resetSettings;
   const { t } = useI18n();
   const panelMounted = usePresence(isOpen);
-  const getThemeLabel = (themeValue: string, defaultLabel: string) => {
-    try {
-      const key = `misc.editorSettings.themes.${themeValue}` as TranslationKey;
-      const translated = t(key);
-      if (translated && translated !== key) return translated;
-    } catch {
-      return defaultLabel;
-    }
-    return defaultLabel;
-  };
   const themeOptions = useMemo<SpringDropdownOption<string>[]>(
     () =>
-      EDITOR_THEMES.map((theme) => ({
-        id: theme.value,
-        label: getThemeLabel(theme.value, theme.label),
-      })),
+      EDITOR_THEMES.map((theme) => {
+        try {
+          const key = `misc.editorSettings.themes.${theme.value}` as TranslationKey;
+          const translated = t(key);
+          return {
+            id: theme.value,
+            label: translated && translated !== key ? translated : theme.label,
+          };
+        } catch {
+          return { id: theme.value, label: theme.label };
+        }
+      }),
     [t],
   );
 
