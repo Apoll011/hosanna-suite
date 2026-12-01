@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { describe, it } from "node:test";
+import { Prisma, PrismaClient } from "../src/index.js";
 
 const schema = await readFile(new URL("../prisma/schema.prisma", import.meta.url), "utf8");
 const migrations = await readdir(new URL("../prisma/migrations", import.meta.url));
@@ -40,6 +41,11 @@ const tenantModels = [...models.entries()]
   .map(([name]) => name);
 
 describe("database schema contract", () => {
+  it("exports the generated Prisma client API without connecting to a database", () => {
+    assert.equal(typeof PrismaClient, "function");
+    assert.ok(Prisma);
+  });
+
   it("contains the models required for core music and service data", () => {
     for (const model of ["Organization", "Folder", "Song", "Service", "ServiceSongAnnotation"]) {
       assert.match(schema, new RegExp(`model ${model}\\s*\\{`));
