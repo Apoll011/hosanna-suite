@@ -5,6 +5,9 @@ import { localeToLanguage, resolveLanguage } from "../src/resolve";
 import { deepMerge } from "../src/merge";
 import { interpolate, lookup, resolveString } from "../src/translate";
 import { sharedMessages } from "../src/messages";
+import { sharedEn } from "../src/messages/en";
+import { sharedEs } from "../src/messages/es";
+import { sharedPt } from "../src/messages/pt";
 
 describe("locale edge cases", () => {
   it("accepts mixed-case and underscore locale tags", () => {
@@ -100,7 +103,8 @@ describe("shared message catalog integrity", () => {
   }
 
   it("keeps every localized message non-empty and free of leaked undefined values", () => {
-    for (const [language, dictionary] of Object.entries(sharedMessages)) {
+    const dictionaries = { pt: sharedPt, en: sharedEn, es: sharedEs };
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
       const entries = flatten(dictionary);
       assert.ok(entries.size > 100, `${language} catalog should remain comprehensive`);
       for (const [key, message] of entries) {
@@ -108,6 +112,9 @@ describe("shared message catalog integrity", () => {
         assert.equal(message.includes("undefined"), false, `${language}.${key}`);
       }
     }
+    assert.deepEqual(flatten(sharedPt), flatten(sharedMessages.pt));
+    assert.deepEqual(flatten(sharedEn), flatten(sharedMessages.en));
+    assert.deepEqual(flatten(sharedEs), flatten(sharedMessages.es));
   });
 
   it("uses the same interpolation variables for matching message keys in every language", () => {
