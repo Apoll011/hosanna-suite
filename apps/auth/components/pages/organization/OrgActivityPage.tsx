@@ -72,7 +72,7 @@ async function fetchOrganizationAuditEvents(
 export function OrgActivityPage() {
   const { t, locale } = useI18n();
   const { organization, isLoading: orgLoading } = useActiveOrganization();
-  const { matched: canViewLoginActivity } = useAnyRole("owner", "admin");
+  const { matched: canViewLoginActivity } = useAnyRole("owner", "admin", "org.admin");
   const [events, setEvents] = useState<AuditEvent[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

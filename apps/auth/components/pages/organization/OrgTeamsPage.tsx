@@ -594,11 +594,11 @@ export function OrgTeamsPage() {
                             </p>
                             <p className="truncate text-xs text-m3-secondary">
                               {member.email ||
-                                t("teams.roleLabel", { role: orgMember?.role ?? "member" })}
+                                t("teams.roleLabel", { role: orgMember?.role ?? "org.member" })}
                             </p>
                           </div>
                           <span className="hidden rounded-full bg-m3-sidebar px-2.5 py-1 text-xs text-m3-secondary sm:inline-flex">
-                            {t("teams.roleLabel", { role: orgMember?.role ?? "member" })}
+                            {t("teams.roleLabel", { role: orgMember?.role ?? "org.member" })}
                           </span>
                           {canRemove ? (
                             <details className="relative">

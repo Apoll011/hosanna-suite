@@ -300,7 +300,7 @@ export class BackupService {
 
     void getNotificationService().notifyOrg({
       organizationId: this.orgId,
-      roles: ["owner", "admin"],
+      roles: ["owner", "admin", "org.admin"],
       type: "backup.restored",
       title: t(this.locale, "notification.backup_restored_title"),
       body: t(this.locale, "notification.backup_restored_description", {

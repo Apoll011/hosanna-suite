@@ -72,7 +72,7 @@ function normalizeMember(
   return {
     id: m.id,
     userId: m.userId || m.user?.id || m.id,
-    role: m.role || "member",
+    role: m.role || "org.member",
     createdAt: m.createdAt,
     user: {
       id: m.user?.id || m.userId,

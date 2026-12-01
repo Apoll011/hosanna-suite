@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isOwner } from "@hosanna/auth";
+
 export type OrgTrialGate = "subscribed" | "trialAvailable" | "ownerRequired";
 
 /**
@@ -11,6 +13,6 @@ export function resolveOrgTrialGate(
   memberRole: string | null,
 ): OrgTrialGate {
   if (subscriptionCount > 0) return "subscribed";
-  if (memberRole === null || memberRole === "owner") return "trialAvailable";
+  if (memberRole === null || isOwner(memberRole)) return "trialAvailable";
   return "ownerRequired";
 }
