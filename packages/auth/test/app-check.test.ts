@@ -119,6 +119,153 @@ describe("verifyFirebaseAppCheckToken", () => {
     });
     assert.equal(valid, false);
   });
+
+  it("rejects malformed tokens and unsupported headers before verifying claims", async () => {
+    const validPayload = {
+      iss: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+      aud: [`projects/${projectNumber}`],
+      exp: 1_800_000_300,
+    };
+    const nowMs = () => 1_800_000_000_000;
+    const cases = [
+      "",
+      "one.two",
+      ".payload.signature",
+      "header..signature",
+      "header.payload.",
+      makeJwt(validPayload, privateKey, ""),
+      makeJwt(validPayload, privateKey, "unknown-key"),
+    ];
+    for (const token of cases) {
+      assert.equal(
+        await verifyFirebaseAppCheckToken(token, {
+          projectNumber,
+          fetchImpl: mockFetch(),
+          nowMs,
+        }),
+        false,
+        token,
+      );
+    }
+
+    const wrongAlgorithmHeader = Buffer.from(
+      JSON.stringify({ alg: "HS256", kid: "key-1" }),
+    ).toString("base64url");
+    const payload = Buffer.from(JSON.stringify(validPayload)).toString("base64url");
+    assert.equal(
+      await verifyFirebaseAppCheckToken(`${wrongAlgorithmHeader}.${payload}.signature`, {
+        projectNumber,
+        fetchImpl: mockFetch(),
+        nowMs,
+      }),
+      false,
+    );
+  });
+
+  it("rejects a validly signed token with invalid audience and expiry types", async () => {
+    const nowSec = 1_800_000_000;
+    for (const claims of [
+      {
+        iss: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+        aud: "projects/other",
+        exp: nowSec + 60,
+      },
+      {
+        iss: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+        aud: [`projects/${projectNumber}`],
+        exp: String(nowSec + 60),
+      },
+      {
+        iss: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+        aud: [`projects/${projectNumber}`],
+        exp: nowSec,
+      },
+    ]) {
+      assert.equal(
+        await verifyFirebaseAppCheckToken(makeJwt(claims, privateKey), {
+          projectNumber,
+          fetchImpl: mockFetch(),
+          nowMs: () => nowSec * 1000,
+        }),
+        false,
+      );
+    }
+  });
+
+  it("reuses cached keys until the TTL expires", async () => {
+    let now = 1_800_000_000_000;
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+    }) as typeof fetch;
+    const token = makeJwt(
+      {
+        iss: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+        aud: `projects/${projectNumber}`,
+        exp: Math.floor(now / 1000) + 7_200,
+      },
+      privateKey,
+    );
+    const options = { projectNumber, fetchImpl, nowMs: () => now };
+    assert.equal(await verifyFirebaseAppCheckToken(token, options), true);
+    assert.equal(await verifyFirebaseAppCheckToken(token, options), true);
+    assert.equal(calls, 1);
+    now += 60 * 60 * 1000 + 1;
+    assert.equal(await verifyFirebaseAppCheckToken(token, options), true);
+    assert.equal(calls, 2);
+  });
+
+  it("force-refreshes JWKS once when a cached key id is missing", async () => {
+    let calls = 0;
+    const fetchImpl = (async () => {
+      calls += 1;
+      return new Response(JSON.stringify({ keys: calls === 1 ? [] : [jwk] }), { status: 200 });
+    }) as typeof fetch;
+    const nowSec = 1_800_000_000;
+    const token = makeJwt(
+      {
+        iss: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+        aud: `projects/${projectNumber}`,
+        exp: nowSec + 300,
+      },
+      privateKey,
+    );
+    assert.equal(
+      await verifyFirebaseAppCheckToken(token, {
+        projectNumber,
+        fetchImpl,
+        nowMs: () => nowSec * 1000,
+      }),
+      true,
+    );
+    assert.equal(calls, 2);
+  });
+
+  it("returns false when the JWKS endpoint fails or returns malformed keys", async () => {
+    const nowSec = 1_800_000_000;
+    const token = makeJwt(
+      {
+        iss: `https://firebaseappcheck.googleapis.com/${projectNumber}`,
+        aud: `projects/${projectNumber}`,
+        exp: nowSec + 300,
+      },
+      privateKey,
+    );
+    const failed = (async () => new Response("offline", { status: 503 })) as typeof fetch;
+    const malformed = (async () => new Response("{", { status: 200 })) as typeof fetch;
+    for (const fetchImpl of [failed, malformed]) {
+      resetAppCheckJwksCache();
+      assert.equal(
+        await verifyFirebaseAppCheckToken(token, {
+          projectNumber,
+          fetchImpl,
+          nowMs: () => nowSec * 1000,
+        }),
+        false,
+      );
+    }
+  });
 });
 
 describe("withFirebaseAppCheckBypass", () => {
