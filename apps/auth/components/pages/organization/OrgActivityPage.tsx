@@ -136,6 +136,7 @@ function getEventLabel(
 }
 
 function getActivitySummary({
+  eventType,
   kind,
   actor,
   action,
@@ -144,6 +145,7 @@ function getActivitySummary({
   team,
   t,
 }: {
+  eventType: string;
   kind: OrganizationActivityEventKind | null;
   actor: string;
   action: string;
@@ -193,6 +195,30 @@ function getActivitySummary({
         team,
       });
     default:
+      if (eventType === "user_signed_in") {
+        return t("loginHistory.summaries.signedIn", { actor });
+      }
+      if (eventType === "user_signed_out") {
+        return t("loginHistory.summaries.signedOut", { actor });
+      }
+      if (eventType === "session_created") {
+        return t("loginHistory.summaries.sessionCreated", { actor });
+      }
+      if (eventType === "session_revoked") {
+        return t("loginHistory.summaries.sessionRevoked", { actor });
+      }
+      if (eventType === "sessions_revoked_all" || eventType === "all_sessions_revoked") {
+        return t("loginHistory.summaries.sessionsRevoked", { actor });
+      }
+      if (eventType === "user_sign_in_failed") {
+        return t("loginHistory.summaries.signInFailed", { target: target || actor });
+      }
+      if (eventType === "user_impersonated") {
+        return t("loginHistory.summaries.impersonationStarted", { actor, target: person });
+      }
+      if (eventType === "user_impersonated_stopped") {
+        return t("loginHistory.summaries.impersonationStopped", { actor, target: person });
+      }
       return t("organization.loginActivity.summaries.generic", { actor, action });
   }
 }
@@ -359,6 +385,11 @@ export function OrgActivityPage() {
                   "inviterName",
                   "acceptedByName",
                   "cancelledByName",
+                  "rejectedByName",
+                  "createdByName",
+                  "updatedByName",
+                  "deletedByName",
+                  "actorName",
                   "name",
                   "userName",
                 );
@@ -376,11 +407,7 @@ export function OrgActivityPage() {
                 const teamValue = readString(data, "teamName", "team");
                 const teamName =
                   teamValue || (kind?.startsWith("team") ? t("organization.loginActivity.unknownTeam") : null);
-                const targetName =
-                  readString(data, "memberName", "inviteeName", "targetName") ||
-                  (kind === "teamCreated" || kind === "teamUpdated" || kind === "teamDeleted"
-                    ? teamName
-                    : null);
+                const targetName = readString(data, "memberName", "inviteeName", "targetName");
                 const targetEmail = readString(data, "memberEmail", "inviteeEmail", "targetEmail");
                 const target = targetName || targetEmail || "";
                 const organizationName = readString(data, "organizationName") || organization.name;
@@ -409,6 +436,7 @@ export function OrgActivityPage() {
                 ].filter(Boolean);
                 const eventLabel = getEventLabel(log.eventType, kind, t);
                 const summary = getActivitySummary({
+                  eventType: log.eventType,
                   kind,
                   actor,
                   action: eventLabel,
@@ -530,11 +558,30 @@ export function OrgActivityPage() {
                               {t("organization.loginActivity.details.team")}: {teamName}
                             </span>
                           )}
-                          {triggerContext && <span>{humanizeValue(triggerContext)}</span>}
+                          {triggerContext && (
+                            <span>
+                              {t("organization.loginActivity.details.context")}: {humanizeValue(triggerContext)}
+                            </span>
+                          )}
+                          {outcome && (
+                            <span>
+                              {t("organization.loginActivity.details.outcome")}: {humanizeValue(outcome)}
+                            </span>
+                          )}
+                          {reason && (
+                            <span>
+                              {t("organization.loginActivity.details.reason")}: {reason}
+                            </span>
+                          )}
+                          {evaluatedChecks && (
+                            <span>
+                              {t("organization.loginActivity.details.checks")}: {evaluatedChecks}
+                            </span>
+                          )}
                           {locationParts.length > 0 && (
                             <span className="inline-flex items-center gap-1">
                               <Globe className="h-3 w-3" aria-hidden="true" />
-                              {locationParts.join(", ")}
+                              {t("organization.loginActivity.details.location")}: {locationParts.join(", ")}
                             </span>
                           )}
                           {ip && (
