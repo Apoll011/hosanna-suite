@@ -52,6 +52,7 @@ model Collection {
 
   @@index([orgId])
   @@index([orgId, updatedAt, id], map: "collections_replication_idx")
+  @@index([deleted, purgeAt])
   @@map("collections")
 }
 
@@ -801,4 +802,3 @@ model OrganizationAgreement {
   @@index([acceptedByUserId])
   @@map("organizationAgreement")
 }
-
