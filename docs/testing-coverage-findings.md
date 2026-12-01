@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/auth-app`: empty base64 data URIs bypassed image-size validation
+
+- **Situation:** the data-URI parser required at least one character after the base64 comma. An empty image URI therefore fell through to raw-base64 parsing, where its header text decoded into non-empty bytes.
+- **Fix:** allow an empty payload to match the data-URI format so the existing minimum-size validation rejects it.
+- **Guard:** `apps/auth/test/storage-images.test.ts` verifies that empty data URIs and unsupported image MIME types are rejected.
+
 ### `@hosanna/api`: zero MCP timing limit returned every sample
 
 - **Situation:** `recentToolTimings(0)` used `slice(-0)`, which is `slice(0)` and returned the full buffer. Negative and non-finite limits also had surprising slicing behavior.

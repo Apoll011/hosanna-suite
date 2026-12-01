@@ -64,7 +64,7 @@ export function isExternalImageUrl(value: string, authUrl: string): boolean {
 }
 
 function parseImage(value: string): ParsedImage {
-  const dataUri = value.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+  const dataUri = value.match(/^data:(image\/[a-z0-9.+-]+);base64,(.*)$/i);
   const contentType = dataUri?.[1] ?? "image/png";
   const payload = dataUri?.[2] ?? value;
   const bytes = new Uint8Array(Buffer.from(payload, "base64"));
