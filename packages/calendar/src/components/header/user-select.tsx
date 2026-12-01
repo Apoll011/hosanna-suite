@@ -50,7 +50,7 @@ export function UserSelect() {
       selected={selectedUserId}
       onChange={setSelectedUserId}
       ariaLabel="Filter calendar by assignee"
-      className="h-9 flex-1 md:w-48"
+      className="h-9 flex-1 md:max-w-48"
     />
   );
 }
