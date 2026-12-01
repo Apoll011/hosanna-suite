@@ -166,8 +166,32 @@ function getActivitySummary({
       return t("organization.loginActivity.summaries.inviteAccepted", { actor, target: person });
     case "inviteCanceled":
       return t("organization.loginActivity.summaries.inviteCanceled", { actor, target: person });
+    case "inviteRejected":
+      return t("organization.loginActivity.summaries.inviteRejected", { actor, target: person });
+    case "organizationCreated":
+      return t("organization.loginActivity.summaries.organizationCreated", { actor, organization });
     case "organizationUpdated":
       return t("organization.loginActivity.summaries.organizationUpdated", { actor, organization });
+    case "organizationDeleted":
+      return t("organization.loginActivity.summaries.organizationDeleted", { actor, organization });
+    case "teamCreated":
+      return t("organization.loginActivity.summaries.teamCreated", { actor, target: person });
+    case "teamUpdated":
+      return t("organization.loginActivity.summaries.teamUpdated", { actor, target: person });
+    case "teamDeleted":
+      return t("organization.loginActivity.summaries.teamDeleted", { actor, target: person });
+    case "teamMemberAdded":
+      return t("organization.loginActivity.summaries.teamMemberAdded", {
+        actor,
+        target: person,
+        team,
+      });
+    case "teamMemberRemoved":
+      return t("organization.loginActivity.summaries.teamMemberRemoved", {
+        actor,
+        target: person,
+        team,
+      });
     default:
       return t("organization.loginActivity.summaries.generic", { actor, action });
   }
@@ -349,7 +373,14 @@ export function OrgActivityPage() {
                 );
                 const actor =
                   actorName || actorEmail || t("organization.loginActivity.unknownActor");
-                const targetName = readString(data, "memberName", "inviteeName", "targetName");
+                const teamValue = readString(data, "teamName", "team");
+                const teamName =
+                  teamValue || (kind?.startsWith("team") ? t("organization.loginActivity.unknownTeam") : null);
+                const targetName =
+                  readString(data, "memberName", "inviteeName", "targetName") ||
+                  (kind && ["teamCreated", "teamUpdated", "teamDeleted"].includes(kind)
+                    ? teamName
+                    : null);
                 const targetEmail = readString(data, "memberEmail", "inviteeEmail", "targetEmail");
                 const target = targetName || targetEmail || "";
                 const organizationName = readString(data, "organizationName") || organization.name;
