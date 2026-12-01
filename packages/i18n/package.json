@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/i18n",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Hosanna UI language model: supported languages, locale resolution, and typed dictionary helpers",
