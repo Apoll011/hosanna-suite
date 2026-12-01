@@ -180,14 +180,20 @@ export function OrgMembersPage() {
   }, [refresh, fetchInvitations]);
 
   const pendingInvites = invitations;
+  const activeSubTab: SubTab = canAccessMembers
+    ? subTab === "invites" && !capabilities.canManageInvites
+      ? "members"
+      : subTab
+    : "invites";
 
   const tabItems = useMemo(() => {
-    const items = [
-      {
+    const items: { id: SubTab; label: string }[] = [];
+    if (canAccessMembers) {
+      items.push({
         id: "members",
         label: t("settings.members.activeMembers", { count: members.length }),
-      },
-    ];
+      });
+    }
     if (capabilities.canManageInvites) {
       items.push({
         id: "invites",
@@ -195,7 +201,7 @@ export function OrgMembersPage() {
       });
     }
     return items;
-  }, [t, members.length, pendingInvites.length, capabilities.canManageInvites]);
+  }, [t, members.length, pendingInvites.length, canAccessMembers, capabilities.canManageInvites]);
 
   const query = searchQuery.trim().toLowerCase();
   const filteredMembers = members.filter((member) => {
@@ -451,7 +457,7 @@ export function OrgMembersPage() {
     );
   }
 
-  if (!canAccessMembers) {
+  if (!canAccessMembers && !capabilities.canManageInvites) {
     return (
       <AccountCenter>
         <Surface>
@@ -758,7 +764,7 @@ export function OrgMembersPage() {
 
         <Tabs
           items={tabItems}
-          value={subTab}
+          value={activeSubTab}
           onChange={(id) => setSubTab(id as SubTab)}
           aria-label={t("org.members.title")}
         />
@@ -767,14 +773,14 @@ export function OrgMembersPage() {
           value={searchQuery}
           onChange={(event) => setSearchQuery(event.target.value)}
           placeholder={
-            subTab === "members"
+            activeSubTab === "members"
               ? t("settings.members.searchPlaceholder")
               : t("settings.members.searchInvitesPlaceholder")
           }
           icon={<Search className="h-4 w-4" />}
         />
 
-        {subTab === "members" ? (
+        {activeSubTab === "members" ? (
           <div className="space-y-6">
             {filteredMembers.length === 0 ? (
               <EmptyState
@@ -861,7 +867,7 @@ export function OrgMembersPage() {
           </div>
         ) : null}
 
-        {subTab === "invites" ? (
+        {activeSubTab === "invites" ? (
           <CanAny
             permissions={["invitation.create", "invitation.cancel"]}
             fallback={

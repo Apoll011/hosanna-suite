@@ -47,7 +47,7 @@ const ORG_ITEMS: OrgNavItem[] = [
     href: "/account/organization/members",
     labelKey: "account.nav.members",
     icon: Users,
-    permission: "member.access",
+    anyPermissions: ["member.access", "invitation.create"],
   },
   {
     href: "/account/organization/teams",
