@@ -55,6 +55,8 @@ export type DashboardLayout = {
 export type DashboardContext = {
   permissions: readonly string[];
   orgRole: string | null;
+  /** Full multi-role list. `orgRole` remains the primary/display role. */
+  roles?: readonly string[] | null;
   apps: readonly { id: string; status?: string; accessible?: boolean }[];
 };
 export type DashboardPersistence = {
