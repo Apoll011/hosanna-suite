@@ -53,7 +53,7 @@ one area of responsibility; the effective permission set is the union.
 | ------------------------ | ------------------------------------------------------------- |
 | `owner`                  | Everything, billing, backup import. Exclusive role token      |
 | `admin` / `org.admin`    | Governance: members, invitations, teams, settings, AI, audits |
-| `org.member`             | Read-only baseline (songs, services, collections, agenda)     |
+| `org.member`             | Read-only baseline (songs, folders, services, collections, agenda) |
 | `org.member-viewer`      | Read member profiles                                          |
 | `org.inviter`            | Create and resend invitations                                 |
 | `music.contributor`      | Create/update/import songs                                    |

@@ -5,6 +5,7 @@ import { ac } from "./permission.js";
 /** Read-only organization baseline. Every non-owner member carries it. */
 export const orgMember = ac.newRole({
   song: ["access"],
+  folder: ["access"],
   service: ["access"],
   collection: ["access"],
   agenda: ["access"],
