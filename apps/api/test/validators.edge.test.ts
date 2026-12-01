@@ -95,7 +95,10 @@ describe("common and song validators", () => {
       mode: "append",
     });
     assert.equal(batchTagsSchema.safeParse({ songIds: [], tags: ["tag"] }).success, false);
-    assert.equal(batchTagsSchema.safeParse({ songIds: [uuidA], tags: [], mode: "merge" }).success, false);
+    assert.equal(
+      batchTagsSchema.safeParse({ songIds: [uuidA], tags: [], mode: "merge" }).success,
+      false,
+    );
   });
 
   it("applies list defaults and concurrency requirements to update and move requests", () => {
@@ -108,9 +111,18 @@ describe("common and song validators", () => {
     });
     assert.equal(listSongsQuerySchema.safeParse({ sortBy: "random" }).success, false);
     assert.equal(updateSongSchema.safeParse({ title: "New" }).success, false);
-    assert.equal(updateSongSchema.safeParse({ updatedAt: "2026-12-01T00:00:00.000Z" }).success, true);
-    assert.equal(moveSongSchema.safeParse({ updatedAt: "2026-12-01T00:00:00.000Z", folderId: null }).success, true);
-    assert.equal(moveSongSchema.safeParse({ updatedAt: "2026-12-01T00:00:00.000Z" }).success, false);
+    assert.equal(
+      updateSongSchema.safeParse({ updatedAt: "2026-12-01T00:00:00.000Z" }).success,
+      true,
+    );
+    assert.equal(
+      moveSongSchema.safeParse({ updatedAt: "2026-12-01T00:00:00.000Z", folderId: null }).success,
+      true,
+    );
+    assert.equal(
+      moveSongSchema.safeParse({ updatedAt: "2026-12-01T00:00:00.000Z" }).success,
+      false,
+    );
   });
 });
 
@@ -135,10 +147,13 @@ describe("folder, service, agenda, and note validators", () => {
     });
     assert.equal(createServiceSchema.safeParse({ name: " ", date: "today" }).success, false);
     assert.equal(updateServiceSchema.safeParse({ archived: true }).success, false);
-    assert.deepEqual(updateServiceElementsSchema.parse({
-      updatedAt: "2026-12-01T00:00:00.000Z",
-      elements: [],
-    }).elements, []);
+    assert.deepEqual(
+      updateServiceElementsSchema.parse({
+        updatedAt: "2026-12-01T00:00:00.000Z",
+        elements: [],
+      }).elements,
+      [],
+    );
     assert.deepEqual(serviceListSchema.parse({ archived: "true", metadataOnly: "false" }), {
       archived: true,
       metadataOnly: false,
@@ -183,7 +198,10 @@ describe("folder, service, agenda, and note validators", () => {
       }),
       { id: "e1", type: "song", title: "Song", songId: uuidA, duration: 210 },
     );
-    assert.equal(serviceElementSchema.safeParse({ id: "e1", type: "alien", title: "?" }).success, false);
+    assert.equal(
+      serviceElementSchema.safeParse({ id: "e1", type: "alien", title: "?" }).success,
+      false,
+    );
     assert.deepEqual(validateServiceElements(undefined), { ok: true, elements: [], errors: [] });
     const invalid = validateServiceElements([{ id: "", type: "song", title: "x" }]);
     assert.equal(invalid.ok, false);
@@ -194,15 +212,18 @@ describe("folder, service, agenda, and note validators", () => {
 
 describe("AI and replication validators", () => {
   it("keeps AI settings bounds and context passthrough behavior", () => {
-    assert.equal(updateAiSettingsSchema.safeParse({ provider: "deepseek", temperature: 0 }).success, true);
+    assert.equal(
+      updateAiSettingsSchema.safeParse({ provider: "deepseek", temperature: 0 }).success,
+      true,
+    );
     assert.equal(updateAiSettingsSchema.safeParse({ provider: "unknown" }).success, false);
     assert.equal(updateAiSettingsSchema.safeParse({ model: " " }).success, false);
     assert.equal(addAiMemorySchema.safeParse({ content: " memory " }).success, true);
     assert.equal(addAiMemorySchema.safeParse({ content: " " }).success, false);
-    assert.deepEqual(
-      aiChatContextSchema.parse({ kind: "song_editor", custom: { value: true } }),
-      { kind: "song_editor", custom: { value: true } },
-    );
+    assert.deepEqual(aiChatContextSchema.parse({ kind: "song_editor", custom: { value: true } }), {
+      kind: "song_editor",
+      custom: { value: true },
+    });
     assert.deepEqual(aiConfirmActionSchema.parse({ action: "delete_song", id: "s1" }), {
       action: "delete_song",
       id: "s1",
@@ -251,10 +272,11 @@ describe("AI and replication validators", () => {
   });
 
   it("validates import job media and page limits", () => {
-    assert.deepEqual(
-      createSongImportJobSchema.parse({ sourceType: "photo", imageBase64: "abc" }),
-      { sourceType: "photo", imageBase64: "abc", imageMimeType: "image/jpeg" },
-    );
+    assert.deepEqual(createSongImportJobSchema.parse({ sourceType: "photo", imageBase64: "abc" }), {
+      sourceType: "photo",
+      imageBase64: "abc",
+      imageMimeType: "image/jpeg",
+    });
     assert.equal(
       createSongImportJobSchema.safeParse({
         sourceType: "pdf",

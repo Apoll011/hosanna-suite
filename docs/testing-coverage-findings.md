@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/chordpro`: DiffEditor referenced an undeclared accessibility label
+
+- **Situation:** the component rendered `aria-label={labels.title}`, but `ChordProDiffLabels` has no `title` property. TypeScript source tests passed while declaration generation during the workspace build failed.
+- **Fix:** use the supplied string title when available, otherwise compose the accessible name from the localized original and modified labels.
+- **Guard:** `pnpm build` runs the `@hosanna/chordpro` declaration build and exposed the mismatch.
+
 ### `@hosanna/studio`: auth URL fallback threw outside the Vite runtime
 
 - **Situation:** `getAuthAppUrl` dereferenced `import.meta.env` unconditionally. Node-based tests and non-Vite callers had no `env` object, so even the production fallback could not be resolved.

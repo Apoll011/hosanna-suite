@@ -58,10 +58,9 @@ describe("parseSong", () => {
   });
 
   it("uses a supplied folder list only when the folderId matches", () => {
-    const parsed = parseSong(
-      song({ folderId: "missing", path: "Path/Fallback.pro" }),
-      [{ id: "another", name: "Different" }],
-    );
+    const parsed = parseSong(song({ folderId: "missing", path: "Path/Fallback.pro" }), [
+      { id: "another", name: "Different" },
+    ]);
     assert.equal(parsed.folder, "");
     assert.equal(parsed.fileName, "Fallback.pro");
 
@@ -135,7 +134,10 @@ describe("songsApi fetch integration", () => {
   it("defaults batch tag response fields and throws typed errors for HTTP failures", async () => {
     const responses = [
       Response.json({}),
-      Response.json({ error: { message: "Song missing", code: "SONG_NOT_FOUND" } }, { status: 404 }),
+      Response.json(
+        { error: { message: "Song missing", code: "SONG_NOT_FOUND" } },
+        { status: 404 },
+      ),
     ];
     mock.method(globalThis, "fetch", async () => responses.shift() ?? Response.json({}));
     configureApiClient("https://api.example.test");
@@ -189,9 +191,15 @@ describe("songsApi fetch integration", () => {
     let assigned: string | undefined;
     let filename: string | undefined;
     const anchor = {
-      set href(value: string) { assigned = value; },
-      set download(value: string) { filename = value; },
-      click() { clicked = true; },
+      set href(value: string) {
+        assigned = value;
+      },
+      set download(value: string) {
+        filename = value;
+      },
+      click() {
+        clicked = true;
+      },
     };
     globalThis.document = {
       createElement: () => anchor,
@@ -206,7 +214,11 @@ describe("songsApi fetch integration", () => {
         revokeObjectURL: (url: string) => removed.push(url),
       },
     } as unknown as Window & typeof globalThis;
-    mock.method(globalThis, "fetch", async () => new Response(new Blob(["content"]), { status: 200 }));
+    mock.method(
+      globalThis,
+      "fetch",
+      async () => new Response(new Blob(["content"]), { status: 200 }),
+    );
     configureApiClient("https://api.example.test");
     await songsApi.downloadSong("song-1", "song-name");
     assert.equal(assigned, "blob:download");

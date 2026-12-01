@@ -63,7 +63,10 @@ describe("folder API adapters", () => {
     assert.equal(new URL(create.url).pathname, "/folders");
     assert.deepEqual(await create.clone().json(), { name: "Choir", parentId: null });
     assert.deepEqual(await requests[1]?.clone().json(), { name: "Songs", updatedAt: "2026-01-01" });
-    assert.deepEqual(await requests[2]?.clone().json(), { parentId: "parent", updatedAt: "2026-01-02" });
+    assert.deepEqual(await requests[2]?.clone().json(), {
+      parentId: "parent",
+      updatedAt: "2026-01-02",
+    });
     assert.equal(new URL(requests[3]!.url).searchParams.get("action"), "delete_songs");
     assert.equal(new URL(requests[4]!.url).pathname, "/folders/new/with-content");
     assert.equal(new URL(requests[5]!.url).pathname, "/folders/new/move-content-to-root");

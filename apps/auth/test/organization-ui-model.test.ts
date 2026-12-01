@@ -28,8 +28,14 @@ describe("organization labels and initials", () => {
       keys.push(key);
       return `t:${key}`;
     };
-    assert.equal(roleDescription("music.editor", translate), "t:settings.roleDescriptions.musicEditor");
-    assert.equal(roleDescription("MUSIC.EDITOR", translate), "t:settings.roleDescriptions.musicEditor");
+    assert.equal(
+      roleDescription("music.editor", translate),
+      "t:settings.roleDescriptions.musicEditor",
+    );
+    assert.equal(
+      roleDescription("MUSIC.EDITOR", translate),
+      "t:settings.roleDescriptions.musicEditor",
+    );
     assert.equal(roleDescription("new.role", translate), "");
     assert.equal(
       roleLabel("owner, team_leader,unknown, music.editor", translate),
