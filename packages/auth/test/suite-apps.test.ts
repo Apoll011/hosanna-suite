@@ -47,7 +47,7 @@ describe("listSuiteApps", () => {
     assert.equal(auth?.logoUrl, "https://auth.hosanna.live/favicon.png");
     assert.equal(auth?.accent, "#0F766E");
     assert.equal(music?.logoUrl, "https://studio.hosanna.live/favicon.png");
-    assert.equal(music?.accent, "#0284c7");
+    assert.equal(music?.accent, "#0369a1");
   });
 
   it("exposes i18n keys for catalog labels", () => {
