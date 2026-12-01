@@ -12,7 +12,20 @@ const PENDING_INVITATION = {
   createdAt: "2026-11-30T12:00:00.000Z",
 };
 
-async function mockSignedInAccount(page: Page) {
+const STUDIO_APP = {
+  id: "studio",
+  name: "Studio",
+  shortName: "Studio",
+  homeUrl: "http://127.0.0.1:5173",
+  status: "live",
+  accessible: true,
+};
+
+async function mockSignedInAccount(
+  page: Page,
+  options: { apps?: Array<typeof STUDIO_APP> } = {},
+) {
+  const apps = options.apps ?? [STUDIO_APP];
   await page.addInitScript(() => {
     localStorage.setItem(
       "hosanna.personal_settings",
@@ -107,7 +120,7 @@ async function mockSignedInAccount(page: Page) {
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ apps: [] }),
+      body: JSON.stringify({ apps }),
     }),
   );
 
@@ -125,11 +138,20 @@ test.describe("Auth pending workspace invitations", () => {
     await mockSignedInAccount(page);
     await page.goto("/home");
 
+    const panel = page.getByRole("region", { name: "Workspace invitations" });
     await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: "Workspace invitations", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText("Hope Church")).toBeVisible();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Hope Church")).toBeVisible();
+  });
+
+  test("keeps invitations visible when the app catalog fails", async ({ page }) => {
+    await mockSignedInAccount(page, { apps: [] });
+    await page.goto("/home");
+
+    await expect(page.getByText("Could not load applications.")).toBeVisible();
+    const panel = page.getByRole("region", { name: "Workspace invitations" });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Hope Church")).toBeVisible();
   });
 
   test("shows pending invitations on Account and accepts one", async ({ page }) => {
@@ -139,18 +161,17 @@ test.describe("Auth pending workspace invitations", () => {
     await expect(page.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: /Invitations/ }).click();
 
-    await expect(
-      page.getByRole("heading", { name: "Workspace invitations", exact: true }),
-    ).toBeVisible();
-    await expect(page.getByText("Hope Church")).toBeVisible();
+    const panel = page.getByRole("region", { name: "Workspace invitations" });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText("Hope Church")).toBeVisible();
 
     await page.getByRole("button", { name: /^Accept$/ }).click();
 
-    await expect(page.getByText("Invitation to Hope Church accepted.")).toBeVisible();
+    await expect(panel.getByRole("status")).toHaveText("Invitation to Hope Church accepted.");
     await expect(
-      page.getByRole("heading", { name: "No pending invitations", exact: true }),
+      panel.getByRole("heading", { name: "No pending invitations", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Hope Church")).toHaveCount(0);
+    await expect(panel.getByText("Hope Church")).toHaveCount(0);
   });
 
   test("declines an invitation from Account", async ({ page }) => {
@@ -158,9 +179,10 @@ test.describe("Auth pending workspace invitations", () => {
     await page.goto("/account");
     await page.getByRole("tab", { name: /Invitations/ }).click();
 
+    const panel = page.getByRole("region", { name: "Workspace invitations" });
     await page.getByRole("button", { name: /^Decline$/ }).click();
 
-    await expect(page.getByText("Invitation to Hope Church declined.")).toBeVisible();
-    await expect(page.getByText("Hope Church")).toHaveCount(0);
+    await expect(panel.getByRole("status")).toHaveText("Invitation to Hope Church declined.");
+    await expect(panel.getByText("Hope Church")).toHaveCount(0);
   });
 });

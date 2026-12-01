@@ -191,6 +191,7 @@ export function HomePage() {
     return (
       <main className="space-y-4">
         <h1 className="text-display">{t("home.title")}</h1>
+        <PendingInvitationsPanel state={pendingInvitations} variant="home" />
         <p role="alert" className="text-sm text-m3-danger">
           {t("home.loadError")}
         </p>
