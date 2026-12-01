@@ -328,7 +328,7 @@ function resolveImport(
 }
 
 function importCandidates(base: string): string[] {
-  const withoutExtension = base.replace(/\.(js|jsx|mjs|cjs)$/i, "");
+  const withoutExtension = base.replace(/\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$/i, "");
   const candidates: string[] = [];
   for (const extension of SOURCE_EXTENSIONS) {
     candidates.push(`${withoutExtension}${extension}`);

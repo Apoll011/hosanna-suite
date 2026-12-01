@@ -4,6 +4,12 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/metrics`: direct-test matching missed TypeScript-extension imports
+
+- **Situation:** the source matcher resolved tests importing `./module.js` to `module.ts`, but did not strip an explicit `.ts`, `.tsx`, `.mts`, or `.cts` suffix. Packages using TypeScript extension imports therefore reported false gaps in direct-test scope even when tests imported the source directly.
+- **Fix:** normalize JavaScript and TypeScript import suffixes before trying source candidates.
+- **Guard:** `packages/metrics/test/source.test.ts` verifies that a `.ts` import matches its source file and records the importing test.
+
 ### `@hosanna/auth`: malformed accent hex produced invalid CSS colors
 
 - **Situation:** accent parsing used `parseInt` without validating six-digit hex characters. Invalid values such as `#gggggg` produced `#NaN`-like token values instead of the documented fallback.
