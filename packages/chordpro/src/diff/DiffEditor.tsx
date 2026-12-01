@@ -410,6 +410,8 @@ export function ChordProDiffEditor({
   return (
     <div
       ref={rootRef}
+      role="application"
+      aria-label={labels.title}
       className={rootClass}
       data-hcd-theme={theme}
       tabIndex={-1}

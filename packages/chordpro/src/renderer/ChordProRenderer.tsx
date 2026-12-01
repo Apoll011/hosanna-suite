@@ -703,9 +703,17 @@ const LyricsRenderer = React.memo(
             >
               {showChords && hasChord && (
                 <span
+                  role={onChordClick ? "button" : undefined}
+                  tabIndex={onChordClick ? 0 : undefined}
                   className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 transition-all cursor-pointer hover:opacity-80"
                   style={{ fontSize: "0.85em", lineHeight: "1" }}
                   onClick={() => onChordClick?.(transposed)}
+                  onKeyDown={(event) => {
+                    if (!onChordClick) return;
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    onChordClick(transposed);
+                  }}
                 >
                   {transposed}
                 </span>
@@ -750,8 +758,16 @@ const ChordSectionRenderer = React.memo(
                 return (
                   <span
                     key={cIdx}
+                    role={onChordClick ? "button" : undefined}
+                    tabIndex={onChordClick ? 0 : undefined}
                     className="font-mono text-[14px] text-slate-600 dark:text-slate-400 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
                     onClick={() => onChordClick?.(transposed)}
+                    onKeyDown={(event) => {
+                      if (!onChordClick) return;
+                      if (event.key !== "Enter" && event.key !== " ") return;
+                      event.preventDefault();
+                      onChordClick(transposed);
+                    }}
                   >
                     {transposed}
                   </span>

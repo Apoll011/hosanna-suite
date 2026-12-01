@@ -288,9 +288,9 @@ function TransposeModal({ visible, currentText, onConfirm, onClose }: TransposeM
         <div className="px-5 py-4 flex flex-col gap-4 overflow-y-auto flex-1">
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
                 Tom Atual
-              </label>
+              </span>
               <div className="h-11 px-3 flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300">
                 {currentKey}
               </div>
@@ -301,10 +301,14 @@ function TransposeModal({ visible, currentText, onConfirm, onClose }: TransposeM
             </div>
 
             <div className="flex-1">
-              <label className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              <label
+                htmlFor="chordpro-target-key"
+                className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
+              >
                 Novo Tom
               </label>
               <select
+                id="chordpro-target-key"
                 value={targetNote}
                 onChange={(e) => setTargetNote(e.target.value)}
                 className="w-full h-11 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-m3-primary"
@@ -325,10 +329,10 @@ function TransposeModal({ visible, currentText, onConfirm, onClose }: TransposeM
           )}
 
           <div>
-            <label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               <Music className="w-3 h-3" />
               Pré-visualização
-            </label>
+            </div>
             <pre className="text-xs bg-slate-50 dark:bg-slate-950 rounded-xl p-3 overflow-auto max-h-[200px] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 whitespace-pre-wrap font-mono">
               {previewText}
             </pre>

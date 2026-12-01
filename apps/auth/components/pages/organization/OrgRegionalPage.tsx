@@ -146,6 +146,7 @@ export function OrgRegionalPage() {
               </label>
               <select
                 id="org-timezone"
+                aria-label={t("settings.general.timezone")}
                 disabled={isSaving}
                 value={general.timezone}
                 onChange={(e) => update("timezone", e.target.value)}

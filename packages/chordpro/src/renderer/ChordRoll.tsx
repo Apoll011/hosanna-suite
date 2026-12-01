@@ -58,7 +58,15 @@ export function ChordRoll({
           return (
             <div
               key={idx}
+              role={onChordClick ? "button" : undefined}
+              tabIndex={onChordClick ? 0 : undefined}
               onClick={() => onChordClick?.(item.transposed)}
+              onKeyDown={(event) => {
+                if (!onChordClick) return;
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                onChordClick(item.transposed);
+              }}
               className={`flex flex-col items-center p-2 transition-all cursor-pointer hover:opacity-85 shrink-0 ${cardWidthClass}`}
               title="Clique para ver detalhes do acorde"
             >

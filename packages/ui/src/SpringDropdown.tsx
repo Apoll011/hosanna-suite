@@ -377,7 +377,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
         <span className="max-w-[140px] truncate">{summary}</span>
         <ChevronDown
           ref={chevronRef}
-          className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
+          className="ml-auto h-3.5 w-3.5 shrink-0 text-m3-secondary"
           aria-hidden
         />
       </button>
