@@ -152,7 +152,6 @@ describe("song paths and song rules", () => {
     const changed = await computeFolderSongPaths(db, "f1", { folderNameOverride: "New" });
     assert.deepEqual(changed.map(({ doc, newPath }) => [doc.id, newPath]), [
       ["one", "New/One.pro"],
-      ["deleted", "New/Deleted.pro"],
     ]);
     assert.deepEqual(songQueries[0], {
       folderId: "f1",
@@ -269,10 +268,15 @@ describe("song move and service/event rules", () => {
     };
     assert.throws(() => validateAgendaEventRules({ ...valid, title: " " }), RequiredFieldError);
     assert.throws(() => validateAgendaEventRules({ ...valid, date: "2026-1-1" }), SchemaValidationError);
+    assert.throws(() => validateAgendaEventRules({ ...valid, date: "2026-02-31" }), SchemaValidationError);
+    assert.doesNotThrow(() => validateAgendaEventRules({ ...valid, date: "2024-02-29" }));
     assert.throws(() => validateAgendaEventRules({ ...valid, type: "" }), RequiredFieldError);
     assert.throws(() => validateAgendaEventRules({ ...valid, time: "24:00" }), SchemaValidationError);
+    assert.throws(() => validateAgendaEventRules({ ...valid, time: "12:60" }), SchemaValidationError);
+    assert.throws(() => validateAgendaEventRules({ ...valid, time: "9:30" }), SchemaValidationError);
     assert.throws(() => validateAgendaEventRules({ ...valid, durationMinutes: -1 }), RequiredFieldError);
     assert.throws(() => validateAgendaEventRules({ ...valid, durationMinutes: Number.NaN }), RequiredFieldError);
+    assert.throws(() => validateAgendaEventRules({ ...valid, durationMinutes: Number.POSITIVE_INFINITY }), RequiredFieldError);
     assert.doesNotThrow(() => validateAgendaEventRules(valid));
   });
 });
