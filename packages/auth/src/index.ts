@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-export { ac, statement, toPermissionRequest } from "./authorization/permission.js";
+export { ac, allPermissions, statement, toPermissionRequest } from "./authorization/permission.js";
 export type {
   ActionFor,
   PermissionRequest,
@@ -7,8 +7,39 @@ export type {
   Resource,
 } from "./authorization/permission.js";
 
-export { admin, editor, guest, musician, owner, roles, teamLeader } from "./authorization/roles.js";
-export type { AppRole } from "./authorization/roles.js";
+export {
+  BASELINE_ROLE,
+  OWNER_ROLE,
+  ROLE_PRESETS,
+  ROLE_PRIORITY,
+  admin,
+  orgAdmin,
+  orgMember,
+  owner,
+  roles,
+} from "./authorization/roles.js";
+export type { AppRole, RoleId, RolePresetId } from "./authorization/roles.js";
+
+export {
+  can,
+  canAll,
+  canAny,
+  canAssignRole,
+  effectivePermissions,
+  hasRole,
+  hasUnscopedTeamPermission,
+  isOwner,
+  normalizeAssignedRoles,
+  parseRoles,
+  permissionsForRole,
+  primaryRole,
+  resolveRoles,
+  serializeAssignedRoles,
+  serializeRoles,
+} from "./authorization/access.js";
+export type { RoleSource } from "./authorization/access.js";
+
+export { whereMemberHasAnyRole } from "./authorization/roleQuery.js";
 export { canManageTeam } from "./authorization/teamPolicy.js";
 export type { TeamAction } from "./authorization/teamPolicy.js";
 

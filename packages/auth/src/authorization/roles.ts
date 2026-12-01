@@ -2,6 +2,29 @@
 import { adminAc, ownerAc } from "better-auth/plugins/organization/access";
 import { ac } from "./permission.js";
 
+/** Read-only organization baseline. Every non-owner member carries it. */
+export const orgMember = ac.newRole({
+  song: ["access"],
+  service: ["access"],
+  collection: ["access"],
+  agenda: ["access"],
+  export: ["pdf"],
+});
+
+/** Governance layer. No content, billing, or backup import. */
+const governanceStatements = {
+  settings: ["manage"],
+  ai: ["manage", "use"],
+  backup: ["export"],
+  notification: ["sent"],
+  ...adminAc.statements,
+} as const;
+
+export const orgAdmin = ac.newRole({ ...governanceStatements });
+
+/** Frozen compatibility key for stored `admin` rows. Same governance set as org.admin. */
+export const admin = orgAdmin;
+
 export const owner = ac.newRole({
   song: ["create", "access", "update", "delete", "import"],
   service: ["create", "access", "update", "delete"],
@@ -18,74 +41,118 @@ export const owner = ac.newRole({
   ...ownerAc.statements,
 });
 
-export const admin = ac.newRole({
-  song: ["create", "access", "update", "delete", "import"],
-  service: ["create", "access", "update", "delete"],
-  folder: ["create", "update", "access", "delete"],
-  collection: ["create", "update", "access", "delete"],
-  agenda: ["create", "access", "update", "delete"],
-  settings: ["manage"],
-  ai: ["manage", "use"],
-  library: ["health"],
-  export: ["pdf"],
-  backup: ["export"],
-  notification: ["sent"],
-  ...adminAc.statements,
+export const musicContributor = ac.newRole({
+  song: ["create", "access", "update", "import"],
 });
 
-export const teamLeader = ac.newRole({
+export const musicEditor = ac.newRole({
   song: ["create", "access", "update", "import"],
-  service: ["create", "access", "update"],
-  folder: ["create", "access"],
-  collection: ["create", "access"],
-  agenda: ["create", "access", "update"],
-  invitation: ["create"],
-  team: ["create", "update"],
-  library: ["health"],
-  notification: ["sent"],
-  export: ["pdf"],
-  ai: ["use"],
-});
-
-export const editor = ac.newRole({
-  song: ["create", "access", "update", "import"],
-  service: ["create", "access", "update"],
   folder: ["create", "update", "access"],
   collection: ["create", "update", "access"],
   library: ["health"],
-  agenda: ["create", "access", "update"],
-  export: ["pdf"],
-  ai: ["use"],
 });
 
-export const musician = ac.newRole({
-  song: ["create", "access", "update", "import"],
+export const musicLibrarian = ac.newRole({
+  song: ["create", "access", "update", "delete", "import"],
+  folder: ["create", "update", "access", "delete"],
+  collection: ["create", "update", "access", "delete"],
+  library: ["health"],
+});
+
+export const planningParticipant = ac.newRole({
   service: ["access", "update"],
-  folder: ["access"],
-  collection: ["access"],
   agenda: ["access", "update"],
-  export: ["pdf"],
+});
+
+export const planningCoordinator = ac.newRole({
+  service: ["create", "access", "update"],
+  agenda: ["create", "access", "update"],
+});
+
+export const planningLead = ac.newRole({
+  service: ["create", "access", "update"],
+  agenda: ["create", "access", "update"],
+  invitation: ["create"],
+  team: ["create", "update"],
+});
+
+export const planningManager = ac.newRole({
+  service: ["create", "access", "update", "delete"],
+  agenda: ["create", "access", "update", "delete"],
+  invitation: ["create"],
+  team: ["create", "update", "delete"],
+});
+
+export const platformAiUser = ac.newRole({
   ai: ["use"],
 });
 
-export const guest = ac.newRole({
-  song: ["access"],
-  service: ["access"],
-  collection: ["access"],
-  agenda: ["access"],
-  export: ["pdf"],
+export const platformNotifier = ac.newRole({
+  notification: ["sent"],
 });
-
-export const member = musician;
 
 export const roles = {
   owner,
   admin,
-  teamLeader,
-  editor,
-  musician,
-  member,
-  guest,
+  "org.admin": orgAdmin,
+  "org.member": orgMember,
+  "music.contributor": musicContributor,
+  "music.editor": musicEditor,
+  "music.librarian": musicLibrarian,
+  "planning.participant": planningParticipant,
+  "planning.coordinator": planningCoordinator,
+  "planning.lead": planningLead,
+  "planning.manager": planningManager,
+  "platform.ai-user": platformAiUser,
+  "platform.notifier": platformNotifier,
 } as const;
 
-export type AppRole = keyof typeof roles;
+export type RoleId = keyof typeof roles;
+
+/** @deprecated Use `RoleId`. */
+export type AppRole = RoleId;
+
+/** Display / fallback precedence. Index 0 is the most significant held role. */
+export const ROLE_PRIORITY: readonly RoleId[] = [
+  "owner",
+  "admin",
+  "org.admin",
+  "planning.manager",
+  "music.librarian",
+  "planning.lead",
+  "music.editor",
+  "planning.coordinator",
+  "music.contributor",
+  "planning.participant",
+  "platform.notifier",
+  "platform.ai-user",
+  "org.member",
+];
+
+export const BASELINE_ROLE: RoleId = "org.member";
+export const OWNER_ROLE: RoleId = "owner";
+
+export type RolePresetId =
+  | "musician"
+  | "worship-leader"
+  | "team-leader"
+  | "song-librarian"
+  | "service-planner"
+  | "church-administrator"
+  | "viewer";
+
+export const ROLE_PRESETS: Readonly<Record<RolePresetId, readonly RoleId[]>> = {
+  musician: ["org.member", "music.contributor", "planning.participant", "platform.ai-user"],
+  "worship-leader": ["org.member", "music.editor", "planning.coordinator", "platform.ai-user"],
+  "team-leader": [
+    "org.member",
+    "music.editor",
+    "planning.lead",
+    "platform.notifier",
+    "platform.ai-user",
+  ],
+  "song-librarian": ["org.member", "music.librarian"],
+  "service-planner": ["org.member", "planning.coordinator"],
+  "church-administrator": ["org.member", "org.admin"],
+  viewer: ["org.member"],
+};

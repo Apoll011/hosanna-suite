@@ -2,73 +2,85 @@
  * @license
  * SPDX-License-Identifier: AGPL-3.0-only
  *
- * Per-app role scaffold (FUTURE_DIRECTION). Org roles (owner/admin/…) stay in
- * `roles.ts`. App roles grant extra domain permissions when assigned on invite.
- *
- * Example (not enabled yet — Finance ships later):
- *   finance.treasurer → fund.access, fund.update, …
+ * Compatibility shims for the old org-role + app-role split. All roles now live
+ * in a single list on `member.role`; new code should import from `access.ts`.
  */
 
-import type { AppRole } from "./roles.js";
-import { roles } from "./roles.js";
+import {
+  effectivePermissions,
+  parseRoles,
+  primaryRole,
+  resolveRoles,
+  type RoleSource,
+} from "./access.js";
 import type { PermissionString } from "./permission.js";
-import { toPermissionRequest } from "./permission.js";
+import { permissionsForRole } from "./access.js";
 import type { SuiteAppId } from "./domains.js";
 import { allDomainPermissions } from "./domains.js";
+import type { RoleId } from "./roles.js";
 
-/** `finance.treasurer`, `planning.lead`, … — assigned alongside org role later. */
+/** @deprecated Use `RoleId`. Kept for discovery payload compatibility. */
 export type AppRoleId = `${SuiteAppId}.${string}`;
 
-/**
- * Reserved app-role → permission grants.
- * Empty until product domains ship (Finance, etc.). Shape is stable for packs.
- */
+/** @deprecated App roles are now regular entries in the role registry. */
 export const APP_ROLE_PERMISSIONS: Readonly<
   Partial<Record<AppRoleId, readonly PermissionString[]>>
-> = {
-  // Reserved — enable when Finance domain permissions exist:
-  // "finance.treasurer": ["fund.access", "fund.create", "fund.update", "fund.delete"],
-};
+> = {};
 
-export function permissionsForAppRole(appRole: AppRoleId): PermissionString[] {
-  return [...(APP_ROLE_PERMISSIONS[appRole] ?? [])];
+const DOMAIN_PERMISSIONS = new Set<PermissionString>(allDomainPermissions());
+
+function domainPermissionsForRole(role: RoleId): PermissionString[] {
+  return permissionsForRole(role).filter((permission) => DOMAIN_PERMISSIONS.has(permission));
 }
 
-/** Org-role permissions as concrete PermissionString list. */
-export function permissionsForOrgRole(orgRole: AppRole): PermissionString[] {
-  const role = roles[orgRole];
-  if (!role) return [];
-  return allDomainPermissions().filter((p) => role.authorize(toPermissionRequest(p)).success);
+/** @deprecated Use `permissionsForRole`. */
+export function permissionsForAppRole(appRole: AppRoleId): PermissionString[] {
+  const parsed = parseRoles(appRole);
+  return parsed.length === 1 ? domainPermissionsForRole(parsed[0]!) : [];
+}
+
+/** @deprecated Use `permissionsForRole`. */
+export function permissionsForOrgRole(orgRole: string): PermissionString[] {
+  const parsed = parseRoles(orgRole);
+  if (parsed.length === 0) return [];
+  const granted = new Set<PermissionString>();
+  for (const role of parsed) {
+    for (const permission of domainPermissionsForRole(role)) granted.add(permission);
+  }
+  return allDomainPermissions().filter((permission) => granted.has(permission));
 }
 
 /**
- * Effective permissions = org role ∪ app roles.
- * `appRoles` is unused in production until invite stores per-app roles;
- * discovery already returns the field so clients can adopt it.
+ * @deprecated Use `effectivePermissions`. Accepts the new `roles` input and the
+ * old `orgRole` + `appRoles` pair so existing callers keep working.
  */
 export function resolveEffectivePermissions(opts: {
-  orgRole: AppRole | string | null | undefined;
+  roles?: RoleSource;
+  orgRole?: string | null;
   appRoles?: readonly AppRoleId[] | null;
 }): {
   allowed: PermissionString[];
   denied: PermissionString[];
+  roles: RoleId[];
   orgRole: string | null;
   appRoles: AppRoleId[];
 } {
-  const orgRole = opts.orgRole && opts.orgRole in roles ? (opts.orgRole as AppRole) : null;
-  const appRoles = [...(opts.appRoles ?? [])];
-
-  const allowedSet = new Set<PermissionString>();
-  if (orgRole) {
-    for (const p of permissionsForOrgRole(orgRole)) allowedSet.add(p);
-  }
-  for (const ar of appRoles) {
-    for (const p of permissionsForAppRole(ar)) allowedSet.add(p);
-  }
-
+  const source =
+    opts.roles ??
+    [opts.orgRole ?? "", ...(opts.appRoles ?? [])]
+      .filter(Boolean)
+      .join(",");
+  const held = resolveRoles(source);
+  const granted = new Set(
+    effectivePermissions(held).filter((permission) => DOMAIN_PERMISSIONS.has(permission)),
+  );
   const all = allDomainPermissions();
-  const allowed = all.filter((p) => allowedSet.has(p));
-  const denied = all.filter((p) => !allowedSet.has(p));
 
-  return { allowed, denied, orgRole, appRoles };
+  return {
+    allowed: all.filter((permission) => granted.has(permission)),
+    denied: all.filter((permission) => !granted.has(permission)),
+    roles: held,
+    orgRole: held.length > 0 ? primaryRole(held) : null,
+    appRoles: [],
+  };
 }

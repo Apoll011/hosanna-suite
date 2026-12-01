@@ -18,8 +18,17 @@ import {
   twoFactor,
 } from "better-auth/plugins";
 import { inbox } from "better-inbox";
-import { createSecondaryStorage } from "@hosanna/cache";
+import { createSecondaryStorage, createScopedCache } from "@hosanna/cache";
 import { roles } from "../authorization/roles.js";
+import {
+  can,
+  canAssignRole,
+  isOwner,
+  normalizeAssignedRoles,
+  parseRoles,
+  serializeAssignedRoles,
+} from "../authorization/access.js";
+import { whereMemberHasAnyRole } from "../authorization/roleQuery.js";
 import { pluginLocaleOverrides } from "../i18n/plugin-locale-overrides.js";
 import { RESPONSIBILITIES } from "../authorization/responsibilities.js";
 import { CURRENT_DPA_VERSION, CURRENT_TERMS_VERSION } from "../legal/terms.js";
@@ -246,10 +255,10 @@ function createFullAuth(options: CreateAuthFullOptions): any {
 
   async function isOrgOwner(userId: string, organizationId: string) {
     const member = await prisma.member.findFirst({
-      where: { organizationId, userId },
+      where: { organizationId, userId, ...whereMemberHasAnyRole("owner") },
       select: { role: true },
     });
-    return member?.role === "owner";
+    return member !== null;
   }
 
   async function isOrgMember(userId: string, organizationId: string) {
@@ -278,7 +287,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
         name: true,
         metadata: true,
         members: {
-          where: { role: { in: memberRoles } },
+          where: whereMemberHasAnyRole(memberRoles),
           select: { user: { select: { email: true, name: true } } },
         },
       },
@@ -307,6 +316,56 @@ function createFullAuth(options: CreateAuthFullOptions): any {
       recipients: org?.members?.map((m) => m.user) ?? [],
       locale,
     };
+  }
+
+  async function countOtherMembersWithPermission(
+    organizationId: string,
+    excludeMemberId: string,
+  ): Promise<number> {
+    const members = await prisma.member.findMany({
+      where: { organizationId },
+      select: { id: true, role: true },
+    });
+    return members.filter(
+      (member) => member.id !== excludeMemberId && can(member.role, "member.update"),
+    ).length;
+  }
+
+  /**
+   * The API caches member roles for five minutes. Clearing the shared
+   * namespaces makes a revoke effective immediately across processes.
+   */
+  async function invalidateRoleCaches(): Promise<void> {
+    const caches = ["auth:ctx", "auth:role"].map((namespace) =>
+      createScopedCache({ namespace, redisUrl: config.redisUrl }),
+    );
+    await Promise.all(caches.map((cache) => cache.clear()));
+  }
+
+  function auditRoleChange(
+    event: string,
+    payload: {
+      organizationId: string;
+      memberId: string;
+      userId: string;
+      roles: string;
+      previousRoles?: string;
+    },
+  ): void {
+    console.info(
+      JSON.stringify({
+        event,
+        entityType: "member",
+        entityId: payload.memberId,
+        organizationId: payload.organizationId,
+        userId: payload.userId,
+        roles: parseRoles(payload.roles),
+        ...(payload.previousRoles !== undefined
+          ? { previousRoles: parseRoles(payload.previousRoles) }
+          : {}),
+        timestamp: new Date().toISOString(),
+      }),
+    );
   }
 
   return betterAuth({
@@ -642,6 +701,70 @@ function createFullAuth(options: CreateAuthFullOptions): any {
           }
         },
         organizationHooks: {
+          beforeAddMember: async ({ member }) => {
+            const assigned = normalizeAssignedRoles(member.role);
+            if (assigned.includes("owner")) {
+              throw new Error("Owner is exclusive and cannot be added as a member role.");
+            }
+            return { data: { ...member, role: serializeAssignedRoles(assigned) } };
+          },
+          beforeUpdateMemberRole: async ({ member, newRole }) => {
+            const previous = parseRoles(member.role);
+            const assigned = normalizeAssignedRoles(newRole);
+
+            if (assigned.includes("owner") && !previous.includes("owner")) {
+              throw new Error("Owner is exclusive. Use ownership transfer instead.");
+            }
+            if (previous.includes("owner") && !assigned.includes("owner")) {
+              throw new Error("Ownership must be transferred, not removed.");
+            }
+            if (can(member.role, "member.update") && !can(assigned, "member.update")) {
+              const others = await countOtherMembersWithPermission(
+                member.organizationId,
+                member.id,
+              );
+              if (others === 0) {
+                throw new Error("The last member manager cannot be demoted.");
+              }
+            }
+
+            return { data: { role: serializeAssignedRoles(assigned) } };
+          },
+          beforeRemoveMember: async ({ member }) => {
+            if (isOwner(member.role)) {
+              throw new Error("Ownership must be transferred before removing the owner.");
+            }
+            if (can(member.role, "member.update")) {
+              const others = await countOtherMembersWithPermission(
+                member.organizationId,
+                member.id,
+              );
+              if (others === 0) {
+                throw new Error("The last member manager cannot be removed.");
+              }
+            }
+          },
+          beforeCreateInvitation: async ({ invitation, inviter }) => {
+            const assigned = normalizeAssignedRoles(invitation.role);
+            if (assigned.includes("owner")) {
+              throw new Error("Owner is exclusive and cannot be invited.");
+            }
+
+            const inviterMember = await prisma.member.findFirst({
+              where: { organizationId: invitation.organizationId, userId: inviter.id },
+              select: { role: true },
+            });
+            if (!inviterMember || !canAssignRole(inviterMember.role, assigned)) {
+              throw new Error("You cannot grant permissions you do not hold.");
+            }
+
+            return { data: { ...invitation, role: serializeAssignedRoles(assigned) } };
+          },
+          beforeAcceptInvitation: async ({ invitation }) => {
+            if (parseRoles(invitation.role).includes("owner")) {
+              throw new Error("Owner is exclusive and cannot be granted by invitation.");
+            }
+          },
           beforeCreateOrganization: async ({ organization, user: _user }) => {
             // Reserved for Studio isolated demo mode (`DEMO_ORG_SLUG`).
             const reservedSlugs = new Set(["hosanna-demo", "demo"]);
@@ -786,7 +909,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
             );
           },
 
-          afterAddMember: async ({ member: _member, user, organization }) => {
+          afterAddMember: async ({ member, user, organization }) => {
             try {
               const locale = await getOrgLocale(organization.id);
               await emails.sendWelcomeEmail(user.email, {
@@ -801,24 +924,50 @@ function createFullAuth(options: CreateAuthFullOptions): any {
 
             notifyOrg({
               organizationId: organization.id,
-              roles: ["admin", "owner"],
+              roles: ["owner", "admin", "org.admin"],
               type: "org.new_member",
               title: t(defaultLocale, "notification.new_member_title"),
               description: t(defaultLocale, "notification.new_member_description", {
                 name: user.name,
               }),
             });
+
+            auditRoleChange("member.roles.changed", {
+              organizationId: organization.id,
+              memberId: member.id,
+              userId: user.id,
+              roles: member.role,
+            });
+            await invalidateRoleCaches();
           },
 
           afterUpdateMemberRole: async ({
             member,
-            previousRole: _previousRole,
+            previousRole,
             user,
             organization,
           }) => {
+            const added = parseRoles(member.role).filter(
+              (role) => !parseRoles(previousRole).includes(role),
+            );
+            const removed = parseRoles(previousRole).filter(
+              (role) => !parseRoles(member.role).includes(role),
+            );
+
+            auditRoleChange("member.roles.changed", {
+              organizationId: organization.id,
+              memberId: member.id,
+              userId: user.id,
+              roles: member.role,
+              previousRoles: previousRole,
+            });
+
             try {
               const locale = await getOrgLocale(organization.id);
-              if (member.role === "admin" || member.role === "owner") {
+              if (
+                can(member.role, "member.update") &&
+                !can(previousRole, "member.update")
+              ) {
                 await emails.sendPromotedToAdminEmail(user.email, {
                   first_name: user.name,
                   church_name: organization.name,
@@ -830,15 +979,37 @@ function createFullAuth(options: CreateAuthFullOptions): any {
                   first_name: user.name,
                   church_name: organization.name,
                   new_role: member.role,
+                  roles: parseRoles(member.role),
+                  added_roles: added,
+                  removed_roles: removed,
                   locale,
                 });
               }
             } catch (err) {
               console.error("[auth] Failed to send member role updated email:", err);
+            } finally {
+              await invalidateRoleCaches();
             }
           },
 
-          afterRemoveMember: async ({ member: _member, user, organization }) => {
+          afterAcceptInvitation: async ({ member }) => {
+            const normalized = serializeAssignedRoles(member.role);
+            if (normalized !== member.role) {
+              await prisma.member.update({
+                where: { id: member.id },
+                data: { role: normalized },
+              });
+            }
+            auditRoleChange("member.roles.changed", {
+              organizationId: member.organizationId,
+              memberId: member.id,
+              userId: member.userId,
+              roles: normalized,
+            });
+            await invalidateRoleCaches();
+          },
+
+          afterRemoveMember: async ({ member, user, organization }) => {
             try {
               const locale = await getOrgLocale(organization.id);
               await emails.sendRemovedFromChurchEmail(user.email, {
@@ -848,6 +1019,14 @@ function createFullAuth(options: CreateAuthFullOptions): any {
               });
             } catch (err) {
               console.error("[auth] Failed to send removed from church email:", err);
+            } finally {
+              auditRoleChange("member.roles.changed", {
+                organizationId: organization.id,
+                memberId: member.id,
+                userId: user.id,
+                roles: "",
+              });
+              await invalidateRoleCaches();
             }
           },
         },
@@ -999,7 +1178,10 @@ function createFullAuth(options: CreateAuthFullOptions): any {
                 const checkoutSession = event.data.object as Stripe.Checkout.Session;
                 if (checkoutSession.consent?.terms_of_service === "accepted") {
                   const owner = await prisma.member.findFirst({
-                    where: { organizationId: subscription.referenceId, role: "owner" },
+                    where: {
+                      organizationId: subscription.referenceId,
+                      ...whereMemberHasAnyRole("owner"),
+                    },
                     select: { userId: true },
                   });
                   if (owner) {
@@ -1037,7 +1219,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
               }
               const { churchName, recipients, locale } = await getOrgRecipientsWithLocale(
                 subscription.referenceId,
-                ["owner", "admin"],
+                ["owner", "admin", "org.admin"],
               );
               await Promise.all(
                 recipients.map((r) =>
@@ -1051,7 +1233,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
               );
               notifyOrg({
                 organizationId: subscription.referenceId,
-                roles: ["owner", "admin"],
+                roles: ["owner", "admin", "org.admin"],
                 type: "billing.subscribed",
                 title: t(defaultLocale, "notification.subscribed_title"),
                 description: t(defaultLocale, "notification.subscribed_description", {
@@ -1066,7 +1248,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
             try {
               const { churchName, recipients, locale } = await getOrgRecipientsWithLocale(
                 subscription.referenceId,
-                ["owner", "admin"],
+                ["owner", "admin", "org.admin"],
               );
               await Promise.all(
                 recipients.map((r) =>
@@ -1080,7 +1262,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
               );
               notifyOrg({
                 organizationId: subscription.referenceId,
-                roles: ["owner", "admin"],
+                roles: ["owner", "admin", "org.admin"],
                 type: "billing.canceled",
                 title: t(defaultLocale, "notification.canceled_title"),
                 description: t(defaultLocale, "notification.canceled_description"),
