@@ -145,7 +145,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       navigate(path);
       if (window.innerWidth < 768) setIsSidebarOpen(false);
     },
-    [navigate],
+    [navigate, setIsSidebarOpen],
   );
 
   const navItems = useMemo<WorkspaceSidebarItem[]>(() => {
