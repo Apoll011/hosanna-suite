@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { localeToLanguage, resolveLanguage } from "../src/resolve";
 import { deepMerge } from "../src/merge";
 import { interpolate, lookup, resolveString } from "../src/translate";
+import { sharedMessages } from "../src/messages";
 
 describe("locale edge cases", () => {
   it("accepts mixed-case and underscore locale tags", () => {
@@ -81,5 +82,52 @@ describe("deepMerge edge cases", () => {
     result.nested.value = 9;
     assert.deepEqual(source, { nested: { value: 1 }, list: [1] });
     assert.deepEqual(deepMerge({}), {});
+  });
+});
+
+describe("shared message catalog integrity", () => {
+  function flatten(value: unknown, path = "", output = new Map<string, string>()): Map<string, string> {
+    if (typeof value === "string") {
+      output.set(path, value);
+      return output;
+    }
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [key, child] of Object.entries(value)) {
+        flatten(child, path ? `${path}.${key}` : key, output);
+      }
+    }
+    return output;
+  }
+
+  it("keeps every localized message non-empty and free of leaked undefined values", () => {
+    for (const [language, dictionary] of Object.entries(sharedMessages)) {
+      const entries = flatten(dictionary);
+      assert.ok(entries.size > 100, `${language} catalog should remain comprehensive`);
+      for (const [key, message] of entries) {
+        assert.ok(message.trim().length > 0, `${language}.${key} is empty`);
+        assert.equal(message.includes("undefined"), false, `${language}.${key}`);
+      }
+    }
+  });
+
+  it("uses the same interpolation variables for matching message keys in every language", () => {
+    const entries = Object.entries(sharedMessages).map(([language, dictionary]) => ({
+      language,
+      messages: flatten(dictionary),
+    }));
+    const baseline = entries[0]!;
+    for (const [key, baselineText] of baseline.messages) {
+      const expected = [...baselineText.matchAll(/\{(\w+)\}/g)]
+        .map((match) => match[1]!)
+        .sort();
+      for (const locale of entries.slice(1)) {
+        const translated = locale.messages.get(key);
+        assert.notEqual(translated, undefined, `${locale.language}.${key} is missing`);
+        const actual = [...translated!.matchAll(/\{(\w+)\}/g)]
+          .map((match) => match[1]!)
+          .sort();
+        assert.deepEqual(actual, expected, `${locale.language}.${key}`);
+      }
+    }
   });
 });
