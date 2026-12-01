@@ -4,6 +4,7 @@
  */
 
 import { Table } from "@/src/components/common";
+import { activateOnKey } from "@/src/lib/a11y";
 import { MarqueeSelectionBox } from "@/src/components/explorer";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
@@ -336,6 +337,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
 
   return (
     <div
+      role="presentation"
       ref={containerRef}
       data-tour="songs-list"
       onMouseDown={handleWorkspaceMouseDown}
@@ -514,6 +516,11 @@ export const SongsPage: React.FC<SongsPageProps> = ({
 
       {contextMenu && (
         <div
+          role="menu"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setContextMenu(null);
+          }}
           style={{ top: contextMenu.y, left: contextMenu.x }}
           className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
           onClick={(e) => e.stopPropagation()}

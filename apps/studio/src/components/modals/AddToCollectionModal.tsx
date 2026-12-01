@@ -5,6 +5,7 @@
 
 import { Button, Input, Modal } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
+import { activateOnKey } from "@/src/lib/a11y";
 import { emitOnboardingEvent } from "@/src/lib/tour";
 import { Collection } from "@/src/types";
 import { getFolderColorStyle, getFolderIconComponent } from "@/src/utils/folderCustomization";
@@ -137,9 +138,13 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
               const isSelected = selectedCollectionId === col.id;
 
               return (
-                <label
+                <div
                   key={col.id}
+                  role="radio"
+                  aria-checked={isSelected}
+                  tabIndex={0}
                   onClick={() => setSelectedCollectionId(col.id)}
+                  onKeyDown={activateOnKey}
                   className={`flex items-center justify-between p-3 border rounded-2xl cursor-pointer transition-all ${
                     isSelected
                       ? "bg-sky-50/80 dark:bg-sky-950/40 border-sky-500 shadow-xs"
@@ -173,7 +178,7 @@ export const AddToCollectionModal: React.FC<AddToCollectionModalProps> = ({
                   >
                     {isSelected && <Check className="w-3.5 h-3.5" />}
                   </div>
-                </label>
+                </div>
               );
             })
           )}

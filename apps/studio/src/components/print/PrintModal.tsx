@@ -248,6 +248,7 @@ const PrintModalContent: React.FC<{
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-4 bg-slate-950/60 backdrop-blur-sm"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();

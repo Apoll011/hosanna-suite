@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { activateOnKey } from "@/src/lib/a11y";
 import { BookOpen, Code, Lightbulb, Search, Sparkles, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 
@@ -174,10 +175,12 @@ export const SearchSyntaxModal: React.FC<SearchSyntaxModalProps> = ({
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 bg-black/40 backdrop-blur-sm z-100 flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
+        role="presentation"
         className="bg-m3-card rounded-xl shadow-lg max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200 border border-m3-border"
         onClick={(e) => e.stopPropagation()}
       >
@@ -251,6 +254,9 @@ export const SearchSyntaxModal: React.FC<SearchSyntaxModalProps> = ({
                 {displayedExamples.map((ex) => (
                   <div
                     key={ex.query}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={activateOnKey}
                     onClick={() => {
                       if (onApplyExample) {
                         onApplyExample(ex.query);

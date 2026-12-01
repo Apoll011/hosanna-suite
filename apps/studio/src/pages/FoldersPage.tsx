@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Spinner, EmptyState, Can, CanAll, FileDrop, useCan } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
+import { activateOnKey } from "@/src/lib/a11y";
 import { Folder, Song } from "@/src/types";
 import { FolderOpen, Upload } from "lucide-react";
 import React from "react";
@@ -161,6 +162,7 @@ export const FoldersPage: React.FC = () => {
 
   return (
     <div
+      role="presentation"
       ref={containerRef}
       data-tour="explorer-canvas"
       onMouseDown={handleWorkspaceMouseDown}

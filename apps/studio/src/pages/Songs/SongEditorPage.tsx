@@ -6,6 +6,7 @@
 import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { activateOnKey } from "@/src/lib/a11y";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
 import { usePreviewSettings } from "@/src/hooks/usePreviewSettings";
 import { useI18n } from "@/src/lib/i18n";
@@ -540,6 +541,7 @@ export const SongEditorPage: React.FC = () => {
             />
           }
           <div
+            role="presentation"
             className="hosanna-sheet flex-1 overflow-auto bg-m3-card relative"
             onClick={() => showPreviewSettings && setShowPreviewSettings(false)}
           >

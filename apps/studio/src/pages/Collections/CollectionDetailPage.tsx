@@ -4,6 +4,7 @@
  */
 
 import { Table } from "@/src/components/common";
+import { activateOnKey } from "@/src/lib/a11y";
 import { BatchActionFloatingBar } from "@/src/components/explorer/BatchActionFloatingBar";
 import { MarqueeSelectionBox } from "@/src/components/explorer/MarqueeSelectionBox";
 import type { CollectionToolbarActions } from "@/src/components/layout";
@@ -372,6 +373,7 @@ export const CollectionDetailPage: React.FC = () => {
 
   return (
     <div
+      role="presentation"
       ref={containerRef}
       onMouseDown={handleMouseDown}
       className="flex-1 flex flex-col h-full overflow-hidden bg-m3-bg select-none"
@@ -434,6 +436,9 @@ export const CollectionDetailPage: React.FC = () => {
               return (
                 <div
                   key={song.id}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={activateOnKey}
                   data-item-id={song.id}
                   onClick={(e) => handleSongClick(e, song)}
                   onDoubleClick={() => navigate(`${slugPrefix}/songs/${song.id}`)}
@@ -473,6 +478,7 @@ export const CollectionDetailPage: React.FC = () => {
                   </div>
 
                   <div
+                    role="presentation"
                     className="flex items-center justify-end gap-1"
                     onClick={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
@@ -576,6 +582,11 @@ export const CollectionDetailPage: React.FC = () => {
       {contextMenu &&
         createPortal(
           <div
+            role="menu"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setContextMenu(null);
+            }}
             data-song-context-menu
             style={{ top: contextMenu.y, left: contextMenu.x }}
             className="fixed z-100 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"

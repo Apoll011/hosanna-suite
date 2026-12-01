@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
+import { activateOnKey } from "@/src/lib/a11y";
 import { Folder } from "@/src/types";
 import {
   ChevronDown,
@@ -98,6 +99,11 @@ export const FolderTreeItemNode: React.FC<{
     return (
       <div className="flex flex-col w-full">
         <div
+          role="treeitem"
+          aria-selected={isActive}
+          aria-expanded={hasChildren ? isExpanded : undefined}
+          tabIndex={0}
+          onKeyDown={activateOnKey}
           className={`w-full flex items-center justify-between py-2 pr-3 rounded-xl text-[13px] font-bold transition-colors cursor-pointer group ${
             isActive
               ? "bg-m3-primary/10 text-m3-primary border border-m3-primary/20 shadow-sm"

@@ -225,6 +225,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
               <div
                 data-collection-context-menu
                 role="menu"
+                aria-label={t("explorer.moreOptions")}
                 className="absolute right-0 top-full mt-2 w-52 bg-m3-card border border-m3-border rounded-xl shadow-lg z-50 p-1.5 space-y-0.5 hosanna-enter"
               >
                 <Can permission="export.pdf">
