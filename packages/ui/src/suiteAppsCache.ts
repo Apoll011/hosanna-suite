@@ -32,7 +32,7 @@ type CacheEntry = {
   fetchedAt: number;
 };
 
-let memory: CacheEntry | null = null;
+const memory = new Map<string, CacheEntry>();
 /** One in-flight fetch per page load (keyed by URL). */
 const inflight = new Map<string, Promise<SuiteCatalogApp[]>>();
 /** URLs already refreshed this page load — further calls reuse memory/storage. */
@@ -53,7 +53,7 @@ function readStorage(url: string): SuiteCatalogApp[] | null {
 
 function writeStorage(url: string, apps: SuiteCatalogApp[]): void {
   const entry: CacheEntry = { url, apps, fetchedAt: Date.now() };
-  memory = entry;
+  memory.set(url, entry);
   if (typeof window === "undefined") return;
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(entry));
@@ -64,10 +64,11 @@ function writeStorage(url: string, apps: SuiteCatalogApp[]): void {
 
 /** Sync read of cached apps for immediate paint (memory, then sessionStorage). */
 export function peekSuiteAppsCache(url: string): SuiteCatalogApp[] | null {
-  if (memory?.url === url && Array.isArray(memory.apps)) return memory.apps;
+  const entry = memory.get(url);
+  if (entry && Array.isArray(entry.apps)) return entry.apps;
   const stored = readStorage(url);
   if (stored) {
-    memory = { url, apps: stored, fetchedAt: Date.now() };
+    memory.set(url, { url, apps: stored, fetchedAt: Date.now() });
     return stored;
   }
   return null;
@@ -113,7 +114,7 @@ export async function loadSuiteApps(
 
 /** Test helper — clears memory + session flag (does not wipe sessionStorage). */
 export function resetSuiteAppsCacheForTests(): void {
-  memory = null;
+  memory.clear();
   inflight.clear();
   refreshedThisLoad.clear();
 }
