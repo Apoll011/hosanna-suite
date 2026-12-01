@@ -79,6 +79,7 @@ export function MigrationSection() {
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
+                      aria-label={app.name}
                       onClick={() => setSelectedId(app.id)}
                       className={`group flex w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-all duration-200 ${
                         isSelected

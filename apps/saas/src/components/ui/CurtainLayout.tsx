@@ -232,6 +232,7 @@ export function Footer() {
         <div className="mt-10 flex flex-wrap items-center justify-center sm:justify-end gap-3.5">
           <button
             type="button"
+            aria-label="Get it on Google Play"
             className="bg-[#0369a1] text-white rounded-xl px-5 py-3 inline-flex items-center gap-3 shadow-sm cursor-default select-none"
           >
             <svg
@@ -252,6 +253,7 @@ export function Footer() {
 
           <button
             type="button"
+            aria-label="Download on the App Store"
             className="bg-[#0369a1] text-white rounded-xl px-5 py-3 inline-flex items-center gap-3 shadow-sm cursor-default select-none"
           >
             <svg
