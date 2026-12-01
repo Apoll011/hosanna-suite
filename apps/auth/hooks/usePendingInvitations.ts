@@ -7,9 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 
 export type InvitationAction = "accept" | "decline";
 
-export type InvitationActionResult =
-  | { ok: true; slug: string | null }
-  | { ok: false };
+export type InvitationActionResult = { ok: true; slug: string | null } | { ok: false };
 
 export type PendingInvitationsState = {
   invitations: UserInvitation[];
@@ -62,9 +60,10 @@ export function usePendingInvitations(enabled = true): PendingInvitationsState {
       try {
         const result = await authClient.organization.acceptInvitation({ invitationId });
         if (result.error) throw result.error;
-        const data = result.data as
-          | { organization?: { slug?: string | null } | null; slug?: string | null }
-          | null;
+        const data = result.data as {
+          organization?: { slug?: string | null } | null;
+          slug?: string | null;
+        } | null;
         return { ok: true, slug: data?.organization?.slug ?? data?.slug ?? null };
       } catch {
         setInvitations(previous);

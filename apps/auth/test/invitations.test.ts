@@ -102,7 +102,14 @@ describe("parsePendingInvitations", () => {
 
   it("uses the organization name when present", () => {
     const [invitation] = parsePendingInvitations(
-      [{ id: "inv-1", organizationId: "org-1", organizationName: "Hope Church", status: "pending" }],
+      [
+        {
+          id: "inv-1",
+          organizationId: "org-1",
+          organizationName: "Hope Church",
+          status: "pending",
+        },
+      ],
       NOW,
     );
 

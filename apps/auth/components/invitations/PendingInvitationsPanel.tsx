@@ -141,9 +141,7 @@ export function PendingInvitationsPanel({
     <Surface
       as="section"
       aria-labelledby="pending-invitations-title"
-      className={
-        variant === "home" ? "border-m3-primary/25 bg-m3-primary/5" : undefined
-      }
+      className={variant === "home" ? "border-m3-primary/25 bg-m3-primary/5" : undefined}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
