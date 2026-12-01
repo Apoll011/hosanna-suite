@@ -137,16 +137,11 @@ export function canAny(source: RoleSource, permissions: readonly PermissionStrin
   return permissions.some((permission) => can(source, permission));
 }
 
-/**
- * Roles that may manage teams workspace-wide. `planning.lead` is deliberately
- * excluded because its team grant is scoped to teams the user belongs to.
- */
 export function hasUnscopedTeamPermission(
   source: RoleSource,
   action: "create" | "update" | "delete",
 ): boolean {
-  const permission = `team.${action}` as PermissionString;
-  return resolveRoles(source).some((role) => role !== "planning.lead" && can([role], permission));
+  return can(source, `team.${action}` as PermissionString);
 }
 
 /**
@@ -165,16 +160,6 @@ export function canAssignRole(actor: RoleSource, target: RoleSource): boolean {
   if (actorRoles.includes("admin") || actorRoles.includes("org.admin")) return true;
 
   const actorPermissions = new Set(effectivePermissions(actorRoles));
-  const targetNeedsUnscopedTeamUpdate = targetRoles.some(
-    (role) => role !== "planning.lead" && can([role], "team.update"),
-  );
-  if (
-    targetNeedsUnscopedTeamUpdate &&
-    !hasUnscopedTeamPermission(actorRoles, "update")
-  ) {
-    return false;
-  }
-
   return targetRoles.every((role) =>
     permissionsForRole(role).every((permission) => actorPermissions.has(permission)),
   );
