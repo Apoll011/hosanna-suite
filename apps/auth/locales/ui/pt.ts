@@ -864,6 +864,8 @@ export const pt = {
       joinedLabel: "Entrou em",
       detailsTitle: "Detalhes do membro",
       leaveOrg: "Sair da organização",
+      onlyOwnerLeaveNote:
+        "É o único proprietário. Nomeie outro proprietário ou transfira a propriedade antes de sair.",
       removeMember: "Remover membro",
       rbacTitle: "Acesso",
       changeRole: "Editar acesso",

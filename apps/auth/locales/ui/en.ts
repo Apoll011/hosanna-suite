@@ -864,6 +864,8 @@ export const en: typeof pt = {
       joinedLabel: "Joined",
       detailsTitle: "Member details",
       leaveOrg: "Leave organization",
+      onlyOwnerLeaveNote:
+        "You are the only owner. Appoint another owner or transfer ownership before leaving.",
       removeMember: "Remove member",
       rbacTitle: "Access",
       changeRole: "Edit access",

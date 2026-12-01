@@ -3,6 +3,7 @@ import {
   ROLE_PRESETS,
   can,
   canAssignRole,
+  isOwner,
   normalizeAssignedRoles,
   serializeAssignedRoles,
   type RoleId,
@@ -82,6 +83,17 @@ export function toggleRole(current: MemberRoleSource, role: RoleId, enabled: boo
 }
 
 export type MemberLike = { id: string; role: string };
+
+export function isOnlyOrganizationOwner(
+  members: readonly { userId: string; role: string }[],
+  userId: string,
+): boolean {
+  return (
+    Boolean(userId) &&
+    members.some((member) => member.userId === userId && isOwner(member.role)) &&
+    members.filter((member) => isOwner(member.role)).length === 1
+  );
+}
 
 export function isLastMemberManager(members: readonly MemberLike[], memberId: string): boolean {
   const target = members.find((member) => member.id === memberId);

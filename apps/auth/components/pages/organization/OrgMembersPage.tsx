@@ -7,7 +7,12 @@ import { useActiveOrganization, type OrgMember } from "@/hooks/useActiveOrganiza
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
 import { orgInitials, roleLabel } from "@/lib/organization/ui";
-import { canSaveAccess, isLastMemberManager, memberRoleIds } from "@/lib/organization/memberRoles";
+import {
+  canSaveAccess,
+  isLastMemberManager,
+  isOnlyOrganizationOwner,
+  memberRoleIds,
+} from "@/lib/organization/memberRoles";
 import { can, isOwner, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
 import {
   Badge,
@@ -43,6 +48,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 
 import { MemberRolePicker } from "./MemberRolePicker";
 
@@ -135,6 +141,7 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
       role: roleOverrides[member.id] ?? member.role,
     }));
   }, [organization?.members, roleOverrides]);
+  const isOnlyOwner = isOnlyOrganizationOwner(members, user?.id ?? "");
 
   const selected = useMemo(
     () => (selectedId ? (members.find((member) => member.id === selectedId) ?? null) : null),
@@ -411,6 +418,7 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
   };
 
   const handleLeave = async () => {
+    if (isOnlyOwner) return;
     setBusy(true);
     try {
       const { error } = await authClient.organization.leave({
@@ -657,7 +665,24 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
                   <h4 className="text-sm font-semibold text-m3-danger">{t("org.danger.title")}</h4>
                 </div>
                 <p className="text-xs text-m3-secondary">{t("org.danger.leaveDesc")}</p>
-                <Button variant="outline" size="sm" onClick={() => setConfirmLeave(true)}>
+                {isOnlyOwner ? (
+                  <p className="text-xs text-m3-secondary" id="leave-owner-restriction">
+                    {t("settings.memberProfile.onlyOwnerLeaveNote")}{" "}
+                    <Link
+                      href="/account/organization/members"
+                      className="font-medium text-m3-primary hover:underline"
+                    >
+                      {t("account.nav.members")}
+                    </Link>
+                  </p>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isOnlyOwner}
+                  aria-describedby={isOnlyOwner ? "leave-owner-restriction" : undefined}
+                  onClick={() => setConfirmLeave(true)}
+                >
                   {t("settings.memberProfile.leaveOrg")}
                 </Button>
               </div>
@@ -719,7 +744,12 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
                 <Button variant="outline" onClick={() => setConfirmLeave(false)}>
                   {t("common.back")}
                 </Button>
-                <Button variant="primary" isLoading={busy} onClick={() => void handleLeave()}>
+                <Button
+                  variant="primary"
+                  isLoading={busy}
+                  disabled={isOnlyOwner}
+                  onClick={() => void handleLeave()}
+                >
                   {t("settings.memberProfile.leaveOrg")}
                 </Button>
               </div>

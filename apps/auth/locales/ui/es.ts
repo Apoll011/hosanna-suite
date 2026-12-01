@@ -866,6 +866,8 @@ export const es: typeof pt = {
       joinedLabel: "Alta",
       detailsTitle: "Detalles del miembro",
       leaveOrg: "Salir de la organización",
+      onlyOwnerLeaveNote:
+        "Eres la única persona propietaria. Nombra a otra persona propietaria o transfiere la propiedad antes de salir.",
       removeMember: "Eliminar miembro",
       rbacTitle: "Acceso",
       changeRole: "Editar acceso",

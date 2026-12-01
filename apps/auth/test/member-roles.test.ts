@@ -11,6 +11,7 @@ import {
   grantableRoles,
   isGrantable,
   isLastMemberManager,
+  isOnlyOrganizationOwner,
   matchingPreset,
   memberRoleIds,
   presetRoles,
@@ -107,6 +108,25 @@ describe("toggleRole", () => {
   it("ignores owner and the baseline", () => {
     assert.deepEqual(toggleRole(["org.member"], "owner", true), ["org.member"]);
     assert.deepEqual(toggleRole(["org.member"], "org.member", false), ["org.member"]);
+  });
+});
+
+describe("organization owner guardrails", () => {
+  const members = [
+    { userId: "owner-1", role: "owner" },
+    { userId: "member-1", role: "org.member" },
+  ];
+
+  it("detects the current user's sole ownership", () => {
+    assert.equal(isOnlyOrganizationOwner(members, "owner-1"), true);
+    assert.equal(isOnlyOrganizationOwner(members, "member-1"), false);
+  });
+
+  it("allows leaving when another owner exists", () => {
+    assert.equal(
+      isOnlyOrganizationOwner([...members, { userId: "owner-2", role: "owner" }], "owner-1"),
+      false,
+    );
   });
 });
 

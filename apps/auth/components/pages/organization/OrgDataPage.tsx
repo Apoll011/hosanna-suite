@@ -3,10 +3,12 @@
 
 import { AccountCenter } from "@/components/account/AccountCenter";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
+import { isOnlyOrganizationOwner } from "@/lib/organization/memberRoles";
 import { authClient } from "@/lib/auth/client";
 import { backupApi, type BackupDocument } from "@/lib/services/backup-api";
 import { useI18n } from "@/lib/ui/i18n";
 import { Button, Can, Modal, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
+import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -22,6 +24,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export function OrgDataPage() {
   const { t } = useI18n();
   const { organization, capabilities, isLoading, user } = useActiveOrganization();
+  const isOnlyOwner = isOnlyOrganizationOwner(organization?.members ?? [], user?.id ?? "");
   const canExportPerm = useCan("backup.export");
   const canImportPerm = useCan("backup.import");
 
@@ -167,7 +170,7 @@ export function OrgDataPage() {
   };
 
   const handleLeave = async () => {
-    if (!organization) return;
+    if (!organization || isOnlyOwner) return;
     setDangerBusy(true);
     try {
       await authClient.organization.leave({ organizationId: organization.id });
@@ -411,8 +414,25 @@ export function OrgDataPage() {
                     {t("settings.memberProfile.leaveOrg")}
                   </p>
                   <p className="text-xs text-m3-secondary mt-0.5">{t("org.danger.leaveDesc")}</p>
+                  {isOnlyOwner ? (
+                    <p className="mt-1 text-xs text-m3-secondary" id="leave-owner-restriction">
+                      {t("settings.memberProfile.onlyOwnerLeaveNote")}{" "}
+                      <Link
+                        href="/account/organization/members"
+                        className="font-medium text-m3-primary hover:underline"
+                      >
+                        {t("account.nav.members")}
+                      </Link>
+                    </p>
+                  ) : null}
                 </div>
-                <Button variant="outline" size="sm" onClick={() => setLeaveOpen(true)}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isOnlyOwner}
+                  aria-describedby={isOnlyOwner ? "leave-owner-restriction" : undefined}
+                  onClick={() => setLeaveOpen(true)}
+                >
                   {t("settings.memberProfile.leaveOrg")}
                 </Button>
               </div>
@@ -556,7 +576,12 @@ export function OrgDataPage() {
               <Button variant="outline" onClick={() => setLeaveOpen(false)}>
                 {t("common.back")}
               </Button>
-              <Button variant="primary" isLoading={dangerBusy} onClick={() => void handleLeave()}>
+              <Button
+                variant="primary"
+                isLoading={dangerBusy}
+                disabled={isOnlyOwner}
+                onClick={() => void handleLeave()}
+              >
                 {t("settings.memberProfile.leaveOrg")}
               </Button>
             </div>
