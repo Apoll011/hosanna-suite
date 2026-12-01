@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { SUITE_APP_REGISTRY, getSuiteAppUrl, listSuiteApps } from "../src/index.js";
+import { getSuiteAppUrl, listSuiteApps, SUITE_APP_REGISTRY } from "../src/suite/apps.js";
 
 const env = {
   authOrigin: "https://auth.hosanna.live",

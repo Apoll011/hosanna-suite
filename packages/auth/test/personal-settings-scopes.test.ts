@@ -10,10 +10,35 @@ import {
   mergeAppSettingsMaps,
   mergePersonalSettingsPreservingApps,
   registerAppSettingsScope,
-  resetPersonalSettings,
   updateAppSettings,
+} from "../src/personal-settings/scopes.js";
+import {
+  getPersonalSettings,
+  resetPersonalSettings,
   updatePersonalSettings,
-} from "../src/personal-settings/index.js";
+} from "../src/personal-settings/store.js";
+import {
+  CROSS_APP_KEYS,
+  DEFAULT_PERSONAL_SETTINGS,
+  PERSONAL_SETTINGS_KEY,
+  THEME_COOKIE,
+} from "../src/personal-settings/types.js";
+
+describe("personal settings constants", () => {
+  it("defines shared keys and defaults consistently", () => {
+    assert.equal(PERSONAL_SETTINGS_KEY, "personal-settings");
+    assert.equal(THEME_COOKIE, "hosanna_color_scheme");
+    assert.deepEqual(CROSS_APP_KEYS, ["theme", "language"]);
+    assert.deepEqual(DEFAULT_PERSONAL_SETTINGS, {
+      language: "auto",
+      theme: "light",
+      apps: {},
+    });
+    resetPersonalSettings();
+    assert.equal(getPersonalSettings().language, "auto");
+    assert.equal(getPersonalSettings().theme, "light");
+  });
+});
 
 describe("app settings scope registry", () => {
   it("registers a scope idempotently and resolves defaults", () => {
