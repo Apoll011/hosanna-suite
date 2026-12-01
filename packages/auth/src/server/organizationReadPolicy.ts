@@ -24,9 +24,7 @@ export function filterOrganizationReadData(
 ): RecordValue {
   const filtered = { ...organization };
   if (!access.members && Array.isArray(filtered.members)) {
-    filtered.members = filtered.members.filter(
-      (member) => asRecord(member)?.userId === userId,
-    );
+    filtered.members = filtered.members.filter((member) => asRecord(member)?.userId === userId);
   }
   if (!access.teams && Array.isArray(filtered.teams)) filtered.teams = [];
   return filtered;
@@ -61,7 +59,7 @@ export function organizationReadPolicy(prisma: PrismaClient) {
     const input = query ?? body;
     const teamId =
       path === "/organization/list-team-members"
-        ? readString(input, "teamId") ?? session.session.activeTeamId
+        ? (readString(input, "teamId") ?? session.session.activeTeamId)
         : null;
     let organizationId =
       readString(input, "organizationId") ?? session.session.activeOrganizationId;

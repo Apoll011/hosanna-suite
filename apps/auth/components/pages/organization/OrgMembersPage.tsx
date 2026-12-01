@@ -736,9 +736,7 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
       <div className="space-y-5">
         <PageHeader
           title={t(canAccessMembers ? "org.members.title" : "org.invitations.title")}
-          description={t(
-            canAccessMembers ? "org.members.desc" : "org.invitations.description",
-          )}
+          description={t(canAccessMembers ? "org.members.desc" : "org.invitations.description")}
           actions={
             <div className="flex items-center gap-2">
               <Button

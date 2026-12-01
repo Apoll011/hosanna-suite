@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/ui",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Hosanna shared UI primitives for Studio, Auth, and SaaS",
