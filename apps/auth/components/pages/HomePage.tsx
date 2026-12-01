@@ -1,8 +1,10 @@
 "use client";
 import { authDashboardRegistry, authDashboardRenderers } from "@/components/dashboard/registry";
 import { WidgetGalleryModal } from "@/components/dashboard/WidgetGalleryModal";
+import { PendingInvitationsPanel } from "@/components/invitations/PendingInvitationsPanel";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useAuthUser } from "@/hooks/useAuthUser";
+import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { homeSettings, migrateLegacyFavorites } from "@/lib/dashboard/settings";
 import { useI18n } from "@/lib/ui/i18n";
 import { resolveEffectivePermissions } from "@hosanna/auth";
@@ -36,6 +38,7 @@ const APPS_URL = "/api/suite/apps";
 export function HomePage() {
   const { t } = useI18n();
   const { user, isLoading: userLoading } = useAuthUser({ loginRedirect: "/login?redirect=/home" });
+  const pendingInvitations = usePendingInvitations(!userLoading && Boolean(user));
   const {
     organization,
     organizations,
@@ -228,6 +231,8 @@ export function HomePage() {
           </Button>
         )}
       </header>
+
+      <PendingInvitationsPanel state={pendingInvitations} variant="home" />
 
       {error ? (
         <p role="alert" className="text-sm text-m3-danger">
