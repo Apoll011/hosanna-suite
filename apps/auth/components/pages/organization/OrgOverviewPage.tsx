@@ -6,7 +6,8 @@ import { OrgSwitcher } from "@/components/account/OrgSwitcher";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useI18n } from "@/lib/ui/i18n";
 import type { TranslationKey } from "@/lib/ui/i18n";
-import { Button, PageHeader, Spinner, Surface } from "@hosanna/ui";
+import type { PermissionString } from "@hosanna/auth";
+import { Button, Can, PageHeader, Spinner, Surface } from "@hosanna/ui";
 import {
   Activity,
   ArrowUpRight,
@@ -16,6 +17,7 @@ import {
   Database,
   MapPin,
   Users,
+  UsersRound,
 } from "lucide-react";
 import Link from "next/link";
 import type { ComponentType } from "react";
@@ -25,6 +27,7 @@ type QuickLink = {
   labelKey: TranslationKey;
   descKey: TranslationKey;
   icon: ComponentType<{ className?: string }>;
+  permission?: PermissionString;
 };
 
 const QUICK_LINKS: QuickLink[] = [
@@ -39,6 +42,14 @@ const QUICK_LINKS: QuickLink[] = [
     labelKey: "account.nav.members",
     descKey: "accountOrg.members.description",
     icon: Users,
+    permission: "member.access",
+  },
+  {
+    href: "/account/organization/teams",
+    labelKey: "account.nav.teams",
+    descKey: "teams.descriptionShort",
+    icon: UsersRound,
+    permission: "team.access",
   },
   {
     href: "/account/organization/billing",
@@ -157,22 +168,24 @@ export function OrgOverviewPage() {
                 const Icon = link.icon;
                 return (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="group flex items-start gap-3 rounded-lg px-2 py-2.5 -mx-2 hover:bg-m3-hover transition-colors"
-                    >
-                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-m3-sidebar border border-m3-border/60 text-m3-secondary group-hover:text-m3-primary transition-colors">
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium text-m3-text group-hover:text-m3-primary transition-colors">
-                          {t(link.labelKey)}
+                    <Can permission={link.permission ?? "organization.update"}>
+                      <Link
+                        href={link.href}
+                        className="group flex items-start gap-3 rounded-lg px-2 py-2.5 -mx-2 hover:bg-m3-hover transition-colors"
+                      >
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-m3-sidebar border border-m3-border/60 text-m3-secondary group-hover:text-m3-primary transition-colors">
+                          <Icon className="h-4 w-4" />
                         </span>
-                        <span className="block text-caption text-m3-secondary line-clamp-2">
-                          {t(link.descKey)}
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium text-m3-text group-hover:text-m3-primary transition-colors">
+                            {t(link.labelKey)}
+                          </span>
+                          <span className="block text-caption text-m3-secondary line-clamp-2">
+                            {t(link.descKey)}
+                          </span>
                         </span>
-                      </span>
-                    </Link>
+                      </Link>
+                    </Can>
                   </li>
                 );
               })}
