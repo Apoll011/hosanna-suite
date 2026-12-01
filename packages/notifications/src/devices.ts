@@ -8,16 +8,16 @@ import type { PushDeviceTarget, RegisterDeviceInput } from "./types.js";
 export async function registerPushDevice(prisma: any, input: RegisterDeviceInput) {
   const fid = input.fid?.trim();
   const token = input.token?.trim();
-  if (Boolean(fid) === Boolean(token)) {
-    throw new Error("Provide exactly one push target.");
-  }
   let target: PushDeviceTarget;
-  if (fid) {
+  if (input.fid !== undefined) {
+    if (!fid || input.token !== undefined) {
+      throw new Error("Provide exactly one non-empty push target.");
+    }
     target = { fid };
   } else if (token) {
     target = { token };
   } else {
-    throw new Error("Provide exactly one push target.");
+    throw new Error("Provide exactly one non-empty push target.");
   }
   const targetWhere = "fid" in target ? { fid: target.fid } : { token: target.token };
 

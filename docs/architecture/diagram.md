@@ -129,7 +129,7 @@ flowchart TB
   FLUTTER -->|"listen annotations/notes"| FS
   NOTIF --> FCM
   S_AGENDA --> FCM
-  FLUTTER -->|"session.fcm"| FCM
+  FLUTTER -->|"register FID"| NOTIF
   STUDIO -->|"inbox + FCM"| NOTIF
 
   AI_API --> S_AI
@@ -151,6 +151,7 @@ sequenceDiagram
   participant U as User
   participant C as Studio / Flutter
   participant BA as Better Auth
+  participant NOTIF as Auth Notifications
   participant API as Domain + Replication
   participant PG as Postgres
   participant FS as Firestore
@@ -177,8 +178,9 @@ sequenceDiagram
   FS-->>C: snapshot → refresh UI
 
   Note over C,FCM: Push
-  C->>BA: update-session fcm+notify
-  API->>FCM: agenda / inbox push
+  C->>NOTIF: POST /api/notifications/devices {fid, enabled}
+  NOTIF->>PG: upsert PushDevice
+  NOTIF->>FCM: Admin SDK send(fid)
   FCM-->>C: deep link → song/service
 ```
 
