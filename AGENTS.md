@@ -22,6 +22,7 @@ Do **not** duplicate this handbook into committed rules unless asked. Per-app ex
 ```
 apps/auth      → auth.hosanna.live (Better Auth UI, /home hub, billing, notifications APIs)
 apps/studio    → studio.hosanna.live (Vite planning dashboard, local-first)
+apps/planning  → Planning workspace (Vite, consumes the established Studio client runtime)
 apps/api       → api.hosanna.live (replication, domain APIs, MCP)
 apps/saas      → hosanna.live marketing
 packages/*     → shared: auth, ui, db, i18n, chordpro, … (favicons live in each app’s public/)
@@ -37,6 +38,7 @@ pnpm install
 pnpm --filter @hosanna/auth build
 pnpm --filter @hosanna/auth-app dev      # auth ~5174
 pnpm --filter @hosanna/studio dev
+pnpm --filter @hosanna/planning dev
 pnpm --filter @hosanna/api dev
 pnpm typecheck
 pnpm test
@@ -173,6 +175,8 @@ When editing a file, **strip narrative comments you would not be allowed to add*
 - `@hosanna/auth`: shared auth factory helpers, suite registry, **personal-settings** store + scope registry. Apps configure a host (`configurePersonalSettings`); they do not reimplement the store.
 - `@hosanna/auth/server`: server-only Better Auth factory; do not import from Vite/Studio client bundles.
 - `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives). Prefer these over one-off copies.
+- Planning reuses Studio's auth, local database, API, permission, and replication providers. Do not add a second auth/session/database/sync implementation; extract only after identifying a clear shared package boundary.
+- Studio and Planning both use `@hosanna/ui` workspace shell primitives. Keep app navigation and page behavior host-owned.
 - `@hosanna/db` / Prisma: schema and migrations; treat destructive DB ops as forbidden (see §10).
 - App-scoped prefs → `registerAppSettingsScope` / `apps.<id>` (see suite-hub doc). Do not dump app-only keys onto root personal settings.
 - Shared user-facing copy that crosses apps → `@hosanna/i18n`. Truly app-specific strings may live in that app’s locale files.
