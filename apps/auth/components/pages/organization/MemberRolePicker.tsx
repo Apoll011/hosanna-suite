@@ -114,7 +114,7 @@ export function MemberRolePicker({
                       aria-disabled={roleDisabled}
                       disabled={roleDisabled}
                       title={!allowed ? t("settings.members.cannotGrant") : undefined}
-                      onClick={() => onChange(toggleRole(selected, role, !checked))}
+                      onClick={() => onChange(toggleRole(value, role, !checked))}
                       className={cn(
                         "flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left transition-colors",
                         checked

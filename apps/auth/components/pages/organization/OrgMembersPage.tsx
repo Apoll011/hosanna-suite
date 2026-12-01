@@ -69,6 +69,7 @@ function RoleChips({
   role: string;
   size?: "sm" | "md";
 }) {
+  const { t } = useI18n();
   const tokens = role
     .split(",")
     .map((token) => token.trim())
@@ -81,7 +82,7 @@ function RoleChips({
           {isOwner(token) ? (
             <Crown className="mr-1 h-3 w-3" aria-hidden="true" />
           ) : null}
-          {roleLabel(token, (key) => key)}
+          {roleLabel(token, t)}
         </Badge>
       ))}
     </span>
@@ -519,12 +520,6 @@ export function OrgMembersPage() {
                         {t("settings.members.you")}
                       </Badge>
                     ) : null}
-                    {ownerMember ? (
-                      <Badge variant="accent" size="sm">
-                        <Crown className="mr-1 h-3 w-3" aria-hidden="true" />
-                        {roleLabel("owner", t)}
-                      </Badge>
-                    ) : null}
                   </div>
                   {selected.user?.email ? (
                     <p className="flex items-center gap-1.5 truncate text-sm text-m3-secondary">
@@ -792,7 +787,6 @@ export function OrgMembersPage() {
                     const name =
                       member.user?.name || member.user?.email || t("settings.members.memberRole");
                     const isSelf = user?.id === member.userId;
-                    const memberOwner = isOwner(member.role);
                     return (
                       <li key={member.id}>
                         <button
@@ -822,12 +816,6 @@ export function OrgMembersPage() {
                                   </span>
                                 ) : null}
                               </p>
-                              {memberOwner ? (
-                                <Badge variant="accent" size="sm">
-                                  <Crown className="mr-1 h-3 w-3" aria-hidden="true" />
-                                  {roleLabel("owner", t)}
-                                </Badge>
-                              ) : null}
                             </div>
                             <p className="truncate text-xs text-m3-secondary">
                               {member.user?.email}
@@ -837,7 +825,7 @@ export function OrgMembersPage() {
                             </div>
                           </div>
                           <div className="hidden shrink-0 items-center gap-2 sm:flex">
-                            {!memberOwner ? <RoleChips role={member.role} /> : null}
+                            <RoleChips role={member.role} />
                             <ChevronRight
                               className="h-4 w-4 text-m3-secondary/50 transition-colors group-hover:text-m3-secondary"
                               aria-hidden="true"
