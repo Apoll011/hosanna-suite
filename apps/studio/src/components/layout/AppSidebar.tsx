@@ -352,7 +352,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const footer = (
     <div className="mt-auto shrink-0">
-      <AnyRoleGate roles={["owner", "admin"]}>
+      <AnyRoleGate roles={["owner", "admin", "org.admin"]}>
         <WorkspaceNavItem
           icon={<Trash2 className="h-4 w-4" />}
           label={t("sidebar.trash")}
@@ -371,7 +371,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           <AccountMenu
             variant="extended"
             collapsed={isSidebarCollapsed}
-            triggerSubtitle={getRoleLabel(user.role ?? "guest")}
+            triggerSubtitle={getRoleLabel(user.role ?? "org.member")}
             user={{
               name: user.name,
               email: user.email,

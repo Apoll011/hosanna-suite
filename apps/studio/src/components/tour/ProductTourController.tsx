@@ -49,7 +49,7 @@ export const ProductTourController: React.FC = () => {
   /** Prevents missed-toast onDismiss from firing after user clicks Start. */
   const missedAcceptedRef = useRef(false);
 
-  const isGuest = role === "guest";
+  const isGuest = !role;
   const isFoldersView = view === "explorer";
   const demo = isDemoMode();
 
@@ -68,7 +68,7 @@ export const ProductTourController: React.FC = () => {
     // Phase B will isolate IDB; until then open demo with an onboarding hint.
     const url = new URL("/demo", window.location.origin);
     url.searchParams.set("onboarding", "1");
-    url.searchParams.set("role", role ?? "musician");
+    url.searchParams.set("role", role ?? "org.member");
     window.open(url.toString(), "_blank", "noopener,noreferrer");
   }, [role]);
 

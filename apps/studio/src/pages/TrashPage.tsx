@@ -42,7 +42,7 @@ export const TrashPage: React.FC = () => {
   const { organization } = useAuth();
   const { navigate } = useAppNavigate();
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
-  const { matched: canManageTrash, loading: roleLoading } = useAnyRole("owner", "admin");
+  const { matched: canManageTrash, loading: roleLoading } = useAnyRole("owner", "admin", "org.admin");
 
   const typeLabel = (type: string): string =>
     type === "folder"

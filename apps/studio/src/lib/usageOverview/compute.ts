@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { parseRoles } from "@hosanna/auth";
 export type UsageResourceId =
   "songs" | "members" | "services" | "events" | "collections" | "folders" | "storage";
 
@@ -126,8 +127,9 @@ export function computeUsageOverview(input: UsageOverviewInput): UsageOverviewSu
 
   const memberRoles: Record<string, number> = {};
   for (const member of input.members) {
-    const role = member.role || "member";
-    memberRoles[role] = (memberRoles[role] ?? 0) + 1;
+    for (const role of parseRoles(member.role || "org.member")) {
+      memberRoles[role] = (memberRoles[role] ?? 0) + 1;
+    }
   }
 
   const estimatedDataBytes = estimateJsonBytes(input.sizeSources ?? []);
