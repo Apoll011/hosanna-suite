@@ -127,7 +127,9 @@ describe("ChordPro i18n messages", () => {
       for (const value of Object.values(messages)) {
         const text =
           typeof value === "function"
-            ? (value as unknown as (...args: Array<string | number>) => string)("X", "Y", 1)
+            ? (value as unknown as (...args: string[]) => string)(
+                ...Array.from({ length: value.length }, (_, index) => String(index + 1)),
+              )
             : value;
         assert.equal(typeof text, "string");
         assert.ok(text.length > 0);

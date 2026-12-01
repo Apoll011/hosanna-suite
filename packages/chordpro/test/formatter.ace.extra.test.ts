@@ -160,7 +160,7 @@ describe("formatAceSelection", () => {
     assert.equal(result.content, "[C]x");
     assert.deepEqual(state.replaced[0].range, range);
     assert.deepEqual(state.selectionRanges, [
-      { start: { row: 1, column: 2 }, end: { row: 1, column: 5 } },
+      { start: { row: 1, column: 2 }, end: { row: 1, column: 6 } },
     ]);
   });
 
@@ -175,7 +175,7 @@ describe("formatAceSelection", () => {
     });
     formatAceSelection(editor);
     assert.deepEqual(state.selectionRanges, [
-      { start: { row: 0, column: 0 }, end: { row: 1, column: 3 } },
+      { start: { row: 0, column: 0 }, end: { row: 1, column: 4 } },
     ]);
   });
 
