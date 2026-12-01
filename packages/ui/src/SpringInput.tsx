@@ -105,11 +105,7 @@ export const SpringInput = forwardRef<HTMLInputElement, SpringInputProps>(functi
     const current = charsRef.current;
 
     let prefix = 0;
-    while (
-      prefix < previous.length &&
-      prefix < next.length &&
-      previous[prefix] === next[prefix]
-    ) {
+    while (prefix < previous.length && prefix < next.length && previous[prefix] === next[prefix]) {
       prefix += 1;
     }
     let suffix = 0;

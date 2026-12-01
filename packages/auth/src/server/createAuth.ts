@@ -949,12 +949,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
             await invalidateRoleCaches();
           },
 
-          afterUpdateMemberRole: async ({
-            member,
-            previousRole,
-            user,
-            organization,
-          }) => {
+          afterUpdateMemberRole: async ({ member, previousRole, user, organization }) => {
             const added = parseRoles(member.role).filter(
               (role) => !parseRoles(previousRole).includes(role),
             );
@@ -972,10 +967,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
 
             try {
               const locale = await getOrgLocale(organization.id);
-              if (
-                can(member.role, "member.update") &&
-                !can(previousRole, "member.update")
-              ) {
+              if (can(member.role, "member.update") && !can(previousRole, "member.update")) {
                 await emails.sendPromotedToAdminEmail(user.email, {
                   first_name: user.name,
                   church_name: organization.name,

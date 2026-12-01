@@ -66,10 +66,7 @@ export function resolveEffectivePermissions(opts: {
   appRoles: AppRoleId[];
 } {
   const source =
-    opts.roles ??
-    [opts.orgRole ?? "", ...(opts.appRoles ?? [])]
-      .filter(Boolean)
-      .join(",");
+    opts.roles ?? [opts.orgRole ?? "", ...(opts.appRoles ?? [])].filter(Boolean).join(",");
   const held = resolveRoles(source);
   const granted = new Set(
     effectivePermissions(held).filter((permission) => DOMAIN_PERMISSIONS.has(permission)),

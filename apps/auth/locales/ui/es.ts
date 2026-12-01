@@ -789,8 +789,7 @@ export const es: typeof pt = {
       loadingInvites: "Cargando invitaciones…",
       noInvites: "Sin invitaciones pendientes.",
       noInvitesTitle: "Sin invitaciones pendientes",
-      noInvitesDesc:
-        "Invita a alguien y su invitación aparecerá aquí hasta que la acepte.",
+      noInvitesDesc: "Invita a alguien y su invitación aparecerá aquí hasta que la acepte.",
       memberRole: "Miembro",
       you: "tú",
       today: "hoy",
@@ -849,8 +848,7 @@ export const es: typeof pt = {
       accessUpdateError: "No se pudo actualizar el acceso. Inténtalo de nuevo.",
       editInviteTitle: "Editar acceso de la invitación",
       editInviteDesc: "Actualiza lo que {email} podrá hacer.",
-      editInviteWarning:
-        "Al guardar, el enlace actual se sustituye y el correo se reenvía.",
+      editInviteWarning: "Al guardar, el enlace actual se sustituye y el correo se reenvía.",
       updateInvite: "Actualizar invitación",
       updatingInvite: "Actualizando…",
       inviteUpdated: "Invitación para {email} actualizada.",

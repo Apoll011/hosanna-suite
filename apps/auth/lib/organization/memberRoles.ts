@@ -19,12 +19,7 @@ export const ROLE_GROUPS: ReadonlyArray<{ id: RoleArea; roles: readonly RoleId[]
   },
   {
     id: "planning",
-    roles: [
-      "planning.participant",
-      "planning.coordinator",
-      "planning.lead",
-      "planning.manager",
-    ],
+    roles: ["planning.participant", "planning.coordinator", "planning.lead", "planning.manager"],
   },
   { id: "platform", roles: ["platform.ai-user", "platform.notifier"] },
 ];
@@ -68,16 +63,10 @@ export function availablePresets(actor: MemberRoleSource): RolePresetId[] {
 
 export function matchingPreset(source: MemberRoleSource): RolePresetId | null {
   const key = serializeAssignedRoles(source);
-  return (
-    PRESET_IDS.find((id) => serializeAssignedRoles(ROLE_PRESETS[id]) === key) ?? null
-  );
+  return PRESET_IDS.find((id) => serializeAssignedRoles(ROLE_PRESETS[id]) === key) ?? null;
 }
 
-export function toggleRole(
-  current: MemberRoleSource,
-  role: RoleId,
-  enabled: boolean,
-): RoleId[] {
+export function toggleRole(current: MemberRoleSource, role: RoleId, enabled: boolean): RoleId[] {
   if (role === "owner" || role === "org.member") return memberRoleIds(current);
   const held = new Set(memberRoleIds(current));
   if (enabled) held.add(role);
@@ -90,9 +79,7 @@ export type MemberLike = { id: string; role: string };
 export function isLastMemberManager(members: readonly MemberLike[], memberId: string): boolean {
   const target = members.find((member) => member.id === memberId);
   if (!target || !can(target.role, "member.update")) return false;
-  return members.every(
-    (member) => member.id === memberId || !can(member.role, "member.update"),
-  );
+  return members.every((member) => member.id === memberId || !can(member.role, "member.update"));
 }
 
 export function wouldLoseMemberManagement(

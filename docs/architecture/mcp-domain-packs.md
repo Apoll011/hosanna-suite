@@ -303,13 +303,13 @@ type DomainPack = {
 
 Helpers:
 
-| Function                                          | Use                                |
-| ------------------------------------------------- | ---------------------------------- |
-| `ensureDomainPacksRegistered()`                   | Publish metadata into the registry |
-| `wireHosannaDomainPacks(server, auth)`            | Mount all tools/prompts/resources  |
-| `summarizeDomainsForUser(user)`                   | Capabilities `domains` payload     |
-| `permissionsReportForUser({ roles })`             | Permissions + tool allow/deny      |
-| `assertPackToolsCoverCatalog(names)`              | Test: packs ⊇ catalog              |
+| Function                               | Use                                |
+| -------------------------------------- | ---------------------------------- |
+| `ensureDomainPacksRegistered()`        | Publish metadata into the registry |
+| `wireHosannaDomainPacks(server, auth)` | Mount all tools/prompts/resources  |
+| `summarizeDomainsForUser(user)`        | Capabilities `domains` payload     |
+| `permissionsReportForUser({ roles })`  | Permissions + tool allow/deny      |
+| `assertPackToolsCoverCatalog(names)`   | Test: packs ⊇ catalog              |
 
 ---
 

@@ -51,7 +51,10 @@ export function can(
   return canRoles(user, permission);
 }
 
-export function cannot(user: Pick<AuthorizedUser, "roles" | "role">, permission: PermissionString): boolean {
+export function cannot(
+  user: Pick<AuthorizedUser, "roles" | "role">,
+  permission: PermissionString,
+): boolean {
   return !can(user, permission);
 }
 
@@ -116,7 +119,8 @@ export function requireAnyPermission(
 export function requireRole(role: RoleId, options: MiddlewareOptions = {}) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!requireUser(req, res, options)) return;
-    if (!req.user.roles.includes(role)) return send(res, req, options.onForbidden ?? DEFAULT_FORBIDDEN);
+    if (!req.user.roles.includes(role))
+      return send(res, req, options.onForbidden ?? DEFAULT_FORBIDDEN);
     next();
   };
 }

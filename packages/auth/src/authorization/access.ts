@@ -1,12 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { allPermissions, toPermissionRequest, type PermissionString } from "./permission.js";
-import {
-  BASELINE_ROLE,
-  OWNER_ROLE,
-  ROLE_PRIORITY,
-  roles,
-  type RoleId,
-} from "./roles.js";
+import { BASELINE_ROLE, OWNER_ROLE, ROLE_PRIORITY, roles, type RoleId } from "./roles.js";
 
 export type RoleSource =
   | string
@@ -85,9 +79,7 @@ export function normalizeAssignedRoles(source: RoleSource): RoleId[] {
   if (parsed.includes(OWNER_ROLE)) return [OWNER_ROLE];
 
   const withBaseline = parsed.includes(BASELINE_ROLE) ? parsed : [BASELINE_ROLE, ...parsed];
-  return [...withBaseline].sort(
-    (a, b) => ROLE_PRIORITY.indexOf(a) - ROLE_PRIORITY.indexOf(b),
-  );
+  return [...withBaseline].sort((a, b) => ROLE_PRIORITY.indexOf(a) - ROLE_PRIORITY.indexOf(b));
 }
 
 export function serializeAssignedRoles(source: RoleSource): string {
@@ -154,9 +146,7 @@ export function hasUnscopedTeamPermission(
   action: "create" | "update" | "delete",
 ): boolean {
   const permission = `team.${action}` as PermissionString;
-  return resolveRoles(source).some(
-    (role) => role !== "planning.lead" && can([role], permission),
-  );
+  return resolveRoles(source).some((role) => role !== "planning.lead" && can([role], permission));
 }
 
 /**

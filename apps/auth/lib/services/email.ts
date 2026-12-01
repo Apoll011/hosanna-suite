@@ -115,9 +115,7 @@ function buildTranslationVars(
     "platform.ai-user": "role_platform_ai_user",
     "platform.notifier": "role_platform_notifier",
   };
-  const invitationRoles = Array.isArray(normVars.roles)
-    ? (normVars.roles as string[])
-    : [];
+  const invitationRoles = Array.isArray(normVars.roles) ? (normVars.roles as string[]) : [];
   const rolesList = invitationRoles
     .map((role) => invitationRoleKeys[role])
     .filter((key): key is string => Boolean(key))

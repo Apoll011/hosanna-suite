@@ -4,15 +4,17 @@ import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
 import { AuthHttpError, jsonError, requireAuthSession } from "@/lib/notifications/session";
 
-const registerSchema = z.object({
-  token: z.string().min(8).max(4096).optional(),
-  fid: z.string().min(1).max(4096).optional(),
-  platform: z.enum(["android", "ios", "web", "unknown"]).optional(),
-  appId: z.enum(["musician", "studio", "auth", "unknown"]).optional(),
-  enabled: z.boolean().optional(),
-}).refine((value) => Boolean(value.token) !== Boolean(value.fid), {
-  message: "Provide exactly one of fid or token.",
-});
+const registerSchema = z
+  .object({
+    token: z.string().min(8).max(4096).optional(),
+    fid: z.string().min(1).max(4096).optional(),
+    platform: z.enum(["android", "ios", "web", "unknown"]).optional(),
+    appId: z.enum(["musician", "studio", "auth", "unknown"]).optional(),
+    enabled: z.boolean().optional(),
+  })
+  .refine((value) => Boolean(value.token) !== Boolean(value.fid), {
+    message: "Provide exactly one of fid or token.",
+  });
 
 const disableSchema = z.object({
   token: z.string().min(8).max(4096).optional(),

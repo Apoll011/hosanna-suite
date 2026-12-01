@@ -35,7 +35,10 @@ async function listTeams() {
         image: membership.user.image,
       })),
     }));
-    return Response.json({ teams, canCreate: canManageTeam({ roles: ctx.roles, action: "create" }) });
+    return Response.json({
+      teams,
+      canCreate: canManageTeam({ roles: ctx.roles, action: "create" }),
+    });
   } catch (err) {
     return jsonError(err);
   }

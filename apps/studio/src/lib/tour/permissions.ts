@@ -10,9 +10,6 @@ export function roleHasPermission(role: RoleSource, permission: PermissionString
   return can(role, permission);
 }
 
-export function roleHasAnyPermission(
-  role: RoleSource,
-  permissions: PermissionString[],
-): boolean {
+export function roleHasAnyPermission(role: RoleSource, permissions: PermissionString[]): boolean {
   return permissions.some((permission) => roleHasPermission(role, permission));
 }

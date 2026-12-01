@@ -32,7 +32,11 @@ describe("canManageTeam", () => {
 
   it("unions permissions across every held role", () => {
     assert.equal(
-      canManageTeam({ roles: ["org.member", "planning.lead"], action: "update", isTeamMember: true }),
+      canManageTeam({
+        roles: ["org.member", "planning.lead"],
+        action: "update",
+        isTeamMember: true,
+      }),
       true,
     );
     assert.equal(

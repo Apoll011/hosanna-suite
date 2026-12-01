@@ -293,7 +293,13 @@ function allResolvedTip(ok: boolean, unresolvedCount: number): string {
  */
 export async function inviteMember(
   ctx: McpContext,
-  args: { email: string; name?: string; role?: string | string[]; roles?: string[]; resend?: boolean },
+  args: {
+    email: string;
+    name?: string;
+    role?: string | string[];
+    roles?: string[];
+    resend?: boolean;
+  },
 ) {
   requireInvitePermission(ctx);
   requireWriteEntitlement(ctx);

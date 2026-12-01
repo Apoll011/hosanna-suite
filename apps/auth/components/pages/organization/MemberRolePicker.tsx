@@ -79,9 +79,7 @@ export function MemberRolePicker({
                     disabled && "cursor-not-allowed opacity-55",
                   )}
                 >
-                  {active ? (
-                    <Sparkles className="h-3 w-3" aria-hidden="true" />
-                  ) : null}
+                  {active ? <Sparkles className="h-3 w-3" aria-hidden="true" /> : null}
                   {t(PRESET_LABEL_KEYS[preset])}
                 </button>
               );

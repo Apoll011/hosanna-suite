@@ -5,12 +5,7 @@
  * Permission-aware views of domain packs for hosanna_capabilities / permissions.
  */
 
-import type {
-  AppRoleId,
-  PermissionString,
-  RoleId,
-  RoleSource,
-} from "@hosanna/auth";
+import type { AppRoleId, PermissionString, RoleId, RoleSource } from "@hosanna/auth";
 import { can as canRoles, resolveEffectivePermissions } from "@hosanna/auth";
 import { ensureDomainPacksRegistered } from "./packs.js";
 import { listDomainPacks, allPackToolGates } from "./registry.js";

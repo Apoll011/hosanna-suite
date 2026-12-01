@@ -49,20 +49,20 @@ Roles are a single additive list stored on `member.role` / `invitation.role` as
 comma-joined tokens (Better Auth's native multi-role model). Each role carries
 one area of responsibility; the effective permission set is the union.
 
-| Role                    | Grants                                                        |
-| ----------------------- | ------------------------------------------------------------- |
-| `owner`                 | Everything, billing, backup import. Exclusive role token      |
-| `admin` / `org.admin`   | Governance: members, invitations, teams, settings, AI, audits |
-| `org.member`            | Read-only baseline (songs, services, collections, agenda)     |
-| `music.contributor`     | Create/update/import songs                                    |
-| `music.editor`          | Contributor + folders/collections + library health            |
-| `music.librarian`       | Editor + song/folder/collection deletion                      |
-| `planning.participant`  | Update services and agenda                                    |
-| `planning.coordinator`  | Create/access/update services and agenda                      |
-| `planning.lead`         | Coordinator + invitations + teams they belong to              |
-| `planning.manager`      | Lead + service/agenda/team deletion                           |
-| `platform.ai-user`      | `ai.use`                                                      |
-| `platform.notifier`     | `notification.sent`                                           |
+| Role                   | Grants                                                        |
+| ---------------------- | ------------------------------------------------------------- |
+| `owner`                | Everything, billing, backup import. Exclusive role token      |
+| `admin` / `org.admin`  | Governance: members, invitations, teams, settings, AI, audits |
+| `org.member`           | Read-only baseline (songs, services, collections, agenda)     |
+| `music.contributor`    | Create/update/import songs                                    |
+| `music.editor`         | Contributor + folders/collections + library health            |
+| `music.librarian`      | Editor + song/folder/collection deletion                      |
+| `planning.participant` | Update services and agenda                                    |
+| `planning.coordinator` | Create/access/update services and agenda                      |
+| `planning.lead`        | Coordinator + invitations + teams they belong to              |
+| `planning.manager`     | Lead + service/agenda/team deletion                           |
+| `platform.ai-user`     | `ai.use`                                                      |
+| `platform.notifier`    | `notification.sent`                                           |
 
 Every non-owner assignment is normalized to include `org.member`. Owner is
 stored alone. Invites default to `org.member`; removed or unknown tokens are

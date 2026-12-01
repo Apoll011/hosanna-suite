@@ -365,8 +365,18 @@ export function WidgetPreviewProvider({
         },
       ],
       invitations: [
-        { id: "inv1", email: "maria@gracechurch.org", role: "org.member,music.contributor", status: "pending" },
-        { id: "inv2", email: "david@gracechurch.org", role: "org.member,planning.lead", status: "pending" },
+        {
+          id: "inv1",
+          email: "maria@gracechurch.org",
+          role: "org.member,music.contributor",
+          status: "pending",
+        },
+        {
+          id: "inv2",
+          email: "david@gracechurch.org",
+          role: "org.member,planning.lead",
+          status: "pending",
+        },
       ],
       inbox: {
         unreadCount: 2,

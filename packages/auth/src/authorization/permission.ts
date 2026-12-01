@@ -47,9 +47,10 @@ let cachedAllPermissions: PermissionString[] | null = null;
 /** Every declared permission, including Better Auth organization defaults. */
 export function allPermissions(): PermissionString[] {
   if (cachedAllPermissions) return cachedAllPermissions;
-  cachedAllPermissions = (Object.entries(statement) as Array<[Resource, readonly string[]]>).flatMap(
-    ([resource, actions]) =>
-      actions.map((action) => `${resource}.${action}` as PermissionString),
+  cachedAllPermissions = (
+    Object.entries(statement) as Array<[Resource, readonly string[]]>
+  ).flatMap(([resource, actions]) =>
+    actions.map((action) => `${resource}.${action}` as PermissionString),
   );
   return cachedAllPermissions;
 }

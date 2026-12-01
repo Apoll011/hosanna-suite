@@ -36,7 +36,10 @@ describe("memberRoleIds", () => {
 
 describe("role catalog", () => {
   it("offers every assignable role except owner", () => {
-    assert.deepEqual(INVITE_ROLE_IDS, ROLE_GROUPS.flatMap((group) => group.roles));
+    assert.deepEqual(
+      INVITE_ROLE_IDS,
+      ROLE_GROUPS.flatMap((group) => group.roles),
+    );
     assert.equal(INVITE_ROLE_IDS.includes("owner"), false);
   });
 
@@ -116,7 +119,10 @@ describe("member-management guardrails", () => {
 
   it("detects losing member management when an admin role is removed", () => {
     assert.equal(wouldLoseMemberManagement("org.member,org.admin", "org.member"), true);
-    assert.equal(wouldLoseMemberManagement("org.member,org.admin", "org.member,music.editor"), true);
+    assert.equal(
+      wouldLoseMemberManagement("org.member,org.admin", "org.member,music.editor"),
+      true,
+    );
     assert.equal(wouldLoseMemberManagement("org.member,music.editor", "org.member"), false);
   });
 

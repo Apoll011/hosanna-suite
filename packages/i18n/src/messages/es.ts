@@ -99,7 +99,8 @@ export const sharedEs: typeof sharedPt = {
       planningParticipant: "Actualiza cultos y la agenda en la que participa.",
       planningCoordinator: "Crea y planifica cultos y entradas de agenda.",
       planningLead: "Planifica cultos y gestiona los equipos a los que pertenece.",
-      planningManager: "Gestiona todos los cultos, la agenda y los equipos, incluida la eliminación.",
+      planningManager:
+        "Gestiona todos los cultos, la agenda y los equipos, incluida la eliminación.",
       platformAiUser: "Usa las funciones de IA de Hosanna.",
       platformNotifier: "Envía notificaciones a los miembros.",
     },

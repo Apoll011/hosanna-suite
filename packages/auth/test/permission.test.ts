@@ -101,15 +101,30 @@ describe("role authorization", () => {
   });
 
   it("scopes music roles by content depth", () => {
-    assert.equal(roles["music.contributor"].authorize(toPermissionRequest("song.update")).success, true);
-    assert.equal(roles["music.contributor"].authorize(toPermissionRequest("song.delete")).success, false);
-    assert.equal(roles["music.editor"].authorize(toPermissionRequest("folder.update")).success, true);
-    assert.equal(roles["music.editor"].authorize(toPermissionRequest("song.delete")).success, false);
+    assert.equal(
+      roles["music.contributor"].authorize(toPermissionRequest("song.update")).success,
+      true,
+    );
+    assert.equal(
+      roles["music.contributor"].authorize(toPermissionRequest("song.delete")).success,
+      false,
+    );
+    assert.equal(
+      roles["music.editor"].authorize(toPermissionRequest("folder.update")).success,
+      true,
+    );
+    assert.equal(
+      roles["music.editor"].authorize(toPermissionRequest("song.delete")).success,
+      false,
+    );
     assert.equal(
       roles["music.librarian"].authorize(toPermissionRequest("collection.delete")).success,
       true,
     );
-    assert.equal(roles["music.librarian"].authorize(toPermissionRequest("settings.manage")).success, false);
+    assert.equal(
+      roles["music.librarian"].authorize(toPermissionRequest("settings.manage")).success,
+      false,
+    );
   });
 
   it("scopes planning roles by coordination depth", () => {

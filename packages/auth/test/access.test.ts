@@ -82,7 +82,10 @@ describe("normalizeAssignedRoles", () => {
       "music.editor",
       "org.member",
     ]);
-    assert.equal(serializeAssignedRoles("music.editor,org.admin"), "org.admin,music.editor,org.member");
+    assert.equal(
+      serializeAssignedRoles("music.editor,org.admin"),
+      "org.admin,music.editor,org.member",
+    );
   });
 });
 
@@ -103,7 +106,10 @@ describe("effectivePermissions", () => {
   });
 
   it("matches permissionsForRole for a single role", () => {
-    assert.deepEqual(effectivePermissions("music.librarian"), permissionsForRole("music.librarian"));
+    assert.deepEqual(
+      effectivePermissions("music.librarian"),
+      permissionsForRole("music.librarian"),
+    );
   });
 });
 

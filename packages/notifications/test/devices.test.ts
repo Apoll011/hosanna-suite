@@ -124,7 +124,10 @@ describe("device lifecycle helpers", () => {
   });
 
   it("requires a target when disabling a device", async () => {
-    await assert.rejects(() => disablePushDevice({}, { userId: "u1" }), /push target or device ID/i);
+    await assert.rejects(
+      () => disablePushDevice({}, { userId: "u1" }),
+      /push target or device ID/i,
+    );
   });
 
   it("deletePushDevicesByIds no-ops on empty input", async () => {

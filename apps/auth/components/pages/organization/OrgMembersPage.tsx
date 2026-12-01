@@ -7,11 +7,7 @@ import { useActiveOrganization, type OrgMember } from "@/hooks/useActiveOrganiza
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
 import { orgInitials, roleLabel } from "@/lib/organization/ui";
-import {
-  canSaveAccess,
-  isLastMemberManager,
-  memberRoleIds,
-} from "@/lib/organization/memberRoles";
+import { canSaveAccess, isLastMemberManager, memberRoleIds } from "@/lib/organization/memberRoles";
 import { can, isOwner, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
 import {
   Badge,
@@ -62,13 +58,7 @@ type SubTab = "members" | "invites";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-function RoleChips({
-  role,
-  size = "sm",
-}: {
-  role: string;
-  size?: "sm" | "md";
-}) {
+function RoleChips({ role, size = "sm" }: { role: string; size?: "sm" | "md" }) {
   const { t } = useI18n();
   const tokens = role
     .split(",")
@@ -79,9 +69,7 @@ function RoleChips({
     <span className="flex flex-wrap items-center gap-1">
       {tokens.map((token) => (
         <Badge key={token} variant={isOwner(token) ? "accent" : "neutral"} size={size}>
-          {isOwner(token) ? (
-            <Crown className="mr-1 h-3 w-3" aria-hidden="true" />
-          ) : null}
+          {isOwner(token) ? <Crown className="mr-1 h-3 w-3" aria-hidden="true" /> : null}
           {roleLabel(token, t)}
         </Badge>
       ))}
@@ -105,14 +93,8 @@ function SelectedRoleSummary({ roles }: { roles: readonly string[] }) {
 
 export function OrgMembersPage() {
   const { t, locale } = useI18n();
-  const {
-    user,
-    organization,
-    activeRoles,
-    capabilities,
-    isLoading,
-    refresh,
-  } = useActiveOrganization();
+  const { user, organization, activeRoles, capabilities, isLoading, refresh } =
+    useActiveOrganization();
 
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const [subTab, setSubTab] = useState<SubTab>("members");
@@ -666,7 +648,9 @@ export function OrgMembersPage() {
                 <div className="space-y-3 border-t border-m3-danger/15 pt-4">
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="h-4 w-4 text-m3-danger" aria-hidden="true" />
-                    <h4 className="text-sm font-semibold text-m3-danger">{t("org.danger.title")}</h4>
+                    <h4 className="text-sm font-semibold text-m3-danger">
+                      {t("org.danger.title")}
+                    </h4>
                   </div>
                   <p className="text-xs text-m3-secondary">
                     {t("settings.memberProfile.removeConfirmText", { name })}
@@ -885,9 +869,7 @@ export function OrgMembersPage() {
                 actionLabel={
                   capabilities.canManageInvites ? t("settings.members.inviteMember") : undefined
                 }
-                onAction={
-                  capabilities.canManageInvites ? () => setIsInviteOpen(true) : undefined
-                }
+                onAction={capabilities.canManageInvites ? () => setIsInviteOpen(true) : undefined}
               />
             ) : (
               <Surface padding="none" className="overflow-hidden">
@@ -1021,9 +1003,7 @@ export function OrgMembersPage() {
                     {t("settings.members.selectedRolesCount", { count: inviteRoles.length })}
                   </span>
                 </div>
-                <p className="text-xs text-m3-secondary">
-                  {t("settings.members.rolePickerHint")}
-                </p>
+                <p className="text-xs text-m3-secondary">{t("settings.members.rolePickerHint")}</p>
                 <MemberRolePicker
                   value={inviteRoles}
                   onChange={setInviteRoles}
