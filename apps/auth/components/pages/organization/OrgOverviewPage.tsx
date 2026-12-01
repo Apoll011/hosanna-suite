@@ -166,33 +166,31 @@ export function OrgOverviewPage() {
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1">
               {QUICK_LINKS.map((link) => {
                 const Icon = link.icon;
+                const content = (
+                  <Link
+                    href={link.href}
+                    className="group flex items-start gap-3 rounded-lg px-2 py-2.5 -mx-2 hover:bg-m3-hover transition-colors"
+                  >
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-m3-sidebar border border-m3-border/60 text-m3-secondary group-hover:text-m3-primary transition-colors">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium text-m3-text group-hover:text-m3-primary transition-colors">
+                        {t(link.labelKey)}
+                      </span>
+                      <span className="block text-caption text-m3-secondary line-clamp-2">
+                        {t(link.descKey)}
+                      </span>
+                    </span>
+                  </Link>
+                );
                 return (
                   <li key={link.href}>
-                    {(() => {
-                      const content = (
-                        <Link
-                          href={link.href}
-                          className="group flex items-start gap-3 rounded-lg px-2 py-2.5 -mx-2 hover:bg-m3-hover transition-colors"
-                        >
-                          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-m3-sidebar border border-m3-border/60 text-m3-secondary group-hover:text-m3-primary transition-colors">
-                            <Icon className="h-4 w-4" />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block text-sm font-medium text-m3-text group-hover:text-m3-primary transition-colors">
-                              {t(link.labelKey)}
-                            </span>
-                            <span className="block text-caption text-m3-secondary line-clamp-2">
-                              {t(link.descKey)}
-                            </span>
-                          </span>
-                        </Link>
-                      );
-                      return link.permission ? (
-                        <Can permission={link.permission}>{content}</Can>
-                      ) : (
-                        content
-                      );
-                    })()}
+                    {link.permission ? (
+                      <Can permission={link.permission}>{content}</Can>
+                    ) : (
+                      content
+                    )}
                   </li>
                 );
               })}
