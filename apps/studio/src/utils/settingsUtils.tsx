@@ -21,6 +21,13 @@ const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
   "planning.manager": "settings.roles.planningManager",
   "platform.ai-user": "settings.roles.platformAiUser",
   "platform.notifier": "settings.roles.platformNotifier",
+  teamleader: "settings.roles.teamLeader",
+  team_leader: "settings.roles.teamLeader",
+  leader: "settings.roles.teamLeader",
+  editor: "settings.roles.editor",
+  musician: "settings.roles.musician",
+  member: "settings.roles.member",
+  guest: "settings.roles.guest",
 };
 
 export const getRoleLabel = (role: string, t?: TranslateFn) => {
