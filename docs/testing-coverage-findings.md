@@ -4,6 +4,18 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/auth-app`: duplicate notification mentions repeated in outgoing text
+
+- **Situation:** `serializeComposerMessage` deduplicated mention targets but concatenated every chip label into the submitted message. Repeated chips could therefore duplicate recipient names in the message body.
+- **Fix:** serialize each target's label once while preserving first occurrence and text ordering.
+- **Guard:** `apps/auth/test/send-notification-model.test.ts` covers duplicate team chips and repeated recipient IDs.
+
+### `@hosanna/auth-app`: notification titles retained whitespace before the body
+
+- **Situation:** the title was taken from the first line after trimming the whole message, leaving spaces immediately before the line break in the title.
+- **Fix:** trim the first line separately before title truncation.
+- **Guard:** `apps/auth/test/send-notification-model.test.ts` checks title cleanup and the 255-character boundary.
+
 ### `@hosanna/saas`: client navigation retained the previous route's SEO keywords
 
 - **Situation:** `applyRouteMeta` updated keywords when a route supplied them, but left the home page's keywords in the document when navigating to a route without a keywords field.

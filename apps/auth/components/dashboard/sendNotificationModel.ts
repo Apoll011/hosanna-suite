@@ -111,7 +111,16 @@ export function serializeComposerMessage(parts: readonly ComposerPart[]): {
   text: string;
   targets: MentionTarget[];
 } {
-  const raw = parts.map((part) => (part.t === "text" ? part.s : part.target.label)).join("");
+  const seenTextTargets = new Set<string>();
+  const raw = parts
+    .map((part) => {
+      if (part.t === "text") return part.s;
+      const key = `${part.target.kind}:${part.target.id}`;
+      if (seenTextTargets.has(key)) return "";
+      seenTextTargets.add(key);
+      return part.target.label;
+    })
+    .join("");
   const text = raw.replace(/\s+/g, " ").trim();
 
   const chips = parts
@@ -148,7 +157,8 @@ export function buildNotificationPayload(params: {
     return null;
   }
 
-  const [firstLine = trimmed, ...rest] = trimmed.split("\n");
+  const [rawTitle = trimmed, ...rest] = trimmed.split("\n");
+  const firstLine = rawTitle.trim();
   const title = firstLine.length > 255 ? `${firstLine.slice(0, 252)}…` : firstLine;
   const body = rest.join("\n").trim() || undefined;
 
