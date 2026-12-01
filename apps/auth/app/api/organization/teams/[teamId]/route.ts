@@ -18,13 +18,7 @@ async function authorizeTeam(teamId: string, action: "update" | "delete") {
     select: { id: true },
   });
   if (!team) throw new AuthHttpError(404, "Team not found");
-  const isTeamMember = Boolean(
-    await prisma.teamMember.findFirst({
-      where: { teamId, userId: ctx.userId },
-      select: { id: true },
-    }),
-  );
-  if (!canManageTeam({ roles: ctx.roles, action, isTeamMember })) {
+  if (!canManageTeam({ roles: ctx.roles, action })) {
     throw new AuthHttpError(403, "Missing permission");
   }
   return { ctx, team };

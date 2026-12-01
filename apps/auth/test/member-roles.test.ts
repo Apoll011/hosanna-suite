@@ -72,7 +72,7 @@ describe("grantable roles", () => {
   it("blocks saving a set that contains an ungrantable role", () => {
     assert.equal(canSaveAccess(["org.member"], ["org.member"]), true);
     assert.equal(canSaveAccess(["org.member"], ["org.member", "org.admin"]), false);
-    assert.equal(canSaveAccess(["owner"], ["org.member", "planning.lead"]), true);
+    assert.equal(canSaveAccess(["owner"], ["org.member", "team.editor"]), true);
     assert.equal(canSaveAccess(["owner"], ["owner"]), false);
   });
 });

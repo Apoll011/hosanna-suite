@@ -26,7 +26,7 @@ export const ROLE_GROUPS: ReadonlyArray<{ id: RoleArea; roles: readonly RoleId[]
   },
   {
     id: "planning",
-    roles: ["planning.participant", "planning.coordinator", "planning.lead", "planning.manager"],
+    roles: ["planning.participant", "planning.coordinator", "planning.administrator"],
   },
   { id: "platform", roles: ["platform.ai-user", "platform.notifier"] },
 ];

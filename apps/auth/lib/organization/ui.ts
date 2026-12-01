@@ -26,8 +26,7 @@ const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
   "music.librarian": "settings.roles.musicLibrarian",
   "planning.participant": "settings.roles.planningParticipant",
   "planning.coordinator": "settings.roles.planningCoordinator",
-  "planning.lead": "settings.roles.planningLead",
-  "planning.manager": "settings.roles.planningManager",
+  "planning.administrator": "settings.roles.planningAdministrator",
   "platform.ai-user": "settings.roles.platformAiUser",
   "platform.notifier": "settings.roles.platformNotifier",
   // Removed keys stay readable on old invitations and cached rows.
@@ -55,8 +54,7 @@ const ROLE_DESCRIPTION_KEYS: Record<string, TranslationKey> = {
   "music.librarian": "settings.roleDescriptions.musicLibrarian",
   "planning.participant": "settings.roleDescriptions.planningParticipant",
   "planning.coordinator": "settings.roleDescriptions.planningCoordinator",
-  "planning.lead": "settings.roleDescriptions.planningLead",
-  "planning.manager": "settings.roleDescriptions.planningManager",
+  "planning.administrator": "settings.roleDescriptions.planningAdministrator",
   "platform.ai-user": "settings.roleDescriptions.platformAiUser",
   "platform.notifier": "settings.roleDescriptions.platformNotifier",
 };

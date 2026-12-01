@@ -71,17 +71,6 @@ async function createTeam(req: Request) {
         createdAt: new Date(),
       },
     });
-    if (ctx.roles.includes("planning.lead")) {
-      await prisma.teamMember.create({
-        data: {
-          id: crypto.randomUUID(),
-          teamId: team.id,
-          userId: ctx.userId,
-          membershipKey: `${team.id}_${ctx.userId}`,
-        },
-      });
-      await prisma.team.update({ where: { id: team.id }, data: { memberCount: { increment: 1 } } });
-    }
     return Response.json({ team }, { status: 201 });
   } catch (err) {
     return jsonError(err);

@@ -46,7 +46,7 @@ export const authDashboardWidgets = [
     defaultFor: [
       { role: "owner", priority: 100 },
       { role: "org.admin", priority: 100 },
-      { role: "planning.lead", priority: 100 },
+      { role: "planning.coordinator", priority: 100 },
       { role: "music.editor", priority: 100 },
       { role: "music.contributor", priority: 100 },
       { role: "org.member", priority: 100 },
@@ -68,7 +68,7 @@ export const authDashboardWidgets = [
     defaultFor: [
       { role: "owner", priority: 90 },
       { role: "org.admin", priority: 90 },
-      { role: "planning.lead", priority: 90 },
+      { role: "planning.coordinator", priority: 90 },
       { role: "music.editor", priority: 90 },
       { role: "music.contributor", priority: 90 },
       { role: "org.member", priority: 90 },
@@ -117,7 +117,7 @@ export const authDashboardWidgets = [
     defaultFor: [
       { role: "owner", priority: 60 },
       { role: "org.admin", priority: 60 },
-      { role: "planning.lead", priority: 85 },
+      { role: "planning.coordinator", priority: 85 },
       { role: "music.editor", priority: 60 },
       { role: "music.contributor", priority: 90 },
       { role: "org.member", priority: 30 },
@@ -294,7 +294,7 @@ export const authDashboardWidgets = [
     maxSize: { w: 10, h: 8 },
     requires: ["agenda.access"],
     defaultFor: [
-      { role: "planning.lead", priority: 70 },
+      { role: "planning.coordinator", priority: 70 },
       { role: "music.contributor", priority: 70 },
     ],
     singleton: true,

@@ -136,11 +136,7 @@ export function OrgTeamsPage() {
   }, [teams, search, locale]);
 
   const canManage = (team: TeamCacheItem, action: "update" | "delete") =>
-    canManageTeam({
-      role,
-      action,
-      isTeamMember: team.members.some((member) => member.userId === user?.id),
-    }) && (action === "update" ? canUpdate : canDelete);
+    canManageTeam({ roles: role, action }) && (action === "update" ? canUpdate : canDelete);
 
   const refresh = async () => {
     if (organization?.id) await loadTeams(organization.id);

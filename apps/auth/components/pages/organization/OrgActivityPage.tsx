@@ -520,7 +520,7 @@ export function OrgActivityPage() {
                       )}
 
                       {kind === "memberRoleUpdated" && (oldRole || newRole) && (
-                        <div className="mt-3 space-y-2 rounded-lg border border-m3-border bg-m3-card px-3 py-2.5">
+                        <div className="mt-2 space-y-1.5">
                           {(roleChanges.removed.length > 0 || roleChanges.added.length > 0) && (
                             <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
                               {roleChanges.removed.length > 0 && (

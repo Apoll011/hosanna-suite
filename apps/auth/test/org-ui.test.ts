@@ -49,7 +49,7 @@ describe("roleLabel", () => {
     assert.equal(roleLabel("org.admin", t), "settings.roles.orgAdmin");
     assert.equal(roleLabel("org.member", t), "settings.roles.orgMember");
     assert.equal(roleLabel("music.editor", t), "settings.roles.musicEditor");
-    assert.equal(roleLabel("planning.lead", t), "settings.roles.planningLead");
+    assert.equal(roleLabel("planning.administrator", t), "settings.roles.planningAdministrator");
     assert.equal(roleLabel("teamLeader", t), "settings.roles.teamLeader");
     assert.equal(roleLabel("team_leader", t), "settings.roles.teamLeader");
     assert.equal(roleLabel("leader", t), "settings.roles.teamLeader");

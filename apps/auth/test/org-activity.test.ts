@@ -11,6 +11,7 @@ describe("organization activity", () => {
   it("recognizes organization membership and invitation events", () => {
     assert.equal(organizationActivityKind("organization_member_role_updated"), "memberRoleUpdated");
     assert.equal(organizationActivityKind("organization_member_invite_accepted"), "inviteAccepted");
+    assert.equal(organizationActivityKind("organization_team_member_added"), "teamMemberAdded");
     assert.equal(organizationActivityKind("unrecognized_event"), null);
   });
 
@@ -24,8 +25,11 @@ describe("organization activity", () => {
 
   it("reports only added and removed roles", () => {
     assert.deepEqual(
-      diffActivityRoles("planning.manager,music.editor,org.member", "music.editor,org.member,music.librarian"),
-      { added: ["music.librarian"], removed: ["planning.manager"] },
+      diffActivityRoles(
+        "team.manager,music.editor,org.member",
+        "music.editor,org.member,music.librarian",
+      ),
+      { added: ["music.librarian"], removed: ["team.manager"] },
     );
   });
 });

@@ -64,9 +64,8 @@ describe("roles catalog", () => {
       "org.member-viewer",
       "org.inviter",
       "owner",
+      "planning.administrator",
       "planning.coordinator",
-      "planning.lead",
-      "planning.manager",
       "planning.participant",
       "platform.ai-user",
       "platform.notifier",
@@ -105,10 +104,9 @@ describe("role authorization", () => {
     assert.equal(roles["team.manager"].authorize(toPermissionRequest("team.delete")).success, true);
   });
 
-  it("does not let scoped team leads grant workspace-wide team editing", () => {
-    assert.equal(canAssignRole(["planning.lead"], ["team.viewer"]), true);
-    assert.equal(canAssignRole(["planning.lead"], ["team.editor"]), false);
+  it("allows role assignments only when the actor holds every granted permission", () => {
     assert.equal(canAssignRole(["team.editor"], ["team.viewer"]), true);
+    assert.equal(canAssignRole(["org.member"], ["team.viewer"]), false);
   });
 
   it("allows owner full billing and backup control", () => {
@@ -165,12 +163,12 @@ describe("role authorization", () => {
       false,
     );
     assert.equal(
-      roles["planning.lead"].authorize(toPermissionRequest("team.update")).success,
+      roles["planning.administrator"].authorize(toPermissionRequest("service.delete")).success,
       true,
     );
     assert.equal(
-      roles["planning.manager"].authorize(toPermissionRequest("service.delete")).success,
-      true,
+      roles["planning.administrator"].authorize(toPermissionRequest("team.update")).success,
+      false,
     );
   });
 

@@ -18,6 +18,7 @@ export {
   orgMember,
   orgMemberViewer,
   owner,
+  planningAdministrator,
   teamEditor,
   teamManager,
   teamViewer,

@@ -11,8 +11,8 @@ export const DEMO_ONBOARDING_ROLE_KEY = "demo_onboarding_role";
 const LEGACY_DEMO_ROLES: Readonly<Record<string, RoleId>> = {
   owner: "owner",
   admin: "org.admin",
-  teamLeader: "planning.lead",
-  teamleader: "planning.lead",
+  teamLeader: "team.manager",
+  teamleader: "team.manager",
   editor: "music.editor",
   musician: "music.contributor",
   member: "org.member",

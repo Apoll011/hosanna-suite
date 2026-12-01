@@ -173,7 +173,7 @@ export function WidgetPreviewProvider({
       {
         id: "m2",
         userId: "u2",
-        role: "org.member,planning.lead",
+        role: "org.member,planning.coordinator,org.inviter,team.editor",
         user: { name: "Sarah Chen", email: "sarah@grace.org", image: null },
       },
       {
@@ -374,7 +374,7 @@ export function WidgetPreviewProvider({
         {
           id: "inv2",
           email: "david@gracechurch.org",
-          role: "org.member,planning.lead",
+          role: "org.member,planning.coordinator,org.inviter,team.editor",
           status: "pending",
         },
       ],

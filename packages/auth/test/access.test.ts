@@ -115,7 +115,7 @@ describe("effectivePermissions", () => {
 
 describe("permission helpers", () => {
   it("checks permissions across the union", () => {
-    assert.equal(can("org.member,planning.lead", "invitation.create"), true);
+    assert.equal(can("org.member,org.inviter", "invitation.create"), true);
     assert.equal(canAll("org.member,music.editor", ["song.access", "folder.create"]), true);
     assert.equal(canAll("org.member,music.editor", ["song.access", "song.delete"]), false);
   });
@@ -128,7 +128,7 @@ describe("permission helpers", () => {
 
   it("picks the highest-priority primary role", () => {
     assert.equal(primaryRole("org.member,music.editor"), "music.editor");
-    assert.equal(primaryRole("org.member,planning.lead"), "planning.lead");
+    assert.equal(primaryRole("org.member,planning.administrator"), "planning.administrator");
     assert.equal(primaryRole(""), "org.member");
   });
 });
@@ -136,7 +136,7 @@ describe("permission helpers", () => {
 describe("canAssignRole", () => {
   it("lets owners grant any non-owner role", () => {
     assert.equal(canAssignRole("owner", "org.admin"), true);
-    assert.equal(canAssignRole("owner", "planning.manager"), true);
+    assert.equal(canAssignRole("owner", "planning.administrator"), true);
     assert.equal(canAssignRole("owner", "owner"), false);
   });
 
@@ -149,8 +149,7 @@ describe("canAssignRole", () => {
   it("stops non-admins from escalating beyond their own permissions", () => {
     assert.equal(canAssignRole("music.editor", "music.contributor"), true);
     assert.equal(canAssignRole("music.contributor", "music.editor"), false);
-    assert.equal(canAssignRole("org.member", "planning.manager"), false);
-    assert.equal(canAssignRole("planning.lead", "planning.manager"), false);
+    assert.equal(canAssignRole("org.member", "planning.administrator"), false);
   });
 
   it("always allows the baseline assignment", () => {

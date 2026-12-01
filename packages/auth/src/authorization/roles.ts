@@ -166,7 +166,9 @@ export const ROLE_PRESETS: Readonly<Record<RolePresetId, readonly RoleId[]>> = {
   "team-leader": [
     "org.member",
     "music.editor",
-    "planning.lead",
+    "planning.coordinator",
+    "org.inviter",
+    "team.editor",
     "platform.notifier",
     "platform.ai-user",
   ],
