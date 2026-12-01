@@ -17,9 +17,13 @@ export const orgInviter = ac.newRole({ invitation: ["create"] });
 
 export const teamViewer = ac.newRole({ team: ["access"] });
 
-export const teamEditor = ac.newRole({ team: ["access", "update"] });
+export const teamEditor = ac.newRole({
+  member: ["access"],
+  team: ["access", "update"],
+});
 
 export const teamManager = ac.newRole({
+  member: ["access"],
   team: ["access", "create", "update", "delete"],
 });
 

@@ -22,6 +22,7 @@ import {
   SpringInput,
   Surface,
   Tabs,
+  useCan,
 } from "@hosanna/ui";
 import {
   AlertTriangle,
@@ -95,6 +96,7 @@ export function OrgMembersPage() {
   const { t, locale } = useI18n();
   const { user, organization, activeRoles, capabilities, isLoading, refresh } =
     useActiveOrganization();
+  const { granted: canAccessMembers, loading: permissionLoading } = useCan("member.access");
 
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const [subTab, setSubTab] = useState<SubTab>("members");
@@ -429,7 +431,7 @@ export function OrgMembersPage() {
     return t("settings.members.daysAgo", { count: Math.abs(diffDays) });
   };
 
-  if (isLoading && !organization) {
+  if ((isLoading && !organization) || permissionLoading) {
     return (
       <AccountCenter>
         <div className="flex justify-center py-16">
@@ -444,6 +446,17 @@ export function OrgMembersPage() {
       <AccountCenter>
         <Surface>
           <p className="text-sm text-m3-secondary">{t("org.noOrganization")}</p>
+        </Surface>
+      </AccountCenter>
+    );
+  }
+
+  if (!canAccessMembers) {
+    return (
+      <AccountCenter>
+        <Surface>
+          <h2 className="text-sm font-semibold text-m3-text">{t("org.permissionDeniedTitle")}</h2>
+          <p className="mt-1 text-sm text-m3-secondary">{t("org.permissionDeniedDesc")}</p>
         </Surface>
       </AccountCenter>
     );
