@@ -5,12 +5,15 @@ export function buildDefaultLayout(
   context: DashboardContext,
   registry: WidgetRegistry,
 ): DashboardLayout {
+  const heldRoles = new Set(context.roles ?? (context.orgRole ? [context.orgRole] : []));
   const candidates = registry
     .list()
     .filter((definition) => isWidgetEligible(definition, context))
     .map((definition) => ({
       definition,
-      role: definition.defaultFor?.find((entry) => entry.role === context.orgRole),
+      role: definition.defaultFor
+        ?.filter((entry) => heldRoles.has(entry.role))
+        .sort((a, b) => b.priority - a.priority)[0],
     }))
     .filter((item) => item.role)
     .sort(
@@ -56,10 +59,11 @@ export function mergeNewEligibleWidgets(
 ): DashboardLayout {
   const next = { ...layout, items: [...layout.items], seen: [...layout.seen] };
   const existing = new Set(next.items.map((item) => item.widget));
+  const heldRoles = new Set(context.roles ?? (context.orgRole ? [context.orgRole] : []));
   for (const definition of registry.list()) {
     if (!isWidgetEligible(definition, context) || next.seen.includes(definition.id)) continue;
     next.seen.push(definition.id);
-    if (!definition.defaultFor?.some((entry) => entry.role === context.orgRole)) continue;
+    if (!definition.defaultFor?.some((entry) => heldRoles.has(entry.role))) continue;
     if (next.hidden.includes(definition.id)) continue;
     if (definition.singleton && existing.has(definition.id)) continue;
     const base = definition.defaultSize;

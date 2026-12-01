@@ -7,27 +7,45 @@ import type { TranslationKey } from "@/src/lib/i18n";
 
 type TranslateFn = (key: TranslationKey, vars?: Record<string, string | number>) => string;
 
+const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
+  owner: "settings.roles.owner",
+  admin: "settings.roles.admin",
+  "org.admin": "settings.roles.orgAdmin",
+  "org.member": "settings.roles.orgMember",
+  "org.member-viewer": "settings.roles.orgMemberViewer",
+  "org.inviter": "settings.roles.orgInviter",
+  "team.viewer": "settings.roles.teamViewer",
+  "team.editor": "settings.roles.teamEditor",
+  "team.manager": "settings.roles.teamManager",
+  "music.contributor": "settings.roles.musicContributor",
+  "music.editor": "settings.roles.musicEditor",
+  "music.librarian": "settings.roles.musicLibrarian",
+  "planning.participant": "settings.roles.planningParticipant",
+  "planning.coordinator": "settings.roles.planningCoordinator",
+  "planning.administrator": "settings.roles.planningAdministrator",
+  "platform.ai-user": "settings.roles.platformAiUser",
+  "platform.notifier": "settings.roles.platformNotifier",
+  teamleader: "settings.roles.teamLeader",
+  team_leader: "settings.roles.teamLeader",
+  leader: "settings.roles.teamLeader",
+  editor: "settings.roles.editor",
+  musician: "settings.roles.musician",
+  member: "settings.roles.member",
+  guest: "settings.roles.guest",
+};
+
 export const getRoleLabel = (role: string, t?: TranslateFn) => {
-  switch (role?.toLowerCase()) {
-    case "owner":
-      return t ? t("settings.roles.owner") : "Proprietário";
-    case "admin":
-      return t ? t("settings.roles.admin") : "Administrador";
-    case "teamleader":
-    case "team_leader":
-    case "leader":
-      return t ? t("settings.roles.teamLeader") : "Líder de Equipa";
-    case "editor":
-      return t ? t("settings.roles.editor") : "Editor";
-    case "musician":
-      return t ? t("settings.roles.musician") : "Músico";
-    case "guest":
-      return t ? t("settings.roles.guest") : "Convidado";
-    case "member":
-      return t ? t("settings.roles.member") : "Membro";
-    default:
-      return role || (t ? t("settings.roles.member") : "Membro");
-  }
+  const tokens = role
+    .split(",")
+    .map((token) => token.trim())
+    .filter(Boolean);
+  const labels = tokens.map((token) => {
+    const key = ROLE_LABEL_KEYS[token] ?? ROLE_LABEL_KEYS[token.toLowerCase()];
+    return key ? (t ? t(key) : token) : token;
+  });
+
+  if (labels.length > 0) return labels.join(" + ");
+  return t ? t("settings.roles.orgMember") : "Membro";
 };
 
 export const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<string> => {

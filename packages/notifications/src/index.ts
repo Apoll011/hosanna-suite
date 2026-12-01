@@ -17,6 +17,7 @@ export type {
   NotificationTypeDefinition,
   PushOverride,
   PushPlatform,
+  PushDeviceTarget,
   RegisterDeviceInput,
   ResolvedChannels,
 } from "./types.js";

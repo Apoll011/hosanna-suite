@@ -11,20 +11,14 @@ type RouteContext = { params: Promise<{ teamId: string }> };
 
 async function authorizeTeam(teamId: string, action: "update" | "delete") {
   const ctx = await requireAuthSession();
-  if (!ctx.organizationId || !ctx.role)
+  if (!ctx.organizationId || ctx.roles.length === 0)
     throw new AuthHttpError(403, "An active organization is required.");
   const team = await prisma.team.findFirst({
     where: { id: teamId, organizationId: ctx.organizationId },
     select: { id: true },
   });
   if (!team) throw new AuthHttpError(404, "Team not found");
-  const isTeamMember = Boolean(
-    await prisma.teamMember.findFirst({
-      where: { teamId, userId: ctx.userId },
-      select: { id: true },
-    }),
-  );
-  if (!canManageTeam({ role: ctx.role, action, isTeamMember })) {
+  if (!canManageTeam({ roles: ctx.roles, action })) {
     throw new AuthHttpError(403, "Missing permission");
   }
   return { ctx, team };

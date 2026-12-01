@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { parseRoles } from "@hosanna/auth";
 import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useFolders } from "@/src/hooks/useFolders";
@@ -1056,7 +1057,7 @@ export const ServiceDetailPage: React.FC = () => {
 
   if (!readingRoleApplied && user?.role) {
     setReadingRoleApplied(true);
-    if (user.role === "musician") {
+    if (parseRoles(user.roles ?? user.role).includes("music.contributor")) {
       setReadingMode(true);
     }
   }

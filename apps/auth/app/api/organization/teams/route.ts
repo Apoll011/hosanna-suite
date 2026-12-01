@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canManageTeam } from "@hosanna/auth";
+import { can, canManageTeam } from "@hosanna/auth";
 import { withAuthCors } from "@hosanna/auth/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db/prisma";
@@ -11,8 +11,9 @@ const MAXIMUM_TEAMS = 50;
 async function listTeams() {
   try {
     const ctx = await requireAuthSession();
-    if (!ctx.organizationId || !ctx.role)
+    if (!ctx.organizationId || ctx.roles.length === 0)
       throw new AuthHttpError(403, "An active organization is required.");
+    if (!can(ctx.roles, "team.access")) throw new AuthHttpError(403, "Missing permission");
     const records = await prisma.team.findMany({
       where: { organizationId: ctx.organizationId },
       orderBy: { name: "asc" },
@@ -35,7 +36,10 @@ async function listTeams() {
         image: membership.user.image,
       })),
     }));
-    return Response.json({ teams, canCreate: canManageTeam({ role: ctx.role, action: "create" }) });
+    return Response.json({
+      teams,
+      canCreate: canManageTeam({ roles: ctx.roles, action: "create" }),
+    });
   } catch (err) {
     return jsonError(err);
   }
@@ -44,9 +48,9 @@ async function listTeams() {
 async function createTeam(req: Request) {
   try {
     const ctx = await requireAuthSession();
-    if (!ctx.organizationId || !ctx.role)
+    if (!ctx.organizationId || ctx.roles.length === 0)
       throw new AuthHttpError(403, "An active organization is required.");
-    if (!canManageTeam({ role: ctx.role, action: "create" }))
+    if (!canManageTeam({ roles: ctx.roles, action: "create" }))
       throw new AuthHttpError(403, "Missing permission");
     const parsed = createSchema.safeParse(await req.json());
     if (!parsed.success)
@@ -67,17 +71,6 @@ async function createTeam(req: Request) {
         createdAt: new Date(),
       },
     });
-    if (ctx.role.toLowerCase().replaceAll(/[_-]/g, "") === "teamleader") {
-      await prisma.teamMember.create({
-        data: {
-          id: crypto.randomUUID(),
-          teamId: team.id,
-          userId: ctx.userId,
-          membershipKey: `${team.id}_${ctx.userId}`,
-        },
-      });
-      await prisma.team.update({ where: { id: team.id }, data: { memberCount: { increment: 1 } } });
-    }
     return Response.json({ team }, { status: 201 });
   } catch (err) {
     return jsonError(err);

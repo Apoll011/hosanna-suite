@@ -6,7 +6,7 @@ import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useBrowserSearch } from "@/hooks/useBrowserSearch";
 import type { TranslationKey } from "@/lib/ui/i18n";
 import { useI18n } from "@/lib/ui/i18n";
-import type { AppRole, PermissionString } from "@hosanna/auth";
+import type { RoleId, PermissionString } from "@hosanna/auth";
 import { AnyRoleGate, Can, CanAny } from "@hosanna/ui";
 import {
   Activity,
@@ -15,6 +15,7 @@ import {
   CreditCard,
   Database,
   MapPin,
+  Mail,
   User,
   Users,
   UsersRound,
@@ -34,7 +35,7 @@ type OrgNavItem = NavItem & {
   permission?: PermissionString;
   anyPermissions?: PermissionString[];
   /** If set, require one of these roles (e.g. login activity). */
-  anyRoles?: AppRole[];
+  anyRoles?: RoleId[];
 };
 
 const PERSONAL_ITEMS: NavItem[] = [
@@ -43,8 +44,24 @@ const PERSONAL_ITEMS: NavItem[] = [
 
 const ORG_ITEMS: OrgNavItem[] = [
   { href: "/account/organization/profile", labelKey: "account.nav.profile", icon: Building2 },
-  { href: "/account/organization/members", labelKey: "account.nav.members", icon: Users },
-  { href: "/account/organization/teams", labelKey: "account.nav.teams", icon: UsersRound },
+  {
+    href: "/account/organization/members",
+    labelKey: "account.nav.members",
+    icon: Users,
+    permission: "member.access",
+  },
+  {
+    href: "/account/organization/invitations",
+    labelKey: "account.nav.invitations",
+    icon: Mail,
+    permission: "invitation.create",
+  },
+  {
+    href: "/account/organization/teams",
+    labelKey: "account.nav.teams",
+    icon: UsersRound,
+    permission: "team.access",
+  },
   {
     href: "/account/organization/billing",
     labelKey: "account.nav.billing",
@@ -67,7 +84,7 @@ const ORG_ITEMS: OrgNavItem[] = [
     href: "/account/organization/activity",
     labelKey: "account.nav.activity",
     icon: Activity,
-    anyRoles: ["owner", "admin"],
+    anyRoles: ["owner", "admin", "org.admin"],
   },
   {
     href: "/account/organization/data",

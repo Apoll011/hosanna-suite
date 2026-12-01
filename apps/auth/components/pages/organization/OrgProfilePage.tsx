@@ -13,7 +13,7 @@ import {
   readOrgAppearance,
   type OrgAppearance,
 } from "@/lib/organization/ui";
-import { Button, Cannot, Input, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
+import { Button, Can, Cannot, Input, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
 import { Camera, Check, ImagePlus, PenLine, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -310,132 +310,134 @@ export function OrgProfilePage() {
               </div>
             </div>
 
-            <hr className="border-m3-border/60" />
+            <Can permission="organization.update">
+              <hr className="border-m3-border/60" />
 
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-sm font-semibold text-m3-text">
-                  {t("settings.workspace.visualIdentityTitle")}
-                </h3>
-                <p className="text-xs text-m3-secondary mt-0.5">
-                  {t("settings.workspace.visualIdentityDesc")}
-                </p>
-              </div>
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-m3-text">
+                    {t("settings.workspace.visualIdentityTitle")}
+                  </h3>
+                  <p className="text-xs text-m3-secondary mt-0.5">
+                    {t("settings.workspace.visualIdentityDesc")}
+                  </p>
+                </div>
 
-              {isEditing ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-3">
-                    <label className="text-label text-m3-text block">
-                      {t("settings.workspace.accentColorLabel")}
-                    </label>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="color"
-                        disabled={isSaving}
-                        value={draftAppearance.accentColor}
-                        onChange={(e) =>
-                          setDraftAppearance({
-                            ...draftAppearance,
-                            accentColor: e.target.value,
-                          })
-                        }
-                        className="w-11 h-11 rounded-lg cursor-pointer border-0 p-0 bg-transparent"
-                      />
-                      <Input
-                        disabled={isSaving}
-                        value={draftAppearance.accentColor}
-                        onChange={(e) =>
-                          setDraftAppearance({
-                            ...draftAppearance,
-                            accentColor: e.target.value,
-                          })
-                        }
-                        className="font-mono uppercase text-sm"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {PRESET_COLORS.map((preset) => (
-                        <button
-                          key={preset.hex}
-                          type="button"
+                {isEditing ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <label className="text-label text-m3-text block">
+                        {t("settings.workspace.accentColorLabel")}
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="color"
                           disabled={isSaving}
-                          title={preset.name}
-                          onClick={() =>
+                          value={draftAppearance.accentColor}
+                          onChange={(e) =>
                             setDraftAppearance({
                               ...draftAppearance,
-                              accentColor: preset.hex,
+                              accentColor: e.target.value,
                             })
                           }
-                          className={`w-6 h-6 rounded-full cursor-pointer flex items-center justify-center ${
-                            draftAppearance.accentColor.toLowerCase() === preset.hex.toLowerCase()
-                              ? "ring-2 ring-offset-2 ring-m3-text dark:ring-white dark:ring-offset-m3-card"
-                              : ""
-                          }`}
-                          style={{ backgroundColor: preset.hex }}
-                        >
-                          {draftAppearance.accentColor.toLowerCase() ===
-                          preset.hex.toLowerCase() ? (
-                            <Check className="w-3 h-3 text-white" />
-                          ) : null}
-                        </button>
-                      ))}
+                          className="w-11 h-11 rounded-lg cursor-pointer border-0 p-0 bg-transparent"
+                        />
+                        <Input
+                          disabled={isSaving}
+                          value={draftAppearance.accentColor}
+                          onChange={(e) =>
+                            setDraftAppearance({
+                              ...draftAppearance,
+                              accentColor: e.target.value,
+                            })
+                          }
+                          className="font-mono uppercase text-sm"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {PRESET_COLORS.map((preset) => (
+                          <button
+                            key={preset.hex}
+                            type="button"
+                            disabled={isSaving}
+                            title={preset.name}
+                            onClick={() =>
+                              setDraftAppearance({
+                                ...draftAppearance,
+                                accentColor: preset.hex,
+                              })
+                            }
+                            className={`w-6 h-6 rounded-full cursor-pointer flex items-center justify-center ${
+                              draftAppearance.accentColor.toLowerCase() === preset.hex.toLowerCase()
+                                ? "ring-2 ring-offset-2 ring-m3-text dark:ring-white dark:ring-offset-m3-card"
+                                : ""
+                            }`}
+                            style={{ backgroundColor: preset.hex }}
+                          >
+                            {draftAppearance.accentColor.toLowerCase() ===
+                            preset.hex.toLowerCase() ? (
+                              <Check className="w-3 h-3 text-white" />
+                            ) : null}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <label className="flex items-start gap-3 p-3.5 border border-m3-border rounded-md cursor-pointer">
-                    <input
-                      type="checkbox"
-                      disabled={isSaving}
-                      checked={draftAppearance.showBranding}
-                      onChange={(e) =>
-                        setDraftAppearance({
-                          ...draftAppearance,
-                          showBranding: e.target.checked,
-                        })
-                      }
-                      className="w-4 h-4 mt-0.5 rounded text-m3-primary border-m3-border"
-                    />
-                    <div className="text-xs">
-                      <span className="font-semibold text-m3-text">
-                        {t("settings.workspace.showBrandingLabel")}
-                      </span>
-                      <p className="text-m3-secondary mt-0.5">
-                        {t("settings.workspace.showBrandingDesc")}
-                      </p>
+                    <label className="flex items-start gap-3 p-3.5 border border-m3-border rounded-md cursor-pointer">
+                      <input
+                        type="checkbox"
+                        disabled={isSaving}
+                        checked={draftAppearance.showBranding}
+                        onChange={(e) =>
+                          setDraftAppearance({
+                            ...draftAppearance,
+                            showBranding: e.target.checked,
+                          })
+                        }
+                        className="w-4 h-4 mt-0.5 rounded text-m3-primary border-m3-border"
+                      />
+                      <div className="text-xs">
+                        <span className="font-semibold text-m3-text">
+                          {t("settings.workspace.showBrandingLabel")}
+                        </span>
+                        <p className="text-m3-secondary mt-0.5">
+                          {t("settings.workspace.showBrandingDesc")}
+                        </p>
+                      </div>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-center gap-3 p-3 rounded-xl border border-m3-border/60 bg-m3-sidebar/40">
+                      <div
+                        className="w-9 h-9 rounded-lg shrink-0"
+                        style={{ backgroundColor: displayAccent }}
+                      />
+                      <div>
+                        <span className="text-[10px] uppercase tracking-wide text-m3-secondary font-semibold">
+                          {t("settings.workspace.accentColorTitle")}
+                        </span>
+                        <p className="font-mono text-sm font-semibold text-m3-text">
+                          {displayAccent.toUpperCase()}
+                        </p>
+                      </div>
                     </div>
-                  </label>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="flex items-center gap-3 p-3 rounded-xl border border-m3-border/60 bg-m3-sidebar/40">
-                    <div
-                      className="w-9 h-9 rounded-lg shrink-0"
-                      style={{ backgroundColor: displayAccent }}
-                    />
-                    <div>
-                      <span className="text-[10px] uppercase tracking-wide text-m3-secondary font-semibold">
-                        {t("settings.workspace.accentColorTitle")}
-                      </span>
-                      <p className="font-mono text-sm font-semibold text-m3-text">
-                        {displayAccent.toUpperCase()}
-                      </p>
+                    <div className="flex items-center gap-3 p-3 rounded-xl border border-m3-border/60 bg-m3-sidebar/40">
+                      <div>
+                        <span className="text-[10px] uppercase tracking-wide text-m3-secondary font-semibold">
+                          {t("settings.workspace.brandingTitle")}
+                        </span>
+                        <p className="text-sm font-semibold text-m3-text">
+                          {displayBranding
+                            ? t("settings.workspace.brandingActive")
+                            : t("settings.workspace.brandingHidden")}
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-3 p-3 rounded-xl border border-m3-border/60 bg-m3-sidebar/40">
-                    <div>
-                      <span className="text-[10px] uppercase tracking-wide text-m3-secondary font-semibold">
-                        {t("settings.workspace.brandingTitle")}
-                      </span>
-                      <p className="text-sm font-semibold text-m3-text">
-                        {displayBranding
-                          ? t("settings.workspace.brandingActive")
-                          : t("settings.workspace.brandingHidden")}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            </Can>
 
             {canEdit ? (
               <div className="flex justify-end gap-2 pt-2 border-t border-m3-border/60">

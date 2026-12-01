@@ -360,13 +360,14 @@ model Notification {
   @@map("notification")
 }
 
-/// Canonical FCM registration — one row per device token (not per session).
+/// Canonical push registration — one row per device identifier.
 model PushDevice {
   id         String   @id
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  token      String
-  /// Soft link to the session that last registered this token.
+  token      String?  @unique
+  fid        String?  @unique
+  /// Soft link to the session that last registered this device.
   sessionId  String?
   platform   String   @default("unknown")
   appId      String   @default("unknown")
@@ -375,7 +376,6 @@ model PushDevice {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  @@unique([token])
   @@index([userId, enabled])
   @@index([sessionId])
   @@map("push_device")

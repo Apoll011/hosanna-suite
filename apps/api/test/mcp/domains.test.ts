@@ -91,8 +91,8 @@ describe("MCP domain packs", () => {
     assert.ok((service?.tools.length ?? 0) > 0);
   });
 
-  it("marks guest song.update tools as denied", () => {
-    const domains = summarizeDomainsForUser({ role: "guest" });
+  it("marks baseline song.update tools as denied", () => {
+    const domains = summarizeDomainsForUser({ roles: ["org.member"] });
     const song = domains.find((d) => d.id === "music.song");
     assert.ok(song);
     const propose = song!.tools.find((t) => t.name === "songs_propose_edit");

@@ -43,20 +43,48 @@ Session extras: `fcm`, `notify`, `activeOrganizationId`, `activeTeamId`.
 
 Organizations are the tenant boundary. Teams are optional subgroups.
 
-**Roles** (`packages/auth/src/roles.ts`, `@hosanna/auth`):
+**Roles** (`packages/auth/src/authorization/roles.ts`, `@hosanna/auth`):
 
-| Role                  | Typical use                                      |
-| --------------------- | ------------------------------------------------ |
-| `owner`               | Full control + billing                           |
-| `admin`               | Org admin without ownership transfer constraints |
-| `teamLeader`          | Lead a team                                      |
-| `editor`              | Edit library / services                          |
-| `musician` / `member` | Consume + limited edit                           |
-| `guest`               | Minimal access                                   |
+Roles are a single additive list stored on `member.role` / `invitation.role` as
+comma-joined tokens (Better Auth's native multi-role model). Each role carries
+one area of responsibility; the effective permission set is the union.
 
-Permission statements cover: song, service, folder, collection, agenda, settings, ai, export, backup, billing, notification, plus Better Auth org defaults.
+| Role                     | Grants                                                        |
+| ------------------------ | ------------------------------------------------------------- |
+| `owner`                  | Everything, billing, backup import. Exclusive role token      |
+| `admin` / `org.admin`    | Governance: members, invitations, teams, settings, AI, audits |
+| `org.member`             | Read-only baseline (songs, services, collections, agenda)     |
+| `org.member-viewer`      | Read member profiles                                          |
+| `org.inviter`            | Create and resend invitations                                 |
+| `music.contributor`      | Create/update/import songs                                    |
+| `music.editor`           | Contributor + folders/collections + library health            |
+| `music.librarian`        | Editor + song/folder/collection deletion                      |
+| `planning.participant`   | Update services and agenda                                    |
+| `planning.coordinator`   | Create/access/update services and agenda                      |
+| `planning.administrator` | Coordinator + service/agenda deletion                         |
+| `team.viewer`            | Read teams and their members                                  |
+| `team.editor`            | Read member profiles; edit any team's name and membership     |
+| `team.manager`           | Read member profiles; create/edit/delete any team             |
+| `platform.ai-user`       | `ai.use`                                                      |
+| `platform.notifier`      | `notification.sent`                                           |
 
-Middleware: `requirePermission` / `requireAll` / `requireAny` / `requireRole`.
+Every non-owner assignment is normalized to include `org.member`. Owner is
+stored alone. Invites default to `org.member`; unknown tokens are ignored, and
+an empty result falls back to `org.member`, never to elevated access. Legacy
+`admin` rows keep working as an alias of `org.admin`. `planning.lead` and
+`planning.manager` were removed from the role catalog.
+
+Helpers live in `packages/auth/src/authorization/access.ts`:
+`parseRoles`, `resolveRoles`, `normalizeAssignedRoles`, `effectivePermissions`,
+`can` / `canAll` / `canAny`, `canAssignRole`, `canManageTeam`, plus
+`whereMemberHasAnyRole` (`roleQuery.ts`) for exact CSV-token Prisma filters.
+Organization hooks in `createAuth.ts` enforce baseline insertion, owner
+exclusivity, last-member-manager protection, invitation escalation checks,
+role-change audit events, cache invalidation, and role-change email.
+
+Middleware: `requirePermission` / `requireAll` / `requireAny` / `requireRole`
+check the union of roles. API request context exposes `roles` (authoritative)
+and a deprecated single `role` for display compatibility.
 
 ### Team management
 
@@ -65,11 +93,13 @@ team records for the active organization. Its `/api/organization/teams` routes
 scope reads and writes by the authenticated session's `activeOrganizationId`
 and verify each added person is already an organization member.
 
-The `team` resource uses the shared role statements. Owners and admins retain
-the organization plugin's full team permissions. `teamLeader` can create a
-team, then update membership and its name only while they belong to that team;
-team deletion remains an owner/admin action. The Auth page caches each org's
-team list locally and refreshes it from the server on entry and after writes.
+The `team` resource uses the shared role statements. Owners, governance
+admins, and `team.manager` can create, edit, and delete any team. `team.editor`
+can edit any team's name and membership; `team.viewer` is read-only. The editor
+and manager roles also grant member-profile access for the team member picker.
+The Auth page caches each org's team list locally and refreshes it from the
+server on entry and after writes. Better Auth's organization read endpoints
+filter member and team data by these permissions.
 
 ## Billing (Stripe)
 

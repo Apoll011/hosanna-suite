@@ -16,7 +16,8 @@ export const statement = {
   export: ["pdf"],
   backup: ["import", "export"],
   notification: ["sent"],
-  team: ["create", "update", "delete"],
+  member: [...defaultStatements.member, "access"],
+  team: ["access", "create", "update", "delete"],
 } as const;
 
 // Annotated so the emitted .d.ts keeps the AccessControl alias; the expanded
@@ -40,4 +41,17 @@ export function toPermissionRequest(permission: PermissionString): PermissionReq
   const resource = permission.slice(0, dotIndex) as Resource;
   const action = permission.slice(dotIndex + 1) as ActionFor<typeof resource>;
   return { [resource]: [action] } as PermissionRequest;
+}
+
+let cachedAllPermissions: PermissionString[] | null = null;
+
+/** Every declared permission, including Better Auth organization defaults. */
+export function allPermissions(): PermissionString[] {
+  if (cachedAllPermissions) return cachedAllPermissions;
+  cachedAllPermissions = (
+    Object.entries(statement) as Array<[Resource, readonly string[]]>
+  ).flatMap(([resource, actions]) =>
+    actions.map((action) => `${resource}.${action}` as PermissionString),
+  );
+  return cachedAllPermissions;
 }

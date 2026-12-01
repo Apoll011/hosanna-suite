@@ -5,14 +5,13 @@
  * Permission-aware views of domain packs for hosanna_capabilities / permissions.
  */
 
-import type { AppRole, AppRoleId, PermissionString } from "@hosanna/auth";
-import { resolveEffectivePermissions } from "@hosanna/auth";
-import { can } from "../../middleware/auth.js";
+import type { AppRoleId, PermissionString, RoleId, RoleSource } from "@hosanna/auth";
+import { can as canRoles, resolveEffectivePermissions } from "@hosanna/auth";
 import { ensureDomainPacksRegistered } from "./packs.js";
 import { listDomainPacks, allPackToolGates } from "./registry.js";
 import type { DomainPack, McpToolGate } from "./types.js";
 
-type RoleUser = { role: AppRole | string };
+type RoleUser = { role?: string | null; roles?: readonly RoleId[] | null };
 
 export type ToolAvailability = {
   name: string;
@@ -41,8 +40,8 @@ export type DomainCapabilitiesSummary = {
 
 function isAllowed(user: RoleUser | null, gate: McpToolGate): boolean {
   if (!gate.permission) return true;
-  if (!user?.role) return false;
-  return can({ role: user.role as AppRole }, gate.permission);
+  if (!user) return false;
+  return canRoles(user, gate.permission);
 }
 
 export function summarizeDomainsForUser(user: RoleUser | null): DomainCapabilitiesSummary[] {
@@ -85,12 +84,14 @@ export function allowedToolNames(user: RoleUser | null): string[] {
 }
 
 export function permissionsReportForUser(opts: {
-  orgRole: string | null | undefined;
+  roles?: RoleSource;
+  orgRole?: string | null | undefined;
   appRoles?: readonly AppRoleId[] | null;
   entitled?: boolean;
 }): {
   allowed: PermissionString[];
   denied: PermissionString[];
+  roles: RoleId[];
   orgRole: string | null;
   appRoles: AppRoleId[];
   tools: {
@@ -100,11 +101,12 @@ export function permissionsReportForUser(opts: {
 } {
   ensureDomainPacksRegistered();
   const report = resolveEffectivePermissions({
+    roles: opts.roles,
     orgRole: opts.orgRole,
     appRoles: opts.appRoles,
   });
 
-  const user = report.orgRole ? { role: report.orgRole } : null;
+  const user = report.roles.length > 0 ? { roles: report.roles } : null;
   const availability = toolAvailabilityForUser(user);
 
   return {

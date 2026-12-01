@@ -12,7 +12,6 @@ import {
   AccountMenu,
   AnyRoleGate,
   Badge,
-  Can,
   WorkspaceNavItem,
   WorkspaceSidebar,
   useCan,
@@ -33,7 +32,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import type { Organization as AuthOrganization } from "../../contexts/AuthContext";
@@ -141,10 +140,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     };
   }, [orgMenuMounted]);
 
-  const select = (path: string) => {
-    navigate(path);
-    if (window.innerWidth < 768) setIsSidebarOpen(false);
-  };
+  const select = useCallback(
+    (path: string) => {
+      navigate(path);
+      if (window.innerWidth < 768) setIsSidebarOpen(false);
+    },
+    [navigate, setIsSidebarOpen],
+  );
 
   const navItems = useMemo<WorkspaceSidebarItem[]>(() => {
     const items: WorkspaceSidebarItem[] = [
@@ -226,6 +228,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     onSelectFolder,
     rootFoldersCount,
     rootSongsCount,
+    select,
     shortName,
     slugPrefix,
     t,
@@ -352,7 +355,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const footer = (
     <div className="mt-auto shrink-0">
-      <AnyRoleGate roles={["owner", "admin"]}>
+      <AnyRoleGate roles={["owner", "admin", "org.admin"]}>
         <WorkspaceNavItem
           icon={<Trash2 className="h-4 w-4" />}
           label={t("sidebar.trash")}
@@ -371,7 +374,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           <AccountMenu
             variant="extended"
             collapsed={isSidebarCollapsed}
-            triggerSubtitle={getRoleLabel(user.role ?? "guest")}
+            triggerSubtitle={getRoleLabel(user.role ?? "org.member")}
             user={{
               name: user.name,
               email: user.email,

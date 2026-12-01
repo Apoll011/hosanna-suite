@@ -39,6 +39,7 @@ export function HomePage() {
   const {
     organization,
     organizations,
+    activeRoles,
     activeRole,
     isLoading: orgLoading,
   } = useActiveOrganization();
@@ -54,16 +55,17 @@ export function HomePage() {
   const [catalogRevision, setCatalogRevision] = useState(0);
   const orgId = organization?.id ?? null;
   const permissionResolution = useMemo(
-    () => resolveEffectivePermissions({ orgRole: activeRole }),
-    [activeRole],
+    () => resolveEffectivePermissions({ roles: activeRoles }),
+    [activeRoles],
   );
   const context = useMemo(
     () => ({
       permissions: permissionResolution.allowed,
       orgRole: activeRole,
+      roles: activeRoles,
       apps: apps.map(({ id, status, accessible }) => ({ id, status, accessible })),
     }),
-    [permissionResolution.allowed, activeRole, apps],
+    [permissionResolution.allowed, activeRole, activeRoles, apps],
   );
 
   useEffect(() => {

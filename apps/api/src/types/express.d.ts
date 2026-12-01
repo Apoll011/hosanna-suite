@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AppRole } from "@hosanna/auth";
+import type { RoleId } from "@hosanna/auth";
 import type { OrgScopedPrisma } from "../database/prisma.js";
 
-/** Request-scoped identity after `authenticate` — `role` is the org member role. */
+/** Request-scoped identity after `authenticate`. */
 export interface AuthorizedUser {
   id: string;
   workspaceId: string;
-  /** Organization membership role (`owner` / `admin` / …), never admin-plugin `user.role`. */
-  role: AppRole;
+  /** Union of the member's organization roles. */
+  roles: RoleId[];
+  /** @deprecated Display value. Use `roles`. */
+  role: RoleId;
   teamId?: string;
 }
 

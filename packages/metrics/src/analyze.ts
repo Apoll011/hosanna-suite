@@ -15,14 +15,12 @@ import type {
   CoverageSet,
   HistorySnapshot,
   MetricsCommand,
-  MetricsConfig,
   MetricsConfigInput,
   MetricsReport,
   RunSummary,
   SourceFileRecord,
   ThresholdConfig,
   ThresholdFailure,
-  WorkspaceInfo,
   WorkspaceReport,
 } from "./types.js";
 

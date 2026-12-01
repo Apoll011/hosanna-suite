@@ -51,6 +51,7 @@ export interface AuthEmails {
       church_name: string;
       inviter_name: string;
       invite_link: string;
+      roles?: readonly string[];
       locale?: string;
     },
   ) => Promise<unknown>;
@@ -69,6 +70,9 @@ export interface AuthEmails {
       first_name: string;
       church_name: string;
       new_role: string;
+      roles?: string[];
+      added_roles?: string[];
+      removed_roles?: string[];
       locale?: string;
     },
   ) => Promise<unknown>;

@@ -11,15 +11,19 @@ import {
 } from "../src/devices.js";
 
 describe("registerPushDevice", () => {
-  it("rejects empty tokens", async () => {
-    await assert.rejects(() => registerPushDevice({}, { userId: "u1", token: "  " }), /required/);
+  it("requires exactly one non-empty target", async () => {
+    await assert.rejects(() => registerPushDevice({}, { userId: "u1" }), /exactly one/);
+    await assert.rejects(
+      () => registerPushDevice({}, { userId: "u1", token: " ", fid: "fid" }),
+      /exactly one/,
+    );
   });
 
-  it("updates an existing token row", async () => {
+  it("updates an existing FID row", async () => {
     const prisma = {
       pushDevice: {
         findUnique: async () => ({
-          token: "tok",
+          fid: "fid",
           sessionId: "old",
           platform: "android",
           appId: "musician",
@@ -32,7 +36,7 @@ describe("registerPushDevice", () => {
     };
     const row = await registerPushDevice(prisma, {
       userId: "u2",
-      token: "tok",
+      fid: "fid",
       platform: "ios",
       appId: "studio",
     });
@@ -58,6 +62,38 @@ describe("registerPushDevice", () => {
     assert.equal(row.appId, "unknown");
     assert.ok(row.id);
   });
+
+  it("creates a FID row and disables legacy tokens for the same session", async () => {
+    let created: any;
+    let disabledQuery: any;
+    const prisma = {
+      pushDevice: {
+        findUnique: async () => null,
+        create: async ({ data }: any) => {
+          created = data;
+          return data;
+        },
+        updateMany: async (args: any) => {
+          disabledQuery = args;
+          return { count: 1 };
+        },
+      },
+    };
+
+    await registerPushDevice(prisma, {
+      userId: "u1",
+      sessionId: "s1",
+      fid: "fid-123",
+    });
+
+    assert.equal(created.fid, "fid-123");
+    assert.equal(created.token, null);
+    assert.deepEqual(disabledQuery.where, {
+      sessionId: "s1",
+      token: { not: null },
+    });
+    assert.deepEqual(disabledQuery.data, { enabled: false });
+  });
 });
 
 describe("device lifecycle helpers", () => {
@@ -74,17 +110,24 @@ describe("device lifecycle helpers", () => {
     assert.equal(await revokeDevicesForSession(prisma, "s1"), 2);
   });
 
-  it("disablePushDevice filters by token or device id", async () => {
+  it("disablePushDevice filters by FID", async () => {
     const prisma = {
       pushDevice: {
         updateMany: async (args: any) => {
           assert.equal(args.where.userId, "u1");
-          assert.equal(args.where.token, "tok");
+          assert.equal(args.where.fid, "fid");
           return { count: 1 };
         },
       },
     };
-    assert.equal(await disablePushDevice(prisma, { userId: "u1", token: "tok" }), 1);
+    assert.equal(await disablePushDevice(prisma, { userId: "u1", fid: "fid" }), 1);
+  });
+
+  it("requires a target when disabling a device", async () => {
+    await assert.rejects(
+      () => disablePushDevice({}, { userId: "u1" }),
+      /push target or device ID/i,
+    );
   });
 
   it("deletePushDevicesByIds no-ops on empty input", async () => {
@@ -103,20 +146,20 @@ describe("device lifecycle helpers", () => {
     assert.equal(await deletePushDevicesByIds(prisma, ["a", "b"]), 2);
   });
 
-  it("listEnabledDevicesForUsers dedupes tokens", async () => {
+  it("listEnabledDevicesForUsers dedupes FIDs and tokens separately", async () => {
     const prisma = {
       pushDevice: {
         findMany: async () => [
-          { id: "1", userId: "u1", token: "same" },
-          { id: "2", userId: "u2", token: "same" },
-          { id: "3", userId: "u3", token: "other" },
+          { id: "1", userId: "u1", token: "same", fid: null },
+          { id: "2", userId: "u2", token: "same", fid: null },
+          { id: "3", userId: "u3", token: null, fid: "same" },
         ],
       },
     };
     const devices = await listEnabledDevicesForUsers(prisma, ["u1", "u2", "u3"]);
     assert.equal(devices.length, 2);
-    assert.equal(devices[0]!.token, "same");
-    assert.equal(devices[1]!.token, "other");
+    assert.deepEqual(devices[0], { id: "1", userId: "u1", token: "same" });
+    assert.deepEqual(devices[1], { id: "3", userId: "u3", fid: "same" });
   });
 
   it("listEnabledDevicesForUsers returns [] for empty users", async () => {

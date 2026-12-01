@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import type { AppRole, PermissionString } from "@hosanna/auth";
+import type { PermissionString } from "@hosanna/auth";
 import { PermissionsProvider, groupPermissions, usePreloadPermissions } from "@hosanna/ui";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { authClient } from "@/lib/auth/client";
@@ -14,7 +14,7 @@ function PreloadPermissions({ children }: { children: ReactNode }) {
 
 /** Bridges auth app active-org role + authClient into shared PermissionsProvider. */
 export function AccountPermissionsProvider({ children }: { children: ReactNode }) {
-  const { activeRole, isLoading } = useActiveOrganization();
+  const { activeRoles, isLoading, isRefreshing, organization, user } = useActiveOrganization();
 
   const checkPermissions = useCallback(async (permissions: PermissionString[]) => {
     const { data, error } = await authClient.organization.hasPermission({
@@ -26,8 +26,9 @@ export function AccountPermissionsProvider({ children }: { children: ReactNode }
 
   return (
     <PermissionsProvider
-      role={(activeRole as AppRole) ?? null}
-      roleLoading={isLoading}
+      roles={activeRoles}
+      roleLoading={isLoading || isRefreshing}
+      cacheScope={`${user?.id ?? "anonymous"}:${organization?.id ?? "no-organization"}`}
       checkPermissions={checkPermissions}
     >
       <PreloadPermissions>{children}</PreloadPermissions>

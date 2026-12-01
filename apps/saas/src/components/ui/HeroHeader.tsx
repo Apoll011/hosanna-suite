@@ -34,7 +34,6 @@ interface HeroHeaderProps {
   language?: LanguageCode;
   onChangeLanguage?: (lang: LanguageCode) => void;
   onTryClick?: () => void;
-  ready?: boolean;
   mode?: "hero" | "scrolled-only";
 }
 
@@ -47,7 +46,6 @@ export default function HeroHeader({
   language: propLanguage,
   onChangeLanguage: propOnChangeLanguage,
   onTryClick: propOnTryClick,
-  ready = true,
   mode = "hero",
 }: HeroHeaderProps) {
   const { language: i18nLang, setLanguage: setI18nLang, t } = useI18n();

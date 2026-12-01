@@ -5,7 +5,7 @@ import { createNotificationService } from "../src/service.js";
 
 function createPrismaMock(opts?: {
   members?: Array<{ userId: string }>;
-  devices?: Array<{ id: string; userId: string; token: string }>;
+  devices?: Array<{ id: string; userId: string; token?: string; fid?: string }>;
   prefs?: any[];
 }) {
   const deliveries: any[] = [];
@@ -209,6 +209,29 @@ describe("createNotificationService.dispatch", () => {
       bypassPreferences: true,
     });
     // No FCM project configured → send fails, but the push path still runs.
+    assert.equal(result.push.sent, 0);
+    assert.ok(deliveries.some((d) => d.channel === "push" && d.status === "failed"));
+  });
+
+  it("attempts push delivery for an FID target", async () => {
+    const { prisma, deliveries } = createPrismaMock({
+      members: [{ userId: "u1" }],
+      devices: [{ id: "d1", userId: "u1", fid: "fid-1" }],
+    });
+    const service = createNotificationService({
+      prisma,
+      fcm: {},
+      inboxNotify: async () => undefined,
+    });
+
+    const result = await service.dispatch({
+      type: "agenda.reminder",
+      title: "Soon",
+      userId: "u1",
+      channels: ["push"],
+      bypassPreferences: true,
+    });
+
     assert.equal(result.push.sent, 0);
     assert.ok(deliveries.some((d) => d.channel === "push" && d.status === "failed"));
   });

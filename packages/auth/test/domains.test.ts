@@ -39,11 +39,18 @@ describe("domains", () => {
 });
 
 describe("resolveEffectivePermissions", () => {
-  it("allows guest song.access and denies song.update", () => {
-    const report = resolveEffectivePermissions({ orgRole: "guest" });
+  it("allows baseline song.access and denies song.update", () => {
+    const report = resolveEffectivePermissions({ orgRole: "org.member" });
     assert.ok(report.allowed.includes("song.access"));
     assert.ok(report.denied.includes("song.update"));
-    assert.equal(report.orgRole, "guest");
+    assert.equal(report.orgRole, "org.member");
+  });
+
+  it("downgrades removed legacy tokens to the read-only baseline", () => {
+    const report = resolveEffectivePermissions({ orgRole: "guest" });
+    assert.deepEqual(report.roles, ["org.member"]);
+    assert.ok(report.allowed.includes("song.access"));
+    assert.ok(report.denied.includes("song.update"));
   });
 
   it("gives owner all domain permissions", () => {

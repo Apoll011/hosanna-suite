@@ -173,25 +173,25 @@ export function WidgetPreviewProvider({
       {
         id: "m2",
         userId: "u2",
-        role: "teamLeader",
+        role: "org.member,planning.coordinator,org.inviter,team.editor",
         user: { name: "Sarah Chen", email: "sarah@grace.org", image: null },
       },
       {
         id: "m3",
         userId: "u3",
-        role: "musician",
+        role: "org.member,music.contributor",
         user: { name: "Lucas Silva", email: "lucas@grace.org", image: null },
       },
       {
         id: "m4",
         userId: "u4",
-        role: "musician",
+        role: "org.member,music.contributor",
         user: { name: "Hannah Brooks", email: "hannah@grace.org", image: null },
       },
       {
         id: "m5",
         userId: "u5",
-        role: "admin",
+        role: "org.member,org.admin",
         user: { name: "Daniel Park", email: "daniel@grace.org", image: null },
       },
     ];
@@ -365,8 +365,18 @@ export function WidgetPreviewProvider({
         },
       ],
       invitations: [
-        { id: "inv1", email: "maria@gracechurch.org", role: "musician", status: "pending" },
-        { id: "inv2", email: "david@gracechurch.org", role: "teamLeader", status: "pending" },
+        {
+          id: "inv1",
+          email: "maria@gracechurch.org",
+          role: "org.member,music.contributor",
+          status: "pending",
+        },
+        {
+          id: "inv2",
+          email: "david@gracechurch.org",
+          role: "org.member,planning.coordinator,org.inviter,team.editor",
+          status: "pending",
+        },
       ],
       inbox: {
         unreadCount: 2,

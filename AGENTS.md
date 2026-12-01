@@ -210,6 +210,8 @@ pnpm test:e2e:ui              # interactive
 ## 9. UI and i18n
 
 - Before UI work: read [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) **and** the live tokens/components. If the doc is behind the code, **update the doc** as part of the work.
+- Treat the visual-language doc as the detailed UI brief. Follow its Apple-aligned principles: purposeful hierarchy, familiar and predictable interactions, immediate feedback, adaptive layouts, accessibility, and restrained motion. Apple is a design reference, not a request to copy platform-specific visuals or override Hosanna's tokens.
+- Use `@hosanna/ui` components and interaction patterns before creating local equivalents. For selection menus, start with `SpringDropdown`; for transient card-like panels, popovers, and menus, use the shared `usePresence` plus `.hosanna-surface-enter` / `.hosanna-surface-exit` pattern, anchored to the trigger. Keep paired open/close motion, reduced-motion support, and keyboard/accessibility behavior. Static content cards do not need entrance animation.
 - Per-app accent from `SUITE_APP_REGISTRY` (`applySuiteAppAccent` / CSS vars); Figtree chrome; shared `@hosanna/ui`. No second unrelated brand system.
 - Suite chrome (home grid, App Switcher, AccountMenu, theme transitions) is part of the product language; keep Auth and Studio aligned.
 - **i18n:** strings shared across apps → `@hosanna/i18n` (`suite.*`, etc.). Strings only used inside one app → that app’s locale files.

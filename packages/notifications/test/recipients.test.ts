@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { whereMemberHasAnyRole } from "@hosanna/auth";
 import { resolveRecipients } from "../src/recipients.js";
 
 describe("resolveRecipients", () => {
@@ -21,7 +22,7 @@ describe("resolveRecipients", () => {
       member: {
         findMany: async (args: any) => {
           assert.equal(args.where.organizationId, "org-1");
-          assert.deepEqual(args.where.role, { in: ["admin"] });
+          assert.deepEqual(args.where.OR, whereMemberHasAnyRole("admin").OR);
           return [{ userId: "a" }, { userId: "a" }, { userId: "b" }];
         },
       },
@@ -53,6 +54,7 @@ describe("resolveRecipients", () => {
         findMany: async (args: any) => {
           assert.equal(args.where.organizationId, "org-1");
           assert.deepEqual(args.where.userId, { in: ["u1", "u2"] });
+          assert.deepEqual(args.where.OR, whereMemberHasAnyRole("musician").OR);
           return [{ userId: "u2" }];
         },
       },

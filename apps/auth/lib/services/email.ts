@@ -100,7 +100,41 @@ function buildTranslationVars(
   const loc = locale || DEFAULT_LOCALE;
   const tc = (key: string) => compileTString(t(loc, key as any), normVars);
 
+  const invitationRoleKeys: Record<string, string> = {
+    owner: "role_owner",
+    admin: "role_admin",
+    "org.admin": "role_org_admin",
+    "org.member": "role_org_member",
+    "org.member-viewer": "role_org_member_viewer",
+    "org.inviter": "role_org_inviter",
+    "team.viewer": "role_team_viewer",
+    "team.editor": "role_team_editor",
+    "team.manager": "role_team_manager",
+    "music.contributor": "role_music_contributor",
+    "music.editor": "role_music_editor",
+    "music.librarian": "role_music_librarian",
+    "planning.participant": "role_planning_participant",
+    "planning.coordinator": "role_planning_coordinator",
+    "planning.administrator": "role_planning_administrator",
+    "platform.ai-user": "role_platform_ai_user",
+    "platform.notifier": "role_platform_notifier",
+  };
+  const invitationRoles = Array.isArray(normVars.roles) ? (normVars.roles as string[]) : [];
+  const localizedRoleNames = invitationRoles.map((role) => {
+    const key = invitationRoleKeys[role];
+    return key ? tc(`email.church_invitation.${key}`) : role;
+  });
+  const rolesList = localizedRoleNames.join(" · ");
+  const roleChangedTc = (key: string) =>
+    compileTString(t(loc, key as any), {
+      ...normVars,
+      new_role: localizedRoleNames.join(" + ") || normVars.new_role,
+    });
+
   return {
+    roles_list: rolesList,
+    t_church_invitation_access_intro: tc("email.church_invitation.access_intro"),
+    t_church_invitation_access_note: tc("email.church_invitation.access_note"),
     t_footer: tc("email.footer"),
 
     t_welcome_subject: tc("email.welcome.subject"),
@@ -182,11 +216,11 @@ function buildTranslationVars(
     t_promoted_to_admin_body2: tc("email.promoted_to_admin.body2"),
     t_promoted_to_admin_cta: tc("email.promoted_to_admin.cta"),
 
-    t_role_changed_subject: tc("email.role_changed.subject"),
-    t_role_changed_heading: tc("email.role_changed.heading"),
-    t_role_changed_salutation: tc("email.role_changed.salutation"),
-    t_role_changed_body1: tc("email.role_changed.body1"),
-    t_role_changed_body2: tc("email.role_changed.body2"),
+    t_role_changed_subject: roleChangedTc("email.role_changed.subject"),
+    t_role_changed_heading: roleChangedTc("email.role_changed.heading"),
+    t_role_changed_salutation: roleChangedTc("email.role_changed.salutation"),
+    t_role_changed_body1: roleChangedTc("email.role_changed.body1"),
+    t_role_changed_body2: roleChangedTc("email.role_changed.body2"),
 
     t_removed_from_church_subject: tc("email.removed_from_church.subject"),
     t_removed_from_church_heading: tc("email.removed_from_church.heading"),
@@ -482,7 +516,14 @@ registerEmailTemplate(
     <div class="content centered">
       <h3>{{t_church_invitation_heading}}</h3>
       <p>{{t_church_invitation_body1}}</p>
+      {{#if roles_list}}
+      <p class="hint">{{t_church_invitation_access_intro}}</p>
+      <p><strong>{{roles_list}}</strong></p>
+      {{/if}}
       <p>{{t_church_invitation_body2}}</p>
+      {{#if roles_list}}
+      <p class="hint">{{t_church_invitation_access_note}}</p>
+      {{/if}}
       <div class="btn-wrap">
         <a href="{{invite_link}}" class="btn">{{t_church_invitation_cta}}</a>
       </div>
@@ -1062,6 +1103,7 @@ export async function sendChurchInvitationEmail(
     inviterName?: string;
     invite_link: string;
     inviteLink?: string;
+    roles?: readonly string[];
     scheduledAt?: string | Date;
     locale?: string;
   },
@@ -1167,6 +1209,9 @@ export async function sendRoleChangedEmail(
     churchName?: string;
     new_role: string;
     newRole?: string;
+    roles?: string[];
+    added_roles?: string[];
+    removed_roles?: string[];
     first_name?: string;
     firstName?: string;
     name?: string;

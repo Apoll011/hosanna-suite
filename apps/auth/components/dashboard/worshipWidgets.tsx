@@ -41,7 +41,6 @@ import {
   WidgetHeader,
   WidgetHeaderLink,
   type FolderRow,
-  type SongRow,
   type SongsResponse,
 } from "./shared";
 

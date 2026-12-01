@@ -1,5 +1,6 @@
 "use client";
 
+import { parseRoles } from "@hosanna/auth";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { authClient } from "@/lib/auth/client";
 import { ensureActiveOrganizationSession } from "@/lib/services/api";
@@ -476,8 +477,9 @@ export function MembersWidget({ instance }: WidgetRendererProps) {
   const roleCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const m of members) {
-      const role = m.role || "member";
-      counts.set(role, (counts.get(role) ?? 0) + 1);
+      for (const role of parseRoles(m.role || "org.member")) {
+        counts.set(role, (counts.get(role) ?? 0) + 1);
+      }
     }
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [members]);
@@ -677,14 +679,14 @@ export function WorkspaceUsageWidget({ instance }: WidgetRendererProps) {
   const preview = useWidgetPreview();
   const liveOrg = useActiveOrganization();
   const organization = preview ? preview.organization : liveOrg.organization;
-  const activeRole = preview ? preview.activeRole : liveOrg.activeRole;
+  const activeRoles = preview ? [preview.activeRole] : liveOrg.activeRoles;
   const capabilities = preview
     ? { canManageOrg: true, canExportBackup: true }
     : liveOrg.capabilities;
   const density = getWidgetDensity(instance);
   const perms = useMemo(
-    () => new Set(resolveEffectivePermissions({ orgRole: activeRole }).allowed),
-    [activeRole],
+    () => new Set(resolveEffectivePermissions({ roles: activeRoles }).allowed),
+    [activeRoles],
   );
   const canSongs = perms.has("song.access");
   const canFolders = perms.has("folder.access");

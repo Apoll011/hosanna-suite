@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RESPONSIBILITIES } from "@hosanna/auth";
+import {
+  can,
+  canAssignRole,
+  normalizeAssignedRoles,
+  parseRoles,
+  serializeAssignedRoles,
+  whereMemberHasAnyRole,
+} from "@hosanna/auth";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { requireWriteEntitlement, type McpContext } from "../context.js";
@@ -88,6 +96,7 @@ export async function getMe(ctx: McpContext) {
     member: {
       id: member.id,
       role: member.role,
+      roles: parseRoles(member.role),
       userId: member.userId,
     },
     organization: {
@@ -125,7 +134,7 @@ export async function listMembers(
   const members = await prisma.member.findMany({
     where: {
       organizationId: ctx.orgId,
-      ...(role ? { role } : {}),
+      ...(role ? whereMemberHasAnyRole(role) : {}),
       ...(search
         ? {
             OR: [
@@ -284,7 +293,13 @@ function allResolvedTip(ok: boolean, unresolvedCount: number): string {
  */
 export async function inviteMember(
   ctx: McpContext,
-  args: { email: string; name?: string; role?: string; resend?: boolean },
+  args: {
+    email: string;
+    name?: string;
+    role?: string | string[];
+    roles?: string[];
+    resend?: boolean;
+  },
 ) {
   requireInvitePermission(ctx);
   requireWriteEntitlement(ctx);
@@ -292,11 +307,15 @@ export async function inviteMember(
   if (!email || !email.includes("@")) {
     throw new Error("Valid email is required for members_invite");
   }
-  const role = (args.role?.trim() || "musician").toLowerCase();
-  const allowed = new Set(["admin", "teamLeader", "editor", "musician", "member", "guest"]);
-  if (!allowed.has(role)) {
-    throw new Error(`Invalid role "${role}". Use musician, editor, admin, guest, …`);
+  const requestedRoles = args.roles ?? args.role ?? "org.member";
+  const assignedRoles = normalizeAssignedRoles(requestedRoles);
+  if (assignedRoles.includes("owner")) {
+    throw new Error("Owner is exclusive and cannot be invited.");
   }
+  if (!canAssignRole(ctx.user.roles, assignedRoles)) {
+    throw new Error("You cannot grant permissions you do not hold.");
+  }
+  const role = serializeAssignedRoles(assignedRoles);
   if (!ctx.token) {
     throw new Error("Session token required to invite via the auth app");
   }
@@ -363,9 +382,8 @@ export async function inviteMember(
 }
 
 function requireInvitePermission(ctx: McpContext): void {
-  const role = ctx.user.role;
-  if (role === "owner" || role === "admin" || role === "teamLeader") return;
-  throw new Error("Missing permission: invitation.create (owner/admin/teamLeader only)");
+  if (can(ctx.user, "invitation.create")) return;
+  throw new Error("Missing permission: invitation.create");
 }
 
 export async function getMember(

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AppRole } from "@hosanna/auth";
+import type { RoleId } from "@hosanna/auth";
 import { localApiFetch } from "@/lib/services/local-api";
 
 export type NotificationChannel = "inbox" | "push" | "email";
@@ -17,7 +17,7 @@ export type CreateNotificationInput = {
   organizationId?: string;
   teamId?: string;
   teamIds?: string[];
-  roles?: AppRole[];
+  roles?: RoleId[];
   type: string;
   title: string;
   description?: string;

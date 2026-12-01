@@ -37,7 +37,7 @@ export const AboutTab: React.FC<{ active: boolean }> = ({ active }) => {
       cancelled = true;
     };
   }, [organization?.id]);
-  const canRelaunchTour = role !== "guest";
+  const canRelaunchTour = role !== null;
 
   if (!active) return null;
   const productionDependencies = [

@@ -10,7 +10,7 @@ import { getSession } from "../lib/session.js";
 import { DEFAULT_LOCALE } from "../lib/i18n.js";
 import { can } from "../middleware/auth.js";
 import { hasActiveSubscription } from "../middleware/subscription.js";
-import type { AppRole, PermissionString } from "@hosanna/auth";
+import { primaryRole, resolveRoles, type PermissionString } from "@hosanna/auth";
 import type { AuthorizedUser } from "../types/express.js";
 import { prisma } from "../database/prisma.js";
 import { FolderService } from "../services/folder.service.js";
@@ -101,13 +101,14 @@ async function buildContextForUser(opts: {
   ]);
   if (!member) return null;
 
-  const role = (member.role ?? "guest") as AppRole;
+  const roles = resolveRoles(member.role);
   const locale = parseLocaleFromMeta(org?.metadata) ?? DEFAULT_LOCALE;
   const ctx: McpContext = {
     user: {
       id: userId,
       workspaceId,
-      role,
+      roles,
+      role: primaryRole(roles),
       teamId,
     },
     orgId: workspaceId,

@@ -120,7 +120,6 @@ export const FoldersPage: React.FC = () => {
     foldersQuery,
     songsQuery,
     setIsCreateSongModalOpen,
-    fileInputRef,
     containerRef,
     handleWorkspaceMouseDown,
     handleCanvasContextMenu,

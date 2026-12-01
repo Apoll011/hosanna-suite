@@ -3,10 +3,27 @@
  * Session flags for interactive onboarding inside an isolated demo tab.
  */
 
-import { roles, type AppRole } from "@hosanna/auth";
+import { roles, type RoleId } from "@hosanna/auth";
 
 export const DEMO_ONBOARDING_KEY = "demo_onboarding";
 export const DEMO_ONBOARDING_ROLE_KEY = "demo_onboarding_role";
+
+const LEGACY_DEMO_ROLES: Readonly<Record<string, RoleId>> = {
+  owner: "owner",
+  admin: "org.admin",
+  teamLeader: "team.manager",
+  teamleader: "team.manager",
+  editor: "music.editor",
+  musician: "music.contributor",
+  member: "org.member",
+  guest: "org.member",
+};
+
+function resolveDemoRole(value: string | null | undefined): RoleId | null {
+  if (!value) return null;
+  if (value in roles) return value as RoleId;
+  return LEGACY_DEMO_ROLES[value] ?? null;
+}
 
 export function isInteractiveOnboardingSession(): boolean {
   try {
@@ -19,8 +36,9 @@ export function isInteractiveOnboardingSession(): boolean {
 export function enableInteractiveOnboardingSession(role?: string): void {
   try {
     sessionStorage.setItem(DEMO_ONBOARDING_KEY, "true");
-    if (role && role in roles) {
-      sessionStorage.setItem(DEMO_ONBOARDING_ROLE_KEY, role);
+    const resolved = resolveDemoRole(role);
+    if (resolved) {
+      sessionStorage.setItem(DEMO_ONBOARDING_ROLE_KEY, resolved);
     }
   } catch {}
 }
@@ -32,10 +50,11 @@ export function disableInteractiveOnboardingSession(): void {
   } catch {}
 }
 
-export function getInteractiveOnboardingRole(): AppRole {
+export function getInteractiveOnboardingRole(): RoleId {
   try {
     const raw = sessionStorage.getItem(DEMO_ONBOARDING_ROLE_KEY);
-    if (raw && raw in roles) return raw as AppRole;
+    const resolved = resolveDemoRole(raw);
+    if (resolved) return resolved;
   } catch {}
   return "owner";
 }

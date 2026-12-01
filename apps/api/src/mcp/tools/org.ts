@@ -112,10 +112,16 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
         email: z.string().email(),
         name: z.string().optional().describe("Display name hint for the invitee"),
         role: z
-          .string()
+          .union([z.string(), z.array(z.string())])
           .optional()
-          .default("musician")
-          .describe("Org role: musician, editor, admin, guest, …"),
+          .default("org.member")
+          .describe(
+            "Org role ids: org.member, org.inviter, team.viewer, team.editor, planning.coordinator, …",
+          ),
+        roles: z
+          .array(z.string())
+          .optional()
+          .describe("Multiple role ids; overrides `role` when present"),
         resend: z
           .boolean()
           .optional()

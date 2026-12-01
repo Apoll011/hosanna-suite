@@ -1,5 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { AppRole, PermissionString, roles, toPermissionRequest } from "@hosanna/auth";
+import {
+  can as canRoles,
+  hasUnscopedTeamPermission,
+  primaryRole,
+  resolveRoles,
+  type PermissionString,
+  type RoleId,
+} from "@hosanna/auth";
 import { createScopedCache, orgCacheKey, orgUserCacheKey } from "@hosanna/cache";
 import type { NextFunction, Request, Response } from "express";
 import { createHash } from "node:crypto";
@@ -36,15 +43,18 @@ function send(res: Response, req: Request, denied: DeniedResponse) {
   res.status(denied.status ?? 403).json(body ?? { error: "Forbidden" });
 }
 
-/** Checks a single permission string against a role. Usable outside Express too. */
-export function can(user: Pick<AuthorizedUser, "role">, permission: PermissionString): boolean {
-  const roleName = user.role?.toLowerCase() as AppRole;
-  const role = roles[roleName];
-  if (!role) return false;
-  return role.authorize(toPermissionRequest(permission)).success;
+/** Checks a single permission against the union of the user's roles. */
+export function can(
+  user: Pick<AuthorizedUser, "roles" | "role">,
+  permission: PermissionString,
+): boolean {
+  return canRoles(user, permission);
 }
 
-export function cannot(user: Pick<AuthorizedUser, "role">, permission: PermissionString): boolean {
+export function cannot(
+  user: Pick<AuthorizedUser, "roles" | "role">,
+  permission: PermissionString,
+): boolean {
   return !can(user, permission);
 }
 
@@ -106,18 +116,19 @@ export function requireAnyPermission(
   };
 }
 
-export function requireRole(role: AppRole, options: MiddlewareOptions = {}) {
+export function requireRole(role: RoleId, options: MiddlewareOptions = {}) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!requireUser(req, res, options)) return;
-    if (req.user.role !== role) return send(res, req, options.onForbidden ?? DEFAULT_FORBIDDEN);
+    if (!req.user.roles.includes(role))
+      return send(res, req, options.onForbidden ?? DEFAULT_FORBIDDEN);
     next();
   };
 }
 
-export function requireAnyRole(allowedRoles: AppRole[], options: MiddlewareOptions = {}) {
+export function requireAnyRole(allowedRoles: RoleId[], options: MiddlewareOptions = {}) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!requireUser(req, res, options)) return;
-    if (!allowedRoles.includes(req.user.role)) {
+    if (!allowedRoles.some((role) => req.user!.roles.includes(role))) {
       return send(res, req, options.onForbidden ?? DEFAULT_FORBIDDEN);
     }
     next();
@@ -144,7 +155,7 @@ export function requireOwnTeamResource(
 ) {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!requireUser(req, res, options)) return;
-    if (req.user.role === "owner" || req.user.role === "admin") return next();
+    if (hasUnscopedTeamPermission(req.user.roles, "update")) return next();
 
     const resourceTeamId = getResourceTeamId(req);
     if (!resourceTeamId || resourceTeamId !== req.user.teamId) {
@@ -158,7 +169,9 @@ export function requireOwnTeamResource(
 type AuthContext = {
   userId: string;
   workspaceId: string;
-  role: AppRole;
+  roles: RoleId[];
+  /** @deprecated Display value. Use `roles`. */
+  role: RoleId;
   teamId?: string;
   locale: string;
 };
@@ -252,9 +265,9 @@ async function getCachedOrgLocale(workspaceId: string): Promise<string> {
   return locale;
 }
 
-async function getCachedUserRole(workspaceId: string, userId: string): Promise<string> {
-  const key = orgUserCacheKey(workspaceId, userId, "role");
-  const cached = await userRoleCache.get<string>(key);
+async function getCachedUserRoles(workspaceId: string, userId: string): Promise<RoleId[]> {
+  const key = orgUserCacheKey(workspaceId, userId, "roles");
+  const cached = await userRoleCache.get<RoleId[]>(key);
   if (cached) return cached;
 
   const member = await prisma.member.findFirst({
@@ -262,9 +275,9 @@ async function getCachedUserRole(workspaceId: string, userId: string): Promise<s
     select: { role: true },
   });
 
-  const role = (member?.role ?? "guest").toLowerCase();
-  await userRoleCache.set(key, role);
-  return role;
+  const roles = resolveRoles(member?.role);
+  await userRoleCache.set(key, roles);
+  return roles;
 }
 
 async function resolveAuthContext(req: Request): Promise<AuthContext> {
@@ -293,15 +306,16 @@ async function resolveAuthContext(req: Request): Promise<AuthContext> {
   const teamId = session.activeTeamId || undefined;
 
   // Org RBAC = `member.role` only. Never Better Auth admin-plugin `user.role`.
-  const [resolvedRole, locale] = await Promise.all([
-    getCachedUserRole(workspaceId, user.id),
+  const [resolvedRoles, locale] = await Promise.all([
+    getCachedUserRoles(workspaceId, user.id),
     getCachedOrgLocale(workspaceId),
   ]);
 
   const ctx: AuthContext = {
     userId: user.id,
     workspaceId,
-    role: (resolvedRole in roles ? resolvedRole : "guest") as AppRole,
+    roles: resolvedRoles,
+    role: primaryRole(resolvedRoles),
     teamId,
     locale,
   };
@@ -327,6 +341,7 @@ export const authenticate = asyncHandler(
       id: ctx.userId,
       workspaceId: ctx.workspaceId,
       role: ctx.role,
+      roles: ctx.roles,
       teamId: ctx.teamId,
     };
 

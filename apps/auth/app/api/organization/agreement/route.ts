@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { hasRole } from "@hosanna/auth";
 import { withAuthCors } from "@hosanna/auth/server";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -53,11 +54,15 @@ async function getAgreement() {
 async function acceptAgreement(req: Request) {
   try {
     const ctx = await requireAuthSession();
-    if (!ctx.organizationId || !ctx.role) {
+    if (!ctx.organizationId || ctx.roles.length === 0) {
       throw new AuthHttpError(403, "An active organization is required.");
     }
 
-    if (ctx.role !== "owner" && ctx.role !== "admin") {
+    if (
+      !hasRole(ctx.roles, "owner") &&
+      !hasRole(ctx.roles, "admin") &&
+      !hasRole(ctx.roles, "org.admin")
+    ) {
       throw new AuthHttpError(
         403,
         "Only organization owners or administrators can accept legal agreements.",

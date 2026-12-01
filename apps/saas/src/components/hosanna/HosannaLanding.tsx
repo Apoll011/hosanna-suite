@@ -34,7 +34,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CurtainLayout, Footer } from "../ui/CurtainLayout";
-import Hero, { useHeroSetup } from "../ui/Hero";
+import Hero from "../ui/Hero";
+import { useHeroSetup } from "../ui/useHeroSetup";
 import HeroHeader from "../ui/HeroHeader";
 import { MigrationSection } from "../ui/MigrationSection";
 import { PricingCard } from "../ui/PricingCard";

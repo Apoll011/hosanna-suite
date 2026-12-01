@@ -180,24 +180,141 @@
   color: var(--m3-secondary);
 }
 
-.hosanna-spring-input {
+.hosanna-spring-field {
   position: relative;
-  display: block;
+  isolation: isolate;
 }
-.hosanna-spring-input-track {
+.hosanna-spring-native {
+  height: 2.5rem;
+  border: 0;
+  border-radius: inherit;
+  font: inherit;
+  line-height: 1.25rem;
+  letter-spacing: normal;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+}
+.hosanna-spring-native::placeholder {
+  color: var(--m3-input);
+  -webkit-text-fill-color: var(--m3-input);
+  opacity: 1;
+}
+.hosanna-spring-native::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--m3-primary) 26%, transparent);
+}
+.hosanna-spring-native:-webkit-autofill {
+  -webkit-text-fill-color: transparent;
+  -webkit-box-shadow: 0 0 0 1000px var(--m3-card) inset;
+}
+.hosanna-spring-line {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--m3-text);
+  transition: transform 90ms linear;
+  will-change: transform;
+}
+.hosanna-spring-char {
+  display: inline-block;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  color: var(--m3-text);
+  transform-origin: 50% 80%;
+}
+.hosanna-spring-char.is-enter {
+  animation: hosanna-spring-drop 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+.hosanna-spring-char.is-leaving {
   position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--m3-primary);
-  transform: scaleX(0);
-  transform-origin: center;
-  transition: transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  pointer-events: none;
+  top: 0;
+  animation: hosanna-spring-out 340ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
 }
-.hosanna-spring-input:focus-within .hosanna-spring-input-track {
-  transform: scaleX(1);
+.hosanna-spring-char.is-nope {
+  animation: hosanna-spring-nope 440ms ease both;
+  animation-delay: calc(var(--i, 0) * 14ms);
+}
+.hosanna-spring-caret {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 20px;
+  margin-top: -10px;
+  border-radius: 2px;
+  background: var(--m3-text);
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: left center;
+  will-change: transform, width;
+}
+.hosanna-spring-caret.is-blinking {
+  animation: hosanna-spring-blink 1s steps(1) infinite;
+}
+.hosanna-spring-valid {
+  animation: hosanna-spring-pop 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes hosanna-spring-drop {
+  0% {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(14px) rotate(-16deg) scale(0.5);
+  }
+  55% {
+    opacity: 1;
+    filter: none;
+    transform: translateY(-3px) rotate(4deg) scale(1.1);
+  }
+  80% {
+    transform: translateY(1px) rotate(-1deg) scale(0.98);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes hosanna-spring-out {
+  to {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(-18px) rotate(20deg) scale(0.5);
+  }
+}
+@keyframes hosanna-spring-nope {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-4px) rotate(-8deg);
+  }
+  40% {
+    transform: translateX(4px) rotate(6deg);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(1px);
+  }
+}
+@keyframes hosanna-spring-blink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes hosanna-spring-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .hosanna-surface-enter {
@@ -304,7 +421,10 @@
   .hosanna-hold-fill,
   .hosanna-file-drop,
   .hosanna-checklist *,
-  .hosanna-spring-input-track {
+  .hosanna-spring-line,
+  .hosanna-spring-char,
+  .hosanna-spring-caret,
+  .hosanna-spring-valid {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

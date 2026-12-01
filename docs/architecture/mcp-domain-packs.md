@@ -152,7 +152,7 @@ packages/auth/src/authorization/
   permission.ts      # statement + PermissionString
   domains.ts         # DomainId, DOMAINS, helpers
   appRoles.ts        # APP_ROLE_PERMISSIONS, resolveEffectivePermissions
-  roles.ts           # org roles (owner, guest, …)
+  roles.ts           # additive role catalog (owner, org.member, music.*, planning.*, …)
 
 apps/api/src/mcp/
   server.ts          # createHosannaMcpServer → wireHosannaDomainPacks
@@ -303,24 +303,35 @@ type DomainPack = {
 
 Helpers:
 
-| Function                                          | Use                                |
-| ------------------------------------------------- | ---------------------------------- |
-| `ensureDomainPacksRegistered()`                   | Publish metadata into the registry |
-| `wireHosannaDomainPacks(server, auth)`            | Mount all tools/prompts/resources  |
-| `summarizeDomainsForUser(user)`                   | Capabilities `domains` payload     |
-| `permissionsReportForUser({ orgRole, appRoles })` | Permissions + tool allow/deny      |
-| `assertPackToolsCoverCatalog(names)`              | Test: packs ⊇ catalog              |
+| Function                               | Use                                |
+| -------------------------------------- | ---------------------------------- |
+| `ensureDomainPacksRegistered()`        | Publish metadata into the registry |
+| `wireHosannaDomainPacks(server, auth)` | Mount all tools/prompts/resources  |
+| `summarizeDomainsForUser(user)`        | Capabilities `domains` payload     |
+| `permissionsReportForUser({ roles })`  | Permissions + tool allow/deny      |
+| `assertPackToolsCoverCatalog(names)`   | Test: packs ⊇ catalog              |
 
 ---
 
-## 7. Permissions & app roles
+## 7. Permissions & roles
 
-- **Org roles** (`owner`, `admin`, `guest`, …) stay global via Better Auth.
-- **App roles** (`finance.treasurer`, …) are additive grants in `APP_ROLE_PERMISSIONS`.
-- `resolveEffectivePermissions({ orgRole, appRoles })` → `allowed` / `denied` over all domain permissions.
-- Discovery already returns `appRoles: []` so clients can adopt invite-time app roles later without a new API shape.
+- **One role list per member.** Better Auth stores comma-joined role ids on
+  `member.role`; `parseRoles` / `resolveRoles` turn that into known ids.
+- **Roles are additive.** `effectivePermissions(roles)` unions every area role;
+  `org.member` is the read-only baseline on every non-owner assignment.
+- **Dotted ids are roles, not a second system.** `music.editor`,
+  `planning.coordinator`, and `finance.treasurer` live in the same catalog. App areas
+  add roles there (see `packages/auth/src/authorization/roles.ts`), not in a
+  parallel `APP_ROLE_PERMISSIONS` map.
+- `permissionsReportForUser({ roles })` → `allowed` / `denied` over all domain
+  permissions. The legacy `{ orgRole, appRoles }` inputs remain accepted and
+  the response keeps deprecated `orgRole` / `appRoles` fields for clients.
+- MCP context exposes `user.roles` (authoritative) and a deprecated `user.role`
+  primary/display value. Tool gates use `can(roles, permission)`.
 
-Treasurer-only fund tools = `fund.*` on `finance.treasurer` (+ owner/admin as you choose) + pack tool gates with `permission: "fund.update"`. Musicians never see those tools as `allowed`.
+Treasurer-only fund tools = `fund.*` on a `finance.treasurer` role + pack tool
+gates with `permission: "fund.update"`. Baseline members never see those tools
+as `allowed`.
 
 ---
 

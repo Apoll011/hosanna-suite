@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/notifications",
-  "version": "1.0.1",
+  "version": "1.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Unified multi-channel notification dispatch (inbox, push, email)",
@@ -21,15 +21,15 @@
     "lint": "eslint --config ../config/eslint.config.js ."
   },
   "dependencies": {
+    "@hosanna/auth": "workspace:*",
     "@hosanna/db": "workspace:*",
-    "jsonwebtoken": "^9.0.2"
+    "firebase-admin": "^14.5.1"
   },
   "devDependencies": {
     "@hosanna/config": "workspace:*",
-    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "catalog:",
+    "eslint": "^9.32.0",
     "tsx": "^4.23.15",
-    "typescript": "catalog:",
-    "eslint": "^9.32.0"
+    "typescript": "catalog:"
   }
 }

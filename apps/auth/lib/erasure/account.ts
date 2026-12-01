@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { whereMemberHasAnyRole } from "@hosanna/auth";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth/server";
 import { prisma } from "@/lib/db/prisma";
@@ -35,7 +36,7 @@ export async function findSoleOwnerOrgs(
   db: typeof prisma = prisma,
 ): Promise<SoleOwnerOrg[]> {
   const ownerships = await db.member.findMany({
-    where: { userId, role: "owner" },
+    where: { userId, ...whereMemberHasAnyRole("owner") },
     select: { organizationId: true },
   });
 
@@ -43,7 +44,7 @@ export async function findSoleOwnerOrgs(
 
   for (const { organizationId } of ownerships) {
     const ownerCount = await db.member.count({
-      where: { organizationId, role: "owner" },
+      where: { organizationId, ...whereMemberHasAnyRole("owner") },
     });
     if (ownerCount === 1) {
       const org = await db.organization.findUnique({

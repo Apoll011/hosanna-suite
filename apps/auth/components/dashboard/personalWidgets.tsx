@@ -101,7 +101,7 @@ export function ProfileWidget({ instance }: WidgetRendererProps) {
   );
 }
 
-export function SecurityWidget({ instance }: WidgetRendererProps) {
+export function SecurityWidget(_: WidgetRendererProps) {
   const { t } = useI18n();
   const preview = useWidgetPreview();
   const liveUser = useAuthUser({ requireAuth: false });

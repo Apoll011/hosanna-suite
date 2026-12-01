@@ -1,65 +1,71 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { createFcmClient } from "../src/channels/fcm.js";
-
-const originalFetch = globalThis.fetch;
-
-afterEach(() => {
-  globalThis.fetch = originalFetch;
-});
 
 describe("createFcmClient", () => {
   it("returns not-configured when projectId is missing", async () => {
     const client = createFcmClient({});
-    const result = await client.sendFcmToToken("token", { title: "t", body: "b" });
+    const result = await client.sendFcmToTarget({ fid: "fid" }, { title: "t", body: "b" });
     assert.equal(result.ok, false);
     assert.equal(result.invalidToken, false);
     assert.match(result.error ?? "", /not configured/i);
   });
 
-  it("marks UNREGISTERED responses as invalid tokens", async () => {
-    globalThis.fetch = (async (input: any, init?: any) => {
-      const url = String(input);
-      if (url.includes("oauth2.googleapis.com/token")) {
-        return new Response(JSON.stringify({ access_token: "access", expires_in: 3600 }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-      if (url.includes("fcm.googleapis.com")) {
-        assert.equal(init?.method, "POST");
-        return new Response("UNREGISTERED", { status: 404 });
-      }
-      throw new Error(`Unexpected fetch: ${url}`);
-    }) as typeof fetch;
-
-    const client = createFcmClient({
-      projectId: "demo",
-      clientEmail: "svc@example.com",
-      // Minimal structurally invalid key — jwt.sign will throw before network if used raw.
-      // We stub fetch after token exchange; force token path by mocking jwt via invalid key
-      // is brittle, so instead catch config errors from missing key:
-      privateKey: "not-a-real-key",
+  it("sends FIDs through the Admin SDK target field", async () => {
+    let sentTarget: unknown;
+    let sentMessage: unknown;
+    const client = createFcmClient({ projectId: "demo" }, async (target, message) => {
+      sentTarget = target;
+      sentMessage = message;
     });
 
-    const result = await client.sendFcmToToken("dead-token", { title: "Hi", body: "There" });
-    // With an invalid private key, send fails safely without throwing.
-    assert.equal(result.ok, false);
-    assert.equal(typeof result.invalidToken, "boolean");
+    const result = await client.sendFcmToTarget(
+      { fid: "fid-123" },
+      { title: "Hi", body: "There", data: { type: "test" } },
+    );
+
+    assert.deepEqual(sentTarget, { fid: "fid-123" });
+    assert.deepEqual(sentMessage, { title: "Hi", body: "There", data: { type: "test" } });
+    assert.equal(result.ok, true);
+    assert.equal(result.invalidToken, false);
   });
 
-  it("never throws from sendFcmToToken on network errors", async () => {
-    globalThis.fetch = (async () => {
-      throw new Error("network down");
-    }) as typeof fetch;
-
-    const client = createFcmClient({
-      projectId: "demo",
-      clientEmail: "svc@example.com",
-      privateKey: "bad",
+  it("supports legacy registration tokens during rollout", async () => {
+    let sentTarget: unknown;
+    const client = createFcmClient({ projectId: "demo" }, async (target) => {
+      sentTarget = target;
     });
-    const result = await client.sendFcmToToken("tok", { title: "t", body: "b" });
+
+    const result = await client.sendFcmToTarget(
+      { token: "legacy-token" },
+      { title: "t", body: "b" },
+    );
+
+    assert.deepEqual(sentTarget, { token: "legacy-token" });
+    assert.equal(result.ok, true);
+  });
+
+  it("marks invalid FIDs for pruning", async () => {
+    const client = createFcmClient({ projectId: "demo" }, async () => {
+      throw Object.assign(new Error("FID not registered"), {
+        code: "messaging/registration-token-not-registered",
+      });
+    });
+
+    const result = await client.sendFcmToTarget({ fid: "dead-fid" }, { title: "t", body: "b" });
+
+    assert.equal(result.ok, false);
+    assert.equal(result.invalidToken, true);
+  });
+
+  it("does not throw from send errors", async () => {
+    const client = createFcmClient({ projectId: "demo" }, async () => {
+      throw new Error("network down");
+    });
+
+    const result = await client.sendFcmToTarget({ fid: "fid" }, { title: "t", body: "b" });
+
     assert.equal(result.ok, false);
     assert.equal(result.invalidToken, false);
   });

@@ -64,7 +64,7 @@ describe("org-cache", () => {
       members: [{ id: "m1", userId: "u1", role: "owner" }],
     });
     assert.equal(readCachedActiveOrg()?.slug, "grace");
-    assert.equal(readCachedActiveOrg()?.members?.[0]?.role, "owner");
+    assert.equal(readCachedActiveOrg()?.members, undefined);
 
     writeCachedOrgList([
       { id: "o1", name: "Grace", slug: "grace" },

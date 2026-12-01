@@ -27,6 +27,37 @@ One accent (sky). Quiet chrome. Figtree everywhere in the UI. Serif only for wor
 
 Do not invent a second palette, display face, gradient system, or motion style.
 
+### Apple-aligned interaction principles
+
+Use Apple's Human Interface Guidelines as a reference for the quality of the interaction, while keeping Hosanna's own visual language, web conventions, and shared components. Aim for interfaces that feel calm, direct, and predictable, not for literal copies of iOS or macOS chrome.
+
+- **Purpose and hierarchy:** make the primary task obvious, establish a clear reading order, and group controls near the content they affect. Use spacing, type, and contrast before adding boxes or color. Do not put a card around every row or add chrome without a functional reason. Reveal secondary actions where they are needed instead of crowding the common path.
+- **Familiarity and consistency:** reuse established web and Hosanna patterns. Controls that look alike should behave alike; preserve expected keyboard, pointer, touch, and browser behavior. Do not make a gesture the only way to discover or operate an action.
+- **Feedback and agency:** show clear, immediate feedback for actions and state changes, including pressed, selected, loading, success, and error states where relevant. Keep people in control, make dismissal and recovery discoverable, and prefer undo for reversible actions. Reserve confirmation for genuinely destructive or difficult-to-reverse actions.
+- **Adaptive and accessible by default:** account for narrow and wide layouts, text expansion, localization and text direction, contrast in light and dark themes, keyboard use, visible focus, semantic roles and names, and reduced-motion preferences. Use comfortable target sizes and do not communicate state through color alone.
+- **Restraint and craft:** use motion to explain a change, relationship, or result. Keep it brief and tied to the input; preserve continuity when an interaction can be interrupted. Avoid gratuitous bounce, decorative loops, stacked glass effects, and motion that delays interaction.
+
+#### Layout and hierarchy
+
+- Design around the content and the user's next decision. Keep the primary action easy to find, secondary actions visually quieter, and related information grouped in a predictable order.
+- Adapt the layout to available space and content, not only to named device breakpoints. Allow long labels, larger text, and translated copy to wrap without overlap, clipping, or hiding controls.
+- Prefer a small number of meaningful surfaces over repeated nested cards. Use borders, elevation, and background changes only when they clarify grouping or interaction.
+
+#### Interaction and motion
+
+- Give feedback at the point of interaction and keep it consistent with the result. A control should visibly communicate whether it is available, active, selected, busy, or unavailable.
+- Preserve familiar browser and input behaviors. Support keyboard navigation and focus, and make the result of an action clear without relying on motion, sound, hover, or color alone.
+- Make transient surfaces enter and exit from a spatially consistent, trigger-relative origin. Keep the surface mounted for its exit, prevent further interaction once closing begins, and allow the user to dismiss it through expected controls such as Escape and outside click where appropriate.
+- Use the shared spring behavior when a user can redirect or interrupt the movement. For other state changes, use the shortest motion that explains what changed. Reduced-motion mode must retain the state change and feedback without requiring the same travel or scale animation.
+
+#### Materials, color, and type
+
+- Use Hosanna's semantic color tokens and existing type roles. Preserve contrast and legibility in both themes; translucency must not make text or controls depend on whatever happens to be behind them.
+- Treat blur and transparency as functional hierarchy for a floating control layer, not as decoration for every card or content surface. Avoid stacking translucent layers; prefer a solid token surface when it is clearer.
+- Keep type hierarchy readable and restrained. Let headings, labels, and body copy do distinct jobs, and make layouts tolerate enlarged text and longer localized strings.
+
+These are working principles, not a substitute for checking the live component patterns below. Apple's source guidance: [Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles), [Motion](https://developer.apple.com/design/human-interface-guidelines/motion), [Layout](https://developer.apple.com/design/human-interface-guidelines/layout), [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility), [Materials](https://developer.apple.com/design/human-interface-guidelines/materials), and [Animate with springs (WWDC23)](https://developer.apple.com/videos/play/wwdc2023/10158/).
+
 ---
 
 ## Color
@@ -143,6 +174,14 @@ Compact tightens padding, type, icons, and cover height. It does not remove acti
 
 Reuse these instead of restyling from scratch.
 
+### Shared components first
+
+Before building a UI element, inspect `@hosanna/ui` and use the closest existing component, hook, token, or interaction pattern. This includes basic controls and larger shared surfaces such as `AppSwitcher`, `AccountMenu`, `Modal`, `ContextMenuSurface`, `CommandPalette`, and `SpringDropdown`. Do not copy a shared component into an app or create a subtly different local version just to avoid importing it.
+
+If a needed shared pattern is missing, check whether it belongs in `@hosanna/ui`; extend the shared component when multiple hosts can use it, and keep app-specific composition in the host. Preserve the shared component's accessibility, localization, and interaction contract.
+
+Use [SpringDropdown](../packages/ui/src/SpringDropdown.tsx) as the reference for selection menus: anchored placement, spring-based selection and hover feedback, keyboard navigation, and reduced-motion-aware tuning. Prefer the component itself over reproducing its behavior.
+
 ### Buttons
 
 Variants: `primary` | `secondary` | `danger` | `ghost` | `outline` | `link`.
@@ -238,7 +277,7 @@ Shared across Auth and Studio via `@hosanna/ui` — one composition language, no
 **App Switcher**
 
 - Waffle opens a popover: short greeting, same catalog as home, link back to auth home.
-- Popover follows menu elevation (`--radius-xl`, card, border, `--shadow-lg`); enter motion aligned with `.hosanna-enter`.
+- Popover follows menu elevation (`--radius-xl`, card, border, `--shadow-lg`); its open and close states use `usePresence` and `.hosanna-surface-enter` / `.hosanna-surface-exit`, with an origin anchored at the trigger edge.
 - Current app can be highlighted as “here” (muted, not a second accent system).
 
 **AccountMenu**
@@ -272,7 +311,9 @@ On phone, a covering panel may **translate** instead of changing width — same 
 
 `prefers-reduced-motion: reduce` collapses durations to near zero. Do not substitute a flashier animation.
 
-Shared interaction primitives in `@hosanna/ui` include `SpringDropdown` for spring-positioned selection menus, shared spring physics and presets in `motion.ts`, and `usePresence` for coordinated surface exit. Menus and popovers should animate in and out from their trigger edge, and become inert as soon as they begin closing. `SpringInput` provides focus feedback, `HoldButton` deliberate destructive confirmation, `FileDrop` file selection and drop feedback, and `CheckboxList` compact checklist presentation. They use the existing M3 palette and preserve native keyboard and file input behavior. Keep motion interruptible, short, and tied to user input; use the shared primitives instead of adding another local animation engine.
+Shared interaction primitives in `@hosanna/ui` include `SpringDropdown` for spring-positioned selection menus, shared spring physics and presets in `motion.ts`, and `usePresence` for coordinated surface exit. Follow [AppSwitcher](../packages/ui/src/AppSwitcher.tsx) for transient card-like surfaces: keep the panel mounted long enough to show its exit, use paired `.hosanna-surface-enter` / `.hosanna-surface-exit` states, and set the transform origin toward its trigger. Start closing interaction and focus handling immediately, so an exiting panel cannot receive pointer or keyboard input. Apply this to menus and popovers, not to static content cards, modal dialogs with their own shared component, or every item in a list.
+
+`SpringInput` provides focus feedback, `HoldButton` deliberate destructive confirmation, `FileDrop` file selection and drop feedback, and `CheckboxList` compact checklist presentation. They use the existing M3 palette and preserve native keyboard and file input behavior. Keep motion brief, interruptible when input can change mid-transition, and tied to user intent. Honor reduced motion with the shared behavior; do not add a separate animation engine or substitute a more elaborate animation.
 
 ### Workspace shell
 
@@ -343,6 +384,18 @@ A person who used Studio and then opens Auth or a native client should recognize
 
 ---
 
-## Agent brief (copy when implementing a screen)
+## AI implementation brief
 
-You are building a Hosanna screen. Match Studio / Auth / `@hosanna/ui`. One sky accent (`#0284c7` light / `#5babdb` dark); quiet neutrals; Figtree for chrome; Source Serif 4 only for lyrics/readings; JetBrains Mono for chords. Page title ceiling 24px/600. Radius 6 / 10 / 14 / 20. Quiet shadows. Active nav = `bg-m3-primary/10 text-m3-primary`. Menus monochrome with one danger row; enter 180ms. Panels 300ms ease-in-out while mounted. Dialogs 200ms from scale 0.98. Suite chrome (home grid, App Switcher, AccountMenu, `SuiteAppIcon` cover-crop) stays shared. Theme changes use the personal-settings transition path. Prefer shared components. No new palette, display face, gradient system, or bounce motion. If this doc drifts from code, update the doc.
+Before writing UI, inspect this visual-language guide, the relevant live tokens, and existing `@hosanna/ui` components. Treat this guide as the design contract. Match Studio / Auth / `@hosanna/ui`; do not invent a parallel style.
+
+- Reuse shared components, hooks, and tokens first. Use `SpringDropdown` for selection menus. Use `AppSwitcher`'s `usePresence` plus `.hosanna-surface-enter` / `.hosanna-surface-exit` pattern for transient panels, popovers, and menus, with a trigger-relative origin and a real close transition. Do not animate static content cards just because they are cards.
+- Make the intended task and hierarchy clear; use one sky accent (`#0284c7` light / `#5babdb` dark), quiet neutrals, Figtree for chrome, Source Serif 4 only for lyrics/readings, and JetBrains Mono for chords. Page title ceiling 24px/600. Radius 6 / 10 / 14 / 20. Quiet shadows. Active nav = `bg-m3-primary/10 text-m3-primary`. Menus stay monochrome except a destructive row.
+- Follow familiar web interaction conventions. Provide visible focus, semantic labels and roles, keyboard operation, clear action feedback, responsive layout, and reduced-motion behavior. Keep motion short and meaningful; preserve the ability to dismiss or redirect interactions without waiting for an unrelated animation.
+- Keep panels mounted through their exit animation and disable their interaction as soon as closing starts. Pair entry and exit direction/origin. Avoid whole-page scale motion, gratuitous bounce, decorative loops, and animation that obscures content or delays input.
+- Do not add a palette, display face, gradient system, or local duplicate of a shared component. Suite chrome (`AppSwitcher`, `AccountMenu`, `SuiteAppIcon`) stays shared. Theme changes use the personal-settings transition path.
+
+When prompting an AI to implement a screen, state the user goal first, then the relevant shared components and expected states. For example:
+
+> Implement [user task] in [screen or flow]. First read `docs/hosanna-visual-language.md` and inspect the relevant `@hosanna/ui` components, tokens, and call sites. Reuse shared components instead of making local copies. Follow Hosanna's visual language and Apple-aligned principles for clear hierarchy, predictable behavior, immediate feedback, adaptive layout, accessibility, and restrained motion. For a selection menu, use `SpringDropdown`; for an anchored popover or transient card-like panel, use `AppSwitcher`'s `usePresence` and paired surface enter/exit pattern. Preserve the existing behavior, localization, keyboard support, focus handling, and reduced-motion behavior. Implement the necessary loading, empty, error, disabled, open, and closing states for this flow. Do not copy iOS/macOS chrome, add a new design system, or animate static content cards. If a shared primitive is missing, explain the gap and extend `@hosanna/ui` when the behavior belongs across hosts. Verify the relevant responsive and interaction states.
+
+If this guide drifts from code, update it with the UI change.

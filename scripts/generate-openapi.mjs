@@ -92,6 +92,7 @@ const doc = {
     "/youtube/duration": apiDoc.paths["/youtube/duration"],
     "/cifra": apiDoc.paths["/cifra"],
     "/notifications": authDoc.paths["/notifications"],
+    "/notifications/devices": authDoc.paths["/notifications/devices"],
   },
   components: {
     securitySchemes: {

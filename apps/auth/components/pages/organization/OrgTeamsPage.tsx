@@ -51,6 +51,7 @@ const teamsResponseSchema = z.object({
 export function OrgTeamsPage() {
   const { t, locale } = useI18n();
   const { user, organization, isLoading: orgLoading } = useActiveOrganization();
+  const { granted: canView, loading: permissionLoading } = useCan("team.access");
   const { granted: canCreate } = useCan("team.create");
   const { granted: canUpdate } = useCan("team.update");
   const { granted: canDelete } = useCan("team.delete");
@@ -96,7 +97,13 @@ export function OrgTeamsPage() {
 
   useEffect(() => {
     const orgId = organization?.id;
-    if (!orgId) return;
+    if (!orgId || permissionLoading) return;
+    if (!canView) {
+      setTeamsOrganizationId(orgId);
+      setTeams([]);
+      setLoading(false);
+      return;
+    }
     const cached = readCachedTeams(orgId);
     setTeamsOrganizationId(orgId);
     setTeams(cached ?? []);
@@ -108,7 +115,7 @@ export function OrgTeamsPage() {
         if (!cached) setError(t("teams.loadError"));
       })
       .finally(() => setLoading(false));
-  }, [organization?.id, loadTeams, t]);
+  }, [organization?.id, loadTeams, t, permissionLoading, canView]);
 
   useEffect(() => {
     if (selected) setRenameDraft(selected.name);
@@ -129,11 +136,7 @@ export function OrgTeamsPage() {
   }, [teams, search, locale]);
 
   const canManage = (team: TeamCacheItem, action: "update" | "delete") =>
-    canManageTeam({
-      role,
-      action,
-      isTeamMember: team.members.some((member) => member.userId === user?.id),
-    }) && (action === "update" ? canUpdate : canDelete);
+    canManageTeam({ roles: role, action }) && (action === "update" ? canUpdate : canDelete);
 
   const refresh = async () => {
     if (organization?.id) await loadTeams(organization.id);
@@ -311,6 +314,7 @@ export function OrgTeamsPage() {
 
   if (
     orgLoading ||
+    permissionLoading ||
     (organization && teamsOrganizationId !== organization.id) ||
     (loading && !teams.length)
   ) {
@@ -328,6 +332,17 @@ export function OrgTeamsPage() {
       <AccountCenter>
         <Surface>
           <p className="text-sm text-m3-secondary">{t("org.noOrganization")}</p>
+        </Surface>
+      </AccountCenter>
+    );
+  }
+
+  if (!canView) {
+    return (
+      <AccountCenter>
+        <Surface>
+          <h2 className="text-sm font-semibold text-m3-text">{t("org.permissionDeniedTitle")}</h2>
+          <p className="mt-1 text-sm text-m3-secondary">{t("org.permissionDeniedDesc")}</p>
         </Surface>
       </AccountCenter>
     );
@@ -594,11 +609,11 @@ export function OrgTeamsPage() {
                             </p>
                             <p className="truncate text-xs text-m3-secondary">
                               {member.email ||
-                                t("teams.roleLabel", { role: orgMember?.role ?? "member" })}
+                                t("teams.roleLabel", { role: orgMember?.role ?? "org.member" })}
                             </p>
                           </div>
                           <span className="hidden rounded-full bg-m3-sidebar px-2.5 py-1 text-xs text-m3-secondary sm:inline-flex">
-                            {t("teams.roleLabel", { role: orgMember?.role ?? "member" })}
+                            {t("teams.roleLabel", { role: orgMember?.role ?? "org.member" })}
                           </span>
                           {canRemove ? (
                             <details className="relative">

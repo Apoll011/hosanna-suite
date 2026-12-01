@@ -277,7 +277,12 @@ A shared Google-style **App Switcher** (`@hosanna/ui`) — waffle button opening
 
 ### 4.2. Auth and roles
 
-Better Auth remains the identity layer. Roles move to a clearer model: a small set of **general** org roles, plus **per-app** roles assigned on invite.
+Better Auth remains the identity layer. Phase 1 now ships one additive role list
+per member: general `owner` / `org.admin` / `org.member` plus area roles
+(`music.*`, `planning.*`, `platform.*`), stored natively on `member.role`.
+Invites default to the read-only baseline. The dedicated invite/member UI
+redesign (presets, multi-role picker, explanations) remains future work
+(HOSANNA-384); see [architecture/auth-and-billing.md](./architecture/auth-and-billing.md).
 
 ### 4.3. Notifications
 

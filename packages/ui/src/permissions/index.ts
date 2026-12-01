@@ -17,6 +17,7 @@ export {
   groupPermissions,
   preloadPermissionsForRole,
   useActiveRole,
+  useActiveRoles,
   useAnyRole,
   useCan,
   useCanAll,

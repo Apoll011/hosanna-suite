@@ -8,7 +8,9 @@ allowBuilds:
   "@prisma/engines": true
   esbuild: true
   workerd: true
+  "@firebase/util": false
   core-js: false
+  protobufjs: false
 
 overrides:
   better-call: 1.4.5
