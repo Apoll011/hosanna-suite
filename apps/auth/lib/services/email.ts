@@ -100,7 +100,34 @@ function buildTranslationVars(
   const loc = locale || DEFAULT_LOCALE;
   const tc = (key: string) => compileTString(t(loc, key as any), normVars);
 
+  const invitationRoleKeys: Record<string, string> = {
+    owner: "role_owner",
+    admin: "role_admin",
+    "org.admin": "role_org_admin",
+    "org.member": "role_org_member",
+    "music.contributor": "role_music_contributor",
+    "music.editor": "role_music_editor",
+    "music.librarian": "role_music_librarian",
+    "planning.participant": "role_planning_participant",
+    "planning.coordinator": "role_planning_coordinator",
+    "planning.lead": "role_planning_lead",
+    "planning.manager": "role_planning_manager",
+    "platform.ai-user": "role_platform_ai_user",
+    "platform.notifier": "role_platform_notifier",
+  };
+  const invitationRoles = Array.isArray(normVars.roles)
+    ? (normVars.roles as string[])
+    : [];
+  const rolesList = invitationRoles
+    .map((role) => invitationRoleKeys[role])
+    .filter((key): key is string => Boolean(key))
+    .map((key) => tc(`email.church_invitation.${key}`))
+    .join(" · ");
+
   return {
+    roles_list: rolesList,
+    t_church_invitation_access_intro: tc("email.church_invitation.access_intro"),
+    t_church_invitation_access_note: tc("email.church_invitation.access_note"),
     t_footer: tc("email.footer"),
 
     t_welcome_subject: tc("email.welcome.subject"),
@@ -482,7 +509,14 @@ registerEmailTemplate(
     <div class="content centered">
       <h3>{{t_church_invitation_heading}}</h3>
       <p>{{t_church_invitation_body1}}</p>
+      {{#if roles_list}}
+      <p class="hint">{{t_church_invitation_access_intro}}</p>
+      <p><strong>{{roles_list}}</strong></p>
+      {{/if}}
       <p>{{t_church_invitation_body2}}</p>
+      {{#if roles_list}}
+      <p class="hint">{{t_church_invitation_access_note}}</p>
+      {{/if}}
       <div class="btn-wrap">
         <a href="{{invite_link}}" class="btn">{{t_church_invitation_cta}}</a>
       </div>
@@ -1062,6 +1096,7 @@ export async function sendChurchInvitationEmail(
     inviterName?: string;
     invite_link: string;
     inviteLink?: string;
+    roles?: readonly string[];
     scheduledAt?: string | Date;
     locale?: string;
   },

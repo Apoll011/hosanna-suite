@@ -26,6 +26,7 @@ import {
   isOwner,
   normalizeAssignedRoles,
   parseRoles,
+  resolveRoles,
   serializeAssignedRoles,
 } from "../authorization/access.js";
 import { whereMemberHasAnyRole } from "../authorization/roleQuery.js";
@@ -694,6 +695,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
               church_name: data.organization.name,
               inviter_name: data.inviter?.user?.name || "A church leader",
               invite_link: inviteUrl,
+              roles: resolveRoles(data.role),
               locale,
             });
           } catch (err) {

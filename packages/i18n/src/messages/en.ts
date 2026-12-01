@@ -85,6 +85,28 @@ export const sharedEn: typeof sharedPt = {
       platformAiUser: "AI user",
       platformNotifier: "Notification sender",
     },
+    roleDescriptions: {
+      owner: "Full access to everything, including billing.",
+      admin: "Manages members, invitations, teams, and workspace settings.",
+      orgAdmin: "Manages members, invitations, teams, and workspace settings.",
+      orgMember: "Read-only baseline access to songs, services, collections, and the agenda.",
+      musicContributor: "Adds and edits songs in the music library.",
+      musicEditor: "Manages the song library, folders, collections, and library health.",
+      musicLibrarian:
+        "Full music library control, including deleting songs, folders, and collections.",
+      planningParticipant: "Updates services and the agenda they are part of.",
+      planningCoordinator: "Creates and plans services and agenda entries.",
+      planningLead: "Plans services and manages the teams they belong to.",
+      planningManager: "Manages all services, agenda entries, and teams, including deletion.",
+      platformAiUser: "Uses Hosanna AI features.",
+      platformNotifier: "Sends notifications to members.",
+    },
+    roleGroups: {
+      general: "General",
+      music: "Music",
+      planning: "Planning",
+      platform: "Platform",
+    },
     notifications: {
       title: "Notifications",
       pageDesc: "Send a message to your team.",

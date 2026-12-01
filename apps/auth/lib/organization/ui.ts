@@ -35,6 +35,38 @@ const ROLE_LABEL_KEYS: Record<string, TranslationKey> = {
   member: "settings.roles.member",
 };
 
+const ROLE_DESCRIPTION_KEYS: Record<string, TranslationKey> = {
+  owner: "settings.roleDescriptions.owner",
+  admin: "settings.roleDescriptions.admin",
+  "org.admin": "settings.roleDescriptions.orgAdmin",
+  "org.member": "settings.roleDescriptions.orgMember",
+  "music.contributor": "settings.roleDescriptions.musicContributor",
+  "music.editor": "settings.roleDescriptions.musicEditor",
+  "music.librarian": "settings.roleDescriptions.musicLibrarian",
+  "planning.participant": "settings.roleDescriptions.planningParticipant",
+  "planning.coordinator": "settings.roleDescriptions.planningCoordinator",
+  "planning.lead": "settings.roleDescriptions.planningLead",
+  "planning.manager": "settings.roleDescriptions.planningManager",
+  "platform.ai-user": "settings.roleDescriptions.platformAiUser",
+  "platform.notifier": "settings.roleDescriptions.platformNotifier",
+};
+
+const ROLE_GROUP_KEYS: Record<string, TranslationKey> = {
+  general: "settings.roleGroups.general",
+  music: "settings.roleGroups.music",
+  planning: "settings.roleGroups.planning",
+  platform: "settings.roleGroups.platform",
+};
+
+export function roleDescription(role: string, t: TranslateFn): string {
+  const key = ROLE_DESCRIPTION_KEYS[role] ?? ROLE_DESCRIPTION_KEYS[role.toLowerCase()];
+  return key ? t(key) : "";
+}
+
+export function roleGroupLabel(group: string, t: TranslateFn): string {
+  return t(ROLE_GROUP_KEYS[group] ?? ROLE_GROUP_KEYS.general);
+}
+
 export function roleLabel(role: string, t: TranslateFn): string {
   const tokens = role
     .split(",")

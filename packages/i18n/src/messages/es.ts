@@ -86,6 +86,29 @@ export const sharedEs: typeof sharedPt = {
       platformAiUser: "Usuario de IA",
       platformNotifier: "Enviar notificaciones",
     },
+    roleDescriptions: {
+      owner: "Acceso total a todo, incluida la facturación.",
+      admin: "Gestiona miembros, invitaciones, equipos y ajustes del espacio.",
+      orgAdmin: "Gestiona miembros, invitaciones, equipos y ajustes del espacio.",
+      orgMember: "Acceso de solo lectura a canciones, cultos, colecciones y agenda.",
+      musicContributor: "Añade y edita canciones en la biblioteca.",
+      musicEditor:
+        "Gestiona la biblioteca de canciones, carpetas, colecciones y la salud de la biblioteca.",
+      musicLibrarian:
+        "Control total de la biblioteca, incluida la eliminación de canciones, carpetas y colecciones.",
+      planningParticipant: "Actualiza cultos y la agenda en la que participa.",
+      planningCoordinator: "Crea y planifica cultos y entradas de agenda.",
+      planningLead: "Planifica cultos y gestiona los equipos a los que pertenece.",
+      planningManager: "Gestiona todos los cultos, la agenda y los equipos, incluida la eliminación.",
+      platformAiUser: "Usa las funciones de IA de Hosanna.",
+      platformNotifier: "Envía notificaciones a los miembros.",
+    },
+    roleGroups: {
+      general: "General",
+      music: "Música",
+      planning: "Planificación",
+      platform: "Plataforma",
+    },
     notifications: {
       title: "Notificaciones",
       pageDesc: "Enviar un mensaje al equipo.",
