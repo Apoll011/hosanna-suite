@@ -92,7 +92,7 @@ function SelectedRoleSummary({ roles }: { roles: readonly string[] }) {
   );
 }
 
-export function OrgMembersPage() {
+export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: SubTab } = {}) {
   const { t, locale } = useI18n();
   const { user, organization, activeRoles, capabilities, isLoading, refresh } =
     useActiveOrganization();

@@ -7,7 +7,7 @@ import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useI18n } from "@/lib/ui/i18n";
 import type { TranslationKey } from "@/lib/ui/i18n";
 import type { PermissionString } from "@hosanna/auth";
-import { Button, Can, CanAny, PageHeader, Spinner, Surface } from "@hosanna/ui";
+import { Button, Can, PageHeader, Spinner, Surface } from "@hosanna/ui";
 import {
   Activity,
   ArrowUpRight,
@@ -16,6 +16,7 @@ import {
   CreditCard,
   Database,
   MapPin,
+  Mail,
   Users,
   UsersRound,
 } from "lucide-react";
@@ -28,7 +29,6 @@ type QuickLink = {
   descKey: TranslationKey;
   icon: ComponentType<{ className?: string }>;
   permission?: PermissionString;
-  anyPermissions?: PermissionString[];
 };
 
 const QUICK_LINKS: QuickLink[] = [
@@ -43,7 +43,14 @@ const QUICK_LINKS: QuickLink[] = [
     labelKey: "account.nav.members",
     descKey: "accountOrg.members.description",
     icon: Users,
-    anyPermissions: ["member.access", "invitation.create"],
+    permission: "member.access",
+  },
+  {
+    href: "/account/organization/invitations",
+    labelKey: "account.nav.invitations",
+    descKey: "org.invitations.description",
+    icon: Mail,
+    permission: "invitation.create",
   },
   {
     href: "/account/organization/teams",
@@ -187,9 +194,7 @@ export function OrgOverviewPage() {
                 );
                 return (
                   <li key={link.href}>
-                    {link.anyPermissions ? (
-                      <CanAny permissions={link.anyPermissions}>{content}</CanAny>
-                    ) : link.permission ? (
+                    {link.permission ? (
                       <Can permission={link.permission}>{content}</Can>
                     ) : (
                       content

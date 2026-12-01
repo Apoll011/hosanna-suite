@@ -15,6 +15,7 @@ import {
   CreditCard,
   Database,
   MapPin,
+  Mail,
   User,
   Users,
   UsersRound,
@@ -47,7 +48,13 @@ const ORG_ITEMS: OrgNavItem[] = [
     href: "/account/organization/members",
     labelKey: "account.nav.members",
     icon: Users,
-    anyPermissions: ["member.access", "invitation.create"],
+    permission: "member.access",
+  },
+  {
+    href: "/account/organization/invitations",
+    labelKey: "account.nav.invitations",
+    icon: Mail,
+    permission: "invitation.create",
   },
   {
     href: "/account/organization/teams",
