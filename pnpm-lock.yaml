@@ -1092,6 +1092,9 @@ importers:
 
   packages/notifications:
     dependencies:
+      '@hosanna/auth':
+        specifier: workspace:*
+        version: link:../auth
       '@hosanna/db':
         specifier: workspace:*
         version: link:../db
