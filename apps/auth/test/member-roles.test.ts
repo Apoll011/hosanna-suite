@@ -20,8 +20,8 @@ import {
 
 describe("memberRoleIds", () => {
   it("keeps the read-only baseline for every non-owner assignment", () => {
-    assert.deepEqual(memberRoleIds("music.editor"), ["org.member", "music.editor"]);
-    assert.deepEqual(memberRoleIds("org.admin"), ["org.member", "org.admin"]);
+    assert.deepEqual(memberRoleIds("music.editor"), ["music.editor", "org.member"]);
+    assert.deepEqual(memberRoleIds("org.admin"), ["org.admin", "org.member"]);
   });
 
   it("treats owner as exclusive", () => {
@@ -97,7 +97,7 @@ describe("presets", () => {
 describe("toggleRole", () => {
   it("adds and removes a single role without touching the rest", () => {
     const next = toggleRole(["org.member"], "music.contributor", true);
-    assert.deepEqual(next, ["org.member", "music.contributor"]);
+    assert.deepEqual(next, ["music.contributor", "org.member"]);
     assert.deepEqual(toggleRole(next, "music.contributor", false), ["org.member"]);
   });
 

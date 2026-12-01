@@ -67,4 +67,32 @@ describe("email.service templates (no network)", () => {
     const html = renderEmailTemplate(name, { first_name: "Ada" });
     assert.equal(html.trim(), "<p>Hello Ada</p>");
   });
+
+  it("describes every role attached to an invitation", () => {
+    assert.equal(hasTemplate("church-invitation"), true);
+    const html = renderEmailTemplate("church-invitation", {
+      church_name: "Grace Church",
+      inviter_name: "Ada",
+      invite_link: "https://auth.hosanna.live/invite/abc",
+      locale: "en",
+      roles: ["org.member", "org.admin", "planning.coordinator"],
+    });
+
+    assert.ok(html.includes("Grace Church"));
+    assert.ok(html.includes("https://auth.hosanna.live/invite/abc"));
+    assert.ok(html.includes("Member"));
+    assert.ok(html.includes("Administrator"));
+    assert.ok(html.includes("Service planner"));
+    assert.ok(html.includes("Your invitation includes this access"));
+  });
+
+  it("omits the access block when an invitation has no roles", () => {
+    const html = renderEmailTemplate("church-invitation", {
+      church_name: "Grace Church",
+      inviter_name: "Ada",
+      invite_link: "https://auth.hosanna.live/invite/abc",
+      locale: "en",
+    });
+    assert.equal(html.includes("Your invitation includes this access"), false);
+  });
 });
