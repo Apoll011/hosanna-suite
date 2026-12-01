@@ -886,6 +886,8 @@ export const en: typeof pt = {
   },
   org: {
     noOrganization: "No active organization. Create or select a workspace.",
+    permissionDeniedTitle: "No access",
+    permissionDeniedDesc: "You do not have permission to view this organization data.",
     members: {
       title: "Members",
       desc: "Invite people, assign access, and manage roles.",
@@ -1143,6 +1145,7 @@ export const en: typeof pt = {
   teams: {
     title: "Teams",
     description: "Organize people in {organization} into working groups.",
+    descriptionShort: "Manage teams and their members.",
     create: "Create team",
     createFirst: "Create your first team",
     createTitle: "New team",

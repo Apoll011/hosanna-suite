@@ -885,6 +885,8 @@ export const pt = {
   },
   org: {
     noOrganization: "Nenhuma organização ativa. Crie ou selecione um espaço.",
+    permissionDeniedTitle: "Sem acesso",
+    permissionDeniedDesc: "Não tem permissão para consultar estes dados da organização.",
     members: {
       title: "Membros",
       desc: "Convide pessoas, atribua acessos e gira funções.",
@@ -1146,6 +1148,7 @@ export const pt = {
   teams: {
     title: "Equipas",
     description: "Organize os membros de {organization} em grupos de trabalho.",
+    descriptionShort: "Gira as equipas e os respetivos membros.",
     create: "Criar equipa",
     createFirst: "Criar a primeira equipa",
     createTitle: "Nova equipa",

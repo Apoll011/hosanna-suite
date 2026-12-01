@@ -888,6 +888,8 @@ export const es: typeof pt = {
   },
   org: {
     noOrganization: "Ninguna organización activa. Crea o selecciona un espacio.",
+    permissionDeniedTitle: "Sin acceso",
+    permissionDeniedDesc: "No tienes permiso para consultar estos datos de la organización.",
     members: {
       title: "Miembros",
       desc: "Invita a personas, asigna accesos y gestiona roles.",
@@ -1150,6 +1152,7 @@ export const es: typeof pt = {
   teams: {
     title: "Equipos",
     description: "Organiza a las personas de {organization} en grupos de trabajo.",
+    descriptionShort: "Gestiona los equipos y sus miembros.",
     create: "Crear equipo",
     createFirst: "Crear el primer equipo",
     createTitle: "Nuevo equipo",
