@@ -38,7 +38,7 @@ function parseHex(hex: string): [number, number, number] {
           .map((c) => c + c)
           .join("")
       : h;
-  if (full.length !== 6) return [2, 132, 199];
+  if (!/^[\da-f]{6}$/i.test(full)) return [2, 132, 199];
   return [
     Number.parseInt(full.slice(0, 2), 16),
     Number.parseInt(full.slice(2, 4), 16),
