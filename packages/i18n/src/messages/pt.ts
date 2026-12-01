@@ -56,7 +56,7 @@ export const sharedPt = {
       },
       details: {
         actor: "Por",
-        target: "Membro",
+        target: "Pessoa afetada",
         role: "Nível de acesso",
         currentRoles: "Funções atuais",
         added: "Adicionadas",
@@ -130,8 +130,8 @@ export const sharedPt = {
       orgMemberViewer: "Consulta os membros da organização e os seus dados de perfil.",
       orgInviter: "Envia convites e gere as funções atribuídas aos convidados.",
       teamViewer: "Consulta as equipas e os seus membros.",
-      teamEditor: "Edita o nome e os membros de qualquer equipa.",
-      teamManager: "Cria, edita e elimina qualquer equipa.",
+      teamEditor: "Consulta os membros da organização e edita o nome e os membros de qualquer equipa.",
+      teamManager: "Consulta os membros da organização e cria, edita e elimina qualquer equipa.",
       musicContributor: "Adiciona e edita cânticos na biblioteca.",
       musicEditor: "Gere a biblioteca de cânticos, pastas, coleções e a saúde da biblioteca.",
       musicLibrarian:

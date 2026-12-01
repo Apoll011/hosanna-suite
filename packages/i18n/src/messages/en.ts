@@ -57,8 +57,8 @@ export const sharedEn: typeof sharedPt = {
         organizationUpdated: "Organization updated",
       },
       details: {
-        actor: "By",
-        target: "Member",
+        actor: "Actor",
+        target: "Affected person",
         role: "Access level",
         currentRoles: "Current roles",
         added: "Added",
@@ -131,8 +131,8 @@ export const sharedEn: typeof sharedPt = {
       orgMemberViewer: "Views organization members and their profile details.",
       orgInviter: "Sends invitations and manages invited roles.",
       teamViewer: "Views teams and their members.",
-      teamEditor: "Edits any team's name and membership.",
-      teamManager: "Creates, edits, and deletes any team.",
+      teamEditor: "Views organization members and edits any team's name and membership.",
+      teamManager: "Views organization members, and creates, edits, and deletes any team.",
       musicContributor: "Adds and edits songs in the music library.",
       musicEditor: "Manages the song library, folders, collections, and library health.",
       musicLibrarian:
