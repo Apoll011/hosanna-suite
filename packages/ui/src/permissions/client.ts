@@ -367,7 +367,9 @@ export function useCanAny(permissions: PermissionString[]): PermResult {
     };
   }, [cacheKey, rolesKey, roleLoading, checkPermissions]);
 
-  return roleLoading ? DEFAULT_RESULT : result;
+  if (roleLoading) return DEFAULT_RESULT;
+  const local = checkPermissionAnyLocally(permissions, roles);
+  return local === null ? result : { granted: local, loading: false, error: null };
 }
 
 export function useActiveRole(): {

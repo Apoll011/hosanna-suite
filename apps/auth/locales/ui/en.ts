@@ -892,6 +892,10 @@ export const en: typeof pt = {
       title: "Members",
       desc: "Invite people, assign access, and manage roles.",
     },
+    invitations: {
+      title: "Invitations",
+      description: "Send and manage pending organization invitations.",
+    },
     data: {
       noBackupAccess: "You don't have permission to export or restore backups.",
     },
@@ -1082,6 +1086,7 @@ export const en: typeof pt = {
       overview: "Overview",
       profile: "Profile",
       members: "Members",
+      invitations: "Invitations",
       teams: "Teams",
       billing: "Billing",
       ai: "AI",

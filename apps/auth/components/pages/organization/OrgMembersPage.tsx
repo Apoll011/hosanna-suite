@@ -99,7 +99,7 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
   const { granted: canAccessMembers, loading: permissionLoading } = useCan("member.access");
 
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
-  const [subTab, setSubTab] = useState<SubTab>("members");
+  const [subTab, setSubTab] = useState<SubTab>(initialSubTab);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [invitations, setInvitations] = useState<OrgInvitation[]>([]);
@@ -735,8 +735,10 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
     <AccountCenter toast={toast}>
       <div className="space-y-5">
         <PageHeader
-          title={t("org.members.title")}
-          description={t("org.members.desc")}
+          title={t(canAccessMembers ? "org.members.title" : "org.invitations.title")}
+          description={t(
+            canAccessMembers ? "org.members.desc" : "org.invitations.description",
+          )}
           actions={
             <div className="flex items-center gap-2">
               <Button

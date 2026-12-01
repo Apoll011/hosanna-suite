@@ -891,6 +891,10 @@ export const pt = {
       title: "Membros",
       desc: "Convide pessoas, atribua acessos e gira funções.",
     },
+    invitations: {
+      title: "Convites",
+      description: "Envie e gira convites pendentes da organização.",
+    },
     data: {
       noBackupAccess: "Não tem permissão para exportar ou restaurar backups.",
     },
@@ -1085,6 +1089,7 @@ export const pt = {
       overview: "Resumo",
       profile: "Perfil",
       members: "Membros",
+      invitations: "Convites",
       teams: "Equipas",
       billing: "Faturação",
       ai: "IA",
