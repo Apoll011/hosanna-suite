@@ -3,19 +3,20 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { posthog } from "posthog-js";
 import {
+  createAnalyticsClient,
+  getGlobalAnalyticsClient,
+  setGlobalAnalyticsClient,
+} from "../src/client.js";
+import {
   CONSENT_COOKIE_NAME,
   CONSENT_STORAGE_KEY,
-  buildPostHogOptions,
-  createAnalyticsClient,
-  detectRuntimeEnv,
-  formatError,
-  getGlobalAnalyticsClient,
   getStoredConsent,
   reopenCookieBanner,
-  resolvePostHogConfig,
-  setGlobalAnalyticsClient,
   setStoredConsent,
-} from "../src/index.js";
+} from "../src/consent.js";
+import { detectRuntimeEnv, resolvePostHogConfig } from "../src/env.js";
+import { formatError } from "../src/errors.js";
+import { buildPostHogOptions } from "../src/options.js";
 
 function withEnv<T>(vars: Record<string, string | undefined>, run: () => T): T {
   const previous = new Map<string, string | undefined>();
