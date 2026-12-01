@@ -46,7 +46,7 @@ export default function Hero({ setup }: { setup?: ReturnType<typeof useHeroSetup
   const handleLogoClick = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     impulseTriggerRef.current?.({ x: 0.5, y: 0.465 });
-  }, []);
+  }, [impulseTriggerRef]);
 
   const handleStartClick = useCallback(() => {
     window.location.assign(dashboardUrl);
@@ -55,12 +55,12 @@ export default function Hero({ setup }: { setup?: ReturnType<typeof useHeroSetup
   const handleDemoClick = useCallback(() => {
     document.getElementById("how")?.scrollIntoView({ behavior: "smooth" });
     impulseTriggerRef.current?.({ x: 0.5, y: 0.52 });
-  }, []);
+  }, [impulseTriggerRef]);
 
   const handleScrollClick = useCallback(() => {
     document.getElementById("features")?.scrollIntoView({ behavior: "smooth" });
     impulseTriggerRef.current?.({ x: 0.52, y: 0.48 });
-  }, []);
+  }, [impulseTriggerRef]);
 
   return (
     <section
