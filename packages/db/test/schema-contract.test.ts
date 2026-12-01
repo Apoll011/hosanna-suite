@@ -33,7 +33,7 @@ const replicationModels = [
 
 const softDeleteModels = ["Folder", "Collection", "Song", "Service", "AgendaEvent"];
 
-const purgeIndexModels = ["Folder", "Song", "Service", "AgendaEvent"];
+const purgeIndexModels = softDeleteModels;
 
 const tenantModels = [...models.entries()]
   .filter(([, body]) => /^ {2}orgId\s/m.test(body))
@@ -110,6 +110,21 @@ describe("database schema contract", () => {
         `${name} needs a purge index`,
       );
     }
+  });
+
+  it("adds the Collection purge index without changing its table data", async () => {
+    const sql = await readFile(
+      new URL(
+        "../prisma/migrations/20261201220000_collection_purge_index/migration.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    assert.match(
+      sql,
+      /CREATE INDEX "collections__deleted_purge_at_idx" ON "collections"\("_deleted", "purge_at"\)/,
+    );
+    assert.doesNotMatch(sql, /\b(?:DROP|DELETE|TRUNCATE)\b/i);
   });
 
   it("keeps Better Auth identity tables and unique lookups", () => {

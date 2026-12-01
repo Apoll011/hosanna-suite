@@ -4,6 +4,18 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 
 ## 2026-12-01
 
+### `@hosanna/auth`: malformed accent hex produced invalid CSS colors
+
+- **Situation:** accent parsing used `parseInt` without validating six-digit hex characters. Invalid values such as `#gggggg` produced `#NaN`-like token values instead of the documented fallback.
+- **Fix:** validate the normalized six-digit color before parsing and use the fallback RGB tuple for invalid values.
+- **Guard:** `packages/auth/test/accent-edge.test.ts` covers short, padded, uppercase, malformed, and valid accent values.
+
+### `@hosanna/ui`: suite catalog memory cache evicted other URLs
+
+- **Situation:** the cache tracked `refreshedThisLoad` and in-flight requests per URL, but kept only one in-memory entry. Loading a second catalog URL evicted the first URL's result, so returning to it fetched again despite the per-URL refresh guard.
+- **Fix:** retain in-memory catalog entries in a map keyed by URL.
+- **Guard:** `packages/ui/test/pure-helpers.edge.test.ts` switches between two URLs, verifies each cached response remains isolated, and checks explicit refresh behavior.
+
 ### `@hosanna/calendar`: month event placement sorted caller-owned arrays in place
 
 - **Situation:** `calculateMonthEventPositions` called `.sort()` directly on both `multiDayEvents` and `singleDayEvents`. Rendering a month could therefore reorder arrays held by the caller, changing subsequent agenda/list ordering.
@@ -58,8 +70,8 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 - **Fix:** trim both source fields before the non-empty check. Padded values are normalized (`" org_1 "` becomes `"org_1"`) and whitespace-only values are rejected with `invalid_schema`.
 - **Guard:** `packages/types/test/hosannaExport.edge.test.ts` covers blank, padded, and tab-only source identifiers.
 
-### `@hosanna/db`: `Collection` lacks the soft-delete purge index used by sibling models
+### `@hosanna/db`: `Collection` was missing the soft-delete purge index
 
-- **Situation:** every soft-deletable model (`Folder`, `Collection`, `Song`, `Service`, `AgendaEvent`) stores `_deleted` and `purge_at`, but only `Collection` has no `@@index([deleted, purgeAt])`. A purge query filtering on those columns scans the whole table.
-- **Status:** recorded by the schema contract test. The fix needs a Prisma index migration, which changes the shared database schema, so it is pending explicit approval.
-- **Guard:** `packages/db/test/schema-contract.test.ts` asserts soft-delete fields on all five models and the purge index on the four that have it.
+- **Situation:** every soft-deletable model (`Folder`, `Collection`, `Song`, `Service`, `AgendaEvent`) stores `_deleted` and `purge_at`, but `Collection` had no composite index. Purge queries filtering on both columns could scan the whole table.
+- **Fix:** add `@@index([deleted, purgeAt])` and a PostgreSQL migration creating `collections__deleted_purge_at_idx`.
+- **Guard:** `packages/db/test/schema-contract.test.ts` asserts every soft-deletable model has the index and checks that the migration creates it without destructive SQL.
