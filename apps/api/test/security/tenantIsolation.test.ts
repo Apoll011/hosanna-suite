@@ -266,7 +266,8 @@ describe("Tenant isolation audit", () => {
       req.user = {
         id: tenant === "a" ? USER_A : USER_B,
         workspaceId: req.orgId,
-        role: "admin",
+        roles: ["owner"],
+        role: "owner",
       };
       req.db = tenant === "a" ? dbA : dbB;
       next();
@@ -467,7 +468,7 @@ describe("Tenant isolation audit", () => {
       scopes: [],
       extra: {
         hosanna: {
-          user: { id: USER_B, workspaceId: ORG_B, role: "admin" },
+          user: { id: USER_B, workspaceId: ORG_B, roles: ["owner"], role: "owner" },
           orgId: ORG_B,
           locale: "en",
           db: dbB,

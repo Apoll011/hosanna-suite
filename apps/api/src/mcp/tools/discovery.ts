@@ -123,7 +123,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
     {
       title: "Current permissions",
       description:
-        "Return the authenticated org role, effective domain permissions (allowed/denied), and which MCP tools those permissions unlock.",
+        "Return the authenticated org roles, effective domain permissions (allowed/denied), and which MCP tools those permissions unlock.",
       inputSchema: z.object({}),
     },
     async () => {
@@ -137,7 +137,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           });
         }
         const report = permissionsReportForUser({
-          orgRole: ctx.user.role,
+          roles: ctx.user.roles,
           entitled: ctx.entitled,
         });
         return jsonResult({
@@ -145,6 +145,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           userId: ctx.user.id,
           orgId: ctx.orgId,
           role: ctx.user.role,
+          roles: report.roles,
           orgRole: report.orgRole,
           appRoles: report.appRoles,
           teamId: ctx.user.teamId ?? null,

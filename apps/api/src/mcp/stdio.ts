@@ -26,7 +26,7 @@ async function resolveStdioAuth(): Promise<AuthInfo | undefined> {
   }
   const ctx: McpContext = resolved.ctx;
   console.error(
-    `Hosanna MCP authenticated as user ${ctx.user.id} org ${ctx.orgId} role ${ctx.user.role}`,
+    `Hosanna MCP authenticated as user ${ctx.user.id} org ${ctx.orgId} roles ${ctx.user.roles.join(",")}`,
   );
   return resolved.authInfo;
 }
