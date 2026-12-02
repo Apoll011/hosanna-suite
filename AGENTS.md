@@ -25,7 +25,7 @@ apps/studio    → studio.hosanna.live (Vite planning dashboard, local-first)
 apps/planning  → Planning workspace (Vite, standalone app over shared workspace packages)
 apps/api       → api.hosanna.live (replication, domain APIs, MCP)
 apps/saas      → hosanna.live marketing
-packages/*     → shared: auth, ui, db, i18n, chordpro, … (favicons live in each app’s public/)
+packages/*     → shared: auth, ui, db, i18n, chordpro, workspace-data, print, demo, …
 docs/          → architecture + product direction (read before inventing)
 ```
 
@@ -176,6 +176,9 @@ When editing a file, **strip narrative comments you would not be allowed to add*
 - `@hosanna/auth/server`: server-only Better Auth factory; do not import from Vite/Studio client bundles.
 - `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives). Prefer these over one-off copies.
 - Planning owns its app routes, locales, and page implementations. Shared auth, domain data, API, and replication behavior belongs in `@hosanna/auth`, `@hosanna/workspace-data`, or `@hosanna/replication`, not in imports from `apps/studio`.
+- `@hosanna/demo`: shared demo flags, account/workspace fixtures, deterministic sample data, and demo seeding/cleanup. Keep product UI and route-specific redirects in the host app.
+- `@hosanna/print`: shared print models, layouts, templates, and preview behavior. Hosts provide their own auth, permissions, locale, and organization settings through the print runtime.
+- `@hosanna/workspace-data/react`: shared song, folder, and collection data hooks. Keep agenda/services hooks local when they are app-owned.
 - Studio and Planning both use `@hosanna/ui` workspace shell primitives. Keep app navigation and page behavior host-owned.
 - `@hosanna/db` / Prisma: schema and migrations; treat destructive DB ops as forbidden (see §10).
 - App-scoped prefs → `registerAppSettingsScope` / `apps.<id>` (see suite-hub doc). Do not dump app-only keys onto root personal settings.
@@ -206,6 +209,7 @@ Root Playwright covers **saas** (marketing), **auth** (login/register/validation
 
 ```bash
 pnpm test:e2e                 # full suite
+pnpm test:e2e:planning        # Planning protected-route and demo coverage
 pnpm test:e2e --project=saas  # or auth / studio
 pnpm test:e2e:ui              # interactive
 ```

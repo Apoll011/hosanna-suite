@@ -9,13 +9,15 @@ import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { redirectToAuthApp } from "../lib/authUrl";
+import { isDemoMode } from "@hosanna/demo";
 
 export const ProtectedRoute: React.FC = () => {
   const { isAuthenticated, isLoading, organization, hasAcceptedTrial } = useAuth();
   const location = useLocation();
   const { t } = useI18n();
+  const demo = isDemoMode();
   useEffect(() => {
-    if (isLoading) return;
+    if (demo || isLoading) return;
 
     const returnUrl = `${window.location.origin}${location.pathname}${location.search}`;
 
@@ -35,6 +37,7 @@ export const ProtectedRoute: React.FC = () => {
       redirectToAuthApp("/onboarding", { returnUrl });
     }
   }, [
+    demo,
     isLoading,
     isAuthenticated,
     organization,
@@ -42,6 +45,8 @@ export const ProtectedRoute: React.FC = () => {
     location.pathname,
     location.search,
   ]);
+
+  if (demo) return <Outlet />;
 
   if (isLoading || !isAuthenticated || !organization || hasAcceptedTrial === false) {
     return (

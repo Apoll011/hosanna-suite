@@ -12,5 +12,11 @@ shared workspace-data package keeps both applications on the same IndexedDB
 schema, API conventions, organization scope, and five-collection sync
 protocol.
 
+Both applications use the `@hosanna/demo` fixtures and startup flow. Planning
+opens demo users on `/:org/calendar`.
+
 Run locally with `pnpm --filter @hosanna/planning dev`. The app starts at port 5175. Use `pnpm --filter @hosanna/planning typecheck`, `lint`, `test`, and
 `build` for the app's validation commands.
+
+Open `/demo` to start the same deterministic local demo fixture used by Studio.
+Demo mode seeds the shared workspace schema and keeps remote replication off.

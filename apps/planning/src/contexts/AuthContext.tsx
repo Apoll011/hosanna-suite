@@ -5,6 +5,7 @@
 
 import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { InvitationStatus } from "better-auth/plugins/organization";
+import { clearDemoData, getDemoOrganization, getDemoUser, isDemoMode } from "@hosanna/demo";
 import React, {
   createContext,
   useCallback,
@@ -155,6 +156,35 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+const DemoAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [isLoading, setIsLoading] = useState(false);
+  const user = useMemo(() => getDemoUser() as unknown as SessionUser, []);
+  const organization = useMemo(() => getDemoOrganization() as unknown as Organization, []);
+  const noOp = useCallback(async () => {}, []);
+  const logout = useCallback(async () => {
+    setIsLoading(true);
+    localStorage.clear();
+    await clearDemoData();
+    window.location.assign("/login");
+  }, []);
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      organization,
+      organizations: [organization],
+      hasAcceptedTrial: true,
+      isAuthenticated: true,
+      isLoading,
+      refetch: noOp,
+      switchOrganization: noOp,
+      logout,
+    }),
+    [isLoading, logout, noOp, organization, user],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};
 
 const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Stale-While-Revalidate only for positive snapshots (user + org). Cached
@@ -620,6 +650,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 };
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  if (isDemoMode()) return <DemoAuthProvider>{children}</DemoAuthProvider>;
   return <StandardAuthProvider>{children}</StandardAuthProvider>;
 };
 

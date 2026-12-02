@@ -10,7 +10,7 @@ import {
   isDemoMode,
   isDemoSeeded,
   markDemoSeeded,
-} from "../../src/demo/flags.js";
+} from "../src/flags.js";
 
 const originalSessionStorage = globalThis.sessionStorage;
 

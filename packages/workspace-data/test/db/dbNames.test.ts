@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { configureWorkspaceDatabaseMode } from "@hosanna/workspace-data/db/runtimeMode";
 import {
   DEMO_CHECKPOINT_DB_NAME,
   DEMO_CHECKPOINT_LS_PREFIX,
@@ -17,12 +18,14 @@ import {
   getEpochLsKey,
   getMainDbName,
 } from "@hosanna/workspace-data/db/dbNames";
-import { DEMO_ORG_SLUG } from "../../src/demo/flags.js";
 
 const originalSessionStorage = globalThis.sessionStorage;
 const originalIndexedDB = globalThis.indexedDB;
+let demoMode = false;
+configureWorkspaceDatabaseMode({ isDemoMode: () => demoMode });
 
 afterEach(() => {
+  demoMode = false;
   globalThis.sessionStorage = originalSessionStorage;
   globalThis.indexedDB = originalIndexedDB;
 });
@@ -42,12 +45,11 @@ describe("database names by session mode", () => {
     assert.equal(getEpochLsKey(), PROD_EPOCH_LS_KEY);
     assert.deepEqual(DEMO_DATABASE_NAMES, [DEMO_DB_NAME, DEMO_CHECKPOINT_DB_NAME]);
 
-    values.set("isDemo", "true");
+    demoMode = true;
     assert.equal(getMainDbName(), DEMO_DB_NAME);
     assert.equal(getCheckpointDbName(), DEMO_CHECKPOINT_DB_NAME);
     assert.equal(getCheckpointLsPrefix(), DEMO_CHECKPOINT_LS_PREFIX);
     assert.equal(getEpochLsKey(), DEMO_EPOCH_LS_KEY);
-    assert.equal(DEMO_ORG_SLUG, "hosanna-demo");
   });
 });
 

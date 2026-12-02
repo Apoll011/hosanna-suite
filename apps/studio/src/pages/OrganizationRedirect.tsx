@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { isDemoMode } from "@/src/demo";
+import { isDemoMode } from "@hosanna/demo";
 import { navigateToAuthAccount } from "@/src/lib/authUrl";
 import React, { useEffect } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";

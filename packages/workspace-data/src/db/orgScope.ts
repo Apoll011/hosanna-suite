@@ -9,7 +9,7 @@
  */
 
 import { idbDelete, idbGet, idbPut } from "@hosanna/replication";
-import { isDemoMode } from "../demo/flags";
+import { isDemoDatabaseMode } from "./runtimeMode";
 import type { HosanaDatabase } from "./database";
 
 export const META_STORE = "meta";
@@ -87,7 +87,7 @@ export async function ensureOrgScopedData(
   db: HosanaDatabase,
   orgSlug: string | null | undefined,
 ): Promise<OrgScopeResult> {
-  if (isDemoMode()) {
+  if (isDemoDatabaseMode()) {
     return { matched: true, cleared: false };
   }
 
@@ -133,7 +133,7 @@ export async function orgScopeAllowsSync(
   db: HosanaDatabase,
   orgSlug: string | null | undefined,
 ): Promise<boolean> {
-  if (isDemoMode()) return true;
+  if (isDemoDatabaseMode()) return true;
   const normalized = orgSlug?.trim() || null;
   if (!normalized) return false;
   const stored = await getLocalOrgSlug(db);

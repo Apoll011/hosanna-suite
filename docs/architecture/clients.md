@@ -44,12 +44,17 @@ types, and replication configuration.
 
 **Initial routes:** `/:org/calendar` is the landing page, `/:org/events` is the
 agenda/events view, and `/:org/services` plus `/:org/services/:id` provide the
-service list and editor. Legacy `/:org/agenda` redirects to Events.
+service list and editor. Legacy `/:org/agenda` redirects to Events. `/demo`
+starts the shared local demo fixture and lands on the Planning Calendar.
 
 Studio and Planning use the same organization-scoped IndexedDB database,
 replication collections/checkpoints, and API infrastructure. Planning owns its
 page components and locale overlays; common shell components and tokens stay
 in `@hosanna/ui`.
+
+Studio and Planning use `@hosanna/demo` for the same local demo organization,
+deterministic fixtures, storage flags, and seeding flow. Browser storage is
+origin-scoped, so edits remain local to each app's demo database.
 
 ---
 

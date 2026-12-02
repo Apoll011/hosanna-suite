@@ -15,7 +15,7 @@ import {
 import type { ReplicationManager } from "@hosanna/workspace-data/db";
 import { SyncStatus } from "@hosanna/workspace-data/types";
 import { useAuth } from "./AuthContext";
-import { isDemoMode } from "../demo/index";
+import { isDemoMode } from "@hosanna/demo";
 import { authClient } from "../lib/authClient";
 import { captureException, track } from "../lib/posthog";
 

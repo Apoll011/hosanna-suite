@@ -9,7 +9,7 @@ import React, { Suspense, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { isDemoMode } from "../demo/index";
+import { isDemoMode } from "@hosanna/demo";
 import { MainLayout } from "../layouts/MainLayout";
 
 import { captureException } from "../lib/posthog";

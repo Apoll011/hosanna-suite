@@ -4,6 +4,7 @@
  */
 
 export * from "./schemas";
+export * from "./runtimeMode";
 export * from "./database";
 export * from "./counts";
 export * from "./replicationConfig";

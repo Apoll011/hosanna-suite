@@ -14,8 +14,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { getDemoOrganization, getDemoUser } from "../demo/demoAuth";
-import { clearDemoData, isDemoMode } from "../demo/index";
+import { clearDemoData, getDemoOrganization, getDemoUser, isDemoMode } from "@hosanna/demo";
 import {
   clearPersonalSettingsCache,
   getPersistedSettingsJson,
@@ -167,8 +166,8 @@ const DemoAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children })
     window.location.assign("/login");
   }, []);
   const demoNoOp = useCallback(async () => {}, []);
-  const demoOrg = useMemo(() => getDemoOrganization(), []);
-  const demoUser = useMemo(() => getDemoUser(), []);
+  const demoOrg = useMemo(() => getDemoOrganization() as unknown as Organization, []);
+  const demoUser = useMemo(() => getDemoUser() as unknown as SessionUser, []);
   const demoDemoValue = useMemo<AuthContextType>(
     () => ({
       user: demoUser,

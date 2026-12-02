@@ -5,6 +5,7 @@
 
 import React, { useEffect, useRef } from "react";
 import { ensureOrgScopedData, getDatabase } from "@hosanna/workspace-data/db";
+import { isDemoMode } from "@hosanna/demo";
 import { useAuth } from "./AuthContext";
 
 interface Props {
@@ -30,6 +31,11 @@ export const CacheHydrationProvider: React.FC<Props> = ({ children }) => {
   const prevAuthRef = useRef<boolean | undefined>(undefined);
 
   useEffect(() => {
+    if (isDemoMode()) {
+      prevAuthRef.current = isAuthenticated;
+      return;
+    }
+
     const wasAuthenticated = prevAuthRef.current;
     prevAuthRef.current = isAuthenticated;
 

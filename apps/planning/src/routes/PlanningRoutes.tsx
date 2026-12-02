@@ -9,6 +9,7 @@ import { useI18n } from "../lib/i18n";
 import { PlanningLayout } from "../layouts/PlanningLayout";
 import { planningHomePath } from "./routePaths";
 import { CalendarPage, EventsPage, ServiceDetailPage, ServicesPage } from "./routePreloader";
+import { DemoPage } from "../pages/DemoPage";
 
 function PageLoader() {
   const { t } = useI18n();
@@ -81,6 +82,7 @@ export function PlanningRoutes() {
             path="/accept-invitation"
             element={<ExternalAuthRedirect path="/accept-invitation" />}
           />
+          <Route path="/demo" element={<DemoPage />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/:slug" element={<OrganizationGuard />}>

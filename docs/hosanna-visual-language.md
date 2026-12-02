@@ -8,7 +8,7 @@ This is not a new brand brief. It records what already ships. Prefer tokens and 
 
 | Layer             | Where                                                                                                                                                                                                       |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSS tokens        | `apps/studio/src/index.css`, mirrored in `apps/auth/app/globals.css`                                                                                                                                        |
+| CSS tokens        | `packages/ui/src/workspace.css`, imported by Studio and Planning; Auth mirrors the suite tokens in `apps/auth/app/globals.css`                                                                              |
 | Shared primitives | `packages/ui` (`Button`, `Input`, `Badge`, `Tabs`, `Modal`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
 | Workspace chrome  | `@hosanna/ui` workspace shell, shared tokens and primitives; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                |
 | Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                     |

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { isDemoMode } from "@/src/demo";
+import { isDemoMode } from "@hosanna/demo";
 import { navigateToAuthAccount, prefetchAuthAccount } from "@/src/lib/authUrl";
 import { useI18n } from "@/src/lib/i18n";
 import { Folder } from "@hosanna/workspace-data/types";

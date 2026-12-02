@@ -4,15 +4,16 @@
  */
 
 import { useAuth } from "@/src/contexts/AuthContext";
-import { isDemoMode } from "@/src/demo";
+import {
+  getInteractiveOnboardingRole,
+  isDemoMode,
+  isInteractiveOnboardingSession,
+} from "@hosanna/demo";
 import { useStudioSettings } from "@/src/hooks/usePersonalSettings";
 import { deriveView } from "@/src/layouts/view";
 import { useI18n } from "@/src/lib/i18n";
 import {
   emitOnboardingEvent,
-  getInteractiveOnboardingRole,
-  isInteractiveOnboardingRunning,
-  isInteractiveOnboardingSession,
   refreshInteractiveOnboarding,
   runInteractiveOnboarding,
 } from "@/src/lib/tour";

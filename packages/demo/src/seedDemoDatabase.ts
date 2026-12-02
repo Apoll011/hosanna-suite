@@ -9,7 +9,7 @@
 
 import type { HosanaDatabase } from "@hosanna/workspace-data/db/database";
 import { generateDemoData } from "./demoData";
-import { isDemoSeeded, markDemoSeeded } from "./index";
+import { isDemoSeeded, markDemoSeeded } from "./flags";
 
 /**
  * Hydrates the local RxDB database with demo data.

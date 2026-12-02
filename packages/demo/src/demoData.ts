@@ -10,14 +10,32 @@
  * from non-component code (e.g. seedDemoDatabase).
  */
 
-import type {
-  AgendaEventDocType,
-  CollectionDocType,
-  FolderDocType,
-  ServiceDocType,
-  SongDocType,
-} from "@hosanna/workspace-data/db/schemas";
-import { AgendaEvent, Folder, Service, Song } from "@hosanna/workspace-data/types";
+export type DemoDocument = { id: string } & Record<string, unknown>;
+
+type DemoFolder = DemoDocument & { name: string; parentId: string | null };
+type DemoSong = DemoDocument & {
+  title: string;
+  artist: string;
+  collectionIds?: string[];
+};
+type DemoCollection = DemoDocument & { name: string; songIds: string[] };
+type DemoService = DemoDocument & {
+  name: string;
+  date: string;
+  archived: boolean;
+  elements?: Array<{ id: string; type: string }>;
+};
+type DemoAgendaEvent = DemoDocument & {
+  date: string;
+  title: string;
+  responsibilities: Array<{
+    id: string;
+    categoryId: string;
+    assignees: Array<{ id: string; name: string; memberId: string; avatarUrl: null }>;
+  }>;
+};
+
+const deterministicId = (kind: string, index: number) => `demo-${kind}-${index + 1}`;
 
 function toLocalDate(d: Date): string {
   const y = d.getFullYear();
@@ -723,11 +741,11 @@ const DEMO_MEMBER_ID_BY_NAME: Record<string, string> = {
 };
 
 export interface DemoData {
-  folders: Folder[];
-  songs: Song[];
-  collections: CollectionDocType[];
-  services: Service[];
-  agendaEvents: AgendaEvent[];
+  folders: DemoFolder[];
+  songs: DemoSong[];
+  collections: DemoCollection[];
+  services: DemoService[];
+  agendaEvents: DemoAgendaEvent[];
 }
 
 export function generateDemoData(locale: string): DemoData {
@@ -736,9 +754,9 @@ export function generateDemoData(locale: string): DemoData {
   const now = new Date();
   const nowIso = toIso(now);
 
-  const folderIds = L.folders.map(() => crypto.randomUUID());
-  const folders: FolderDocType[] = L.folders.map((name, i) => ({
-    id: folderIds[i],
+  const folderIds = L.folders.map((_, index) => deterministicId("folder", index));
+  const folders: DemoFolder[] = L.folders.map((name, i) => ({
+    id: folderIds[i]!,
     name,
     color: (["violet", "amber", "sky", "rose"] as const)[i % 4],
     icon: (["music", "star", "heart", "book"] as const)[i % 4],
@@ -756,14 +774,14 @@ export function generateDemoData(locale: string): DemoData {
   // verses/chorus/bridge, repeats, comments, an instrumental grid, tab
   // sections, capo/original-key/ccli/youtube/duration metadata, and an
   // alternate arrangement via {start_of_version}. Every other song keeps
-  const songIds = L.songs.map(() => crypto.randomUUID());
+  const songIds = L.songs.map((_, index) => deterministicId("song", index));
   const folderAssignment = [null, null, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 3];
   const collectionSongIndexes = [
     [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
     [4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
     [0, 5, 12],
   ];
-  const songs: SongDocType[] = L.songs.map((s, i) => {
+  const songs: DemoSong[] = L.songs.map((s, i) => {
     let content: string;
     if (i === 0) {
       content = SHOWCASE_SONG_CONTENT[loc];
@@ -794,8 +812,8 @@ export function generateDemoData(locale: string): DemoData {
   });
 
   const collectionIdsBySong = new Map<string, Set<string>>();
-  const collections: CollectionDocType[] = L.collections.map((name, i) => {
-    const collectionId = crypto.randomUUID();
+  const collections: DemoCollection[] = L.collections.map((name, i) => {
+    const collectionId = deterministicId("collection", i);
     const songIdsForCollection = collectionSongIndexes[i].map((idx) => songIds[idx]);
 
     for (const songId of songIdsForCollection) {
@@ -833,12 +851,13 @@ export function generateDemoData(locale: string): DemoData {
   const prevSunday = lastSunday(now);
   const nextNextSunday = addDays(thisSunday, 7);
 
+  let elementIndex = 0;
   const makeElement = (
     type: "welcome" | "scripture" | "message" | "announcement" | "song",
     pos: number,
     songIdx?: number,
   ) => ({
-    id: crypto.randomUUID(),
+    id: deterministicId("element", elementIndex++),
     type,
     title:
       type === "song" && songIdx !== undefined
@@ -853,9 +872,9 @@ export function generateDemoData(locale: string): DemoData {
     ...(type === "welcome" || type === "announcement" ? { duration: 5 } : {}),
   });
 
-  const services: ServiceDocType[] = [
+  const services: DemoService[] = [
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("service", 0),
       name: `${L.services[0]} — ${toLocalDate(thisSunday)}`,
       date: toLocalDate(thisSunday),
       notes: L.serviceNotes[0],
@@ -876,7 +895,7 @@ export function generateDemoData(locale: string): DemoData {
       purgeAt: null,
     },
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("service", 1),
       name: `${L.services[0]} — ${toLocalDate(nextNextSunday)}`,
       date: toLocalDate(nextNextSunday),
       notes: L.serviceNotes[1],
@@ -897,7 +916,7 @@ export function generateDemoData(locale: string): DemoData {
       purgeAt: null,
     },
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("service", 2),
       name: `${L.services[0]} — ${toLocalDate(prevSunday)}`,
       date: toLocalDate(prevSunday),
       notes: L.serviceNotes[2],
@@ -917,7 +936,7 @@ export function generateDemoData(locale: string): DemoData {
       purgeAt: null,
     },
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("service", 3),
       name: L.services[3],
       date: toLocalDate(addDays(prevSunday, -14)),
       notes: L.serviceNotes[3],
@@ -963,8 +982,8 @@ export function generateDemoData(locale: string): DemoData {
         { categoryId: "leader", names: ["Maria Santos"] },
       ],
     ];
-    return (sets[eventIdx % sets.length] ?? []).map((r) => ({
-      id: crypto.randomUUID(),
+    return (sets[eventIdx % sets.length] ?? []).map((r, index) => ({
+      id: deterministicId("responsibility", eventIdx * 10 + index),
       categoryId: r.categoryId,
       assignees: r.names.map((name, i) => ({
         id: `assignee-${eventIdx}-${i}`,
@@ -975,9 +994,9 @@ export function generateDemoData(locale: string): DemoData {
     }));
   };
 
-  const agendaEvents: AgendaEventDocType[] = [
+  const agendaEvents: DemoAgendaEvent[] = [
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("event", 0),
       date: toLocalDate(addDays(now, -10)),
       title: L.agendaTitles[0],
       type: L.agendaEventTypes[0],
@@ -995,7 +1014,7 @@ export function generateDemoData(locale: string): DemoData {
       _deleted: false,
     },
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("event", 1),
       date: toLocalDate(addDays(now, -3)),
       title: L.agendaTitles[1],
       type: L.agendaEventTypes[1],
@@ -1013,7 +1032,7 @@ export function generateDemoData(locale: string): DemoData {
       _deleted: false,
     },
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("event", 2),
       date: toLocalDate(thisSunday),
       title: L.agendaTitles[0],
       type: L.agendaEventTypes[0],
@@ -1031,7 +1050,7 @@ export function generateDemoData(locale: string): DemoData {
       _deleted: false,
     },
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("event", 3),
       date: toLocalDate(addDays(now, 5)),
       title: L.agendaTitles[2],
       type: L.agendaEventTypes[2],
@@ -1049,7 +1068,7 @@ export function generateDemoData(locale: string): DemoData {
       _deleted: false,
     },
     {
-      id: crypto.randomUUID(),
+      id: deterministicId("event", 4),
       date: toLocalDate(nextNextSunday),
       title: L.agendaTitles[0],
       type: L.agendaEventTypes[0],

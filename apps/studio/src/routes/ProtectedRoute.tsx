@@ -8,7 +8,7 @@ import { useI18n } from "@/src/lib/i18n";
 import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { isDemoMode } from "../demo/index";
+import { isDemoMode } from "@hosanna/demo";
 import { redirectToAuthApp } from "../lib/authUrl";
 
 export const ProtectedRoute: React.FC = () => {

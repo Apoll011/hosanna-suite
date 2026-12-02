@@ -17,6 +17,7 @@ import { SyncStatus } from "@hosanna/workspace-data/types";
 import { useAuth } from "./AuthContext";
 import { authClient } from "../lib/authClient";
 import { track } from "../lib/posthog";
+import { isDemoMode } from "@hosanna/demo";
 
 export interface ToastAction {
   label: string;
@@ -181,6 +182,11 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const db = await getDatabase();
         if (!isMounted) return;
 
+        if (isDemoMode()) {
+          setSyncStatus("local_only");
+          return;
+        }
+
         const scope = await ensureOrgScopedData(db, orgSlug);
         if (!isMounted) return;
 
@@ -226,7 +232,6 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         repl.start({ forceFullPull: scope.cleared });
       } catch (err) {
-        console.error("[SyncContext] Failed to initialize DB / Replication:", err);
         console.error("[Planning SyncContext] Failed to initialize database or replication:", err);
         if (isMounted) setSyncStatus("error" as SyncStatus);
       }
@@ -242,6 +247,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [isAuthenticated, orgSlug]);
 
   const triggerSyncCheck = useCallback(async () => {
+    if (isDemoMode()) return;
     if (replicationManagerRef.current) {
       try {
         await replicationManagerRef.current.replicateNow();

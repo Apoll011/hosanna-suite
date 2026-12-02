@@ -15,13 +15,6 @@ export {
 } from "./engine";
 export { INTERACTIVE_MODULES, type InteractiveStepDef } from "./modules";
 export {
-  captureOnboardingQueryParams,
-  disableInteractiveOnboardingSession,
-  enableInteractiveOnboardingSession,
-  getInteractiveOnboardingRole,
-  isInteractiveOnboardingSession,
-} from "./session";
-export {
   getActiveOnboardingWaitFor,
   setActiveOnboardingWaitFor,
   shouldBlockOnboardingNavigation,
