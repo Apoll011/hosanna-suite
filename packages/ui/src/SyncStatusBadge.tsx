@@ -1,21 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useI18n } from "@/src/lib/i18n";
 import { AlertCircle, Cloud, CloudOff, RefreshCw } from "lucide-react";
 import React from "react";
-import { redirectToAuthApp } from "@hosanna/auth/client";
-import { useSync } from "../contexts/SyncContext";
+import { sharedUiT, type Language } from "./sharedT";
 
-interface SyncStatusBadgeProps {
+export type WorkspaceSyncStatus =
+  | "synced"
+  | "syncing"
+  | "offline"
+  | "error"
+  | "org_required"
+  | "local_only"
+  | string;
+
+export interface SyncStatusBadgeProps {
+  syncStatus: WorkspaceSyncStatus;
+  lastSyncedAt?: Date | null;
+  onSync: () => void | Promise<void>;
+  onOrgRequired: () => void;
   className?: string;
   showText?: boolean;
+  language?: Language;
 }
 
 export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
+  syncStatus,
+  lastSyncedAt = null,
+  onSync,
+  onOrgRequired,
   className = "",
   showText = false,
+  language,
 }) => {
-  const { syncStatus, triggerSyncCheck, lastSyncedAt } = useSync();
-  const { t } = useI18n();
+  const t = sharedUiT(language);
 
   const getStatusConfig = () => {
     switch (syncStatus) {
@@ -71,10 +87,10 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     <button
       onClick={() => {
         if (syncStatus === "org_required") {
-          redirectToAuthApp("/home", { returnUrl: window.location.href });
+          onOrgRequired();
           return;
         }
-        void triggerSyncCheck();
+        void onSync();
       }}
       title={config.tooltip}
       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl border transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95 text-xs font-medium ${config.bgClass} ${className}`}

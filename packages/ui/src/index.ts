@@ -27,6 +27,10 @@ export {
   type AppSwitcherProps,
 } from "./AppSwitcher";
 export { Badge, type BadgeProps } from "./Badge";
+export {
+  BatchActionFloatingBar,
+  type BatchActionFloatingBarProps,
+} from "./BatchActionFloatingBar";
 export { Button, type ButtonProps } from "./Button";
 export { CheckboxList, type CheckboxListItem } from "./CheckboxList";
 export { cn, type ClassValue } from "./cn";
@@ -44,7 +48,16 @@ export {
   ContextMenuSurface,
   type ContextMenuSurfaceProps,
 } from "./ContextMenu";
+export {
+  DurationField,
+  durationInputToSeconds,
+  formatHumanDuration,
+  secondsToDurationInput,
+  type DurationFieldProps,
+  type DurationPreset,
+} from "./DurationField";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
+export { ExternalAuthRedirect } from "./ExternalAuthRedirect";
 export { FileDrop, type FileDropProps } from "./FileDrop";
 export { GoogleTextField, type GoogleTextFieldProps } from "./GoogleTextField";
 export { HoldButton, type HoldButtonProps } from "./HoldButton";
@@ -97,14 +110,50 @@ export {
   type SuiteAppLabelField,
   type SuiteAppLocalizable,
 } from "./suiteLabels";
+export {
+  MarqueeSelectionBox,
+  type MarqueeSelectionBoxProps,
+} from "./MarqueeSelectionBox";
+export {
+  ServiceGridCard,
+  ServiceTableRow,
+  type ServiceExplorerItem,
+  type ServiceGridCardProps,
+  type ServiceTableRowProps,
+} from "./ServiceExplorerItems";
+export { ServiceForm, type ServiceFormProps } from "./ServiceForm";
+export {
+  AnnouncementModal,
+  CustomModal,
+  MessageModal,
+  ScriptureModal,
+  WelcomeModal,
+  type AnnouncementModalProps,
+  type CustomModalProps,
+  type MessageModalProps,
+  type ScriptureModalProps,
+  type WelcomeModalProps,
+} from "./service-modals";
 export { Surface, type SurfaceProps } from "./Surface";
+export {
+  SyncStatusBadge,
+  type SyncStatusBadgeProps,
+  type WorkspaceSyncStatus,
+} from "./SyncStatusBadge";
 export { Tabs, type TabItem } from "./Tabs";
+export {
+  ToastContainer,
+  type ToastAction,
+  type ToastContainerProps,
+  type ToastMessage,
+  type ToastProgress,
+} from "./Toast";
 export { useFocusTrap } from "./useFocusTrap";
 export { useMarqueeSelection, type SelectionBox } from "./useMarqueeSelection";
 export { useOnline } from "./useOnline";
 export { usePersonalSettings } from "./usePersonalSettings";
 export { usePresence } from "./usePresence";
-export { sharedUiT, type Language } from "./sharedT";
+export { sharedUiT, sharedUiTc, type Language } from "./sharedT";
 export {
   WorkspaceAddressBar,
   WorkspaceFrame,

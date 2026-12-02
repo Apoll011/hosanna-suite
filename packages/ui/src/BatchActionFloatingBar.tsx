@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useI18n } from "@/src/lib/i18n";
-import { Button } from "@hosanna/ui";
 import { Archive, Download, FolderInput, Printer, Trash2, X } from "lucide-react";
 import React from "react";
+import { Button } from "./Button";
+import { sharedUiT, type Language } from "./sharedT";
 
-interface BatchActionFloatingBarProps {
+export interface BatchActionFloatingBarProps {
   selectedCount: number;
   itemLabel?: string;
   onArchive?: () => void;
@@ -13,8 +13,8 @@ interface BatchActionFloatingBarProps {
   onMove?: () => void;
   onDelete: () => void;
   onCancel: () => void;
-  /** Override the delete button label (e.g. “Remove”). */
   deleteLabel?: string;
+  language?: Language;
 }
 
 export const BatchActionFloatingBar: React.FC<BatchActionFloatingBarProps> = ({
@@ -27,8 +27,9 @@ export const BatchActionFloatingBar: React.FC<BatchActionFloatingBarProps> = ({
   onDelete,
   onCancel,
   deleteLabel,
+  language,
 }) => {
-  const { t } = useI18n();
+  const t = sharedUiT(language);
   if (selectedCount <= 1) return null;
   return (
     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-m3-card text-m3-text border border-m3-border rounded-lg shadow-lg px-5 py-3 animate-in fade-in slide-in-from-bottom-4 duration-200">

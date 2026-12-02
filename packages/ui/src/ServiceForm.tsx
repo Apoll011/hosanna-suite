@@ -1,11 +1,8 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
-
-import { Button, Input } from "@hosanna/ui";
-import { useI18n } from "@/src/lib/i18n";
+// SPDX-License-Identifier: AGPL-3.0-only
 import React, { useState } from "react";
+import { Button } from "./Button";
+import { Input } from "./Input";
+import { sharedUiT, type Language } from "./sharedT";
 
 interface ServiceFormData {
   name: string;
@@ -29,7 +26,7 @@ const validateServiceForm = (
   return Object.keys(errors).length > 0 ? errors : undefined;
 };
 
-interface ServiceFormProps {
+export interface ServiceFormProps {
   initialValues?: {
     name?: string;
     date?: string;
@@ -38,6 +35,7 @@ interface ServiceFormProps {
   onSubmit: (data: { name: string; date: string; notes: string }) => Promise<void>;
   onCancel: () => void;
   isLoading?: boolean;
+  language?: Language;
 }
 
 export const ServiceForm: React.FC<ServiceFormProps> = ({
@@ -45,8 +43,9 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
   onSubmit,
   onCancel,
   isLoading = false,
+  language,
 }) => {
-  const { t } = useI18n();
+  const t = sharedUiT(language);
   const [formData, setFormData] = useState<ServiceFormData>({
     name: initialValues?.name || "",
     date: initialValues?.date

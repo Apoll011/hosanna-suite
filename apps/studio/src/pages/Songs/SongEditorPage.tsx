@@ -3,11 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
-import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
-import { usePreviewSettings } from "@hosanna/print";
+import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
 import {

@@ -26,9 +26,9 @@ import { AlertCircle } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { EventFormValue } from "../components/agenda/EventModals";
+import type { EventFormValue } from "@hosanna/calendar";
+import { BatchActionFloatingBar, ToastContainer } from "@hosanna/ui";
 import {
-  BatchActionFloatingBar,
   buildFolderTree,
   getFolderAncestors,
   getFolderDescendantIds,
@@ -44,7 +44,6 @@ import {
   ExplorerToolbar,
   type CollectionToolbarActions,
 } from "../components/layout";
-import { ToastContainer } from "../components/Toast";
 import { ProductTourController } from "../components/tour/ProductTourController";
 import { useAuth } from "../contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
@@ -112,7 +111,7 @@ export const MainLayout: React.FC = () => {
     printEvent,
   } = usePrint();
 
-  const { showToast, syncStatus, triggerSyncCheck } = useSync();
+  const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck } = useSync();
 
   const handleSwitchOrganization = useCallback(
     async (org: Parameters<typeof switchOrganization>[0]) => {
@@ -1792,7 +1791,7 @@ export const MainLayout: React.FC = () => {
         <AiChatDock />
       </WorkspaceFrame>
 
-      <ToastContainer />
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
       <ProductTourController />
 
       <BatchActionFloatingBar

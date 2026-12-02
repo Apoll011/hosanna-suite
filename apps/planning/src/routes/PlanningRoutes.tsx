@@ -1,9 +1,8 @@
-import { Spinner, usePreloadPermissions } from "@hosanna/ui";
+import { ExternalAuthRedirect, Spinner, usePreloadPermissions } from "@hosanna/ui";
 import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
-import { ExternalAuthRedirect } from "../components/ExternalAuthRedirect";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { useI18n } from "../lib/i18n";
 import { PlanningLayout } from "../layouts/PlanningLayout";

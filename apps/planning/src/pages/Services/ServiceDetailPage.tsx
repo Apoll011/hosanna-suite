@@ -4,11 +4,10 @@
  */
 
 import { parseRoles } from "@hosanna/auth";
-import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { activateOnKey } from "@hosanna/ui";
 import { useFolders } from "@hosanna/workspace-data/react";
-import { usePreviewSettings } from "@hosanna/print";
+import { usePreviewSettings, ChordProPreviewSettings } from "@hosanna/print";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { ServiceElement } from "@hosanna/workspace-data/types";
 import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
@@ -80,11 +79,13 @@ import {
   useSongs,
 } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
-import { AnnouncementModal } from "./modals/Announcement";
-import { ScriptureModal } from "./modals/Bible";
-import { CustomModal } from "./modals/Custom";
-import { MessageModal } from "./modals/Message";
-import { WelcomeModal } from "./modals/Welcome";
+import {
+  AnnouncementModal,
+  CustomModal,
+  MessageModal,
+  ScriptureModal,
+  WelcomeModal,
+} from "@hosanna/ui";
 
 function arrayMove<T>(array: T[], fromIndex: number, toIndex: number): T[] {
   const newArray = [...array];

@@ -1,11 +1,30 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
-
+// SPDX-License-Identifier: AGPL-3.0-only
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 import React from "react";
-import { useSync, type ToastProgress } from "../contexts/SyncContext";
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+  variant?: "primary" | "secondary";
+}
+
+export interface ToastProgress {
+  value: number;
+  total?: number;
+  indeterminate?: boolean;
+}
+
+export interface ToastMessage {
+  id: string;
+  type: "success" | "error" | "info" | "warning";
+  text?: string;
+  title?: string;
+  description?: string;
+  action?: ToastAction;
+  duration?: number;
+  progress?: ToastProgress;
+  onDismiss?: () => void;
+}
 
 function CircularProgress({ progress }: { progress: ToastProgress }) {
   const size = 28;
@@ -50,9 +69,12 @@ function CircularProgress({ progress }: { progress: ToastProgress }) {
   );
 }
 
-export const ToastContainer: React.FC = () => {
-  const { toasts, removeToast } = useSync();
+export interface ToastContainerProps {
+  toasts: ToastMessage[];
+  onRemove: (id: string) => void;
+}
 
+export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onRemove }) => {
   if (toasts.length === 0) return null;
 
   const icons = {
@@ -89,7 +111,7 @@ export const ToastContainer: React.FC = () => {
                   <button
                     onClick={() => {
                       toast.action?.onClick();
-                      removeToast(toast.id);
+                      onRemove(toast.id);
                     }}
                     className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-m3-primary text-white hover:bg-m3-primary/90 transition-colors cursor-pointer shadow-sm"
                   >
@@ -100,7 +122,7 @@ export const ToastContainer: React.FC = () => {
             </div>
           </div>
           <button
-            onClick={() => removeToast(toast.id)}
+            onClick={() => onRemove(toast.id)}
             className="p-1.5 text-m3-secondary hover:text-m3-text hover:bg-m3-hover rounded-xl transition-colors cursor-pointer shrink-0 -mr-1 -mt-1"
           >
             <X className="w-4 h-4" />

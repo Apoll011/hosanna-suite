@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useI18n } from "@/src/lib/i18n";
 import {
+  Button,
   DurationField,
+  Modal,
+  SpringDropdown,
   durationInputToSeconds,
   secondsToDurationInput,
-} from "@/src/components/DurationField";
-import { useI18n } from "@/src/lib/i18n";
-import { Button, Modal, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
+  type SpringDropdownOption,
+} from "@hosanna/ui";
 import { BookOpen, Check, Loader2, Search } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 

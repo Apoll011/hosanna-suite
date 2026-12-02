@@ -21,10 +21,10 @@ import {
   X,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { EventFormModal, EventFormValue } from "../agenda/EventModals";
+import { EventFormModal, type EventFormValue } from "@hosanna/calendar";
+import { ServiceForm } from "@hosanna/ui";
 import { FolderTreeNode, getFolderDescendantIds, MoveFolderTreeItem } from "../explorer";
 import { FolderForm } from "../forms/FolderForm";
-import { ServiceForm } from "../forms/ServiceForm";
 import { SongForm } from "../forms/SongForm";
 import { AddToCollectionModal } from "../modals/AddToCollectionModal";
 import { BatchDeleteModal } from "../modals/BatchDeleteModal";

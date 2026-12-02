@@ -4,7 +4,6 @@
  */
 
 import { Table } from "@/src/components/common";
-import { MarqueeSelectionBox } from "@/src/components/explorer";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
@@ -12,6 +11,7 @@ import {
   Badge,
   Can,
   EmptyState,
+  MarqueeSelectionBox,
   activateOnKey,
   useMarqueeSelection,
   usePermissionValue,

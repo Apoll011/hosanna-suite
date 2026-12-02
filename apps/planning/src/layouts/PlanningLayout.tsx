@@ -1,9 +1,12 @@
+import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";
 import { AiChatDock, AiChatToggle } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
 import {
   AccountMenu,
   Badge,
   InboxButton,
+  SyncStatusBadge,
+  ToastContainer,
   WorkspaceAddressBar,
   WorkspaceFrame,
   WorkspaceMain,
@@ -13,18 +16,15 @@ import {
   useCanAny,
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
+import { useService } from "@hosanna/workspace-data/react";
 import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { getAuthAppUrl } from "@hosanna/auth/client";
 import { authClient } from "../lib/authClient";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSync } from "../contexts/SyncContext";
-import { ToastContainer } from "../components/Toast";
-import { useService } from "@hosanna/workspace-data/react";
-import { SyncStatusBadge } from "../components/SyncStatusBadge";
 import { useAgendaEvent } from "../hooks/useAgendaEvent";
 import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
 import { useI18n } from "../lib/i18n";
@@ -68,7 +68,7 @@ export function PlanningLayout() {
   const { t, tc, language } = useI18n();
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
   const { theme, setTheme, toggleDarkMode } = useTheme();
-  const { showToast } = useSync();
+  const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck, lastSyncedAt } = useSync();
   const {
     needRefresh: [needRefresh],
     updateServiceWorker,
@@ -417,7 +417,16 @@ export function PlanningLayout() {
                   }
                   actions={
                     <div className="flex w-full items-center justify-end gap-2 md:w-auto">
-                      <SyncStatusBadge showText={false} />
+                      <SyncStatusBadge
+                        syncStatus={syncStatus}
+                        lastSyncedAt={lastSyncedAt}
+                        onSync={triggerSyncCheck}
+                        onOrgRequired={() =>
+                          redirectToAuthApp("/home", { returnUrl: window.location.href })
+                        }
+                        language={language}
+                        showText={false}
+                      />
                       <AiChatToggle />
                       <InboxButton client={authClient} language={language} className="shrink-0" />
                       <PlanningAppSwitcher />
@@ -437,7 +446,7 @@ export function PlanningLayout() {
             </WorkspaceMain>
             <AiChatDock />
           </WorkspaceFrame>
-          <ToastContainer />
+          <ToastContainer toasts={toasts} onRemove={removeToast} />
         </>
       </PlanningCommandPalette>
     </PlanningLogosProvider>

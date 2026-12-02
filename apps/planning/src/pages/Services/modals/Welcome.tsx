@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useI18n } from "@/src/lib/i18n";
 import {
+  Button,
   DurationField,
+  Modal,
   durationInputToSeconds,
   secondsToDurationInput,
-} from "@/src/components/DurationField";
-import { useI18n } from "@/src/lib/i18n";
-import { Button, Modal } from "@hosanna/ui";
+} from "@hosanna/ui";
 import { FileText } from "lucide-react";
 import React, { useState } from "react";
 

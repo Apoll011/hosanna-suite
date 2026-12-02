@@ -2,6 +2,7 @@
  * @license
  * SPDX-License-Identifier: AGPL-3.0-only
  */
+import { redirectToAuthApp } from "@hosanna/auth/client";
 import { useI18n } from "@/src/lib/i18n";
 import { Folder, Service, Song } from "@hosanna/workspace-data/types";
 import {
@@ -9,6 +10,7 @@ import {
   Can,
   CanAny,
   InboxButton,
+  SyncStatusBadge,
   usePresence,
   WorkspaceAddressBar as SharedWorkspaceAddressBar,
   type WorkspaceBreadcrumbItem,
@@ -34,10 +36,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { ViewName } from "../../layouts/view";
 import { authClient } from "../../lib/authClient";
 
+import { useSync } from "../../contexts/SyncContext";
 import { AiChatToggle } from "@hosanna/logos-ai";
 import { emitOnboardingEvent } from "../../lib/tour";
 import { StudioAppSwitcher } from "../suite/StudioAppSwitcher";
-import { SyncStatusBadge } from "../SyncStatusBadge";
 import { ActiveModal } from "./ExplorerModals";
 
 interface ExplorerAddressBarProps {
@@ -82,6 +84,7 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
   onOpenModal,
 }) => {
   const { t, locale, language } = useI18n();
+  const { syncStatus, lastSyncedAt, triggerSyncCheck } = useSync();
   const isDriveRoot = view === "explorer" && currentFolderId === null;
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
   const plusMenuMounted = usePresence(isPlusMenuOpen);
@@ -198,7 +201,15 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
   const actions = (
     <>
       <div className="flex items-center gap-3 w-full md:w-auto overflow-visible hide-scrollbar pb-1 md:pb-0 justify-end">
-        <SyncStatusBadge className="shrink-0" showText={false} />
+        <SyncStatusBadge
+          syncStatus={syncStatus}
+          lastSyncedAt={lastSyncedAt}
+          onSync={triggerSyncCheck}
+          onOrgRequired={() => redirectToAuthApp("/home", { returnUrl: window.location.href })}
+          language={language}
+          className="shrink-0"
+          showText={false}
+        />
 
         <InboxButton client={authClient} language={language} className="shrink-0" />
 

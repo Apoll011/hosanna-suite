@@ -1,13 +1,8 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
-
+// SPDX-License-Identifier: AGPL-3.0-only
 import { redirectToAuthApp } from "@hosanna/auth/client";
-import { Spinner } from "@hosanna/ui";
 import React, { useEffect } from "react";
+import { Spinner } from "./Spinner";
 
-/** Sends the browser to the dedicated auth app for legacy Studio auth routes. */
 export const ExternalAuthRedirect: React.FC<{ path: string }> = ({ path }) => {
   useEffect(() => {
     redirectToAuthApp(path, {

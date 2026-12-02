@@ -4,8 +4,6 @@
  */
 
 import { Table } from "@/src/components/common";
-import { BatchActionFloatingBar } from "@/src/components/explorer/BatchActionFloatingBar";
-import { MarqueeSelectionBox } from "@/src/components/explorer/MarqueeSelectionBox";
 import type { CollectionToolbarActions } from "@/src/components/layout";
 import { AddSongsToCollectionModal } from "@/src/components/modals/AddSongsToCollectionModal";
 import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionModal";
@@ -15,9 +13,11 @@ import { useCollection, useCollections } from "@/src/hooks/useCollections";
 import { useAllSongs } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import {
+  BatchActionFloatingBar,
   Can,
   ConfirmDialog,
   EmptyState,
+  MarqueeSelectionBox,
   Spinner,
   activateOnKey,
   useCan,

@@ -1,3 +1,4 @@
+export { ChordProPreviewSettings } from "./ChordProSettings";
 export { PrintProvider, usePrint, type PrintContextValue } from "./PrintContext";
 export { PrintOptionsPanel } from "./PrintOptionsPanel";
 export { PrintRuntimeProvider, usePrintRuntime, type PrintRuntime } from "./runtime";

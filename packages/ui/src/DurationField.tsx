@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import React from "react";
+import { sharedUiT, type Interpolation, type Language } from "./sharedT";
 
 export function secondsToDurationInput(seconds?: number): string {
   const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds || 0)) : 0;
@@ -14,7 +14,6 @@ export function durationInputToSeconds(value: string): number {
   if (!normalized) return 0;
 
   if (!normalized.includes(":")) {
-    // bare number → treat as minutes
     const raw = parseInt(normalized.replace(/\D/g, ""), 10);
     return Number.isFinite(raw) && raw > 0 ? raw * 60 : 0;
   }
@@ -27,7 +26,10 @@ export function durationInputToSeconds(value: string): number {
   return Math.max(0, minutes * 60 + seconds);
 }
 
-export function formatHumanDuration(seconds: number, t: TranslateFn): string {
+export function formatHumanDuration(
+  seconds: number,
+  t: (key: string, vars?: Interpolation) => string = sharedUiT(),
+): string {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   if (mins === 0) return t("settings.general.seg", { count: secs });
@@ -41,32 +43,18 @@ export interface DurationPreset {
 }
 
 export interface DurationFieldProps {
-  /** Current value as "MM:SS" string */
   value: string;
   onChange: (value: string) => void;
-  /** Optional label override; defaults to i18n key */
   label?: string;
-  /** Icon element shown next to the label */
   icon?: React.ReactNode;
-  /** Tailwind ring class for focus accent, e.g. "focus:ring-indigo-500" */
   accentRingClass?: string;
-  /** Badge color classes when the preview badge is shown */
   badgeClass?: string;
-  /** Quick-select presets shown below the input */
   presets?: DurationPreset[];
-  /** Whether the input is disabled */
   disabled?: boolean;
-  /** Placeholder text; defaults to "00:00" */
   placeholder?: string;
+  language?: Language;
 }
 
-/**
- * A rich duration input field showing:
- * - Label + optional icon
- * - MM:SS text input with on-blur normalization
- * - A human-readable duration badge (e.g. "5 min")
- * - Optional quick-select preset chips
- */
 export const DurationField: React.FC<DurationFieldProps> = ({
   value,
   onChange,
@@ -77,8 +65,9 @@ export const DurationField: React.FC<DurationFieldProps> = ({
   presets,
   disabled = false,
   placeholder = "00:00",
+  language,
 }) => {
-  const { t } = useI18n();
+  const t = sharedUiT(language);
   const seconds = durationInputToSeconds(value);
   const resolvedLabel = label ?? t("serviceModals.duration.label");
 

@@ -4,17 +4,17 @@
  */
 
 import {
+  BatchActionFloatingBar,
   ConfirmDialog,
   Spinner,
   Badge,
   EmptyState,
+  MarqueeSelectionBox,
   activateOnKey,
   useCan,
   useMarqueeSelection,
   Can,
 } from "@hosanna/ui";
-import { BatchActionFloatingBar } from "@/src/components/explorer/BatchActionFloatingBar";
-import { MarqueeSelectionBox } from "@/src/components/explorer/MarqueeSelectionBox";
 import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";

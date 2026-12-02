@@ -1,12 +1,4 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- *
- * Resolve chrome strings for shared `@hosanna/ui` suite components from
- * `@hosanna/i18n` `sharedMessages`. Hosts pass `language` when reactive;
- * otherwise `document.documentElement.lang` is used.
- */
-
+// SPDX-License-Identifier: AGPL-3.0-only
 import {
   DEFAULT_LANGUAGE,
   localeToLanguage,
@@ -30,6 +22,14 @@ export function sharedUiT(language?: Language) {
   const fallback = sharedMessages[DEFAULT_LANGUAGE];
   return (key: string, vars?: Interpolation): string =>
     resolveString(dict, key, vars) ?? resolveString(fallback, key, vars) ?? key;
+}
+
+export function sharedUiTc(language?: Language) {
+  const t = sharedUiT(language);
+  return (key: string, count: number, vars?: Interpolation): string => {
+    const form = count === 1 ? "one" : "other";
+    return t(`${key}.${form}`, { ...vars, count });
+  };
 }
 
 export type { Language, Interpolation };

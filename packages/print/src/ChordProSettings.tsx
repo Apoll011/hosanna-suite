@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useI18n } from "@/src/lib/i18n";
 import { instrumentRegistry } from "@hosanna/chordpro";
-import { Eye, EyeOff, Minus, Plus, RotateCcw } from "lucide-react";
-import { usePreviewSettings } from "@hosanna/print";
 import { SpringDropdown, usePresence, type SpringDropdownOption } from "@hosanna/ui";
-import { useMemo } from "react";
+import { Eye, EyeOff, Minus, Plus, RotateCcw } from "lucide-react";
+import React, { useMemo } from "react";
+import { usePrintRuntime } from "./runtime";
+import { usePreviewSettings } from "./usePreviewSettings";
 
 export const ChordProPreviewSettings: React.FC<{
   settings: ReturnType<typeof usePreviewSettings>["settings"];
@@ -13,7 +13,7 @@ export const ChordProPreviewSettings: React.FC<{
   supportsCapo?: boolean;
   isOpen: boolean;
 }> = ({ settings, updateSetting, resetSettings, supportsCapo, isOpen }) => {
-  const { t } = useI18n();
+  const { t } = usePrintRuntime();
   const { showChords, transposeVal, capoVal = 0, fontSize, instrument, showDiagrams } = settings;
   const instrumentOptions = useMemo<SpringDropdownOption<string>[]>(
     () =>
