@@ -5,18 +5,19 @@
   "workers_dev": true,
   "preview_urls": true,
   "observability": {
-    "enabled": true,
+    "enabled": true
   },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application",
+    "not_found_handling": "single-page-application"
   },
   "routes": [
     {
       "pattern": "hosanna.live",
       "custom_domain": true,
-    },
-    // www.hosanna.live already has DNS A/CNAME records managed outside
-    // Workers custom domains — attach/redirect that hostname in the CF dashboard.
+      "previews_enabled": true,
+      "enabled": true
+    }
   ],
+  "previews": {}
 }
