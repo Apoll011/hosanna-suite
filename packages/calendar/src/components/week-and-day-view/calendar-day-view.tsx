@@ -78,6 +78,7 @@ export function CalendarDayView({
 }: IProps) {
   const {
     selectedDate,
+    locale,
     setSelectedDate,
     visibleHours,
     workingHours,
@@ -241,6 +242,7 @@ export function CalendarDayView({
               selectedDate={selectedDate}
               onSelectDate={setSelectedDate}
               events={singleDayEvents}
+              locale={locale}
             />
           </div>
 

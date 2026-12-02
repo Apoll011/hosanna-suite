@@ -12,20 +12,21 @@ import {
   subMonths,
 } from "date-fns";
 import type { AgendaEvent } from "../../interfaces";
+import { calendarDateLocale, calendarWeekdayNames, calendarWeekStartsOn } from "../../utils/locale";
 import { getEventStart } from "../../helpers";
 
 interface SideMonthCalendarProps {
   selectedDate: Date;
   onSelectDate: (date: Date) => void;
   events?: AgendaEvent[];
+  locale?: string;
 }
-
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 export function SideMonthCalendar({
   selectedDate,
   onSelectDate,
   events = [],
+  locale,
 }: SideMonthCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(selectedDate));
 
@@ -33,12 +34,13 @@ export function SideMonthCalendar({
     setCurrentMonth(startOfMonth(selectedDate));
   }, [selectedDate]);
 
+  const dateLocale = calendarDateLocale(locale);
+  const weekdays = calendarWeekdayNames(locale, "narrow");
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
   const monthDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
-  // Leading empty cells based on first day of week (Sunday = 0)
-  const startDayOfWeek = monthStart.getDay();
+  const startDayOfWeek = (monthStart.getDay() - calendarWeekStartsOn(locale) + 7) % 7;
   const leadingBlanks = Array.from({ length: startDayOfWeek }, (_, i) => i);
 
   // Set of dates with events in this month
@@ -63,7 +65,7 @@ export function SideMonthCalendar({
     <div className="w-full space-y-2">
       {/* Header: Month Year + Navigation */}
       <div className="flex items-center justify-between px-1">
-        <h4 className="text-xs font-bold text-m3-text">{format(currentMonth, "MMMM yyyy")}</h4>
+        <h4 className="text-xs font-bold text-m3-text">{format(currentMonth, "MMMM yyyy", { locale: dateLocale })}</h4>
         <div className="flex items-center gap-0.5">
           <button
             type="button"
@@ -93,7 +95,7 @@ export function SideMonthCalendar({
 
       {/* Weekday headers */}
       <div className="grid grid-cols-7 w-full text-center">
-        {WEEKDAYS.map((w) => (
+        {weekdays.map((w) => (
           <div key={w} className="text-[11px] font-semibold text-m3-secondary py-1">
             {w}
           </div>

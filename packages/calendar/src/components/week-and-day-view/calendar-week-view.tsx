@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { startOfWeek, addDays, format, isSameDay, areIntervalsOverlapping } from "date-fns";
+import { format, isSameDay, areIntervalsOverlapping } from "date-fns";
 import { sharedUiT } from "@hosanna/ui";
 
 import { useCalendar } from "../../contexts/calendar-context";
@@ -21,6 +21,7 @@ import {
   getEventStart,
   getEventEnd,
 } from "../../helpers";
+import { calendarDateLocale, calendarWeekDays } from "../../utils/locale";
 
 import type { AgendaEvent } from "../../interfaces";
 
@@ -35,16 +36,16 @@ export function CalendarWeekView({
   multiDayEvents,
   fillAvailableSpace = false,
 }: IProps) {
-  const { selectedDate, workingHours, visibleHours } = useCalendar();
+  const { selectedDate, workingHours, visibleHours, locale } = useCalendar();
   const t = sharedUiT();
+  const dateLocale = calendarDateLocale(locale);
 
   const { hours, earliestEventHour, latestEventHour } = getVisibleHours(
     visibleHours,
     singleDayEvents,
   );
 
-  const weekStart = startOfWeek(selectedDate);
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const weekDays = calendarWeekDays(selectedDate, locale);
 
   return (
     <>
@@ -74,8 +75,10 @@ export function CalendarWeekView({
                   key={index}
                   className="py-2 text-center text-xs font-medium text-m3-secondary"
                 >
-                  {format(day, "EE")}{" "}
-                  <span className="ml-1 font-semibold text-m3-text">{format(day, "d")}</span>
+                  {format(day, "EE", { locale: dateLocale })}{" "}
+                  <span className="ml-1 font-semibold text-m3-text">
+                    {format(day, "d", { locale: dateLocale })}
+                  </span>
                 </span>
               ))}
             </div>

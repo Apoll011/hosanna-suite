@@ -30,8 +30,8 @@ export function DateNavigator({ view, events, locale }: IProps) {
   const year = selectedDate.getFullYear();
 
   const eventCount = useMemo(
-    () => getEventsCount(events, selectedDate, view),
-    [events, selectedDate, view],
+    () => getEventsCount(events, selectedDate, view, dateLocale),
+    [events, selectedDate, view, dateLocale],
   );
 
   const handlePrevious = () => setSelectedDate(navigateDate(selectedDate, view, "previous"));

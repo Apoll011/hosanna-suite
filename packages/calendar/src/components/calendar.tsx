@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { useMemo } from "react";
 import { isSameDay } from "date-fns";
+import { useMemo } from "react";
 
 import { CalendarProvider, useCalendar } from "../contexts/calendar-context";
-import { DndProviderWrapper } from "./dnd/dnd-provider";
-import { CalendarHeader } from "./header/calendar-header";import { CalendarYearView } from "./year-view/calendar-year-view";
-import { CalendarMonthView } from "./month-view/calendar-month-view";
+import { getEventEnd, getEventStart } from "../helpers";
+import { calendarWeekDays } from "../utils/locale";
 import { CalendarAgendaView } from "./agenda-view/calendar-agenda-view";
+import { DndProviderWrapper } from "./dnd/dnd-provider";
+import { CalendarHeader } from "./header/calendar-header";
+import { CalendarMonthView } from "./month-view/calendar-month-view";
 import { CalendarDayView } from "./week-and-day-view/calendar-day-view";
 import { CalendarWeekView } from "./week-and-day-view/calendar-week-view";
-import { getEventStart, getEventEnd } from "../helpers";
+import { CalendarYearView } from "./year-view/calendar-year-view";
 
 import type { AgendaEvent, IUser, ResponsibilityCategory, Service } from "../interfaces";
 import type { TCalendarView, TVisibleHours, TWorkingHours } from "../types";
@@ -133,8 +135,7 @@ function CalendarContent({
   fillAvailableSpace?: boolean;
   locale?: string;
 }) {
-  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate, locale } =
-    useCalendar();
+  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate } = useCalendar();
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -188,7 +189,7 @@ function CalendarContent({
       );
       return start <= dayEnd && end >= dayStart;
     });
-  }, [events, selectedDate, selectedUserId, view]);
+  }, [events, selectedDate, selectedUserId, view, locale]);
 
   const singleDayEvents = filteredEvents.filter((event) =>
     isSameDay(getEventStart(event), getEventEnd(event)),
