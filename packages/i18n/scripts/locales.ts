@@ -235,6 +235,31 @@ function valuesEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+
+function serialize(value: unknown, indent = 0): string {
+  const pad = "  ".repeat(indent);
+  const inner = "  ".repeat(indent + 1);
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) return "[]";
+    const items = value.map((item) => `${inner}${serialize(item, indent + 1)}`);
+    return `[\n${items.join(",\n")},\n${pad}]`;
+  }
+
+  if (isPlainObject(value)) {
+    const entries = Object.entries(value);
+    if (entries.length === 0) return "{}";
+    const lines = entries.map(([key, child]) => {
+      const name = IDENTIFIER.test(key) ? key : JSON.stringify(key);
+      return `${inner}${name}: ${serialize(child, indent + 1)}`;
+    });
+    return `{\n${lines.join(",\n")},\n${pad}}`;
+  }
+
+  return JSON.stringify(value);
+}
+
 function writeLocaleFile(file: string, dict: Dict): void {
   const text = readFileSync(file, "utf8");
   const match = /export const (\w+)(\s*:\s*typeof\s+\w+)? = [\s\S]*$/.exec(text);
@@ -243,10 +268,7 @@ function writeLocaleFile(file: string, dict: Dict): void {
   }
   const prefix = text.slice(0, match.index);
   const annotation = match[2] ?? "";
-  writeFileSync(
-    file,
-    `${prefix}export const ${match[1]}${annotation} = ${JSON.stringify(dict, null, 2)};\n`,
-  );
+  writeFileSync(file, `${prefix}export const ${match[1]}${annotation} = ${serialize(dict)};\n`);
 }
 
 function writeWorkspace(dict: Record<Language, Dict>): void {
@@ -256,17 +278,12 @@ function writeWorkspace(dict: Record<Language, Dict>): void {
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-/**
- * Strings used by more than one workspace app. App overlays in
- * \`apps/<app>/src/lib/i18n/locales\` should only keep strings unique to that
- * app; everything shared by Studio and Planning lives here.
- */
+/** Strings shared by Studio and Planning, merged into the cross-app messages. */
+export const workspacePt = ${serialize(dict.pt)};
 
-export const workspacePt = ${JSON.stringify(dict.pt, null, 2)};
+export const workspaceEn: typeof workspacePt = ${serialize(dict.en)};
 
-export const workspaceEn: typeof workspacePt = ${JSON.stringify(dict.en, null, 2)};
-
-export const workspaceEs: typeof workspacePt = ${JSON.stringify(dict.es, null, 2)};
+export const workspaceEs: typeof workspacePt = ${serialize(dict.es)};
 `;
   writeFileSync(file, header);
 }
@@ -446,16 +463,29 @@ async function checkCommand(): Promise<void> {
   console.log("All app locale overlay keys are used.");
 }
 
+async function formatCommand(): Promise<void> {
+  const names: ScopeName[] = ["planning", "studio"];
+  for (const name of names) {
+    const locales = await loadScope(name);
+    for (const language of LANGUAGES) {
+      writeLocaleFile(join(ROOT, APP_SCOPES[name].locales, `${language}.ts`), locales[language]);
+    }
+  }
+  writeWorkspace(await loadWorkspace());
+  console.log("Formatted app locale overlays and workspace messages.");
+}
+
 const command = process.argv[2] ?? "report";
 const commands: Record<string, () => Promise<void>> = {
   report: reportCommand,
   prune: pruneCommand,
   dedupe: dedupeCommand,
   check: checkCommand,
+  format: formatCommand,
 };
 
 if (!commands[command]) {
-  console.error(`Unknown command "${command}". Use report, prune, dedupe, or check.`);
+  console.error(`Unknown command "${command}". Use report, prune, dedupe, check, or format.`);
   process.exit(1);
 }
 

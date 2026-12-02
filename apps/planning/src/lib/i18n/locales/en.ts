@@ -6,42 +6,42 @@
 import type { pt } from "./pt";
 
 export const en: typeof pt = {
-  "planningApp": {
-    "calendar": "Calendar",
-    "events": "Events",
-    "switchWorkspaceError": "Could not switch workspace. Please try again."
+  planningApp: {
+    calendar: "Calendar",
+    events: "Events",
+    switchWorkspaceError: "Could not switch workspace. Please try again.",
   },
-  "sidebar": {
-    "countCalendar": {
-      "one": "{count} event this month",
-      "other": "{count} events this month"
+  sidebar: {
+    countCalendar: {
+      one: "{count} event this month",
+      other: "{count} events this month",
     },
-    "countEvents": {
-      "one": "{count} upcoming event",
-      "other": "{count} upcoming events"
+    countEvents: {
+      one: "{count} upcoming event",
+      other: "{count} upcoming events",
     },
-    "countServices": {
-      "one": "{count} service",
-      "other": "{count} services"
+    countServices: {
+      one: "{count} service",
+      other: "{count} services",
     },
-    "countTrash": {
-      "one": "{count} deleted item",
-      "other": "{count} deleted items"
-    }
+    countTrash: {
+      one: "{count} deleted item",
+      other: "{count} deleted items",
+    },
   },
-  "commandPalette": {
-    "printService": "Print Service: \"{name}\"",
-    "printEvent": "Print Event: \"{title}\""
+  commandPalette: {
+    printService: "Print Service: \"{name}\"",
+    printEvent: "Print Event: \"{title}\"",
   },
-  "palette": {
-    "searchPlaceholder": "Type a command or search Hosanna Planning..."
+  palette: {
+    searchPlaceholder: "Type a command or search Hosanna Planning...",
   },
-  "layout": {
-    "newVersionDesc": "A new version of Hosanna Planning is available."
+  layout: {
+    newVersionDesc: "A new version of Hosanna Planning is available.",
   },
-  "routes": {
-    "notFound": {
-      "title": "Page Not Found"
-    }
-  }
+  routes: {
+    notFound: {
+      title: "Page Not Found",
+    },
+  },
 };
