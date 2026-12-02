@@ -1,11 +1,8 @@
-# Cloudflare Workers deploy (studio, saas, …).
+# Cloudflare Workers deploy: one Worker per app, with preview and production environments.
 #
-# Config: .github/deploy-apps.json
-#   - targets.dev  → push to develop     → GitHub Environment "Preview"
-#   - targets.prod → push to main/master → GitHub Environment "Production"
-# Apps without a target for the branch are skipped. Path filters come from config.
-#
-# Build vars/secrets come from the GitHub Environment; CLOUDFLARE_* from repo secrets.
+# develop -> Workers environment "preview" (dev hostname)
+# main/master -> Workers environment "production" (production hostname)
+# Both environments are configured as named environments in each app's wrangler.jsonc.
 
 name: Deploy (Cloudflare)
 
@@ -16,13 +13,14 @@ on:
       - "apps/**"
       - "packages/**"
       - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
       - ".github/deploy-apps.json"
       - ".github/scripts/resolve-deploy-matrix.mjs"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
     inputs:
       app:
-        description: "App id to deploy (empty = all for this branch stage)"
+        description: "App id to deploy (empty = all apps for this branch stage)"
         required: false
         type: string
 
@@ -51,7 +49,7 @@ jobs:
         run: node .github/scripts/resolve-deploy-matrix.mjs
 
   deploy:
-    name: ${{ matrix.id }} → ${{ matrix.url }}
+    name: ${{ matrix.id }} (${{ matrix.target }}) → ${{ matrix.url }}
     needs: resolve
     if: needs.resolve.outputs.deploy == 'true'
     runs-on: ubuntu-latest
@@ -82,22 +80,11 @@ jobs:
           node-version: 24
           cache: pnpm
 
-      # pnpm cache ≠ turbo cache. Persist .turbo so unchanged packages hit locally.
-      # (Remote cache stays off unless TURBO_TOKEN + TURBO_TEAM are set.)
-      #- name: Cache Turbo
-      #  uses: actions/cache@v4
-      #  with:
-      #    path: .turbo
-      #    key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-      #    restore-keys: |
-      #      turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-      #      turbo-${{ runner.os }}-
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Build ${{ matrix.id }} (+ workspace deps)
-        run: pnpm turbo run build --filter=${{ matrix.package }}
+        run: pnpm exec turbo run build --filter=${{ matrix.package }}
         env:
           TURBO_TELEMETRY_DISABLED: "1"
           VITE_API_URL: ${{ vars.VITE_API_URL }}
@@ -107,7 +94,7 @@ jobs:
           VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
           VITE_PUBLIC_POSTHOG_HOST: ${{ vars.VITE_PUBLIC_POSTHOG_HOST }}
 
-      - name: Upload source maps to PostHog (${{ matrix.id }})
+      - name: Upload source maps to PostHog (Studio)
         if: matrix.package == '@hosanna/studio' && env.POSTHOG_API_KEY != ''
         env:
           POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY }}
@@ -120,15 +107,18 @@ jobs:
           release-version: ${{ github.sha }}
           delete-after-upload: "true"
 
+      # Run Wrangler from the repository root so pnpm resolves the root Wrangler
+      # dependency. Supplying --config prevents Wrangler's interactive Vite
+      # auto-configuration (which invokes npm and cannot install workspace:* deps).
       - name: Deploy Worker (${{ matrix.id }})
-        working-directory: ${{ matrix.dir }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_CONFIG: ${{ matrix.dir }}/wrangler.jsonc
           WRANGLER_ENV: ${{ matrix.wranglerEnv }}
         run: |
-          if [ -n "$WRANGLER_ENV" ]; then
-            pnpm exec wrangler deploy --env "$WRANGLER_ENV"
-          else
-            pnpm exec wrangler deploy
-          fi
+          test -f "$WRANGLER_CONFIG" || {
+            echo "::error::Missing Wrangler config: $WRANGLER_CONFIG"
+            exit 1
+          }
+          pnpm exec wrangler deploy --config "$WRANGLER_CONFIG" --env "$WRANGLER_ENV"
