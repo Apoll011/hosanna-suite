@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { navigateToAuthAccount } from "@/src/lib/authUrl";
+import { navigateToAuthAccount } from "@/src/lib/authAccountHandoff";
 import { useI18n } from "@/src/lib/i18n";
 import { PageHeader, Tabs, useCan } from "@hosanna/ui";
 

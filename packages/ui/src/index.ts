@@ -100,7 +100,7 @@ export { useFocusTrap } from "./useFocusTrap";
 export { useMarqueeSelection, type SelectionBox } from "./useMarqueeSelection";
 export { usePersonalSettings } from "./usePersonalSettings";
 export { usePresence } from "./usePresence";
-export { sharedUiT } from "./sharedT";
+export { sharedUiT, type Language } from "./sharedT";
 export {
   WorkspaceAddressBar,
   WorkspaceFrame,

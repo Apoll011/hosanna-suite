@@ -8,7 +8,7 @@ import {
   CACHED_USER_KEY,
   canTrustCachedSessionForPaint,
   readCachedUserId,
-} from "../../src/lib/authSessionCache";
+} from "../src/client.js";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const map = new Map<string, string>(Object.entries(initial));

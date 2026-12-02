@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { areIntervalsOverlapping, format, isSameDay } from "date-fns";
+import { areIntervalsOverlapping, format, isSameDay, parseISO } from "date-fns";
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -19,7 +19,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { sharedUiT } from "@hosanna/ui";
+import { calendarT, calendarDateLocale } from "../../utils/locale";
 import { useEffect, useState } from "react";
 
 import { useCalendar } from "../../contexts/calendar-context";
@@ -100,7 +100,8 @@ export function CalendarDayView({
     canUpdate,
     canDelete,
   } = useCalendar();
-  const t = sharedUiT();
+  const t = calendarT(locale);
+  const dateLocale = calendarDateLocale(locale);
 
   const [, setCurrentTime] = useState(new Date());
   const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState(false);
@@ -189,14 +190,14 @@ export function CalendarDayView({
           <button
             type="button"
             aria-label={t("calendar.expandForDate", {
-              date: format(selectedDate, "MMMM d"),
+              date: format(selectedDate, "MMMM d", { locale: dateLocale }),
             })}
             onClick={() => setIsLeftPanelCollapsed(false)}
             className="mt-4 flex flex-col items-center cursor-pointer hover:opacity-80 transition-opacity"
             title={t("calendar.clickToExpand")}
           >
             <span className="text-[10px] font-bold text-m3-secondary uppercase tracking-wider">
-              {format(selectedDate, "MMM")}
+              {format(selectedDate, "MMM", { locale: dateLocale })}
             </span>
             <span className="text-sm font-extrabold text-m3-primary mt-0.5">
               {format(selectedDate, "d")}
@@ -229,8 +230,8 @@ export function CalendarDayView({
               type="button"
               onClick={() => setIsLeftPanelCollapsed(true)}
               className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer transition-colors"
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
+              title="{t("calendar.collapseSidebar")}"
+              aria-label="{t("calendar.collapseSidebar")}"
             >
               <PanelLeftClose className="size-4" />
             </button>
@@ -250,7 +251,9 @@ export function CalendarDayView({
           <div className="flex-1 min-h-0 p-3 overflow-y-auto space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-m3-secondary uppercase tracking-wider">
-                {t("calendar.eventsForDate", { date: format(selectedDate, "d MMM") })}
+                {t("calendar.eventsForDate", {
+                  date: format(selectedDate, "d MMM", { locale: dateLocale }),
+                })}
               </h4>
               <span className="text-[11px] font-bold text-m3-primary bg-m3-sidebar rounded-full px-2 py-0.5">
                 {dayEvents.length}

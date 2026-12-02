@@ -7,10 +7,10 @@ import { isDemoMode } from "@hosanna/demo";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
-import { getAuthOrigin } from "./lib/authOrigin";
+import { getAuthAppUrl } from "@hosanna/auth/client";
 
 configureApiClient(localStorage.getItem("server_url") || import.meta.env.VITE_API_URL || "/api", {
-  identityBaseURL: getAuthOrigin(),
+  identityBaseURL: getAuthAppUrl(),
 });
 configureWorkspaceDatabaseMode({ isDemoMode });
 applySuiteAppAccent("planning");

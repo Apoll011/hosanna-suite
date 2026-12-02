@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { configureApiClient } from "@hosanna/workspace-data/api";
-import { prefetchAuthAccount } from "@/src/lib/authUrl";
-import { getAuthAppUrl } from "@/src/lib/authUrl";
+import { getAuthAppUrl } from "@hosanna/auth/client";
+import { prefetchAuthAccount } from "@/src/lib/authAccountHandoff";
 import { captureException } from "./lib/posthog";
 import { preloadEditor } from "@hosanna/chordpro/editor";
 import { useEffect } from "react";

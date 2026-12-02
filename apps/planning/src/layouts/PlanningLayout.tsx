@@ -17,8 +17,8 @@ import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } fro
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { getAuthAppUrl } from "@hosanna/auth/client";
 import { authClient } from "../lib/authClient";
-import { getAuthOrigin } from "../lib/authOrigin";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSync } from "../contexts/SyncContext";
@@ -267,7 +267,7 @@ export function PlanningLayout() {
       icon: <Building2 className="h-4 w-4 text-m3-secondary" aria-hidden />,
     },
   ];
-  const authOrigin = getAuthOrigin();
+  const authOrigin = getAuthAppUrl();
 
   return (
     <PlanningLogosProvider>

@@ -7,9 +7,8 @@
  * warm the TLS connection early (preconnect), then assign immediately on click.
  */
 
-import { getPersonalSettings } from "@hosanna/auth";
-import { authAppHref, getAuthAppUrl } from "./authUrl";
-import { writeThemeCookie } from "./themeBoot";
+import { getPersonalSettings, writeThemeCookie } from "@hosanna/auth";
+import { authAppHref, getAuthAppUrl } from "@hosanna/auth/client";
 
 let warmed = false;
 

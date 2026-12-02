@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { authAppHref, getAuthAppUrl, redirectToAuthApp } from "../../src/lib/authUrl.js";
+import { authAppHref, getAuthAppUrl, redirectToAuthApp } from "../src/client.js";
 
 const originalWindow = globalThis.window;
 
@@ -9,7 +9,7 @@ afterEach(() => {
   globalThis.window = originalWindow;
 });
 
-describe("Studio auth app URLs", () => {
+describe("auth app URLs", () => {
   it("uses the canonical auth host by default and normalizes relative paths", () => {
     assert.equal(getAuthAppUrl(), "https://auth.hosanna.live");
     assert.equal(authAppHref("login"), "https://auth.hosanna.live/login");

@@ -18,7 +18,7 @@ import {
 } from "@hosanna/auth";
 import { usePersonalSettings } from "@hosanna/ui";
 
-import { CACHED_USER_KEY } from "../lib/authSessionCache";
+import { CACHED_USER_KEY } from "@hosanna/auth/client";
 import { authClient } from "../lib/authClient";
 import { ensureStudioSettingsRegistered } from "../lib/studioSettings";
 

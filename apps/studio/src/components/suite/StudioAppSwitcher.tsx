@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { getAuthAppUrl } from "@hosanna/auth/client";
 import { useAuth } from "@/src/contexts/AuthContext";
-import { getAuthAppUrl } from "@/src/lib/authUrl";
 import { useI18n } from "@/src/lib/i18n";
 import { AppSwitcher } from "@hosanna/ui";
 import React from "react";

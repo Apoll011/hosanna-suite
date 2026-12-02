@@ -10,9 +10,10 @@ import {
   fetchSubscriptionRows,
   findActiveSubscription,
   type Subscription,
-} from "../lib/subscriptions";
+} from "@hosanna/auth/client";
+import { authClient } from "../lib/authClient";
 
-export type { Subscription } from "../lib/subscriptions";
+export type { Subscription } from "@hosanna/auth/client";
 
 export interface SubscriptionApi {
   /**
@@ -70,7 +71,7 @@ export function useSubscription(): SubscriptionApi {
     setIsLoading(true);
     setError(null);
     try {
-      const rows = await fetchSubscriptionRows(orgId);
+      const rows = await fetchSubscriptionRows(authClient, orgId);
       if (seq !== requestSeq.current) return;
       setSubscriptions(rows);
     } catch (err) {

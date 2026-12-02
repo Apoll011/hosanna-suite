@@ -2,8 +2,8 @@
 import { useI18n } from "@/src/lib/i18n";
 import { AlertCircle, Cloud, CloudOff, RefreshCw } from "lucide-react";
 import React from "react";
+import { redirectToAuthApp } from "@hosanna/auth/client";
 import { useSync } from "../contexts/SyncContext";
-import { redirectToAuthApp } from "../lib/authUrl";
 
 interface SyncStatusBadgeProps {
   className?: string;

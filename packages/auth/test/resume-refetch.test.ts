@@ -1,12 +1,8 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
-
+// SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { RESUME_REFETCH_DEDUPE_MS, createResumeRefetchGate } from "../../src/lib/resumeRefetch";
+import { RESUME_REFETCH_DEDUPE_MS, createResumeRefetchGate } from "../src/client.js";
 
 describe("createResumeRefetchGate", () => {
   it("allows the first refetch", () => {

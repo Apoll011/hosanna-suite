@@ -59,15 +59,11 @@ import { useServices } from "../hooks/useServices";
 import { useSongImportController } from "../hooks/useSongImportController";
 import { invalidateSongsCache, useSearchableSongs, useSongs } from "@hosanna/workspace-data/react";
 import { useTrash } from "../hooks/useTrash";
-import {
-  getAuthAppUrl,
-  navigateToAuthAccount,
-  prefetchAuthAccount,
-  redirectToAuthApp,
-} from "../lib/authUrl";
+import { writeThemeCookie } from "@hosanna/auth";
+import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";
+import { navigateToAuthAccount, prefetchAuthAccount } from "../lib/authAccountHandoff";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "../lib/export/hosannaExport";
 import { track } from "../lib/posthog";
-import { writeThemeCookie } from "../lib/themeBoot";
 import { emitOnboardingEvent, getActiveOnboardingWaitFor } from "../lib/tour";
 import { StudioLogosProvider } from "../logos/StudioLogosProvider";
 import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";

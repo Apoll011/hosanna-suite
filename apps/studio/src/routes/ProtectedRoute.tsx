@@ -7,9 +7,9 @@ import { Spinner } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 import React, { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { redirectToAuthApp } from "@hosanna/auth/client";
 import { useAuth } from "../contexts/AuthContext";
 import { isDemoMode } from "@hosanna/demo";
-import { redirectToAuthApp } from "../lib/authUrl";
 
 export const ProtectedRoute: React.FC = () => {
   const { isAuthenticated, isLoading, organization, hasAcceptedTrial } = useAuth();
