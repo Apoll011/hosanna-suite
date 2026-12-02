@@ -92,10 +92,10 @@ export const en: typeof pt = {
     createFolder: "Create New Folder",
     uploadFiles: "Upload Files",
     openFilters: "Open Advanced Filters Panel",
-    printSong: "Print Song: \"{title}\"",
-    moveSong: "Move Song: \"{title}\"",
-    deleteSong: "Delete Song: \"{title}\"",
-    deleteService: "Delete Service: \"{name}\"",
+    printSong: 'Print Song: "{title}"',
+    moveSong: 'Move Song: "{title}"',
+    deleteSong: 'Delete Song: "{title}"',
+    deleteService: 'Delete Service: "{name}"',
   },
   palette: {
     searchPlaceholder: "Type a command or search Hosanna Studio...",
@@ -147,7 +147,8 @@ export const en: typeof pt = {
         chatEmpty: "No messages yet. Send one below.",
         placeholder: "Write a message… (Enter to send)",
         restore: "Restore conversations",
-        restoreDesc: "Enter your email to receive a link that restores your previous conversations on this browser.",
+        restoreDesc:
+          "Enter your email to receive a link that restores your previous conversations on this browser.",
         restoreSent: "Recovery link sent, check your email!",
         emailPlaceholder: "your@email.com",
         sendLink: "Send link",
@@ -160,22 +161,26 @@ export const en: typeof pt = {
         loadMore: "Load more",
         ai: "AI assistant",
         team: "Support",
-        readOnlyTicket: "This isn't your most recent conversation, so replies can't be sent from here.",
+        readOnlyTicket:
+          "This isn't your most recent conversation, so replies can't be sent from here.",
         startNewInstead: "Start a new message instead",
       },
     },
     offlineTitle: "Offline Mode",
-    offlineDesc: "Account, organization, and member settings require an internet connection and are disabled.",
+    offlineDesc:
+      "Account, organization, and member settings require an internet connection and are disabled.",
     appearance: {
       navigationTitle: "Navigation & Structure",
       navigationDesc: "Adjust how repertoires and folders are arranged in your workspace.",
       showFolderTree: "Show Hierarchical Folder Tree",
-      showFolderTreeDesc: "Displays the complete structure of folders and subfolders in the left sidebar.",
+      showFolderTreeDesc:
+        "Displays the complete structure of folders and subfolders in the left sidebar.",
       studioTitle: "Music Studio Preferences",
       studioDesc: "Default chord and lyrics display settings for this browser.",
       onDevice: "On This Device",
       showChords: "Show Chords by Default",
-      showChordsDesc: "Automatically enables the chord line (ChordPro) when opening song viewer, rehearsal, and projection mode for musicians.",
+      showChordsDesc:
+        "Automatically enables the chord line (ChordPro) when opening song viewer, rehearsal, and projection mode for musicians.",
       songScoreTitle: "Song Score",
       songScoreDesc: "Show a quality score indicator on each song card in the explorer.",
       songScoreBadge: "Explorer",
@@ -207,12 +212,15 @@ export const en: typeof pt = {
       songLabel: "Song / Music",
       sermonLabel: "Preaching / Sermon",
       usualStartTime: "Usual service start time",
-      usualStartTimeDesc: "Proposed start for Sunday Service events, and used when printing a service with no linked agenda event.",
+      usualStartTimeDesc:
+        "Proposed start for Sunday Service events, and used when printing a service with no linked agenda event.",
       behaviorTitle: "Service & Order of Service Behavior",
       showDuration: "Show Estimated Total Duration",
-      showDurationDesc: "Sums up minutes of songs and speaking moments to calculate total service time.",
+      showDurationDesc:
+        "Sums up minutes of songs and speaking moments to calculate total service time.",
       showNotes: "Enable Technical & Dynamic Notes",
-      showNotesDesc: "Allows leaders and team to add key, dynamic, and observation notes to each item.",
+      showNotesDesc:
+        "Allows leaders and team to add key, dynamic, and observation notes to each item.",
       autoSave: "Save Drafts Automatically (Autosave)",
       autoSaveDesc: "Continuously saves changes while preparing and reordering the musical lineup.",
       reset: "Reset Values",
@@ -245,12 +253,14 @@ export const en: typeof pt = {
       controlPanel: "Control Panel",
       copyright: "© {year} Embrace & Tiago Inês. Code under AGPL-3.0-only license.",
       studioVersion: "Studio Version",
-      openSourceBanner: "This project is <strong>open-source</strong>! We believe in free software to equip and support communities.",
+      openSourceBanner:
+        "This project is <strong>open-source</strong>! We believe in free software to equip and support communities.",
       viewRepo: "View Repository",
       supportedFormats: "Supported Import Formats",
       thirdPartyLicenses: "Third-Party Library Licenses ({count})",
       productTourTitle: "Product tour",
-      productTourDesc: "Review the essentials of the interface tailored to your role in the organization.",
+      productTourDesc:
+        "Review the essentials of the interface tailored to your role in the organization.",
       productTourRelaunch: "Start tour",
       interactiveTourRelaunch: "Interactive tour",
     },
@@ -272,11 +282,13 @@ export const en: typeof pt = {
       },
       welcome: {
         title: "Welcome to Hosanna Studio",
-        description: "This short tour highlights what’s essential for your role. You can skip anytime and relaunch from Settings → About.",
+        description:
+          "This short tour highlights what’s essential for your role. You can skip anytime and relaunch from Settings → About.",
       },
       drive: {
         title: "Drive",
-        description: "This is your organization’s library, folders and songs, like a file explorer.",
+        description:
+          "This is your organization’s library, folders and songs, like a file explorer.",
       },
       library: {
         title: "Library",
@@ -296,19 +308,23 @@ export const en: typeof pt = {
       },
       search: {
         title: "Search",
-        description: "Quickly find folders, songs, and services. Advanced syntax is in the help icon.",
+        description:
+          "Quickly find folders, songs, and services. Advanced syntax is in the help icon.",
       },
       create: {
         title: "Create",
-        description: "Use the + button to create songs, folders, services, and more, based on your permissions.",
+        description:
+          "Use the + button to create songs, folders, services, and more, based on your permissions.",
       },
       settings: {
         title: "Account & settings",
-        description: "Open personal preferences, organization settings, and more from your profile.",
+        description:
+          "Open personal preferences, organization settings, and more from your profile.",
       },
       finish: {
         title: "You’re ready to go",
-        description: "Relaunch this tour anytime from Settings → About. To practice with demo data, try the interactive tour.",
+        description:
+          "Relaunch this tour anytime from Settings → About. To practice with demo data, try the interactive tour.",
       },
     },
     interactive: {
@@ -323,11 +339,13 @@ export const en: typeof pt = {
       intro: {
         welcome: {
           title: "Interactive tour",
-          description: "This is an isolated demo environment. Some steps wait for you to act; others just need Next. Click Next to begin.",
+          description:
+            "This is an isolated demo environment. Some steps wait for you to act; others just need Next. Click Next to begin.",
         },
         sandbox: {
           title: "Safe sandbox data",
-          description: "Nothing here syncs to your real organization. Explore freely. Click Next to continue.",
+          description:
+            "Nothing here syncs to your real organization. Explore freely. Click Next to continue.",
         },
       },
       folders: {
@@ -337,7 +355,8 @@ export const en: typeof pt = {
         },
         create: {
           title: "Create a folder",
-          description: "Create a new folder, pick “New Folder” in the menu (e.g. “Rehearsals”). The tour continues once it exists.",
+          description:
+            "Create a new folder, pick “New Folder” in the menu (e.g. “Rehearsals”). The tour continues once it exists.",
         },
         drive: {
           title: "Drive",
@@ -351,25 +370,30 @@ export const en: typeof pt = {
         },
         open: {
           title: "Open a song",
-          description: "Go to Library, then open the song you created (double-click a row). You can also double-click it in Drive.",
+          description:
+            "Go to Library, then open the song you created (double-click a row). You can also double-click it in Drive.",
         },
       },
       chordpro: {
         editor: {
           title: "ChordPro editor",
-          description: "This is the editor. On empty lines you can use shortcuts the editor expands for you, like smart snippets.",
+          description:
+            "This is the editor. On empty lines you can use shortcuts the editor expands for you, like smart snippets.",
         },
         snippets: {
           title: "TAB completes directives",
-          description: "On an empty line type a (or artist) and press TAB, the editor fills {artist: …}. The placeholder is selected: type over it, then TAB again for the next field. Also try t (title) or ! for a full template.",
+          description:
+            "On an empty line type a (or artist) and press TAB, the editor fills {artist: …}. The placeholder is selected: type over it, then TAB again for the next field. Also try t (title) or ! for a full template.",
         },
         chords: {
           title: "Chords with [ ]",
-          description: "Write chords in square brackets, e.g. [G] or [Am], right above the lyrics. The preview formats them for you.",
+          description:
+            "Write chords in square brackets, e.g. [G] or [Am], right above the lyrics. The preview formats them for you.",
         },
         preview: {
           title: "Preview",
-          description: "Watch the result on the right as you edit, great for rehearsal and printing.",
+          description:
+            "Watch the result on the right as you edit, great for rehearsal and printing.",
         },
         save: {
           title: "Save your changes",
@@ -391,7 +415,8 @@ export const en: typeof pt = {
         },
         selection: {
           title: "Select like a file explorer",
-          description: "Click an item to select it. Ctrl+click (⌘ on Mac) adds more; Shift+click selects a range. You can also drag on empty space in Drive to draw a marquee over multiple items. Try selecting something.",
+          description:
+            "Click an item to select it. Ctrl+click (⌘ on Mac) adds more; Shift+click selects a range. You can also drag on empty space in Drive to draw a marquee over multiple items. Try selecting something.",
         },
         openFolder: {
           title: "Open a folder",
@@ -407,7 +432,8 @@ export const en: typeof pt = {
         },
         addSongs: {
           title: "Add to collection",
-          description: "In the menu, choose “Add to Collection” and pick the collection you created.",
+          description:
+            "In the menu, choose “Add to Collection” and pick the collection you created.",
         },
       },
       services: {
@@ -417,15 +443,18 @@ export const en: typeof pt = {
         },
         create: {
           title: "Create a service",
-          description: "Create a new service. Next the tour will ask you to open it and build the order of worship.",
+          description:
+            "Create a new service. Next the tour will ask you to open it and build the order of worship.",
         },
         builder: {
           title: "Service builder",
-          description: "Open the service (double-click) to see the builder, songs, announcements, scripture, and more.",
+          description:
+            "Open the service (double-click) to see the builder, songs, announcements, scripture, and more.",
         },
         elements: {
           title: "Service elements",
-          description: "Add songs and reorder elements. This is the main tool for the worship team.",
+          description:
+            "Add songs and reorder elements. This is the main tool for the worship team.",
         },
       },
       agenda: {
@@ -441,7 +470,8 @@ export const en: typeof pt = {
       finish: {
         done: {
           title: "Tour complete",
-          description: "Great work! You can close this tab and return to your organization, or keep exploring the demo.",
+          description:
+            "Great work! You can close this tab and return to your organization, or keep exploring the demo.",
         },
       },
     },
@@ -459,7 +489,7 @@ export const en: typeof pt = {
     deletedItems: "{count} item(s) deleted successfully!",
     moveError: "Error moving items. Changes were reverted.",
     folderNameMismatch: "The entered folder name does not match the folder name.",
-    uploadSuccess: "{count} {type} file(s) uploaded successfully to \"{folder}\"!",
+    uploadSuccess: '{count} {type} file(s) uploaded successfully to "{folder}"!',
     uploadError: "Error uploading {count} {type} file(s)",
     uploadIgnored: "Ignored {count} {type} file(s)",
     uploadErrorGeneric: "Failed to import files.",
@@ -475,13 +505,13 @@ export const en: typeof pt = {
   },
   foldersPage: {
     dropHere: "Drop files here",
-    dropHereDesc: "Files will be imported to \"{folder}\"",
+    dropHereDesc: 'Files will be imported to "{folder}"',
     loading: "Loading file explorer...",
     noResults: "No matching files or folders",
     emptyTitle: "This Folder is Empty",
-    noResultsDesc: "No items in \"{folder}\" match \"{query}\".",
+    noResultsDesc: 'No items in "{folder}" match "{query}".',
     emptyRootDesc: "There are no folders or songs at the root level yet.",
-    emptyFolderDesc: "No songs have been added to \"{folder}\" yet.",
+    emptyFolderDesc: 'No songs have been added to "{folder}" yet.',
     dragOrClick: "Drag and drop files here or click to upload",
     uploading: "Preparing files…",
     uploadError: "Could not prepare these files",
@@ -512,8 +542,10 @@ export const en: typeof pt = {
       other: "{count} songs",
     },
     deleteTitle: "Delete Collection",
-    deleteMessage: "Are you sure you want to move the collection \"{name}\" to trash? Songs will remain in your library.",
-    deletePermanentMessage: "Are you sure you want to delete \"{name}\"? Songs will remain in your library.",
+    deleteMessage:
+      'Are you sure you want to move the collection "{name}" to trash? Songs will remain in your library.',
+    deletePermanentMessage:
+      'Are you sure you want to delete "{name}"? Songs will remain in your library.',
     notFoundTitle: "Collection not found",
     notFoundDesc: "The collection you are looking for may have been removed.",
     backToCollections: "Back to Collections",
@@ -521,11 +553,12 @@ export const en: typeof pt = {
     viewSong: "View Song",
     removeFromCollection: "Remove from Collection",
     removeSongTitle: "Remove from Collection",
-    removeSongMessage: "Do you want to remove \"{title}\" from this collection? The song will remain in the library.",
+    removeSongMessage:
+      'Do you want to remove "{title}" from this collection? The song will remain in the library.',
     emptyTitle: "This collection does not have songs yet",
     emptyDesc: "Add songs from your library to organize them in this collection.",
     noSearchResultsTitle: "No matching songs found",
-    noSearchResultsDesc: "No songs found for \"{query}\".",
+    noSearchResultsDesc: 'No songs found for "{query}".',
     newCollection: "New Collection",
     editCollection: "Edit Collection",
     addToCollection: "Add to Collection",
@@ -566,7 +599,8 @@ export const en: typeof pt = {
     songsWord: "songs",
   },
   modals: {
-    importRightsNotice: "Only import content you have the right to use. You are responsible for any required permissions and licences, including CCLI. Hosanna does not provide or license music.",
+    importRightsNotice:
+      "Only import content you have the right to use. You are responsible for any required permissions and licences, including CCLI. Hosanna does not provide or license music.",
     sheetMusicImport: {
       title: "Import Sheet Music",
       progressTitle: "Reading sheet music…",
@@ -607,7 +641,7 @@ export const en: typeof pt = {
         multiple_unclear: "Several songs are mixed together with no clear primary.",
       },
     },
-    moveSongTitle: "Move Song \"{title}\"",
+    moveSongTitle: 'Move Song "{title}"',
     moveSongToFolder: "Move Song to Folder",
     chooseDestination: "Choose destination folder for",
     rootLevel: "Root Level (No folder)",
@@ -623,13 +657,15 @@ export const en: typeof pt = {
     aboutToDelete: "You are about to delete",
     whatToDo: "What to do with songs inside the selected folders?",
     preserveSongs: "Preserve songs (Move to Root Level)",
-    preserveSongsDesc: "Deletes only folders and moves their songs to the root without losing data.",
+    preserveSongsDesc:
+      "Deletes only folders and moves their songs to the root without losing data.",
     deletePermanently: "Permanently delete folders and all their songs",
-    deletePermanentlyDesc: "Destructive action. Deletes folders and all songs contained within them.",
+    deletePermanentlyDesc:
+      "Destructive action. Deletes folders and all songs contained within them.",
     safetyConfirmation: "Safety Confirmation",
     confirmDeleteIntro: "To confirm deletion of",
     writeNameBelow: ", type the exact name below:",
-    writeToConfirm: "Type \"{name}\" to confirm",
+    writeToConfirm: 'Type "{name}" to confirm',
     deleteItems: "Delete {count} Item(s)",
     customizeFolder: "Customize Folder",
     defaultIcon: "Default Icon",
@@ -637,7 +673,7 @@ export const en: typeof pt = {
     highlightColor: "Highlight Color",
     iconCount: "Icon ({count})",
     searchIcons: "Search...",
-    noIconFound: "No icon found for \"{query}\"",
+    noIconFound: 'No icon found for "{query}"',
     saving: "Saving...",
     thirdPartyProvidersTitle: "Import Chords & 3rd-Party Providers",
     tabOnline: "Online Link",
@@ -659,7 +695,8 @@ export const en: typeof pt = {
     copyChordPro: "Copy ChordPro",
     copied: "Copied!",
     copyFailed: "Couldn't copy to clipboard",
-    rawTextDesc: "Paste plain text with chords placed directly over lyrics. It will be converted into ChordPro format.",
+    rawTextDesc:
+      "Paste plain text with chords placed directly over lyrics. It will be converted into ChordPro format.",
     rawTextLabel: "Cifra Text (Chords & Lyrics)",
     songTitle: "Song Title",
     songTitlePlaceholder: "e.g. Salvador Maravilhoso",
@@ -672,9 +709,11 @@ export const en: typeof pt = {
     songbookImport: {
       title: "Import SongbookPro backup",
       description: "Importing “{source}” ({songs} songs).",
-      foldersAlwaysDesc: "Each selected setlist becomes a folder. Each song goes into the folder of its first setlist (e.g. [6, …]).",
+      foldersAlwaysDesc:
+        "Each selected setlist becomes a folder. Each song goes into the folder of its first setlist (e.g. [6, …]).",
       alsoCollections: "Also create collections",
-      alsoCollectionsDesc: "In addition to folders, create one collection per setlist and add each song to every setlist it belongs to.",
+      alsoCollectionsDesc:
+        "In addition to folders, create one collection per setlist and add each song to every setlist it belongs to.",
       setlistsLegend: "Setlists to import",
       selectAll: "Select all",
       selectNone: "Clear",
@@ -720,31 +759,34 @@ export const en: typeof pt = {
       deleteSong: "Delete Song",
     },
     modals: {
-      createSongInFolder: "Create New Song in \"{folder}\"",
+      createSongInFolder: 'Create New Song in "{folder}"',
       createSongInRoot: "Create New Song at Root",
       createServiceTitle: "Create Service Plan",
-      createFolderInFolder: "Create Folder inside \"{folder}\"",
+      createFolderInFolder: 'Create Folder inside "{folder}"',
       createFolderInRoot: "Create New Folder at Root",
-      renameFolderTitle: "Rename Folder \"{folder}\"",
+      renameFolderTitle: 'Rename Folder "{folder}"',
       updateFolderName: "Update Folder Name",
-      moveFolderTitle: "Move Folder \"{folder}\"",
+      moveFolderTitle: 'Move Folder "{folder}"',
       selectDestFolder: "Select a new destination folder for",
       rootTopLevel: "Root Directory (Top Level)",
       moveFolderBtn: "Move Folder",
-      deleteFolderTitle: "Delete Folder \"{folder}\"",
+      deleteFolderTitle: 'Delete Folder "{folder}"',
       selectDeleteFolderOption: "Select how to handle contents inside this folder:",
       moveContentsToRoot: "Move Contents to Root (Recommended)",
       moveContentsToRootDesc: "Keeps the song sheets in the library without folder category.",
       deleteFolderAndContents: "Delete folder and all contents inside",
-      deleteFolderAndContentsDesc: "Permanently deletes the folder AND all song files and subfolders and their contents.",
+      deleteFolderAndContentsDesc:
+        "Permanently deletes the folder AND all song files and subfolders and their contents.",
       additionalSecurity: "Additional Security Confirmation",
-      deleteFolderIrreversible: "This action is irreversible. To confirm permanent deletion of the folder and all its songs, type the folder name",
-      writeToConfirm: "Type \"{name}\" to confirm",
+      deleteFolderIrreversible:
+        "This action is irreversible. To confirm permanent deletion of the folder and all its songs, type the folder name",
+      writeToConfirm: 'Type "{name}" to confirm',
       confirmDelete: "Confirm Deletion",
       emptyFolderDelete: "Delete folder",
       emptyFolderDeleteDesc: "The folder is empty and will be deleted",
-      deleteSongTitle: "Delete Song \"{title}\"",
-      deleteSongWarning: "Are you sure you want to permanently delete \"{title}\"? This will also remove it from any scheduled services.",
+      deleteSongTitle: 'Delete Song "{title}"',
+      deleteSongWarning:
+        'Are you sure you want to permanently delete "{title}"? This will also remove it from any scheduled services.',
       deleteSongBtn: "Delete Song",
       filterTitle: "Advanced Search Filters",
       searchScope: "Search scope:",
@@ -775,14 +817,16 @@ export const en: typeof pt = {
       },
     },
     syncStatus: {
-      orgRequiredBanner: "Your session has no active organization. Select your organization to resume syncing.",
+      orgRequiredBanner:
+        "Your session has no active organization. Select your organization to resume syncing.",
       selectOrganizationBtn: "Select organization",
     },
     help: {
       title: "Editor Quick Guide",
       smartSnippets: "Smart Snippets",
       tipTitle: "Autofill tip:",
-      tipDesc: "When inserting a snippet, placeholder text is selected. Simply type over it. Press <key>TAB</key> again to jump to the next field!",
+      tipDesc:
+        "When inserting a snippet, placeholder text is selected. Simply type over it. Press <key>TAB</key> again to jump to the next field!",
       shortcutsTitle: "Keyboard Shortcuts",
       shortcutsDesc: "Speed up editing and navigation without taking your hands off the keyboard.",
     },

@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type {
-  AgendaEvent,
-  Assignee,
-  Responsibility,
-  ResponsibilityCategory,
-} from "./types";
+import type { AgendaEvent, Assignee, Responsibility, ResponsibilityCategory } from "./types";
 
 export type AssignmentGroup = {
   memberId: string;

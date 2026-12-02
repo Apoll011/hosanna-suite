@@ -30,8 +30,8 @@ export const es: typeof pt = {
     },
   },
   commandPalette: {
-    printService: "Imprimir Culto: \"{name}\"",
-    printEvent: "Imprimir Evento: \"{title}\"",
+    printService: 'Imprimir Culto: "{name}"',
+    printEvent: 'Imprimir Evento: "{title}"',
   },
   palette: {
     searchPlaceholder: "Escriba un comando o busque en Hosanna Planning...",

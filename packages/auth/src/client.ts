@@ -83,10 +83,7 @@ export {
   canTrustCachedSessionForPaint,
   readCachedUserId,
 } from "./session-cache.js";
-export {
-  RESUME_REFETCH_DEDUPE_MS,
-  createResumeRefetchGate,
-} from "./resume-refetch.js";
+export { RESUME_REFETCH_DEDUPE_MS, createResumeRefetchGate } from "./resume-refetch.js";
 export {
   SUBSCRIPTION_CUSTOMER_TYPE,
   currentSubscriptionStatus,

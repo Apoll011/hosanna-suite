@@ -46,10 +46,10 @@ All dates are relative to `now`, and every id is index-based (`demo-song-1`,
 
 Apps seed only what they read:
 
-| App      | Resources                                    | Landing     |
-| -------- | -------------------------------------------- | ----------- |
+| App      | Resources                                     | Landing     |
+| -------- | --------------------------------------------- | ----------- |
 | Studio   | folders, songs, collections, services, events | `/folders`  |
-| Planning | songs, services, events                      | `/calendar` |
+| Planning | songs, services, events                       | `/calendar` |
 
 Add a new app by extending `DEMO_APP_CONFIGS` in `src/resources.ts`:
 

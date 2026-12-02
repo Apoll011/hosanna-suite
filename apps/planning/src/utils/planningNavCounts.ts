@@ -29,18 +29,12 @@ function monthKey(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-export function countCalendarEvents(
-  events: readonly PlanningNavCountEvent[],
-  now: Date,
-): number {
+export function countCalendarEvents(events: readonly PlanningNavCountEvent[], now: Date): number {
   const prefix = monthKey(now);
   return events.filter((event) => !event.isDeleted && event.date.startsWith(prefix)).length;
 }
 
-export function countUpcomingEvents(
-  events: readonly PlanningNavCountEvent[],
-  now: Date,
-): number {
+export function countUpcomingEvents(events: readonly PlanningNavCountEvent[], now: Date): number {
   return events.filter((event) => {
     if (event.isDeleted) return false;
     const startsAt = new Date(`${event.date}T${event.time || "00:00"}`);

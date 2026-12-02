@@ -12,9 +12,7 @@ function collectStrings(value: unknown): string[] {
 }
 
 test("Planning Portuguese locale does not carry Studio branding", () => {
-  assert.ok(
-    collectStrings(planningMessages).every((value) => !value.includes("Hosanna Studio")),
-  );
+  assert.ok(collectStrings(planningMessages).every((value) => !value.includes("Hosanna Studio")));
 });
 
 test("active Portuguese workspace copy uses European Portuguese terms and spelling", () => {

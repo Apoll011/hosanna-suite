@@ -4,7 +4,5 @@ test("Studio sidebar shows the localized current organization role", async ({ pa
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/folders", { timeout: 60_000 });
 
-  await expect(
-    page.getByTestId("nav-user-menu").getByText(/owner|propriet.rio/i),
-  ).toBeVisible();
+  await expect(page.getByTestId("nav-user-menu").getByText(/owner|propriet.rio/i)).toBeVisible();
 });

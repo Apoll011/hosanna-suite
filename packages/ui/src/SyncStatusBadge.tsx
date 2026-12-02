@@ -4,13 +4,7 @@ import React from "react";
 import { sharedUiT, type Language } from "./sharedT";
 
 export type WorkspaceSyncStatus =
-  | "synced"
-  | "syncing"
-  | "offline"
-  | "error"
-  | "org_required"
-  | "local_only"
-  | string;
+  "synced" | "syncing" | "offline" | "error" | "org_required" | "local_only" | string;
 
 export interface SyncStatusBadgeProps {
   syncStatus: WorkspaceSyncStatus;

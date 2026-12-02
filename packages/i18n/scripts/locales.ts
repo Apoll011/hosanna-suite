@@ -259,9 +259,7 @@ async function loadScope(name: ScopeName): Promise<Record<Language, Dict>> {
 async function loadSharedBase(): Promise<Record<Language, Dict>> {
   const result = {} as Record<Language, Dict>;
   for (const language of LANGUAGES) {
-    const mod = await loadModule<Record<string, Dict>>(
-      `packages/i18n/src/messages/${language}.ts`,
-    );
+    const mod = await loadModule<Record<string, Dict>>(`packages/i18n/src/messages/${language}.ts`);
     result[language] = mod[`shared${language[0].toUpperCase()}${language.slice(1)}`];
   }
   return result;
@@ -451,10 +449,7 @@ async function pruneCommand(): Promise<void> {
     const removable = new Set([...report.unused, ...report.redundant]);
     for (const language of LANGUAGES) {
       for (const key of removable) deletePath(locales[language], key);
-      writeLocaleFile(
-        join(ROOT, APP_SCOPES[name].locales, `${language}.ts`),
-        locales[language],
-      );
+      writeLocaleFile(join(ROOT, APP_SCOPES[name].locales, `${language}.ts`), locales[language]);
     }
     console.log(`${name}: removed ${removable.size} keys from the app overlay`);
   }
@@ -574,9 +569,7 @@ async function sharedReportCommand(): Promise<void> {
 async function checkCommand(): Promise<void> {
   const names = (process.argv[3] ? [process.argv[3]] : ["planning", "studio"]) as ScopeName[];
   const reports = await Promise.all(names.map(async (name) => (await analyze(name)).report));
-  const failing = reports.filter(
-    (report) => report.unused.length > 0 || report.missing.length > 0,
-  );
+  const failing = reports.filter((report) => report.unused.length > 0 || report.missing.length > 0);
   if (failing.length > 0) {
     printReport(failing);
     process.exitCode = 1;

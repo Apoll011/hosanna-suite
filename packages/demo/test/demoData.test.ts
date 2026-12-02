@@ -16,10 +16,7 @@ function createSeedTarget(): {
   target: DemoSeedTarget;
   stores: Record<DemoResource, Map<string, { id: string } & Record<string, unknown>>>;
 } {
-  const stores = {} as Record<
-    DemoResource,
-    Map<string, { id: string } & Record<string, unknown>>
-  >;
+  const stores = {} as Record<DemoResource, Map<string, { id: string } & Record<string, unknown>>>;
   for (const resource of DEMO_RESOURCES) stores[resource] = new Map();
 
   const target = {} as DemoSeedTarget;
@@ -73,7 +70,9 @@ test("demo services span upcoming, past and archived states with varied items", 
     assert.ok(elementTypes.has(type as never), `missing element type ${type}`);
   }
   assert.ok(
-    data.services.some((service) => (service.elements ?? []).filter((e) => e.type === "song").length >= 3),
+    data.services.some(
+      (service) => (service.elements ?? []).filter((e) => e.type === "song").length >= 3,
+    ),
   );
 });
 
@@ -85,7 +84,10 @@ test("demo records keep valid cross-entity relationships", () => {
   const memberIds = new Set(DEMO_PEOPLE.map((person) => person.memberId));
 
   for (const song of data.songs) {
-    assert.ok(song.folderId === null || folderIds.has(song.folderId), `bad folder ${song.folderId}`);
+    assert.ok(
+      song.folderId === null || folderIds.has(song.folderId),
+      `bad folder ${song.folderId}`,
+    );
     for (const collectionId of song.collectionIds ?? []) {
       assert.ok(
         data.collections.some((collection) => collection.id === collectionId),
@@ -116,7 +118,10 @@ test("demo records keep valid cross-entity relationships", () => {
     );
     for (const responsibility of event.responsibilities) {
       for (const assignee of responsibility.assignees) {
-        assert.ok(assignee.memberId && memberIds.has(assignee.memberId), `bad member ${assignee.memberId}`);
+        assert.ok(
+          assignee.memberId && memberIds.has(assignee.memberId),
+          `bad member ${assignee.memberId}`,
+        );
       }
     }
   }

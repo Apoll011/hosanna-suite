@@ -100,7 +100,8 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
             <div className="min-w-0">
               <p className="text-xs font-bold text-m3-text truncate">{linked.name}</p>
               <p className="text-[11px] font-semibold text-m3-secondary">
-                {formatShortDate(linked.date, locale)} · {t("agenda.minutes", { minutes: serviceTotalMinutes(linked) })}
+                {formatShortDate(linked.date, locale)} ·{" "}
+                {t("agenda.minutes", { minutes: serviceTotalMinutes(linked) })}
               </p>
             </div>
           </div>
@@ -133,7 +134,9 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
           {open && (
             <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-m3-card border border-m3-border rounded-xl shadow-xl z-30 p-1 space-y-0.5">
               {filtered.length === 0 ? (
-                <p className="text-xs text-m3-secondary py-3 text-center">{t("calendar.noServicesFound")}</p>
+                <p className="text-xs text-m3-secondary py-3 text-center">
+                  {t("calendar.noServicesFound")}
+                </p>
               ) : (
                 filtered.map((s, idx) => (
                   <button
@@ -146,7 +149,9 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-m3-text truncate">{s.name}</p>
-                      <p className="text-[10px] text-m3-secondary">{formatShortDate(s.date, locale)}</p>
+                      <p className="text-[10px] text-m3-secondary">
+                        {formatShortDate(s.date, locale)}
+                      </p>
                     </div>
                     <span className="text-[10px] font-semibold text-m3-secondary shrink-0">
                       {t("agenda.minutes", { minutes: serviceTotalMinutes(s) })}

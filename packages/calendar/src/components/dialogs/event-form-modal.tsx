@@ -241,7 +241,10 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
         {/* Basic Information */}
         <section className="space-y-2.5">
-          <SectionHeader icon={<FileText className="w-3.5 h-3.5" />} title={t("agenda.information")} />
+          <SectionHeader
+            icon={<FileText className="w-3.5 h-3.5" />}
+            title={t("agenda.information")}
+          />
           <div>
             <Input
               label={t("agenda.eventTitle")}

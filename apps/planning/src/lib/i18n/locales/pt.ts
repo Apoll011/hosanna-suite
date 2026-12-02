@@ -28,8 +28,8 @@ export const pt = {
     },
   },
   commandPalette: {
-    printService: "Imprimir Culto: \"{name}\"",
-    printEvent: "Imprimir Evento: \"{title}\"",
+    printService: 'Imprimir Culto: "{name}"',
+    printEvent: 'Imprimir Evento: "{title}"',
   },
   palette: {
     searchPlaceholder: "Digite um comando ou pesquise no Hosanna Planning...",

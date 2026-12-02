@@ -90,10 +90,10 @@ export const pt = {
     createFolder: "Criar Nova Pasta",
     uploadFiles: "Importar Ficheiros",
     openFilters: "Abrir Painel de Filtros Avançados",
-    printSong: "Imprimir Cântico: \"{title}\"",
-    moveSong: "Mover Cântico: \"{title}\"",
-    deleteSong: "Eliminar Cântico: \"{title}\"",
-    deleteService: "Eliminar Culto: \"{name}\"",
+    printSong: 'Imprimir Cântico: "{title}"',
+    moveSong: 'Mover Cântico: "{title}"',
+    deleteSong: 'Eliminar Cântico: "{title}"',
+    deleteService: 'Eliminar Culto: "{name}"',
   },
   palette: {
     searchPlaceholder: "Digite um comando ou pesquise no Hosanna Studio...",
@@ -145,7 +145,8 @@ export const pt = {
         chatEmpty: "Ainda sem mensagens. Envie uma abaixo.",
         placeholder: "Escreva uma mensagem… (Enter para enviar)",
         restore: "Restaurar conversas",
-        restoreDesc: "Introduza o seu e-mail para receber um link que restaura as suas conversas anteriores neste browser.",
+        restoreDesc:
+          "Introduza o seu e-mail para receber um link que restaura as suas conversas anteriores neste browser.",
         restoreSent: "Link de recuperação enviado, verifique o seu e-mail!",
         emailPlaceholder: "o.seu@email.com",
         sendLink: "Enviar link",
@@ -158,27 +159,32 @@ export const pt = {
         loadMore: "Carregar mais",
         ai: "Assistente de IA",
         team: "Suporte",
-        readOnlyTicket: "Esta não é a sua conversa mais recente, por isso as respostas não podem ser enviadas a partir daqui.",
+        readOnlyTicket:
+          "Esta não é a sua conversa mais recente, por isso as respostas não podem ser enviadas a partir daqui.",
         startNewInstead: "Inicie uma nova mensagem",
       },
     },
     offlineTitle: "Modo Offline",
-    offlineDesc: "As definições de conta, organização e membros requerem ligação à internet e estão desativadas.",
+    offlineDesc:
+      "As definições de conta, organização e membros requerem ligação à internet e estão desativadas.",
     appearance: {
       navigationTitle: "Navegação & Estrutura",
       navigationDesc: "Ajuste como os repertórios e pastas são dispostos na sua área de trabalho.",
       showFolderTree: "Mostrar Árvore Hierárquica de Pastas",
-      showFolderTreeDesc: "Apresenta a estrutura completa de pastas e subpastas de músicas na barra lateral esquerda.",
+      showFolderTreeDesc:
+        "Apresenta a estrutura completa de pastas e subpastas de músicas na barra lateral esquerda.",
       studioTitle: "Preferências do Studio Musical",
       studioDesc: "Opções padrão de visualização de cifras e letra para este navegador.",
       onDevice: "Neste Dispositivo",
       showChords: "Exibir Acordes por Predefinição",
-      showChordsDesc: "Ativa automaticamente a linha de acordes (ChordPro) ao abrir o visualizador de cânticos, ensaio e modo de projeção para músicos.",
+      showChordsDesc:
+        "Ativa automaticamente a linha de acordes (ChordPro) ao abrir o visualizador de cânticos, ensaio e modo de projeção para músicos.",
       songScoreTitle: "Pontuação dos Cânticos",
       songScoreDesc: "Mostra um indicador de qualidade em cada cartão de cântico no explorador.",
       songScoreBadge: "Explorador",
       showSongScore: "Mostrar pontuação do cântico",
-      showSongScoreDesc: "Apresenta uma pontuação de completude em cada cartão de cântico no explorador.",
+      showSongScoreDesc:
+        "Apresenta uma pontuação de completude em cada cartão de cântico no explorador.",
       songScoreStyle: "Estilo de visualização",
       scoreLayout: {
         ring: "Anel",
@@ -201,18 +207,23 @@ export const pt = {
     },
     general: {
       readOnly: "Apenas Leitura",
-      durationsDesc: "Introduza os tempos médios em minutos e segundos para estimar a duração dos cultos.",
+      durationsDesc:
+        "Introduza os tempos médios em minutos e segundos para estimar a duração dos cultos.",
       songLabel: "Cântico / Música",
       sermonLabel: "Pregação / Sermão",
       usualStartTime: "Hora habitual de início do culto",
-      usualStartTimeDesc: "Hora proposta para eventos do tipo Culto Dominical e usada na impressão quando não há evento de agenda ligado.",
+      usualStartTimeDesc:
+        "Hora proposta para eventos do tipo Culto Dominical e usada na impressão quando não há evento de agenda ligado.",
       behaviorTitle: "Comportamento do Alinhamento e Culto",
       showDuration: "Apresentar Duração Total Estimada",
-      showDurationDesc: "Soma os minutos das músicas e momentos de palavra para calcular o tempo total do culto.",
+      showDurationDesc:
+        "Soma os minutos das músicas e momentos de palavra para calcular o tempo total do culto.",
       showNotes: "Ativar Notas e Indicações Técnicas",
-      showNotesDesc: "Permite que os líderes e a equipa adicionem notas de dinâmica, tom e observações em cada item.",
+      showNotesDesc:
+        "Permite que os líderes e a equipa adicionem notas de dinâmica, tom e observações em cada item.",
       autoSave: "Guardar Rascunhos Automaticamente (Autosave)",
-      autoSaveDesc: "Guarda alterações contínuas enquanto prepara e reorganiza o alinhamento musical.",
+      autoSaveDesc:
+        "Guarda alterações contínuas enquanto prepara e reorganiza o alinhamento musical.",
       reset: "Repor Valores",
       saving: "A guardar preferências...",
       save: "Guardar Preferências",
@@ -243,7 +254,8 @@ export const pt = {
       controlPanel: "Painel de Controlo",
       copyright: "© {year} Embrace & Tiago Inês. Código sob licença AGPL-3.0-only.",
       studioVersion: "Versão do Studio",
-      openSourceBanner: "Este projeto é <strong>open-source</strong>! Acreditamos no software livre para equipar e apoiar comunidades.",
+      openSourceBanner:
+        "Este projeto é <strong>open-source</strong>! Acreditamos no software livre para equipar e apoiar comunidades.",
       viewRepo: "Ver Repositório",
       supportedFormats: "Formatos de Importação Suportados",
       thirdPartyLicenses: "Licenças de Bibliotecas de Terceiros ({count})",
@@ -259,7 +271,8 @@ export const pt = {
       missedDesc: "Há um tour guiado das funcionalidades essenciais. Quer vê-lo agora?",
       missedAction: "Iniciar tour",
       unavailableTitle: "Tour indisponível",
-      unavailableDesc: "Não foi possível iniciar o tour neste ecrã. Volte à Drive e tente novamente.",
+      unavailableDesc:
+        "Não foi possível iniciar o tour neste ecrã. Volte à Drive e tente novamente.",
       controls: {
         next: "Seguinte",
         previous: "Anterior",
@@ -270,11 +283,13 @@ export const pt = {
       },
       welcome: {
         title: "Bem-vindo ao Hosanna Studio",
-        description: "Este tour rápido destaca o essencial para o seu papel. Pode saltar a qualquer momento e relançar em Definições → Sobre.",
+        description:
+          "Este tour rápido destaca o essencial para o seu papel. Pode saltar a qualquer momento e relançar em Definições → Sobre.",
       },
       drive: {
         title: "Drive",
-        description: "Aqui vive a biblioteca da organização, pastas e cânticos, como um explorador de ficheiros.",
+        description:
+          "Aqui vive a biblioteca da organização, pastas e cânticos, como um explorador de ficheiros.",
       },
       library: {
         title: "Biblioteca",
@@ -294,19 +309,23 @@ export const pt = {
       },
       search: {
         title: "Pesquisa",
-        description: "Encontre rapidamente pastas, cânticos e serviços. Há sintaxe avançada no ícone de ajuda.",
+        description:
+          "Encontre rapidamente pastas, cânticos e serviços. Há sintaxe avançada no ícone de ajuda.",
       },
       create: {
         title: "Criar",
-        description: "Use o botão + para criar cânticos, pastas, serviços e mais, conforme as suas permissões.",
+        description:
+          "Use o botão + para criar cânticos, pastas, serviços e mais, conforme as suas permissões.",
       },
       settings: {
         title: "Conta e definições",
-        description: "Aceda às preferências pessoais, organização e outras opções a partir do seu perfil.",
+        description:
+          "Aceda às preferências pessoais, organização e outras opções a partir do seu perfil.",
       },
       finish: {
         title: "Pronto para começar",
-        description: "Pode relançar este tour em Definições → Sobre. Para praticar com dados de demonstração, experimente o tour interativo.",
+        description:
+          "Pode relançar este tour em Definições → Sobre. Para praticar com dados de demonstração, experimente o tour interativo.",
       },
     },
     interactive: {
@@ -321,11 +340,13 @@ export const pt = {
       intro: {
         welcome: {
           title: "Tour interativo",
-          description: "Este é um ambiente de demonstração isolado. Em alguns passos o tour espera que faça uma ação; nos outros basta clicar em Seguinte. Clique em Seguinte para começar.",
+          description:
+            "Este é um ambiente de demonstração isolado. Em alguns passos o tour espera que faça uma ação; nos outros basta clicar em Seguinte. Clique em Seguinte para começar.",
         },
         sandbox: {
           title: "Dados seguros",
-          description: "Nada aqui é sincronizado com a sua organização real. Explore à vontade. Clique em Seguinte para continuar.",
+          description:
+            "Nada aqui é sincronizado com a sua organização real. Explore à vontade. Clique em Seguinte para continuar.",
         },
       },
       folders: {
@@ -335,11 +356,13 @@ export const pt = {
         },
         create: {
           title: "Criar uma pasta",
-          description: "Crie uma pasta nova, escolha “Nova Pasta” no menu (ex.: “Ensaios”). O tour avança quando a pasta existir.",
+          description:
+            "Crie uma pasta nova, escolha “Nova Pasta” no menu (ex.: “Ensaios”). O tour avança quando a pasta existir.",
         },
         drive: {
           title: "A Drive",
-          description: "As pastas organizam a biblioteca. Pode arrastar cânticos entre pastas mais tarde.",
+          description:
+            "As pastas organizam a biblioteca. Pode arrastar cânticos entre pastas mais tarde.",
         },
       },
       songs: {
@@ -349,21 +372,25 @@ export const pt = {
         },
         open: {
           title: "Abrir um cântico",
-          description: "Vá à Biblioteca e abra o cântico que criou (duplo clique numa linha). Também pode fazer duplo clique na Drive.",
+          description:
+            "Vá à Biblioteca e abra o cântico que criou (duplo clique numa linha). Também pode fazer duplo clique na Drive.",
         },
       },
       chordpro: {
         editor: {
           title: "Editor ChordPro",
-          description: "Este é o editor. Em linhas vazias pode usar atalhos que o editor completa por si, como num snippet inteligente.",
+          description:
+            "Este é o editor. Em linhas vazias pode usar atalhos que o editor completa por si, como num snippet inteligente.",
         },
         snippets: {
           title: "TAB completa diretivas",
-          description: "Numa linha vazia escreva a (ou artist) e prima TAB, o editor preenche {artist: …}. O texto fica selecionado: escreva por cima e prima TAB outra vez para o campo seguinte. Experimente também t (title) ou ! para um molde completo.",
+          description:
+            "Numa linha vazia escreva a (ou artist) e prima TAB, o editor preenche {artist: …}. O texto fica selecionado: escreva por cima e prima TAB outra vez para o campo seguinte. Experimente também t (title) ou ! para um molde completo.",
         },
         chords: {
           title: "Acordes com [ ]",
-          description: "Escreva acordes entre parênteses retos, por exemplo [G] ou [Am], mesmo por cima da letra. A pré-visualização mostra-os formatados.",
+          description:
+            "Escreva acordes entre parênteses retos, por exemplo [G] ou [Am], mesmo por cima da letra. A pré-visualização mostra-os formatados.",
         },
         preview: {
           title: "Pré-visualização",
@@ -371,7 +398,8 @@ export const pt = {
         },
         save: {
           title: "Guardar alterações",
-          description: "Pratique um snippet ou um acorde, depois guarde (Ctrl+S ou o botão) para continuar.",
+          description:
+            "Pratique um snippet ou um acorde, depois guarde (Ctrl+S ou o botão) para continuar.",
         },
       },
       collections: {
@@ -385,11 +413,13 @@ export const pt = {
         },
         backToDrive: {
           title: "Voltar à Drive",
-          description: "Agora volte à Drive, vamos usar os mesmos atalhos de um explorador de ficheiros.",
+          description:
+            "Agora volte à Drive, vamos usar os mesmos atalhos de um explorador de ficheiros.",
         },
         selection: {
           title: "Selecionar como no explorador",
-          description: "Clique num item para o selecionar. Ctrl+clique (⌘ no Mac) adiciona mais; Shift+clique seleciona um intervalo. Também pode arrastar na área vazia da Drive para desenhar uma seleção (marquee) sobre vários itens. Experimente selecionar algo.",
+          description:
+            "Clique num item para o selecionar. Ctrl+clique (⌘ no Mac) adiciona mais; Shift+clique seleciona um intervalo. Também pode arrastar na área vazia da Drive para desenhar uma seleção (marquee) sobre vários itens. Experimente selecionar algo.",
         },
         openFolder: {
           title: "Abrir uma pasta",
@@ -401,7 +431,8 @@ export const pt = {
         },
         contextMenu: {
           title: "Menu de contexto",
-          description: "Com a seleção ativa, clique com o botão direito num dos itens selecionados.",
+          description:
+            "Com a seleção ativa, clique com o botão direito num dos itens selecionados.",
         },
         addSongs: {
           title: "Adicionar à coleção",
@@ -415,15 +446,18 @@ export const pt = {
         },
         create: {
           title: "Criar um serviço",
-          description: "Crie um serviço novo. Depois o tour pede-lhe para o abrir e montar a ordem de louvor.",
+          description:
+            "Crie um serviço novo. Depois o tour pede-lhe para o abrir e montar a ordem de louvor.",
         },
         builder: {
           title: "Construtor do culto",
-          description: "Abra o serviço (duplo clique) para ver o construtor, canções, anúncios, escrituras e mais.",
+          description:
+            "Abra o serviço (duplo clique) para ver o construtor, canções, anúncios, escrituras e mais.",
         },
         elements: {
           title: "Elementos do culto",
-          description: "Adicione cânticos e reordene elementos. Esta é a ferramenta principal para a equipa de louvor.",
+          description:
+            "Adicione cânticos e reordene elementos. Esta é a ferramenta principal para a equipa de louvor.",
         },
       },
       agenda: {
@@ -439,7 +473,8 @@ export const pt = {
       finish: {
         done: {
           title: "Tour concluído",
-          description: "Excelente! Pode fechar este separador e voltar à sua organização, ou continuar a explorar a demo.",
+          description:
+            "Excelente! Pode fechar este separador e voltar à sua organização, ou continuar a explorar a demo.",
         },
       },
     },
@@ -457,7 +492,7 @@ export const pt = {
     deletedItems: "{count} item(ns) apagado(s) com sucesso!",
     moveError: "Erro ao mover itens. As alterações foram revertidas.",
     folderNameMismatch: "O nome da pasta inserido não é igual ao nome da pasta.",
-    uploadSuccess: "{count} ficheiro(s) {type} carregado(s) com sucesso para \"{folder}\"!",
+    uploadSuccess: '{count} ficheiro(s) {type} carregado(s) com sucesso para "{folder}"!',
     uploadError: "Erro ao carregar {count} ficheiro(s) {type}",
     uploadIgnored: "Ignorado {count} ficheiro(s) {type}",
     uploadErrorGeneric: "Falha ao importar ficheiros.",
@@ -469,17 +504,18 @@ export const pt = {
     importProgressProcessing: "A processar… ({done}/{total})",
     importProgressWriting: "A guardar cânticos… ({done}/{total})",
     importProgressSongbookReadyTitle: "Backup pronto",
-    importProgressSongbookReadyDesc: "Encontrados {count} cânticos. Escolhe as setlists e confirma a importação.",
+    importProgressSongbookReadyDesc:
+      "Encontrados {count} cânticos. Escolhe as setlists e confirma a importação.",
   },
   foldersPage: {
     dropHere: "Solte os ficheiros aqui",
-    dropHereDesc: "Os ficheiros serão importados para \"{folder}\"",
+    dropHereDesc: 'Os ficheiros serão importados para "{folder}"',
     loading: "A carregar explorador de ficheiros...",
     noResults: "Nenhum ficheiro ou pasta correspondente",
     emptyTitle: "Esta Pasta está Vazia",
-    noResultsDesc: "Nenhum item em \"{folder}\" corresponde a \"{query}\".",
+    noResultsDesc: 'Nenhum item em "{folder}" corresponde a "{query}".',
     emptyRootDesc: "Ainda não existem pastas nem cânticos na raiz.",
-    emptyFolderDesc: "Ainda não foram adicionados cânticos à pasta \"{folder}\".",
+    emptyFolderDesc: 'Ainda não foram adicionados cânticos à pasta "{folder}".',
     dragOrClick: "Arraste e solte ficheiros aqui ou clique para carregar",
     uploading: "A preparar ficheiros…",
     uploadError: "Não foi possível preparar os ficheiros",
@@ -510,8 +546,10 @@ export const pt = {
       other: "{count} músicas",
     },
     deleteTitle: "Excluir Coleção",
-    deleteMessage: "Tem certeza que deseja enviar a coleção \"{name}\" para a lixeira? As músicas continuarão salvas na biblioteca.",
-    deletePermanentMessage: "Tem certeza que deseja excluir a coleção \"{name}\"? As músicas permanecerão disponíveis na biblioteca.",
+    deleteMessage:
+      'Tem certeza que deseja enviar a coleção "{name}" para a lixeira? As músicas continuarão salvas na biblioteca.',
+    deletePermanentMessage:
+      'Tem certeza que deseja excluir a coleção "{name}"? As músicas permanecerão disponíveis na biblioteca.',
     notFoundTitle: "Coleção não encontrada",
     notFoundDesc: "A coleção que você procura pode ter sido removida.",
     backToCollections: "Voltar para Coleções",
@@ -519,18 +557,20 @@ export const pt = {
     viewSong: "Ver Música",
     removeFromCollection: "Remover da Coleção",
     removeSongTitle: "Remover da Coleção",
-    removeSongMessage: "Deseja remover \"{title}\" desta coleção? A música continuará salva na biblioteca.",
+    removeSongMessage:
+      'Deseja remover "{title}" desta coleção? A música continuará salva na biblioteca.',
     emptyTitle: "Esta coleção ainda não possui músicas",
     emptyDesc: "Adicione músicas da sua biblioteca a esta coleção para organizá-las.",
     noSearchResultsTitle: "Nenhuma música correspondente encontrada",
-    noSearchResultsDesc: "Nenhuma música encontrada para \"{query}\".",
+    noSearchResultsDesc: 'Nenhuma música encontrada para "{query}".',
     newCollection: "Nova Coleção",
     editCollection: "Editar Coleção",
     addToCollection: "Adicionar à Coleção",
     selectCollectionPrompt: "Selecione a coleção de destino:",
     noCollectionsAvailable: "Nenhuma coleção encontrada.",
     deleteManyTitle: "Excluir coleções",
-    deleteManyMessage: "Enviar {count} coleções para a lixeira? As músicas continuam na biblioteca.",
+    deleteManyMessage:
+      "Enviar {count} coleções para a lixeira? As músicas continuam na biblioteca.",
     createCollectionFirst: "Crie uma coleção primeiro para poder adicionar músicas.",
   },
   songsPage: {
@@ -564,7 +604,8 @@ export const pt = {
     songsWord: "cânticos",
   },
   modals: {
-    importRightsNotice: "Só importe conteúdo que tem direito de usar. É responsável pelas autorizações e licenças aplicáveis, incluindo CCLI. O Hosanna não fornece nem licencia música.",
+    importRightsNotice:
+      "Só importe conteúdo que tem direito de usar. É responsável pelas autorizações e licenças aplicáveis, incluindo CCLI. O Hosanna não fornece nem licencia música.",
     sheetMusicImport: {
       title: "Importar Partitura",
       progressTitle: "A ler partitura…",
@@ -605,7 +646,7 @@ export const pt = {
         multiple_unclear: "Vários cânticos misturados sem um principal claro.",
       },
     },
-    moveSongTitle: "Mover Cântico \"{title}\"",
+    moveSongTitle: 'Mover Cântico "{title}"',
     moveSongToFolder: "Mover Cântico para Pasta",
     chooseDestination: "Escolha a pasta de destino para",
     rootLevel: "Nível Raiz (Sem pasta)",
@@ -621,13 +662,14 @@ export const pt = {
     aboutToDelete: "Está prestes a apagar",
     whatToDo: "O que fazer com os cânticos dentro das pastas selecionadas?",
     preserveSongs: "Preservar cânticos (Mover para o Nível Raiz)",
-    preserveSongsDesc: "Apaga apenas as pastas e move os seus cânticos para a raiz sem perder dados.",
+    preserveSongsDesc:
+      "Apaga apenas as pastas e move os seus cânticos para a raiz sem perder dados.",
     deletePermanently: "Apagar permanentemente as pastas e todos os seus cânticos",
     deletePermanentlyDesc: "Ação destrutiva. Apaga as pastas e todos os cânticos nelas contidos.",
     safetyConfirmation: "Confirmação de Segurança",
     confirmDeleteIntro: "Para confirmar a eliminação de",
     writeNameBelow: ", escreva exatamente o nome abaixo:",
-    writeToConfirm: "Escreva \"{name}\" para confirmar",
+    writeToConfirm: 'Escreva "{name}" para confirmar',
     deleteItems: "Apagar {count} Item(ns)",
     customizeFolder: "Personalizar Pasta",
     defaultIcon: "Ícone Padrão",
@@ -635,7 +677,7 @@ export const pt = {
     highlightColor: "Cor do Destaque",
     iconCount: "Ícone ({count})",
     searchIcons: "Pesquisar...",
-    noIconFound: "Nenhum ícone encontrado para \"{query}\"",
+    noIconFound: 'Nenhum ícone encontrado para "{query}"',
     saving: "A guardar...",
     thirdPartyProvidersTitle: "Importar Cifra & Provedores de Terceiros",
     tabOnline: "Link Online",
@@ -657,7 +699,8 @@ export const pt = {
     copyChordPro: "Copiar ChordPro",
     copied: "Copiado!",
     copyFailed: "Não foi possível copiar para a área de transferência",
-    rawTextDesc: "Cole o texto com as cifras sobre a letra. O texto será convertido para o formato ChordPro.",
+    rawTextDesc:
+      "Cole o texto com as cifras sobre a letra. O texto será convertido para o formato ChordPro.",
     rawTextLabel: "Texto da Cifra (Acordes e Letra)",
     songTitle: "Nome da Música",
     songTitlePlaceholder: "ex: Salvador Maravilhoso",
@@ -670,9 +713,11 @@ export const pt = {
     songbookImport: {
       title: "Importar backup SongbookPro",
       description: "A importar “{source}” ({songs} cânticos).",
-      foldersAlwaysDesc: "Cada setlist selecionada cria uma pasta. Cada cântico vai para a pasta da sua primeira setlist (ex.: [6, …]).",
+      foldersAlwaysDesc:
+        "Cada setlist selecionada cria uma pasta. Cada cântico vai para a pasta da sua primeira setlist (ex.: [6, …]).",
       alsoCollections: "Também criar coleções",
-      alsoCollectionsDesc: "Além das pastas, cria uma coleção por setlist e associa cada cântico a todas as setlists em que aparece.",
+      alsoCollectionsDesc:
+        "Além das pastas, cria uma coleção por setlist e associa cada cântico a todas as setlists em que aparece.",
       setlistsLegend: "Setlists a importar",
       selectAll: "Selecionar todas",
       selectNone: "Limpar",
@@ -718,31 +763,34 @@ export const pt = {
       deleteSong: "Apagar Cântico",
     },
     modals: {
-      createSongInFolder: "Criar Novo Cântico em \"{folder}\"",
+      createSongInFolder: 'Criar Novo Cântico em "{folder}"',
       createSongInRoot: "Criar Novo Cântico na Raiz",
       createServiceTitle: "Criar Plano de Culto",
-      createFolderInFolder: "Criar Pasta dentro de \"{folder}\"",
+      createFolderInFolder: 'Criar Pasta dentro de "{folder}"',
       createFolderInRoot: "Criar Nova Pasta na Raiz",
-      renameFolderTitle: "Mudar Nome da Pasta \"{folder}\"",
+      renameFolderTitle: 'Mudar Nome da Pasta "{folder}"',
       updateFolderName: "Atualizar Nome da Pasta",
-      moveFolderTitle: "Mover Pasta \"{folder}\"",
+      moveFolderTitle: 'Mover Pasta "{folder}"',
       selectDestFolder: "Selecione uma nova pasta de destino para",
       rootTopLevel: "Diretório Raiz (Top Level)",
       moveFolderBtn: "Mover Pasta",
-      deleteFolderTitle: "Apagar Pasta \"{folder}\"",
+      deleteFolderTitle: 'Apagar Pasta "{folder}"',
       selectDeleteFolderOption: "Selecione como tratar os conteúdos dentro desta pasta:",
       moveContentsToRoot: "Mover Conteúdos para a Raiz (Recomendado)",
       moveContentsToRootDesc: "Mantém as cifras dos cânticos na biblioteca sem categoria de pasta.",
       deleteFolderAndContents: "Apagar pasta e todos os conteúdos nela contidos",
-      deleteFolderAndContentsDesc: "Apaga permanentemente a pasta E todos os ficheiros de cânticos e pastas e os conteúdos das mesmas, dentro dela.",
+      deleteFolderAndContentsDesc:
+        "Apaga permanentemente a pasta E todos os ficheiros de cânticos e pastas e os conteúdos das mesmas, dentro dela.",
       additionalSecurity: "Confirmação Adicional de Segurança",
-      deleteFolderIrreversible: "Esta ação é irreversível. Para confirmar a eliminação permanente da pasta e de todos os seus cânticos, escreva o nome da pasta",
-      writeToConfirm: "Escreva \"{name}\" para confirmar",
+      deleteFolderIrreversible:
+        "Esta ação é irreversível. Para confirmar a eliminação permanente da pasta e de todos os seus cânticos, escreva o nome da pasta",
+      writeToConfirm: 'Escreva "{name}" para confirmar',
       confirmDelete: "Confirmar Eliminação",
       emptyFolderDelete: "Apagar pasta",
       emptyFolderDeleteDesc: "A pasta está vazia e será eliminada",
-      deleteSongTitle: "Apagar Cântico \"{title}\"",
-      deleteSongWarning: "Tem a certeza que deseja apagar permanentemente \"{title}\"? Isto também irá removê-lo de quaisquer cultos agendados.",
+      deleteSongTitle: 'Apagar Cântico "{title}"',
+      deleteSongWarning:
+        'Tem a certeza que deseja apagar permanentemente "{title}"? Isto também irá removê-lo de quaisquer cultos agendados.',
       deleteSongBtn: "Apagar Cântico",
       filterTitle: "Filtros Avançados de Pesquisa",
       searchScope: "Âmbito de pesquisa:",
@@ -773,14 +821,16 @@ export const pt = {
       },
     },
     syncStatus: {
-      orgRequiredBanner: "A tua sessão não tem uma organização ativa. Seleciona a tua organização para retomar a sincronização.",
+      orgRequiredBanner:
+        "A tua sessão não tem uma organização ativa. Seleciona a tua organização para retomar a sincronização.",
       selectOrganizationBtn: "Selecionar organização",
     },
     help: {
       title: "Guia Rápido do Editor",
       smartSnippets: "Snippets Inteligentes",
       tipTitle: "Dica de preenchimento:",
-      tipDesc: "Ao inserir um snippet, o texto temporário fica selecionado. Basta escrever por cima. Prima <key>TAB</key> novamente para saltar para o campo seguinte!",
+      tipDesc:
+        "Ao inserir um snippet, o texto temporário fica selecionado. Basta escrever por cima. Prima <key>TAB</key> novamente para saltar para o campo seguinte!",
       shortcutsTitle: "Atalhos de Teclado",
       shortcutsDesc: "Acelere a edição e navegação sem precisar de tirar as mãos do teclado.",
     },

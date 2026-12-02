@@ -1,13 +1,41 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { calendarWeekDays, calendarWeekdayNames, calendarWeekStartsOn } from "../src/utils/locale.js";
+import {
+  calendarWeekDays,
+  calendarWeekdayNames,
+  calendarWeekStartsOn,
+} from "../src/utils/locale.js";
 import { getCalendarCells } from "../src/helpers.js";
 
 describe("calendar locale", () => {
   it("localizes weekday labels and respects locale week starts", () => {
-    assert.deepEqual(calendarWeekdayNames("pt-PT"), ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"]);
-    assert.deepEqual(calendarWeekdayNames("es", "narrow"), ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"]);
-    assert.deepEqual(calendarWeekdayNames("en-US"), ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]);
+    assert.deepEqual(calendarWeekdayNames("pt-PT"), [
+      "Seg",
+      "Ter",
+      "Qua",
+      "Qui",
+      "Sex",
+      "Sáb",
+      "Dom",
+    ]);
+    assert.deepEqual(calendarWeekdayNames("es", "narrow"), [
+      "Lu",
+      "Ma",
+      "Mi",
+      "Ju",
+      "Vi",
+      "Sá",
+      "Do",
+    ]);
+    assert.deepEqual(calendarWeekdayNames("en-US"), [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+    ]);
     assert.equal(calendarWeekStartsOn("pt-PT"), 1);
     assert.equal(calendarWeekStartsOn("es"), 1);
     assert.equal(calendarWeekStartsOn("en-US"), 0);

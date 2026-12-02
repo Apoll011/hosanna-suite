@@ -7,12 +7,7 @@ import {
   validateAgendaEventRules,
   type AgendaEventDocType,
 } from "../../db";
-import type {
-  AgendaEvent,
-  Assignee,
-  ReminderSettings,
-  Responsibility,
-} from "../../types";
+import type { AgendaEvent, Assignee, ReminderSettings, Responsibility } from "../../types";
 import { useWorkspaceDataBindings } from "../context";
 import { useOrgSettings } from "./useOrgSettings";
 

@@ -15,11 +15,7 @@ import { MiniCalendar, toIso } from "@/src/components/agenda/MiniCalendar";
 import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
 import { ResponsibilitiesPanel } from "@/src/components/agenda/ResponsibilitiesPanel";
 import { useAuth } from "@/src/contexts/AuthContext";
-import {
-  useAgenda,
-  useAgendaNotifications,
-  useServices,
-} from "@hosanna/workspace-data/react";
+import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { EventFormModal } from "@hosanna/calendar";
 import { Button, Can, PageHeader, Spinner, useCan } from "@hosanna/ui";

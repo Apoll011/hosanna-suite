@@ -12,7 +12,12 @@ import {
   subMonths,
 } from "date-fns";
 import type { AgendaEvent } from "../../interfaces";
-import { calendarDateLocale, calendarT, calendarWeekdayNames, calendarWeekStartsOn } from "../../utils/locale";
+import {
+  calendarDateLocale,
+  calendarT,
+  calendarWeekdayNames,
+  calendarWeekStartsOn,
+} from "../../utils/locale";
 import { getEventStart } from "../../helpers";
 
 interface SideMonthCalendarProps {
@@ -66,7 +71,9 @@ export function SideMonthCalendar({
     <div className="w-full space-y-2">
       {/* Header: Month Year + Navigation */}
       <div className="flex items-center justify-between px-1">
-        <h4 className="text-xs font-bold text-m3-text">{format(currentMonth, "MMMM yyyy", { locale: dateLocale })}</h4>
+        <h4 className="text-xs font-bold text-m3-text">
+          {format(currentMonth, "MMMM yyyy", { locale: dateLocale })}
+        </h4>
         <div className="flex items-center gap-0.5">
           <button
             type="button"

@@ -8,11 +8,7 @@ import {
   markMembersNotified,
   type AssignmentGroup,
 } from "../../agendaNotify";
-import {
-  notificationsApi,
-  type NotificationType,
-  type SendNotificationsResult,
-} from "../../api";
+import { notificationsApi, type NotificationType, type SendNotificationsResult } from "../../api";
 import type { AgendaEvent, ResponsibilityCategory } from "../../types";
 import { useWorkspaceDataBindings } from "../context";
 import type { UseAgendaReturn } from "./useAgenda";
@@ -43,8 +39,13 @@ export function useAgendaNotifications(options: {
   canNotify?: boolean;
 }) {
   const { event, store, categoriesById } = options;
-  const { organization, showToast, t, tc: boundTc, canNotify: boundCanNotify } =
-    useWorkspaceDataBindings();
+  const {
+    organization,
+    showToast,
+    t,
+    tc: boundTc,
+    canNotify: boundCanNotify,
+  } = useWorkspaceDataBindings();
   const canNotify = options.canNotify ?? boundCanNotify ?? false;
   const tc = useCallback(
     (key: string, count: number, vars?: Record<string, string | number>) =>

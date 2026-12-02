@@ -7,10 +7,7 @@ export {
   type WorkspaceToastKind,
 } from "./context";
 export { useAgenda, type UseAgendaReturn } from "./hooks/useAgenda";
-export {
-  useAgendaNotifications,
-  type PendingUpdateChanges,
-} from "./hooks/useAgendaNotifications";
+export { useAgendaNotifications, type PendingUpdateChanges } from "./hooks/useAgendaNotifications";
 export {
   DEFAULT_ORG_SETTINGS,
   DEFAULT_RESPONSIBILITY_CATEGORIES,

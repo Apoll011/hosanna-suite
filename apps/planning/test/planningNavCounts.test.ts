@@ -47,17 +47,16 @@ test("Services count excludes archived and deleted records", () => {
 
 test("Trash counts deleted services and events together", () => {
   const services = [{ archived: false }, { archived: true, isDeleted: true }];
-  const events = [{ date: "2026-06-01", time: "09:00", isDeleted: true }, { date: "2026-06-02", time: "09:00" }];
+  const events = [
+    { date: "2026-06-01", time: "09:00", isDeleted: true },
+    { date: "2026-06-02", time: "09:00" },
+  ];
 
   assert.equal(countTrash(services, events), 2);
 });
 
 test("Planning nav counts combine the section scopes", () => {
-  const services = [
-    { archived: false },
-    { archived: true },
-    { archived: false, isDeleted: true },
-  ];
+  const services = [{ archived: false }, { archived: true }, { archived: false, isDeleted: true }];
   const events = [
     { date: "2026-06-15", time: "12:00" },
     { date: "2026-06-20", time: "09:00", isDeleted: true },

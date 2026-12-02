@@ -4,11 +4,7 @@ import {
   DEMO_EPOCH_LS_KEY,
   deleteIndexedDbByName,
 } from "@hosanna/workspace-data/db/dbNames";
-import {
-  closeDatabase,
-  getDatabase,
-  resetDatabase,
-} from "@hosanna/workspace-data/db/database";
+import { closeDatabase, getDatabase, resetDatabase } from "@hosanna/workspace-data/db/database";
 import { resetReplication } from "@hosanna/workspace-data/db/replicationConfig";
 import {
   captureOnboardingQueryParams,

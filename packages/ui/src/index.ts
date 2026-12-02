@@ -27,10 +27,7 @@ export {
   type AppSwitcherProps,
 } from "./AppSwitcher";
 export { Badge, type BadgeProps } from "./Badge";
-export {
-  BatchActionFloatingBar,
-  type BatchActionFloatingBarProps,
-} from "./BatchActionFloatingBar";
+export { BatchActionFloatingBar, type BatchActionFloatingBarProps } from "./BatchActionFloatingBar";
 export { Button, type ButtonProps } from "./Button";
 export { CheckboxList, type CheckboxListItem } from "./CheckboxList";
 export { cn, type ClassValue } from "./cn";
@@ -110,10 +107,7 @@ export {
   type SuiteAppLabelField,
   type SuiteAppLocalizable,
 } from "./suiteLabels";
-export {
-  MarqueeSelectionBox,
-  type MarqueeSelectionBoxProps,
-} from "./MarqueeSelectionBox";
+export { MarqueeSelectionBox, type MarqueeSelectionBoxProps } from "./MarqueeSelectionBox";
 export {
   ServiceGridCard,
   ServiceTableRow,

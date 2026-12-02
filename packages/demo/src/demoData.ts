@@ -1142,10 +1142,7 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
   },
 ];
 
-function buildResponsibilities(
-  eventIndex: number,
-  blueprint: EventBlueprint,
-): Responsibility[] {
+function buildResponsibilities(eventIndex: number, blueprint: EventBlueprint): Responsibility[] {
   return blueprint.responsibilities.map((responsibility, responsibilityIndex) => {
     const id = `demo-responsibility-s${eventIndex + 1}-${responsibilityIndex + 1}`;
     return {
@@ -1352,13 +1349,9 @@ export function generateDemoData(locale: string, now: Date = new Date()): DemoDa
       time: blueprint.time,
       durationMinutes: blueprint.durationMinutes,
       location:
-        blueprint.locationIndex === 3
-          ? null
-          : (library.locations[blueprint.locationIndex] ?? null),
+        blueprint.locationIndex === 3 ? null : (library.locations[blueprint.locationIndex] ?? null),
       notes:
-        index % 3 === 0
-          ? "Chegar com 30 minutos de antecedência para a passagem de som."
-          : null,
+        index % 3 === 0 ? "Chegar com 30 minutos de antecedência para a passagem de som." : null,
       color: blueprint.color ?? null,
       reminder: blueprint.reminder,
       linkedServiceId:

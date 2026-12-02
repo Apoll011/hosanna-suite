@@ -96,7 +96,8 @@ export async function seedDemoDatabase(
 
     results.forEach((result, index) => {
       if (result.status === "rejected") {
-        const reason = result.reason instanceof Error ? result.reason.message : String(result.reason);
+        const reason =
+          result.reason instanceof Error ? result.reason.message : String(result.reason);
         issues.push(`${resource}[${documents[index]?.id ?? index}]: ${reason}`);
       }
     });
