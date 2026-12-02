@@ -64,7 +64,7 @@ function NavCountBadge({
 }
 
 export function PlanningLayout() {
-  const { t, language } = useI18n();
+  const { t, tc, language } = useI18n();
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
   const { theme, setTheme, toggleDarkMode } = useTheme();
   const { showToast } = useSync();
@@ -120,7 +120,7 @@ export function PlanningLayout() {
           />
         ),
         ariaLabel: counts
-          ? `${t("planningApp.calendar")}, ${t("sidebar.countCalendar", { count: counts.calendar })}`
+          ? `${t("planningApp.calendar")}, ${tc("sidebar.countCalendar", counts.calendar)}`
           : undefined,
         onSelect: () => select("calendar"),
       },
@@ -137,7 +137,7 @@ export function PlanningLayout() {
           />
         ),
         ariaLabel: counts
-          ? `${t("planningApp.events")}, ${t("sidebar.countEvents", { count: counts.events })}`
+          ? `${t("planningApp.events")}, ${tc("sidebar.countEvents", counts.events)}`
           : undefined,
         onSelect: () => select("events"),
       },
@@ -154,7 +154,7 @@ export function PlanningLayout() {
           />
         ),
         ariaLabel: counts
-          ? `${t("common.services")}, ${t("sidebar.countServices", { count: counts.services })}`
+          ? `${t("common.services")}, ${tc("sidebar.countServices", counts.services)}`
           : undefined,
         onSelect: () => select("services"),
       },
@@ -307,7 +307,7 @@ export function PlanningLayout() {
                       }
                       aria-label={
                         counts
-                          ? `${t("sidebar.trash")}, ${t("sidebar.countTrash", { count: counts.trash })}`
+                          ? `${t("sidebar.trash")}, ${tc("sidebar.countTrash", counts.trash)}`
                           : undefined
                       }
                       onClick={() => select("trash")}

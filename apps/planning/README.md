@@ -21,6 +21,26 @@ Run locally with `pnpm --filter @hosanna/planning dev`. The app starts at port 5
 Open `/demo` to start the same deterministic local demo fixture used by Studio.
 Demo mode seeds the shared workspace schema and keeps remote replication off.
 
+## Sidebar item counts
+
+The sidebar reuses Studio's `Badge` treatment in `@hosanna/ui` nav items. Counts
+come from `usePlanningNavCounts`, which subscribes to the organization-scoped
+local database, so they follow workspace switches and mutations without
+downloading records again. Semantics:
+
+- **Calendar**: events starting in the current calendar month. This is the
+  current month on the wall clock, not the month the user navigated to inside
+  the calendar.
+- **Events**: non-deleted events starting now or later.
+- **Services**: non-archived services.
+- **Trash**: soft-deleted services and events together, shown only to users with
+  trash access.
+
+Zero is displayed as `0`. Before the first snapshot the badge shows a short
+placeholder, and if the local database cannot be read the badge is omitted.
+Counts are hidden with the rest of the nav content when the sidebar is
+collapsed, and the nav button's accessible name includes the localized count.
+
 ## UI QA checklist
 
 Run `pnpm test:e2e:planning` for the Planning browser suite. For a manual pass,
