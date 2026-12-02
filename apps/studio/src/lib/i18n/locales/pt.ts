@@ -40,7 +40,7 @@ export const pt = {
     upOneLevel: "Subir um nível",
     upToRoot: "Subir para a pasta Raiz",
     searchLibrary: "Pesquisar biblioteca...",
-    searchCollections: "Pesquisar coleçôes...",
+    searchCollections: "Pesquisar coleções...",
     searchFolders: "Pesquisar pastas...",
     create: "Criar...",
     createNew: "Criar Novo",
@@ -71,8 +71,8 @@ export const pt = {
     compact: "Compacto",
     numberAsc: "Número (Menor-Maior)",
     numberDesc: "Número (Maior-Menor)",
-    songNumberAsc: "Mais Músicas",
-    songNumberDesc: "Menos Musicas",
+    songNumberAsc: "Número da canção (crescente)",
+    songNumberDesc: "Número da canção (decrescente)",
   },
   commandPalette: {
     sections: {
