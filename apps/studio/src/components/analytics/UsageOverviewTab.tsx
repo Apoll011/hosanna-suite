@@ -4,6 +4,7 @@
  */
 
 import { Spinner, Surface } from "@hosanna/ui";
+import { organizationRoleLabel } from "@hosanna/i18n";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { getDatabase } from "@hosanna/workspace-data/db";
 import { useAgenda } from "@/src/hooks/useAgenda";
@@ -19,7 +20,6 @@ import {
   type UsageOverviewSummary,
   type UsageResourceId,
 } from "@/src/lib/usageOverview";
-import { getRoleLabel } from "@/src/utils/settingsUtils";
 import {
   Archive,
   CalendarDays,
@@ -121,7 +121,7 @@ function StorageBar({ percentage }: { percentage: number }) {
 }
 
 export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) => {
-  const { t, locale } = useI18n();
+  const { t, language, locale } = useI18n();
   const { organization } = useAuth();
   const { activeSubscription, isTrialing, currentStatus } = useSubscription();
   const { songsQuery } = useAllSongs();
@@ -367,7 +367,7 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
               <DetailRow
                 key={role}
                 label={t("analytics.usage.details.roleCount", {
-                  role: getRoleLabel(role, t),
+                  role: organizationRoleLabel(role, language),
                 })}
                 value={formatCount(count)}
               />

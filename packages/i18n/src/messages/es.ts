@@ -218,6 +218,7 @@ export const sharedEs: typeof sharedPt = {
       member: "Miembro",
       orgAdmin: "Administrador",
       orgMember: "Miembro",
+      roleUnavailable: "Rol no disponible",
       orgMemberViewer: "Consulta de miembros",
       orgInviter: "Gestor de invitaciones",
       teamViewer: "Consulta de equipos",

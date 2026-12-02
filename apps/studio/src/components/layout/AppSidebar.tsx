@@ -37,7 +37,6 @@ import { createPortal } from "react-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import type { Organization as AuthOrganization } from "../../contexts/AuthContext";
 import { ViewName } from "../../layouts/view";
-import { getRoleLabel } from "../../utils/settingsUtils";
 import { FolderTreeItemNode, FolderTreeNode } from "../explorer";
 
 interface AppSidebarProps {
@@ -374,7 +373,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           <AccountMenu
             variant="extended"
             collapsed={isSidebarCollapsed}
-            triggerSubtitle={getRoleLabel(user.role ?? "org.member")}
+            organizationRole={user.role}
             user={{
               name: user.name,
               email: user.email,

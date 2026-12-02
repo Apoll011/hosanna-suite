@@ -8,13 +8,13 @@
 
 "use client";
 
-import type { Language } from "@hosanna/i18n";
+import { organizationRoleLabel, type Language } from "@hosanna/i18n";
 import { Building2, Check, ChevronDown, LogOut, UserRound } from "lucide-react";
 import React, { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "./cn";
 import { MenuThemeToggle, type MenuThemeValue } from "./MenuThemeToggle";
-import { sharedUiT } from "./sharedT";
+import { detectUiLanguage, sharedUiT } from "./sharedT";
 import { usePresence } from "./usePresence";
 
 export type AccountMenuUser = {
@@ -71,6 +71,7 @@ export type AccountMenuProps = {
   onSignOut?: () => void | Promise<void>;
   /** Current org + list; when `organizations.length > 1`, expand to switch. */
   organization?: AccountMenuOrg | null;
+  organizationRole?: string | null;
   organizations?: AccountMenuOrg[];
   onSwitchOrganization?: (org: AccountMenuOrg) => void | Promise<void>;
   /** Built-in theme row (shared MenuThemeToggle). Prefer this over custom rows. */
@@ -137,6 +138,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
   links = [],
   onSignOut,
   organization,
+  organizationRole,
   organizations = [],
   onSwitchOrganization,
   theme,
@@ -175,6 +177,11 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
   const switchOrgLabel = labels?.switchOrganization ?? t("suite.accountMenu.switchOrganization");
   const themeLabel = labels?.theme ?? t("suite.accountMenu.theme");
   const languageLabel = labels?.language ?? t("suite.accountMenu.language");
+  const resolvedTriggerSubtitle =
+    triggerSubtitle ??
+    (organization
+      ? organizationRoleLabel(organizationRole, detectUiLanguage(language))
+      : undefined);
 
   const showOrg = !hide?.organization && Boolean(organization || organizations.length > 0);
   const showTheme = Boolean(theme) && !hide?.theme;
@@ -461,8 +468,10 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
               )}
             >
               <span className="truncate text-xs font-medium text-m3-text">{displayName}</span>
-              {triggerSubtitle ? (
-                <span className="truncate text-caption text-m3-secondary">{triggerSubtitle}</span>
+              {resolvedTriggerSubtitle ? (
+                <span className="truncate text-caption text-m3-secondary">
+                  {resolvedTriggerSubtitle}
+                </span>
               ) : null}
             </span>
           </div>

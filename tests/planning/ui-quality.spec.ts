@@ -3,6 +3,9 @@ import { expect, test } from "@playwright/test";
 test("Planning service cards open with Enter and service notes have a label", async ({ page }) => {
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await expect(
+    page.getByTestId("planning-sidebar").getByText(/owner|propriet.rio/i),
+  ).toBeVisible();
 
   await page.goto("/hosanna-demo/services?create=1");
   const serviceForm = page.getByRole("dialog");

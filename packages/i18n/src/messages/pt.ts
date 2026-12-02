@@ -216,6 +216,7 @@ export const sharedPt = {
       member: "Membro",
       orgAdmin: "Administrador",
       orgMember: "Membro",
+      roleUnavailable: "Função indisponível",
       orgMemberViewer: "Consulta de membros",
       orgInviter: "Gestor de convites",
       teamViewer: "Consulta de equipas",

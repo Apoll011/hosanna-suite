@@ -244,6 +244,7 @@ export function PlanningLayout() {
                       <AccountMenu
                         variant="extended"
                         collapsed={sidebarCollapsed}
+                        organizationRole={user.role}
                         user={{
                           name: user.name,
                           email: user.email,
