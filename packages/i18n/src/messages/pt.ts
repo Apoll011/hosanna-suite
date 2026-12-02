@@ -3,7 +3,9 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-/** Cross-app UI strings shared by Studio and Auth. */
+import { printPt } from "./print";
+
+/** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedPt = {
   brand: {
     name: "Hosanna",
@@ -19,6 +21,105 @@ export const sharedPt = {
     expand: "Expandir",
     collapse: "Fechar",
     closeNavigation: "Fechar navegação",
+    trash: "Lixeira",
+  },
+  sidebar: {
+    trash: "Lixo",
+  },
+  workspaceData: {
+    hooks: {
+      untitled: "Sem título",
+      songs: {
+        created: "Cântico criado com sucesso!",
+        imported: "Cântico importado com sucesso!",
+        moved: "Cântico movido com sucesso!",
+        deleted: "Cântico enviado para a lixeira.",
+        updated: "Cântico atualizado com sucesso!",
+        restored: "Cântico restaurado com sucesso!",
+        batchMoved: "{count} cânticos movidos.",
+        deleteError: "Erro ao apagar o cântico: {error}",
+        saveError: "Erro ao guardar o cântico: {error}",
+      },
+      folders: {
+        created: "Pasta “{name}” criada.",
+        createError: "Não foi possível criar a pasta.",
+        renamed: "Pasta renomeada.",
+        renameError: "Não foi possível renomear a pasta.",
+        customized: "Pasta personalizada.",
+        customizeError: "Não foi possível personalizar a pasta.",
+        moved: "Pasta movida.",
+        moveError: "Não foi possível mover a pasta.",
+        deleted: "Pasta enviada para a lixeira.",
+        deleteError: "Não foi possível apagar a pasta.",
+        restored: "Pasta restaurada.",
+        restoreError: "Não foi possível restaurar a pasta.",
+      },
+      collections: {
+        created: "Coleção criada com sucesso.",
+        createError: "Não foi possível criar a coleção.",
+        updated: "Coleção atualizada.",
+        updateError: "Não foi possível atualizar a coleção.",
+        deleted: "Coleção enviada para a lixeira.",
+        deleteError: "Não foi possível apagar a coleção.",
+        restored: "Coleção restaurada.",
+        restoreError: "Não foi possível restaurar a coleção.",
+        songsAdded: "Cânticos adicionados à coleção.",
+        songsAddError: "Não foi possível adicionar os cânticos à coleção.",
+        songsRemoved: "Cânticos removidos da coleção.",
+        songsRemoveError: "Não foi possível remover os cânticos da coleção.",
+      },
+    },
+  },
+  trashPage: {
+    loading: "A carregar lixo...",
+    emptyTitle: "O lixo está vazio",
+    emptyDesc:
+      "Os itens apagados aparecem aqui durante 30 dias antes de serem removidos definitivamente.",
+    errorTitle: "Não foi possível carregar o lixo",
+    loadError: "Verifique a ligação e tente novamente.",
+    deletedAt: "Apagado em",
+    permanentDeletion: "Remoção definitiva",
+    restore: "Restaurar",
+  },
+  print: {
+    ...printPt,
+    titles: {
+      songs: "Coletânea ({count} cânticos)",
+      folder: "Pasta: {name}",
+      folders: "Pastas ({count})",
+      collection: "Coleção: {name}",
+      collections: "Coleções ({count})",
+      service: "Plano de culto: {name}",
+      services: "Cultos ({count})",
+      event: "Evento: {name}",
+      events: "Agenda ({count} eventos)",
+      batch: "Lote de impressão ({count} itens)",
+    },
+  },
+  calendar: {
+    title: "Calendário",
+    goToToday: "Ir para hoje",
+    previousPeriod: "Período anterior",
+    nextPeriod: "Próximo período",
+    viewByDay: "Ver por dia",
+    viewByWeek: "Ver por semana",
+    viewByMonth: "Ver por mês",
+    viewByYear: "Ver por ano",
+    viewByAgenda: "Ver por agenda",
+    filterPeople: "Filtrar calendário por pessoa",
+    addEvent: "Adicionar evento",
+    eventCount: "Eventos: {count}",
+    emptyAgendaTitle: "Não há eventos neste mês",
+    emptyAgendaDescription: "Os eventos agendados para este mês aparecerão aqui.",
+    weekViewUnsupported: "A vista semanal não está disponível em dispositivos pequenos.",
+    weekViewUseDayOrMonth: "Mude para a vista diária ou mensal.",
+    emptyDay: "Não há eventos agendados para este dia.",
+    expandPanel: "Expandir painel do calendário",
+    expandForDate: "Expandir calendário para {date}",
+    clickToExpand: "Clique para expandir",
+    eventsScheduledExpand: "{count} eventos agendados. Expandir calendário",
+    eventsScheduled: "{count} eventos agendados",
+    eventsForDate: "Eventos · {date}",
   },
   billing: {
     period: {
@@ -143,6 +244,7 @@ export const sharedPt = {
       member: "Membro",
       orgAdmin: "Administrador",
       orgMember: "Membro",
+      roleUnavailable: "Função indisponível",
       orgMemberViewer: "Consulta de membros",
       orgInviter: "Gestor de convites",
       teamViewer: "Consulta de equipas",
@@ -268,6 +370,7 @@ export const sharedPt = {
       clearSearch: "Limpar pesquisa",
       open: "Abrir paleta de comandos",
       search: "Pesquisar",
+      close: "Fechar paleta de comandos",
     },
     comingSoon: "Em breve",
     switcher: {
@@ -277,6 +380,7 @@ export const sharedPt = {
       empty: "Sem aplicações disponíveis.",
       error: "Não foi possível carregar as aplicações.",
       goHome: "Início Hosanna",
+      current: "Aplicação atual",
     },
     accountMenu: {
       open: "Menu da conta",
@@ -294,6 +398,7 @@ export const sharedPt = {
       title: "Notificações",
       buttonTitle: "Inbox de notificações",
       unreadCount: "{count} não lida(s)",
+      unreadItem: "Não lida",
       markAllRead: "Marcar todas como lidas",
       readAll: "Ler todas",
       all: "Todas ({count})",

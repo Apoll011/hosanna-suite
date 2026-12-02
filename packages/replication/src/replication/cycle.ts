@@ -37,7 +37,7 @@ function checkpointToIso(cp: Checkpoint): string {
  */
 export async function replicateCollection<T extends SyncableDoc & Record<string, unknown>>(
   collection: AnyCollection,
-  collectionName: string,
+  config: ReplicationCollectionConfig,
   http: ReplicationHttpClient,
   storage: ReplicationStorage,
   forceFullPull = false,
@@ -45,48 +45,51 @@ export async function replicateCollection<T extends SyncableDoc & Record<string,
 ): Promise<void> {
   if (shouldAbort()) return;
 
+  const collectionName = config.name;
   const checkpoint = await loadCheckpoint(storage, collectionName);
   const serverCache = await hydrateServerCache(storage, collectionName);
   const localFields = collection.getLocalFieldNames();
   let cacheDirty = false;
 
-  const checkpointTs = checkpoint ? checkpointToIso(checkpoint) : null;
   const allDocs = (collection as unknown as HosanaCollection<T>).getAllRaw();
 
-  const toPush = allDocs.filter((d) => {
-    const stripped = stripNonReplicatedFields(d, localFields);
-    const newState = {
-      ...stripped,
-      _deleted: !!stripped._deleted,
-    } as T & { _deleted: boolean };
+  if (config.push !== false) {
+    const checkpointTs = checkpoint ? checkpointToIso(checkpoint) : null;
+    const toPush = allDocs.filter((d) => {
+      const stripped = stripNonReplicatedFields(d, localFields);
+      const newState = {
+        ...stripped,
+        _deleted: !!stripped._deleted,
+      } as T & { _deleted: boolean };
 
-    const cached = serverCache.get(d.id) as (T & { _deleted: boolean }) | undefined;
+      const cached = serverCache.get(d.id) as (T & { _deleted: boolean }) | undefined;
 
-    if (cached) {
-      return (
-        newState._deleted !== !!cached._deleted ||
-        newState.updatedAt !== cached.updatedAt ||
-        !deepEqual(
-          omitVolatile(newState as Record<string, unknown>),
-          omitVolatile(cached as Record<string, unknown>),
-        )
-      );
+      if (cached) {
+        return (
+          newState._deleted !== !!cached._deleted ||
+          newState.updatedAt !== cached.updatedAt ||
+          !deepEqual(
+            omitVolatile(newState as Record<string, unknown>),
+            omitVolatile(cached as Record<string, unknown>),
+          )
+        );
+      }
+
+      return !checkpointTs || (typeof d.updatedAt === "string" && d.updatedAt > checkpointTs);
+    });
+
+    if (toPush.length > 0 && !shouldAbort()) {
+      cacheDirty =
+        (await pushPendingChanges(
+          collection,
+          collectionName,
+          http,
+          serverCache,
+          toPush,
+          localFields,
+          shouldAbort,
+        )) || cacheDirty;
     }
-
-    return !checkpointTs || (typeof d.updatedAt === "string" && d.updatedAt > checkpointTs);
-  });
-
-  if (toPush.length > 0 && !shouldAbort()) {
-    cacheDirty =
-      (await pushPendingChanges(
-        collection,
-        collectionName,
-        http,
-        serverCache,
-        toPush,
-        localFields,
-        shouldAbort,
-      )) || cacheDirty;
   }
 
   if (shouldAbort()) return;
@@ -234,7 +237,7 @@ export async function runSyncCycle(
           console.warn(`[replication] collection "${cfg.name}" missing on db — skipping`);
           return Promise.resolve();
         }
-        return replicateCollection(collection, cfg.name, http, storage, forceFullPull, shouldAbort);
+        return replicateCollection(collection, cfg, http, storage, forceFullPull, shouldAbort);
       }),
     );
   }

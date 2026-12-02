@@ -11,7 +11,7 @@ import { useI18n } from "@/lib/ui/i18n";
 import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Spinner, GoogleTextField } from "@hosanna/ui";
 
 export function NewOrganizationPage() {
@@ -116,13 +116,11 @@ export function NewOrganizationPage() {
     }
   };
 
-  const handleKeyDown = (e: KeyboardEvent) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      if (step === 1 && isStep1Valid) handleNext();
-      if (step === 2 && isStep2Valid) handleNext();
-      if (step === 3 && isStep3Valid) void handleCreateSubmit();
-    }
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (step === 1 && isStep1Valid) handleNext();
+    else if (step === 2 && isStep2Valid) handleNext();
+    else if (step === 3 && isStep3Valid) void handleCreateSubmit();
   };
 
   const getStepSubtitle = () => {
@@ -165,7 +163,7 @@ export function NewOrganizationPage() {
             </div>
           </div>
 
-          <form onKeyDown={handleKeyDown} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {step === 1 && (
               <div className="space-y-5 animate-in fade-in duration-200">
                 <GoogleTextField

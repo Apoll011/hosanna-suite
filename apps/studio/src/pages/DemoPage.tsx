@@ -4,11 +4,8 @@
  */
 
 import { Spinner } from "@hosanna/ui";
-import { captureOnboardingQueryParams } from "@/src/lib/tour";
+import { DEMO_ORG_SLUG, startDemoSession } from "@hosanna/demo";
 import React, { useEffect, useRef, useState } from "react";
-import { getDatabase } from "../db";
-import { clearDemoData, enableDemoMode, DEMO_ORG_SLUG } from "../demo/index";
-import { seedDemoDatabase } from "../demo/seedDemoDatabase";
 
 /**
  * The `/demo` entry point.
@@ -29,22 +26,9 @@ export const DemoPage: React.FC = () => {
 
     async function initDemo() {
       try {
-        // Wipe any previous demo session (stale IDB + singletons) before starting fresh.
-        await clearDemoData();
-
-        // Re-apply onboarding intent from the URL after the wipe.
-        captureOnboardingQueryParams(window.location.search);
-
-        // Activate demo mode before doing anything else so that the
-        // re-booted app can detect it immediately.
-        enableDemoMode();
-
         const locale = (typeof navigator !== "undefined" && navigator.language) || "pt";
+        await startDemoSession(locale, window.location.search);
 
-        const db = await getDatabase();
-        await seedDemoDatabase(db, locale);
-
-        // Hard navigation so App.tsx re-mounts with isDemoMode() === true.
         window.location.replace(`/${DEMO_ORG_SLUG}/folders`);
       } catch (err) {
         console.error("[Demo] Failed to initialise demo mode:", err);

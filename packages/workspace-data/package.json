@@ -1,0 +1,68 @@
+{
+  "name": "@hosanna/workspace-data",
+  "version": "1.6.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Shared local-first domain database, API client, and replication wiring for Hosanna workspaces",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./api": {
+      "types": "./src/api/index.ts",
+      "default": "./src/api/index.ts"
+    },
+    "./api/*": {
+      "types": "./src/api/*.ts",
+      "default": "./src/api/*.ts"
+    },
+    "./db": {
+      "types": "./src/db/index.ts",
+      "default": "./src/db/index.ts"
+    },
+    "./db/*": {
+      "types": "./src/db/*.ts",
+      "default": "./src/db/*.ts"
+    },
+    "./types": {
+      "types": "./src/types/index.ts",
+      "default": "./src/types/index.ts"
+    },
+    "./react": {
+      "types": "./src/react/index.ts",
+      "default": "./src/react/index.ts"
+    },
+    "./search": {
+      "types": "./src/search.ts",
+      "default": "./src/search.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"test/**/*.test.ts\"",
+    "lint": "eslint --config ../config/eslint.config.js ."
+  },
+  "dependencies": {
+    "@hosanna/auth": "workspace:*",
+    "@hosanna/chordpro": "workspace:*",
+    "@hosanna/i18n": "workspace:*",
+    "@hosanna/replication": "workspace:*",
+    "@hosanna/types": "workspace:*",
+    "liqe": "^3.8.7",
+    "openapi-fetch": "^0.17.0"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@hosanna/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "^19.2.17",
+    "react": "^19.2.0",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:",
+    "eslint": "^9.32.0"
+  }
+}

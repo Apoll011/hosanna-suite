@@ -1,9 +1,9 @@
 {
   "name": "@hosanna/ui",
-  "version": "2.2.0",
+  "version": "2.4.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "Hosanna shared UI primitives for Studio, Auth, and SaaS",
+  "description": "Hosanna shared UI primitives for Studio, Planning, Auth, and SaaS",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -26,7 +26,8 @@
     "./css": {
       "types": "./src/global.css.d.ts",
       "default": "./src/global.css"
-    }
+    },
+    "./workspace.css": "./src/workspace.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -2,7 +2,7 @@
 import { Button } from "@hosanna/ui";
 import type { SongScoreLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Song } from "@/src/types";
+import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusic, MoreVertical } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";

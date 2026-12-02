@@ -3,6 +3,7 @@ import {
   ROLE_PRESETS,
   can,
   canAssignRole,
+  isOwner,
   normalizeAssignedRoles,
   serializeAssignedRoles,
   type RoleId,
@@ -82,6 +83,65 @@ export function toggleRole(current: MemberRoleSource, role: RoleId, enabled: boo
 }
 
 export type MemberLike = { id: string; role: string };
+
+export type OwnershipTransferMember = { id: string; userId: string; role: string };
+
+export type OwnershipTransferPlan<
+  TMember extends OwnershipTransferMember = OwnershipTransferMember,
+> = {
+  currentOwner: TMember;
+  targetOwner: TMember;
+  currentOwnerNextRole: string;
+};
+
+export type OwnershipTransferPlanResult<
+  TMember extends OwnershipTransferMember = OwnershipTransferMember,
+> =
+  | { ok: true; plan: OwnershipTransferPlan<TMember> }
+  | { ok: false; reason: "not_owner" | "not_sole_owner" | "invalid_target" };
+
+export function planOrganizationOwnershipTransfer<TMember extends OwnershipTransferMember>(
+  members: readonly TMember[],
+  currentUserId: string,
+  targetMemberId: string,
+): OwnershipTransferPlanResult<TMember> {
+  const currentOwner = members.find(
+    (member) => member.userId === currentUserId && isOwner(member.role),
+  );
+  if (!currentOwner) return { ok: false, reason: "not_owner" };
+
+  const owners = members.filter((member) => isOwner(member.role));
+  if (owners.length !== 1 || owners[0]?.id !== currentOwner.id) {
+    return { ok: false, reason: "not_sole_owner" };
+  }
+
+  const targetOwner = members.find(
+    (member) => member.id === targetMemberId && member.userId !== currentUserId,
+  );
+  if (!targetOwner || isOwner(targetOwner.role)) {
+    return { ok: false, reason: "invalid_target" };
+  }
+
+  return {
+    ok: true,
+    plan: {
+      currentOwner,
+      targetOwner,
+      currentOwnerNextRole: serializeAssignedRoles(["org.admin"]),
+    },
+  };
+}
+
+export function isOnlyOrganizationOwner(
+  members: readonly { userId: string; role: string }[],
+  userId: string,
+): boolean {
+  return (
+    Boolean(userId) &&
+    members.some((member) => member.userId === userId && isOwner(member.role)) &&
+    members.filter((member) => isOwner(member.role)).length === 1
+  );
+}
 
 export function isLastMemberManager(members: readonly MemberLike[], memberId: string): boolean {
   const target = members.find((member) => member.id === memberId);

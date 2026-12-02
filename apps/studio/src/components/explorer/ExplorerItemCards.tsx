@@ -2,7 +2,8 @@
 import { Button } from "@hosanna/ui";
 import type { SongScoreLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Song } from "@/src/types";
+import { activateOnKey } from "@/src/lib/a11y";
+import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusicIcon, MoreVertical } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
@@ -52,6 +53,9 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
 
     return (
       <div
+        role="button"
+        tabIndex={0}
+        onKeyDown={activateOnKey}
         data-item-id={folder.id}
         data-item-type="folder"
         draggable={Boolean(onDragStart)}
@@ -168,6 +172,9 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
 
     return (
       <div
+        role="button"
+        tabIndex={0}
+        onKeyDown={activateOnKey}
         data-item-id={song.id}
         data-item-type="song"
         draggable={Boolean(onDragStart)}

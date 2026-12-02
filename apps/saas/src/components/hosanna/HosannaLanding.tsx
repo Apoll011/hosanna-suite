@@ -212,7 +212,7 @@ function HowItWorks() {
               key={s.n}
               className="reveal rounded-2xl border border-slate-200 bg-white p-7 text-[#021433] transition-all hover:-translate-y-1 shadow-lg"
             >
-              <div className="font-display text-4xl text-[#0284c7] font-bold">{s.n}</div>
+              <div className="font-display text-4xl text-[#0369a1] font-bold">{s.n}</div>
               <h3 className="mt-3 font-display text-xl font-semibold text-[#021433]">{s.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{s.body}</p>
             </div>
@@ -253,7 +253,7 @@ function LiveWorship() {
                 key={label}
                 className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
               >
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-50 border border-sky-200 text-[#0284c7]">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-sky-50 border border-sky-200 text-[#0369a1]">
                   <Icon className="h-4 w-4" />
                 </div>
                 <span className="text-sm font-medium text-[#021433]">{label}</span>
@@ -288,7 +288,7 @@ function AnySize() {
         </SectionHeader>
         <div className="mt-14 grid gap-6 md:grid-cols-2">
           <div className="reveal rounded-2xl border border-slate-200 bg-white p-8 text-[#021433] shadow-lg">
-            <ShieldCheck className="h-8 w-8 text-[#0284c7]" />
+            <ShieldCheck className="h-8 w-8 text-[#0369a1]" />
             <h3 className="mt-4 font-display text-xl font-semibold text-[#021433]">
               {t("landing.anySize.privateLibTitle")}
             </h3>
@@ -297,7 +297,7 @@ function AnySize() {
             </p>
           </div>
           <div className="reveal rounded-2xl border border-slate-200 bg-white p-8 text-[#021433] shadow-lg">
-            <Users className="h-8 w-8 text-[#0284c7]" />
+            <Users className="h-8 w-8 text-[#0369a1]" />
             <h3 className="mt-4 font-display text-xl font-semibold text-[#021433]">
               {t("landing.anySize.multiTeamTitle")}
             </h3>
@@ -334,8 +334,8 @@ function ExportSection() {
         </div>
         <div className="reveal">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg text-[#021433]">
-            <div className="mb-4 flex items-center gap-2 text-sm font-medium text-[#0284c7]">
-              <FileDown className="h-4 w-4 text-[#0284c7]" />{" "}
+            <div className="mb-4 flex items-center gap-2 text-sm font-medium text-[#0369a1]">
+              <FileDown className="h-4 w-4 text-[#0369a1]" />{" "}
               {t("landing.export.sampleServiceTitle")}
             </div>
             <div className="space-y-2 text-sm">
@@ -417,7 +417,7 @@ function Pricing() {
           </p>
 
           <div className="reveal mx-auto mt-6 flex max-w-xl items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-700 shadow-lg">
-            <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#0284c7]" />
+            <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#0369a1]" />
             <p>
               <span className="font-semibold text-[#021433]">
                 {t("landing.pricing.multiCampusLabel")}
@@ -528,7 +528,7 @@ function OpenSource() {
           </div>
         </div>
         <div className="reveal hidden rounded-2xl border border-slate-200 bg-white p-6 text-sm shadow-lg md:block">
-          <div className="font-mono text-xs text-[#0284c7] font-bold">Apache License 2.0</div>
+          <div className="font-mono text-xs text-[#0369a1] font-bold">Apache License 2.0</div>
           <div className="mt-2 text-slate-600">github.com/Apoll011/Hosanna</div>
           <div className="text-slate-600">github.com/Apoll011/hosanna-suite</div>
         </div>

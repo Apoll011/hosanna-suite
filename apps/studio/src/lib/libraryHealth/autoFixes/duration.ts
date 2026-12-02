@@ -4,8 +4,8 @@
  */
 
 import { parseChordPro } from "@hosanna/chordpro";
-import { youtubeApi } from "../../../api/youtube";
-import type { Song } from "../../../types";
+import { youtubeApi } from "@hosanna/workspace-data/api/youtube";
+import type { Song } from "@hosanna/workspace-data/types";
 import { injectChordProDirective } from "./chordProMeta";
 import type { LibraryHealthAutoFix } from "./types";
 import { extractYouTubeVideoId } from "./youtubeId";

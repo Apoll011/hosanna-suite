@@ -407,9 +407,12 @@ export function ChordProDiffEditor({
   const rootClass = ["hcd-root", className].filter(Boolean).join(" ");
   const primaryLabel = undone === 0 ? labels.apply : fill(labels.applyPartial, { kept, total });
 
+  /* eslint-disable jsx-a11y/no-noninteractive-element-interactions */
   return (
     <div
       ref={rootRef}
+      role="application"
+      aria-label={typeof title === "string" ? title : `${labels.original} / ${labels.modified}`}
       className={rootClass}
       data-hcd-theme={theme}
       tabIndex={-1}
@@ -556,6 +559,7 @@ export function ChordProDiffEditor({
       </div>
     </div>
   );
+  /* eslint-enable jsx-a11y/no-noninteractive-element-interactions */
 }
 
 export default ChordProDiffEditor;

@@ -187,7 +187,7 @@ export function WorkspaceNavItem({
       title={title ?? (collapsed ? String(label) : undefined)}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex min-h-10 w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[.99]",
+        "group flex min-h-10 w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-[13px] font-medium transition-[background-color,color,transform] duration-150 active:scale-[.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary",
         active
           ? "bg-m3-primary/10 text-m3-primary"
           : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text",
@@ -289,7 +289,7 @@ export function WorkspaceAddressBar({
           disabled={backDisabled}
           title={backLabel}
           aria-label={backLabel}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-m3-border bg-m3-card text-m3-primary transition-colors hover:bg-m3-hover disabled:cursor-default disabled:opacity-40"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-m3-control-border bg-m3-card text-m3-primary transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-default disabled:opacity-40"
         >
           <CornerLeftUp className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -342,7 +342,7 @@ export function WorkspaceAddressBar({
               }}
               placeholder={search.placeholder}
               aria-label={search.label}
-              className="h-10 w-full rounded-lg border border-m3-border bg-m3-card py-2 pl-10 pr-10 text-sm text-m3-text outline-none transition-[border-color,box-shadow] placeholder:text-m3-input focus:border-m3-primary focus:ring-2 focus:ring-m3-primary/20"
+              className="h-10 w-full rounded-lg border border-m3-control-border bg-m3-card py-2 pl-10 pr-10 text-sm text-m3-text outline-none transition-[border-color,box-shadow] placeholder:text-m3-input focus:border-m3-primary focus:ring-2 focus:ring-m3-primary/20"
             />
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-m3-secondary"

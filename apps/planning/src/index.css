@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+@import "tailwindcss" source(none);
+@source ".";
+@source "../../../packages";
+@custom-variant dark (&:where(.dark, .dark *));
+@import "@hosanna/ui/workspace.css";

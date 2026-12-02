@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/ui/i18n";
 import { navigateAfterOrgReady } from "@/lib/auth/redirect";
 import { onboardingNavLinks } from "@/lib/auth/onboarding-nav";
 import { resolveOrgTrialGate, type OrgTrialGate } from "@/lib/auth/trial-gate";
+import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { Button, GoogleTextField, Spinner } from "@hosanna/ui";
 import {
   ArrowLeft,
@@ -26,16 +27,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-
-interface UserInvitation {
-  id: string;
-  organizationId: string;
-  organizationName?: string;
-  email: string;
-  role: string;
-  status: "pending" | "accepted" | "rejected" | "canceled";
-}
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 type OrgSummary = { id: string; name: string; slug: string; logo?: string | null };
 
@@ -52,6 +44,10 @@ const DEFAULT_PLAN_PRICING: {
 export function OnboardingPage() {
   const router = useRouter();
   const { t, locale } = useI18n();
+  const pendingInvitations = usePendingInvitations();
+  const invitations = pendingInvitations.invitations;
+  const isFetchingInvitations = pendingInvitations.isLoading;
+  const processingInvId = pendingInvitations.processing?.id ?? null;
   const [mode, setMode] = useState<"choose" | "create" | "trial">("choose");
   const [orgName, setOrgName] = useState("");
   const [orgSlug, setOrgSlug] = useState("");
@@ -63,9 +59,6 @@ export function OnboardingPage() {
   const [trialOrg, setTrialOrg] = useState<{ id: string; slug: string } | null>(null);
   const [annual, setAnnual] = useState(false);
   const [planPricing, setPlanPricing] = useState(DEFAULT_PLAN_PRICING);
-  const [invitations, setInvitations] = useState<UserInvitation[]>([]);
-  const [isFetchingInvitations, setIsFetchingInvitations] = useState(true);
-  const [processingInvId, setProcessingInvId] = useState<string | null>(null);
   const [existingOrgs, setExistingOrgs] = useState<OrgSummary[]>([]);
   const [activeOrgId, setActiveOrgId] = useState<string | null>(null);
   const [isLoadingOrgs, setIsLoadingOrgs] = useState(true);
@@ -109,26 +102,7 @@ export function OnboardingPage() {
     });
   }, [router]);
 
-  const fetchUserInvitations = useCallback(async () => {
-    setIsFetchingInvitations(true);
-    try {
-      const res = await authClient.organization.listUserInvitations({ query: {} });
-      if (res.data) {
-        const pendingInvs = (res.data as unknown as UserInvitation[]).filter(
-          (inv) => inv.status === "pending",
-        );
-        setInvitations(pendingInvs);
-      }
-    } catch {
-      /* ignore invitation fetch errors — onboarding still works */
-    } finally {
-      setIsFetchingInvitations(false);
-    }
-  }, []);
-
   useEffect(() => {
-    void fetchUserInvitations();
-
     let cancelled = false;
     setIsLoadingOrgs(true);
 
@@ -174,7 +148,7 @@ export function OnboardingPage() {
     return () => {
       cancelled = true;
     };
-  }, [fetchUserInvitations]);
+  }, []);
 
   const activeOrg = useMemo(
     () => existingOrgs.find((o) => o.id === activeOrgId) ?? null,
@@ -260,45 +234,25 @@ export function OnboardingPage() {
   };
 
   const handleAcceptInvitation = async (invitationId: string) => {
-    setProcessingInvId(invitationId);
     setErrorMsg("");
-    try {
-      const { data, error } = await authClient.organization.acceptInvitation({ invitationId });
-      if (error) {
-        setErrorMsg(error.message || "Could not accept invitation.");
-        setProcessingInvId(null);
-        return;
-      }
-      const orgData = data as { organization?: { slug?: string }; slug?: string } | null;
-      const slug = orgData?.organization?.slug || orgData?.slug;
-      if (slug) {
-        await authClient.organization.setActive({ organizationSlug: slug });
-        goToStudio(slug);
-      } else {
-        await fetchUserInvitations();
-        setProcessingInvId(null);
-      }
-    } catch (err: unknown) {
-      setErrorMsg((err as Error)?.message || "Failed to accept invitation.");
-      setProcessingInvId(null);
+    const result = await pendingInvitations.accept(invitationId);
+    if (!result.ok) {
+      setErrorMsg(t("account.invitations.acceptError"));
+      return;
+    }
+    if (result.slug) {
+      await authClient.organization.setActive({ organizationSlug: result.slug });
+      goToStudio(result.slug);
+    } else {
+      await pendingInvitations.refresh();
     }
   };
 
   const handleRejectInvitation = async (invitationId: string) => {
-    setProcessingInvId(invitationId);
     setErrorMsg("");
-    try {
-      const { error } = await authClient.organization.rejectInvitation({ invitationId });
-      if (error) {
-        setErrorMsg(error.message || "Could not decline invitation.");
-        setProcessingInvId(null);
-        return;
-      }
-      setInvitations((prev) => prev.filter((i) => i.id !== invitationId));
-    } catch (err: unknown) {
-      setErrorMsg((err as Error)?.message || "Failed to decline invitation.");
-    } finally {
-      setProcessingInvId(null);
+    const result = await pendingInvitations.decline(invitationId);
+    if (!result.ok) {
+      setErrorMsg(t("account.invitations.declineError"));
     }
   };
 

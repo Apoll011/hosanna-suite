@@ -15,7 +15,7 @@
 
 **Local data**
 
-- Custom IndexedDB engine under `src/db/` (ex-RxDB)
+- `@hosanna/workspace-data` over `@hosanna/replication`
 - Collections: `songs`, `folders`, `collections`, `services`, `agendaEvents`
 - Replication: push then pull on a ~15s interval, on `online`, and on local change bus / AI `studio_sync`
 
@@ -29,6 +29,39 @@
 
 - `VITE_API_URL` or `localStorage.server_url`, defaulting toward `/api`
 - Auth baseURL strips trailing `/api` so Better Auth hits `{origin}/api/auth/...`
+
+---
+
+## Hosanna Planning
+
+**What it is:** Preact + Vite application for calendar, events, and services.
+
+Planning is a standalone app with its own routes, locale overlays, and page
+implementations. It uses `@hosanna/ui` for workspace chrome,
+`@hosanna/auth` for the shared Better Auth client and personal settings, and
+`@hosanna/workspace-data` for the shared IndexedDB schema, API client, domain
+types, and replication configuration.
+
+**Initial routes:** `/:org/calendar` is the landing page, `/:org/events` is the
+agenda/events view, and `/:org/services` plus `/:org/services/:id` provide the
+service list and editor. Legacy `/:org/agenda` redirects to Events. `/demo`
+starts the shared local demo fixture and lands on the Planning Calendar.
+
+Studio and Planning share the workspace schema, organization-scope rules,
+replication protocol, and API infrastructure. Browser origin isolation gives
+each app its own local database and checkpoints. Planning owns its page
+components and locale overlays; common shell components and tokens stay in
+`@hosanna/ui`.
+
+Studio and Planning use `@hosanna/demo` for the same local demo organization,
+deterministic fixtures, storage flags, and seeding flow. Browser storage is
+origin-scoped, so edits remain local to each app's demo database.
+
+Shared personal settings and marquee selection hooks live in `@hosanna/ui`;
+ChordPro preview settings and pitch overlays live in `@hosanna/print`. Planning
+also mounts Logos AI with the shared `/api/ai` client and service catalog. Its
+host profile supports standard chat and service proposals, without custom tools
+or song editing.
 
 ---
 
@@ -96,11 +129,11 @@ ChordPro tools can work without org context; library/service tools need session 
 
 ## Client comparison
 
-| Concern        | Studio                    | Flutter                            | MCP                    |
-| -------------- | ------------------------- | ---------------------------------- | ---------------------- |
-| Primary UX     | Plan & edit               | Perform & read                     | Automate via AI        |
-| Local store    | IndexedDB                 | Drift/SQLite                       | None                   |
-| Sync           | Full 5 collections        | songs/folders/collections/services | N/A (direct API tools) |
-| Auth transport | Cookies                   | Cookies + Bearer                   | OAuth / Bearer         |
-| ChordPro       | `@hosanna/chordpro`       | Dart port                          | Server-side package    |
-| AI             | Logos UI → `/api/ai/chat` | —                                  | MCP tools              |
+| Concern        | Studio                    | Planning                    | Flutter                            | MCP                 |
+| -------------- | ------------------------- | --------------------------- | ---------------------------------- | ------------------- |
+| Primary UX     | Library & edit            | Calendar, events & services | Perform & read                     | Automate via AI     |
+| Local store    | IndexedDB                 | Shared Studio IndexedDB     | Drift/SQLite                       | None                |
+| Sync           | Full 5 collections        | Shared Studio replication   | songs/folders/collections/services | N/A                 |
+| Auth transport | Cookies                   | Shared Studio Better Auth   | Cookies + Bearer                   | OAuth / Bearer      |
+| ChordPro       | `@hosanna/chordpro`       | Shared service/song data    | Dart port                          | Server-side package |
+| AI             | Logos UI → `/api/ai/chat` | Logos UI → `/api/ai/chat`   | —                                  | MCP tools           |

@@ -25,7 +25,8 @@ export function recordToolTiming(tool: string, durationMs: number, ok = true): v
 }
 
 export function recentToolTimings(limit = 20): ToolTimingSample[] {
-  return samples.slice(-Math.min(limit, samples.length));
+  const count = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : 0;
+  return count === 0 ? [] : samples.slice(-Math.min(count, samples.length));
 }
 
 export function toolTimingSummary(): {

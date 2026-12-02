@@ -17,6 +17,7 @@ import { sharedUiT } from "./sharedT";
 import { SuiteAppIcon } from "./SuiteAppIcon";
 import { loadSuiteApps, peekSuiteAppsCache, type SuiteCatalogApp } from "./suiteAppsCache";
 import { localizeSuiteApps } from "./suiteLabels";
+import { useFocusTrap } from "./useFocusTrap";
 import { usePresence } from "./usePresence";
 
 export type AppSwitcherApp = SuiteCatalogApp;
@@ -78,8 +79,10 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
 }) => {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const panelMounted = usePresence(open);
+  useFocusTrap(open, panelRef);
   const t = useMemo(() => sharedUiT(language), [language]);
   const catalogT = translate ?? t;
 
@@ -103,6 +106,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
   const emptyLabel = labels?.empty ?? t("suite.switcher.empty");
   const errorLabel = labels?.error ?? t("suite.switcher.error");
   const goHomeLabel = labels?.goHome ?? t("suite.switcher.goHome");
+  const currentLabel = t("suite.switcher.current");
 
   const greeting = greetingTemplate.replace(
     "{name}",
@@ -153,10 +157,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
-      }
+      if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKey);
@@ -214,11 +215,13 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
 
       {panelMounted ? (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
           aria-label={openLabel}
           aria-hidden={!open}
           inert={!open}
+          tabIndex={-1}
           className={`absolute right-0 z-50 mt-2 w-[min(100vw-2rem,22rem)] overflow-hidden rounded-2xl border border-m3-border/70 bg-m3-card shadow-[0_16px_48px_-16px_rgb(0_0_0_/0.4)] [--hosanna-origin:top_right] ${open ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
         >
           <div className="flex items-center justify-between gap-2 border-b border-m3-border/60 px-4 py-3">
@@ -227,7 +230,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
               <button
                 type="button"
                 onClick={goHome}
-                className="inline-flex items-center gap-1.5 rounded-full bg-m3-sidebar/80 px-2.5 py-1 text-[11px] font-semibold text-m3-primary transition-colors hover:bg-m3-hover"
+                className="inline-flex items-center gap-1.5 rounded-full bg-m3-sidebar/80 px-2.5 py-1 text-[11px] font-semibold text-m3-primary transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
               >
                 <Home className="h-3.5 w-3.5" aria-hidden />
                 {goHomeLabel}
@@ -255,7 +258,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
                         title={app.name}
                         onClick={() => onSelect(app)}
                         className={cn(
-                          "flex w-full flex-col items-center gap-2 rounded-2xl px-2 py-3 text-center transition-colors",
+                          "flex w-full flex-col items-center gap-2 rounded-2xl px-2 py-3 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary",
                           openable
                             ? "hover:bg-m3-hover cursor-pointer"
                             : "cursor-not-allowed opacity-55",
@@ -265,6 +268,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
                         <SuiteAppIcon logoUrl={app.logoUrl} accent={app.accent} size="sm" />
                         <span className="line-clamp-2 w-full text-[11px] font-semibold leading-tight text-m3-text">
                           {app.shortName || app.name}
+                          {isCurrent ? <span className="sr-only"> ({currentLabel})</span> : null}
                         </span>
                       </button>
                     </li>
@@ -273,9 +277,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
                 {hasComingSoon ? (
                   <li>
                     <div
-                      role="presentation"
                       title={comingSoonLabel}
-                      aria-label={comingSoonLabel}
                       className="flex w-full flex-col items-center gap-2 rounded-2xl px-2 py-3 text-center opacity-55"
                     >
                       <SuiteAppIcon size="sm" />

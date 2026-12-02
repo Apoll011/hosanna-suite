@@ -12,6 +12,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "test:e2e": "playwright test",
+    "test:e2e:planning": "playwright test --config playwright.planning.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "test:workspace": "node --test scripts/workspace-health.test.mjs",
     "metrics": "pnpm --filter @hosanna/metrics exec tsx src/cli.ts",
@@ -40,6 +41,7 @@
     "tailwint": "^1.1.16",
     "turbo": "^2.11.10",
     "typescript": "catalog:",
+    "wrangler": "^4.158.0",
     "yaml": "^2.9.1"
   }
 }

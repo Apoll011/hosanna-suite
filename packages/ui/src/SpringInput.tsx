@@ -5,6 +5,7 @@ import React, {
   forwardRef,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -61,9 +62,10 @@ export const SpringInput = forwardRef<HTMLInputElement, SpringInputProps>(functi
   },
   forwardedRef,
 ) {
-  const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, "-") : undefined);
-  const errorId = error && inputId ? `${inputId}-error` : undefined;
-  const helperId = helperText && !error && inputId ? `${inputId}-helper` : undefined;
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const errorId = error ? `${inputId}-error` : undefined;
+  const helperId = helperText && !error ? `${inputId}-helper` : undefined;
 
   const controlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(() => String(defaultValue ?? ""));
@@ -290,7 +292,7 @@ export const SpringInput = forwardRef<HTMLInputElement, SpringInputProps>(functi
     ? "border-m3-danger/50 focus-within:border-m3-danger focus-within:ring-m3-danger/20"
     : valid
       ? "border-m3-success/40 focus-within:border-m3-success/60 focus-within:ring-m3-success/15"
-      : "border-m3-border hover:border-m3-primary/40 focus-within:border-m3-primary focus-within:ring-m3-primary/25";
+      : "border-m3-control-border hover:border-m3-primary/40 focus-within:border-m3-primary focus-within:ring-m3-primary/25";
 
   return (
     <div className={`w-full flex flex-col gap-1.5 ${className}`}>

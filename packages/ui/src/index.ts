@@ -96,7 +96,11 @@ export {
 } from "./suiteLabels";
 export { Surface, type SurfaceProps } from "./Surface";
 export { Tabs, type TabItem } from "./Tabs";
+export { useFocusTrap } from "./useFocusTrap";
+export { useMarqueeSelection, type SelectionBox } from "./useMarqueeSelection";
+export { usePersonalSettings } from "./usePersonalSettings";
 export { usePresence } from "./usePresence";
+export { sharedUiT } from "./sharedT";
 export {
   WorkspaceAddressBar,
   WorkspaceFrame,

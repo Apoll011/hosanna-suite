@@ -50,6 +50,7 @@ export const NotifyToggle: React.FC<NotifyToggleProps> = ({
       <span
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         className={`relative inline-flex h-6 w-10 shrink-0 items-center rounded-full transition-colors ${
           checked ? "bg-sky-500" : "bg-slate-200 dark:bg-slate-700"
         }`}

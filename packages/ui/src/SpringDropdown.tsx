@@ -315,6 +315,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
       <button
         ref={triggerRef}
         type="button"
+        role="combobox"
         disabled={disabled}
         aria-haspopup="listbox"
         aria-controls={listboxId}
@@ -344,7 +345,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
             setOpen(false);
           }
         }}
-        className={`inline-flex h-8 min-w-0 items-center gap-2 rounded-lg border border-m3-border bg-m3-card px-2.5 text-xs font-medium text-m3-text shadow-xs transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none ${className}`}
+        className={`inline-flex h-8 min-w-0 items-center gap-2 rounded-lg border border-m3-control-border bg-m3-card px-2.5 text-xs font-medium text-m3-text shadow-xs transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none ${className}`}
       >
         {props.mode === "multiple" ? (
           <span className="flex shrink-0 items-center -space-x-1">
@@ -373,10 +374,10 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
             {props.startAdornment}
           </span>
         ) : null}
-        <span className="max-w-[140px] truncate">{summary}</span>
+        <span className="max-w-35 truncate">{summary}</span>
         <ChevronDown
           ref={chevronRef}
-          className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
+          className="ml-auto h-3.5 w-3.5 shrink-0 text-m3-secondary"
           aria-hidden
         />
       </button>
@@ -393,7 +394,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
         <span
           ref={highlightRef}
           aria-hidden
-          className="pointer-events-none absolute left-[5px] right-[5px] top-0 rounded-lg bg-m3-hover"
+          className="pointer-events-none absolute left-1.25 right-1.25 top-0 rounded-lg bg-m3-hover"
           style={{ opacity: 0 }}
         />
         {options.map((option, index) => {

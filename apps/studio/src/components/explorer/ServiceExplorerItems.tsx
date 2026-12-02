@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Button, Badge } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import { Service } from "@/src/types";
+import { activateOnKey } from "@/src/lib/a11y";
+import { Service } from "@hosanna/workspace-data/types";
 import { Archive, Calendar, Church, MoreVertical } from "lucide-react";
 import React from "react";
 
@@ -40,6 +41,9 @@ export const ServiceGridCard: React.FC<ServiceGridCardProps> = React.memo(
 
     return (
       <div
+        role="button"
+        tabIndex={0}
+        onKeyDown={activateOnKey}
         data-item-id={service.id}
         data-item-type="service"
         onClick={onClick}

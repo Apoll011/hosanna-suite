@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Folder } from "@/src/types";
+import { Folder } from "@hosanna/workspace-data/types";
 import { Button, HoldButton, Input, Modal } from "@hosanna/ui";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import React, { useState } from "react";

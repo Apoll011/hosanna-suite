@@ -45,6 +45,9 @@ export interface CalendarProps {
   canUpdate?: boolean;
   canDelete?: boolean;
   className?: string;
+  toolbarTitle?: string;
+  fillAvailableSpace?: boolean;
+  locale?: string;
 }
 
 export function Calendar({
@@ -75,6 +78,9 @@ export function Calendar({
   canUpdate = true,
   canDelete = true,
   className,
+  toolbarTitle,
+  fillAvailableSpace = false,
+  locale,
 }: CalendarProps) {
   return (
     <CalendarProvider
@@ -104,12 +110,29 @@ export function Calendar({
       canUpdate={canUpdate}
       canDelete={canDelete}
     >
-      <CalendarContent className={className} defaultView={defaultView} />
+      <CalendarContent
+        className={className}
+        defaultView={defaultView}
+        toolbarTitle={toolbarTitle}
+        fillAvailableSpace={fillAvailableSpace}
+        locale={locale}
+      />
     </CalendarProvider>
   );
 }
 
-function CalendarContent({ className }: { className?: string; defaultView?: TCalendarView }) {
+function CalendarContent({
+  className,
+  toolbarTitle,
+  fillAvailableSpace = false,
+  locale,
+}: {
+  className?: string;
+  defaultView?: TCalendarView;
+  toolbarTitle?: string;
+  fillAvailableSpace?: boolean;
+  locale?: string;
+}) {
   const { view, setView, selectedDate, selectedUserId, events, setSelectedDate } = useCalendar();
 
   const filteredEvents = useMemo(() => {
@@ -182,40 +205,67 @@ function CalendarContent({ className }: { className?: string; defaultView?: TCal
         className ?? "overflow-hidden rounded-lg border border-m3-border bg-m3-card w-full"
       }
     >
-      <CalendarHeader view={view} events={filteredEvents} onViewChange={setView} />
+      <CalendarHeader
+        view={view}
+        events={filteredEvents}
+        toolbarTitle={toolbarTitle}
+        fillAvailableSpace={fillAvailableSpace}
+        locale={locale}
+        onViewChange={setView}
+      />
       <DndProviderWrapper>
-        {view === "day" && (
-          <CalendarDayView singleDayEvents={singleDayEvents} multiDayEvents={multiDayEvents} />
-        )}
-        {view === "month" && (
-          <CalendarMonthView
-            singleDayEvents={singleDayEvents}
-            multiDayEvents={multiDayEvents}
-            onDateClick={(date) => {
-              setSelectedDate(date);
-              setView("day");
-            }}
-          />
-        )}
-        {view === "week" && (
-          <CalendarWeekView singleDayEvents={singleDayEvents} multiDayEvents={multiDayEvents} />
-        )}
-        {view === "year" && (
-          <CalendarYearView
-            allEvents={eventStartDates}
-            onDateClick={(date) => {
-              setSelectedDate(date);
-              setView("day");
-            }}
-            onMonthClick={(date) => {
-              setSelectedDate(date);
-              setView("month");
-            }}
-          />
-        )}
-        {view === "agenda" && (
-          <CalendarAgendaView singleDayEvents={singleDayEvents} multiDayEvents={multiDayEvents} />
-        )}
+        <div
+          className={
+            fillAvailableSpace ? "flex min-h-0 flex-1 flex-col overflow-hidden" : undefined
+          }
+        >
+          {view === "day" && (
+            <CalendarDayView
+              singleDayEvents={singleDayEvents}
+              multiDayEvents={multiDayEvents}
+              fillAvailableSpace={fillAvailableSpace}
+            />
+          )}
+          {view === "month" && (
+            <CalendarMonthView
+              singleDayEvents={singleDayEvents}
+              multiDayEvents={multiDayEvents}
+              fillAvailableSpace={fillAvailableSpace}
+              onDateClick={(date) => {
+                setSelectedDate(date);
+                setView("day");
+              }}
+            />
+          )}
+          {view === "week" && (
+            <CalendarWeekView
+              singleDayEvents={singleDayEvents}
+              multiDayEvents={multiDayEvents}
+              fillAvailableSpace={fillAvailableSpace}
+            />
+          )}
+          {view === "year" && (
+            <CalendarYearView
+              allEvents={eventStartDates}
+              fillAvailableSpace={fillAvailableSpace}
+              onDateClick={(date) => {
+                setSelectedDate(date);
+                setView("day");
+              }}
+              onMonthClick={(date) => {
+                setSelectedDate(date);
+                setView("month");
+              }}
+            />
+          )}
+          {view === "agenda" && (
+            <CalendarAgendaView
+              singleDayEvents={singleDayEvents}
+              multiDayEvents={multiDayEvents}
+              fillAvailableSpace={fillAvailableSpace}
+            />
+          )}
+        </div>
       </DndProviderWrapper>
     </div>
   );

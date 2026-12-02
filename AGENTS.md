@@ -22,9 +22,10 @@ Do **not** duplicate this handbook into committed rules unless asked. Per-app ex
 ```
 apps/auth      → auth.hosanna.live (Better Auth UI, /home hub, billing, notifications APIs)
 apps/studio    → studio.hosanna.live (Vite planning dashboard, local-first)
+apps/planning  → Planning workspace (Vite, standalone app over shared workspace packages)
 apps/api       → api.hosanna.live (replication, domain APIs, MCP)
 apps/saas      → hosanna.live marketing
-packages/*     → shared: auth, ui, db, i18n, chordpro, … (favicons live in each app’s public/)
+packages/*     → shared: auth, ui, db, i18n, chordpro, workspace-data, print, demo, …
 docs/          → architecture + product direction (read before inventing)
 ```
 
@@ -37,6 +38,7 @@ pnpm install
 pnpm --filter @hosanna/auth build
 pnpm --filter @hosanna/auth-app dev      # auth ~5174
 pnpm --filter @hosanna/studio dev
+pnpm --filter @hosanna/planning dev
 pnpm --filter @hosanna/api dev
 pnpm typecheck
 pnpm test
@@ -84,6 +86,13 @@ On **biggish** behavior or architecture changes, update the relevant `docs/` (an
 5. Skills: use project/global agent skills when relevant (see §12). Hosanna docs and this handbook beat generic skill advice when they conflict.
 
 ---
+
+### Outcome and scope
+
+- Optimize for the user's intended outcome and correctness, not the smallest diff or fewest steps.
+- “Surgical” means avoiding unrelated changes, not settling for a narrow or superficial fix. Trace the relevant flow and address the root cause, dependent call sites, and required tests or docs so the requested outcome works end to end.
+- For broad requests, inspect enough context to choose a fit-for-purpose solution. Do not silently reinterpret them as the smallest possible task. Ask only when scope or a consequential product/architecture choice is genuinely unclear; otherwise make a reasonable complete implementation.
+- Keep the solution proportionate: avoid unrelated refactors, speculative additions, and over-engineering. A small diff is good only when it fully solves the problem.
 
 ## Writing and response style
 
@@ -158,14 +167,19 @@ When editing a file, **strip narrative comments you would not be allowed to add*
 
 - Avoid `any`. Avoid needless `| undefined` / optional soup; model domain types so absence is explicit and intentional.
 - Prefer existing package APIs over copying logic across apps.
-- Stay on task: no drive-by refactors unrelated to the request.
+- Stay on task by completing the requested outcome, not by minimizing the diff. Avoid unrelated refactors and speculative additions.
 - Match local style (imports, components, naming) in the files you touch.
 
 ### Suggested package boundaries
 
 - `@hosanna/auth`: shared auth factory helpers, suite registry, **personal-settings** store + scope registry. Apps configure a host (`configurePersonalSettings`); they do not reimplement the store.
 - `@hosanna/auth/server`: server-only Better Auth factory; do not import from Vite/Studio client bundles.
-- `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives). Prefer these over one-off copies.
+- `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives, `usePersonalSettings`, and `useMarqueeSelection`). Prefer these over one-off copies.
+- Planning owns its app routes, locales, and page implementations. Shared auth, domain data, API, and replication behavior belongs in `@hosanna/auth`, `@hosanna/workspace-data`, or `@hosanna/replication`, not in imports from `apps/studio`.
+- `@hosanna/demo`: shared demo flags, account/workspace fixtures, deterministic sample data, and demo seeding/cleanup. Keep product UI and route-specific redirects in the host app.
+- `@hosanna/print`: shared print models, layouts, templates, preview behavior, and `usePreviewSettings`. Hosts provide their own auth, permissions, locale, and organization settings through the print runtime.
+- `@hosanna/workspace-data/react`: shared song, folder, and collection data hooks. Keep agenda/services hooks local when they are app-owned.
+- Studio and Planning both use `@hosanna/ui` workspace shell primitives. Keep app navigation and page behavior host-owned.
 - `@hosanna/db` / Prisma: schema and migrations; treat destructive DB ops as forbidden (see §10).
 - App-scoped prefs → `registerAppSettingsScope` / `apps.<id>` (see suite-hub doc). Do not dump app-only keys onto root personal settings.
 - Shared user-facing copy that crosses apps → `@hosanna/i18n`. Truly app-specific strings may live in that app’s locale files.
@@ -195,6 +209,7 @@ Root Playwright covers **saas** (marketing), **auth** (login/register/validation
 
 ```bash
 pnpm test:e2e                 # full suite
+pnpm test:e2e:planning        # Planning protected-route and demo coverage
 pnpm test:e2e --project=saas  # or auth / studio
 pnpm test:e2e:ui              # interactive
 ```
@@ -256,7 +271,7 @@ This environment often uses **real production-like data** on local and hosted **
 
 ## Validation
 
-- Run the smallest relevant validation command first.
+- Run the smallest validation command that fully covers the change first. Do not use a narrow check as a substitute for validating the affected behavior.
 - For TypeScript changes, run the affected package typecheck or test command.
 - For API contract changes, run both generation and freshness checks.
 - For UI changes, run the relevant browser test when routes, labels, accessibility roles, or interaction behavior changes.
@@ -303,11 +318,12 @@ Search more with `npx skills find <query>` ([skills.sh](https://skills.sh/)).
 ## 13. Definition of done (typical patch)
 
 1. Questions resolved for unclear product/architecture choices.
-2. Code matches existing patterns; comments only if strictly necessary.
-3. Types clean (`any` avoided); relevant package/app typecheck.
-4. Tests added/updated with the feature when there is a natural place for them.
-5. **API / route / validator changes:** update the OpenAPI generator definitions, run `pnpm openapi:check` clean, and commit the updated `packages/types/openapi.yaml` and `src/schema.ts`.
-6. **Big UI changes:** `pnpm test:e2e` (or the relevant `--project`) run green; Playwright specs updated if labels/routes/`data-tour` changed.
-7. Docs / visual-language updated on biggish or UI-direction changes.
-8. Conventional commit for the completed batch (no co-authors).
-9. Short explanation of **what system now exists or how it changed**.
+2. The requested outcome is solved at its root cause, including directly dependent call sites.
+3. Code matches existing patterns; comments only if strictly necessary.
+4. Types clean (`any` avoided); relevant package/app typecheck.
+5. Tests added/updated with the feature when there is a natural place for them.
+6. **API / route / validator changes:** update the OpenAPI generator definitions, run `pnpm openapi:check` clean, and commit the updated `packages/types/openapi.yaml` and `src/schema.ts`.
+7. **Big UI changes:** `pnpm test:e2e` (or the relevant `--project`) run green; Playwright specs updated if labels/routes/`data-tour` changed.
+8. Docs / visual-language updated on biggish or UI-direction changes.
+9. Conventional commit for the completed batch (no co-authors).
+10. Short explanation of **what system now exists or how it changed**.

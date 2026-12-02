@@ -4,10 +4,10 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Service, ServiceElement } from "@/src/types";
+import { Service, ServiceElement } from "@hosanna/workspace-data/types";
 import { useCallback, useEffect, useState } from "react";
 import { useSync } from "../contexts/SyncContext";
-import { getDatabase, getPurgeAt, validateServiceRules } from "../db";
+import { getDatabase, getPurgeAt, validateServiceRules } from "@hosanna/workspace-data/db";
 
 const cachedServicesMap: Map<string, Service[]> = new Map();
 const cachedSingleServices: Map<string, Service> = new Map();

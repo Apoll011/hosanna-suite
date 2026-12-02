@@ -15,7 +15,7 @@ import {
   Users,
   Volume2,
 } from "lucide-react";
-import { ResponsibilityColor, ResponsibilityIconKey } from "@/src/types";
+import { ResponsibilityColor, ResponsibilityIconKey } from "@hosanna/workspace-data/types";
 
 export const ICON_MAP: Record<ResponsibilityIconKey, LucideIcon> = {
   mic: Mic,

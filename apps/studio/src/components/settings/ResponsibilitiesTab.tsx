@@ -8,7 +8,7 @@ import { useAuth } from "@/src/contexts/AuthContext";
 import { useOrgSettings } from "@/src/hooks/useOrgSettings";
 import { useI18n } from "@/src/lib/i18n";
 
-import { ResponsibilityColor, ResponsibilityIconKey } from "@/src/types";
+import { ResponsibilityColor, ResponsibilityIconKey } from "@hosanna/workspace-data/types";
 import { COLOR_MAP, ICON_MAP } from "@/src/utils/iconMap";
 import { Loader2, Lock, Plus, RotateCcw, Save, Trash2, Users } from "lucide-react";
 import React, { useState } from "react";

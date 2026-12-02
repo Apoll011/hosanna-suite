@@ -6,7 +6,7 @@
 
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
-import { isDemoMode } from "@/src/demo";
+import { isDemoMode } from "@hosanna/demo";
 import {
   shouldAutoStartProductTour,
   shouldOfferMissedProductTour,

@@ -5,7 +5,7 @@
 
 import { useSync } from "@/src/contexts/SyncContext";
 import { useAuth } from "@/src/contexts/AuthContext";
-import { getDatabase } from "@/src/db";
+import { getDatabase } from "@hosanna/workspace-data/db";
 import { useI18n } from "@/src/lib/i18n";
 import {
   createLocalImportSink,

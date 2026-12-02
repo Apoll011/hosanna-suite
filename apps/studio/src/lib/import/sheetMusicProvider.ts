@@ -7,11 +7,11 @@ import {
   songsApi,
   type CreateSongImportJobInput,
   type SongImportSourceType,
-} from "@/src/api/songs";
-import { aiApi } from "@/src/api/ai";
-import { ApiError } from "@/src/api/client";
+} from "@hosanna/workspace-data/api/songs";
+import { aiApi } from "@hosanna/workspace-data/api";
+import { ApiError } from "@hosanna/workspace-data/api/client";
 import { SheetMusicImportModal } from "@/src/components/modals/SheetMusicImportModal";
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import { renderImageFile, renderPdfPages } from "./pdfRenderer";
 import type {
   ImportProgressCallback,

@@ -7,31 +7,23 @@ import { navigateToAuthAccount } from "@/src/lib/authUrl";
 import { useI18n } from "@/src/lib/i18n";
 import { PageHeader, Tabs, useCan } from "@hosanna/ui";
 
-import { isDemoMode } from "@/src/demo";
-import { AppWindow, Church, CloudOff, Info, Printer, Users, Zap } from "lucide-react";
+import { isDemoMode } from "@hosanna/demo";
+import { AppWindow, Church, CloudOff, Info, Users, Zap } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AboutTab } from "../components/settings/AboutTab";
 import { AppearanceTab } from "../components/settings/AppearanceTab";
 import { FeaturesTab } from "../components/settings/FeaturesTab";
-import { PrintingTab } from "../components/settings/PrintingTab";
 import { ResponsibilitiesTab } from "../components/settings/ResponsibilitiesTab";
 import { ServiceBehaviorTab } from "../components/settings/ServiceBehaviorTab";
 import { useSync } from "../contexts/SyncContext";
 import { useOnline } from "../hooks/useOnline";
 
-type TabType = "app" | "services" | "printing" | "responsibilities" | "features" | "about";
+type TabType = "app" | "services" | "responsibilities" | "features" | "about";
 
-const VALID_TABS: TabType[] = [
-  "app",
-  "services",
-  "printing",
-  "responsibilities",
-  "features",
-  "about",
-];
+const VALID_TABS: TabType[] = ["app", "services", "responsibilities", "features", "about"];
 
-const NETWORK_TABS: TabType[] = ["services", "printing", "responsibilities"];
+const NETWORK_TABS: TabType[] = ["services", "responsibilities"];
 
 /** Old bookmarks that now live under another Settings tab. */
 const SETTINGS_TAB_ALIASES: Record<string, TabType> = {
@@ -48,6 +40,7 @@ const MOVED_TO_AUTH: Record<string, string> = {
   loginActivity: "/account/organization/activity",
   notifications: "/account/organization/notifications",
   ai: "/account/organization/ai",
+  printing: "/account/organization/printing",
 };
 
 export const SettingsPage: React.FC = () => {
@@ -110,7 +103,7 @@ export const SettingsPage: React.FC = () => {
   if (activeTab !== prevActiveTabForOrg || canUpdate !== prevCanUpdate) {
     setPrevActiveTabForOrg(activeTab);
     setPrevCanUpdate(canUpdate);
-    const orgTabs: TabType[] = ["services", "printing", "responsibilities"];
+    const orgTabs: TabType[] = ["services", "responsibilities"];
     if (orgTabs.includes(activeTab) && !canUpdate) {
       setActiveTab("app");
       const next = new URLSearchParams(searchParams);
@@ -131,13 +124,6 @@ export const SettingsPage: React.FC = () => {
       id: "services" as const,
       label: t("settings.tabs.services"),
       icon: <Church className="w-4 h-4" />,
-      requiresNetwork: true,
-      show: canUpdate,
-    },
-    {
-      id: "printing" as const,
-      label: t("settings.tabs.printing"),
-      icon: <Printer className="w-4 h-4" />,
       requiresNetwork: true,
       show: canUpdate,
     },
@@ -210,7 +196,6 @@ export const SettingsPage: React.FC = () => {
         >
           <AppearanceTab active={activeTab === "app"} />
           <ServiceBehaviorTab active={activeTab === "services"} showToast={showToast} />
-          <PrintingTab active={activeTab === "printing"} showToast={showToast} />
           <ResponsibilitiesTab active={activeTab === "responsibilities"} showToast={showToast} />
           <FeaturesTab active={activeTab === "features"} />
           <AboutTab active={activeTab === "about"} />

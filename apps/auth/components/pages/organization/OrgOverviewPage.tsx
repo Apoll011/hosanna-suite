@@ -17,6 +17,7 @@ import {
   Database,
   MapPin,
   Mail,
+  Printer,
   Users,
   UsersRound,
 } from "lucide-react";
@@ -76,6 +77,13 @@ const QUICK_LINKS: QuickLink[] = [
     labelKey: "account.nav.regional",
     descKey: "accountOrg.regional.description",
     icon: MapPin,
+  },
+  {
+    href: "/account/organization/printing",
+    labelKey: "account.nav.printing",
+    descKey: "accountOrg.printing.description",
+    icon: Printer,
+    permission: "organization.update",
   },
   {
     href: "/account/organization/activity",

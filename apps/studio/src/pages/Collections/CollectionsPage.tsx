@@ -5,18 +5,19 @@
 
 import { ConfirmDialog, Spinner, Badge, EmptyState, useCan, Can } from "@hosanna/ui";
 import { BatchActionFloatingBar } from "@/src/components/explorer/BatchActionFloatingBar";
+import { activateOnKey } from "@/src/lib/a11y";
 import { MarqueeSelectionBox } from "@/src/components/explorer/MarqueeSelectionBox";
 import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
-import { getDatabase } from "@/src/db";
+import { getDatabase } from "@hosanna/workspace-data/db";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollections } from "@/src/hooks/useCollections";
-import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
+import { useMarqueeSelection } from "@hosanna/ui";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "@/src/lib/export/hosannaExport";
 import { useI18n } from "@/src/lib/i18n";
 
-import { Collection } from "@/src/types";
+import { Collection } from "@hosanna/workspace-data/types";
 import { getFolderColorStyle, getFolderIconComponent } from "@/src/utils/folderCustomization";
 import {
   CheckSquare,
@@ -276,6 +277,7 @@ export const CollectionsPage: React.FC = () => {
 
   return (
     <div
+      role="presentation"
       ref={containerRef}
       onMouseDown={handleMouseDown}
       onContextMenu={(e) => {
@@ -347,6 +349,11 @@ export const CollectionsPage: React.FC = () => {
 
       {contextMenu && (
         <div
+          role="menu"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setContextMenu(null);
+          }}
           style={{ top: contextMenu.y, left: contextMenu.x }}
           className="fixed z-80 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
           onClick={(e) => e.stopPropagation()}
@@ -578,6 +585,9 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={activateOnKey}
       data-item-id={collection.id}
       onClick={onClick}
       onDoubleClick={(e) => {
@@ -673,6 +683,9 @@ const CollectionRow: React.FC<CollectionItemProps> = ({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      onKeyDown={activateOnKey}
       data-item-id={collection.id}
       onClick={onClick}
       onDoubleClick={(e) => {

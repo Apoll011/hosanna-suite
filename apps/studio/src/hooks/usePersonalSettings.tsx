@@ -11,16 +11,12 @@ import {
   clearPersonalSettingsCache,
   configurePersonalSettings,
   getPersistedSettingsJson,
-  getPersonalSettings,
   reloadPersonalSettingsFromCache,
-  resetPersonalSettings,
-  subscribePersonalSettings,
   syncSettingsFromMetadata,
-  updatePersonalSetting,
   type PersonalSettings,
   type PersonalTheme,
 } from "@hosanna/auth";
-import { useCallback, useSyncExternalStore } from "react";
+import { usePersonalSettings } from "@hosanna/ui";
 
 import { CACHED_USER_KEY } from "../lib/authSessionCache";
 import { authClient } from "../lib/authClient";
@@ -68,22 +64,4 @@ function ensureConfigured() {
 
 ensureConfigured();
 
-export function usePersonalSettings() {
-  ensureConfigured();
-  const settings = useSyncExternalStore(
-    subscribePersonalSettings,
-    getPersonalSettings,
-    () => DEFAULT_PERSONAL_SETTINGS,
-  );
-
-  const updateSetting = useCallback(
-    <K extends keyof PersonalSettings>(key: K, value: PersonalSettings[K]) => {
-      updatePersonalSetting(key, value);
-    },
-    [],
-  );
-
-  const resetSettings = useCallback(() => resetPersonalSettings(), []);
-
-  return { settings, updateSetting, resetSettings };
-}
+export { usePersonalSettings };

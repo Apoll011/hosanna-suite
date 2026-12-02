@@ -5,7 +5,8 @@
 
 import { Button, Input, Modal } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import { Collection, Song } from "@/src/types";
+import { activateOnKey } from "@/src/lib/a11y";
+import { Collection, Song } from "@hosanna/workspace-data/types";
 import { Check, Search } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
@@ -136,7 +137,11 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
               return (
                 <div
                   key={song.id}
+                  role="checkbox"
+                  aria-checked={isSelected}
+                  tabIndex={0}
                   onClick={() => toggleSelect(song.id)}
+                  onKeyDown={activateOnKey}
                   className={`flex items-center justify-between p-3 cursor-pointer transition-colors ${
                     isSelected
                       ? "bg-sky-50 dark:bg-sky-950/30"

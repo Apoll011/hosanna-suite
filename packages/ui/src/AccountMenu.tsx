@@ -8,13 +8,13 @@
 
 "use client";
 
-import type { Language } from "@hosanna/i18n";
+import { organizationRoleLabel, type Language } from "@hosanna/i18n";
 import { Building2, Check, ChevronDown, LogOut, UserRound } from "lucide-react";
 import React, { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "./cn";
 import { MenuThemeToggle, type MenuThemeValue } from "./MenuThemeToggle";
-import { sharedUiT } from "./sharedT";
+import { detectUiLanguage, sharedUiT } from "./sharedT";
 import { usePresence } from "./usePresence";
 
 export type AccountMenuUser = {
@@ -71,6 +71,7 @@ export type AccountMenuProps = {
   onSignOut?: () => void | Promise<void>;
   /** Current org + list; when `organizations.length > 1`, expand to switch. */
   organization?: AccountMenuOrg | null;
+  organizationRole?: string | null;
   organizations?: AccountMenuOrg[];
   onSwitchOrganization?: (org: AccountMenuOrg) => void | Promise<void>;
   /** Built-in theme row (shared MenuThemeToggle). Prefer this over custom rows. */
@@ -137,6 +138,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
   links = [],
   onSignOut,
   organization,
+  organizationRole,
   organizations = [],
   onSwitchOrganization,
   theme,
@@ -154,6 +156,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
 }) => {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [openUncontrolled, setOpenUncontrolled] = useState(false);
   const [orgOpen, setOrgOpen] = useState(false);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
@@ -174,6 +177,11 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
   const switchOrgLabel = labels?.switchOrganization ?? t("suite.accountMenu.switchOrganization");
   const themeLabel = labels?.theme ?? t("suite.accountMenu.theme");
   const languageLabel = labels?.language ?? t("suite.accountMenu.language");
+  const resolvedTriggerSubtitle =
+    triggerSubtitle ??
+    (organization
+      ? organizationRoleLabel(organizationRole, detectUiLanguage(language))
+      : undefined);
 
   const showOrg = !hide?.organization && Boolean(organization || organizations.length > 0);
   const showTheme = Boolean(theme) && !hide?.theme;
@@ -203,6 +211,55 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
     if (!open) setOrgOpen(false);
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      const first = panelRef.current?.querySelector<HTMLElement>(
+        '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled]), a[href]',
+      );
+      first?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open]);
+
+  const handleMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setOpen(false);
+      rootRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      return;
+    }
+    if (event.key === "Tab") {
+      setOpen(false);
+      return;
+    }
+    if (
+      event.key !== "ArrowDown" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    const items = Array.from(
+      panel.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled]), a[href]',
+      ),
+    );
+    if (items.length === 0) return;
+    event.preventDefault();
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+    const nextIndex =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? items.length - 1
+          : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[nextIndex]?.focus();
+  };
+
   const canSwitchOrg = organizations.length > 1 && Boolean(onSwitchOrganization);
 
   const onSelectOrg = async (org: AccountMenuOrg) => {
@@ -219,7 +276,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
   const close = () => setOpen(false);
 
   const linkClass =
-    "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-m3-text transition-colors hover:bg-m3-hover";
+    "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-m3-text transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-m3-primary";
 
   const resolvedSections =
     hide?.sections || !sections
@@ -247,7 +304,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
             role="menuitem"
             title={signOutLabel}
             aria-label={signOutLabel}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-lg text-m3-danger transition-colors hover:bg-m3-danger/10"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-lg text-m3-danger transition-colors hover:bg-m3-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
             onClick={() => {
               close();
               void onSignOut();
@@ -266,7 +323,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
             aria-expanded={orgOpen}
             disabled={!canSwitchOrg}
             className={cn(
-              "flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors",
+              "flex w-full items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-m3-primary",
               canSwitchOrg ? "hover:bg-m3-hover cursor-pointer" : "cursor-default",
             )}
             onClick={() => canSwitchOrg && setOrgOpen((v) => !v)}
@@ -309,7 +366,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
                     aria-checked={active}
                     disabled={Boolean(switchingId)}
                     className={cn(
-                      "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm transition-colors",
+                      "flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-m3-primary",
                       active
                         ? "bg-m3-primary/10 text-m3-primary"
                         : "hover:bg-m3-hover text-m3-text",
@@ -386,7 +443,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
           aria-expanded={open}
           aria-controls={panelId}
           title={collapsed ? displayName : undefined}
-          className="flex w-full min-h-10 cursor-pointer items-center justify-between rounded-md p-2 transition-colors hover:bg-m3-hover"
+          className="flex w-full min-h-10 cursor-pointer items-center justify-between rounded-md p-2 transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
           onClick={() => setOpen((v) => !v)}
         >
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -411,8 +468,10 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
               )}
             >
               <span className="truncate text-xs font-medium text-m3-text">{displayName}</span>
-              {triggerSubtitle ? (
-                <span className="truncate text-caption text-m3-secondary">{triggerSubtitle}</span>
+              {resolvedTriggerSubtitle ? (
+                <span className="truncate text-caption text-m3-secondary">
+                  {resolvedTriggerSubtitle}
+                </span>
               ) : null}
             </span>
           </div>
@@ -420,10 +479,13 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
 
         {panelMounted ? (
           <div
+            ref={panelRef}
             id={panelId}
             role="menu"
             aria-hidden={!open}
             inert={!open}
+            tabIndex={-1}
+            onKeyDown={handleMenuKeyDown}
             className={`absolute bottom-full left-0 z-50 mb-2 w-[min(100vw-1.5rem,20rem)] overflow-visible rounded-2xl border border-m3-border/70 bg-m3-card shadow-[0_12px_40px_-12px_rgb(0_0_0_/0.35)] [--hosanna-enter-y:8px] ${open ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
           >
             {panelBody}
@@ -462,10 +524,13 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
 
       {panelMounted ? (
         <div
+          ref={panelRef}
           id={panelId}
           role="menu"
           aria-hidden={!open}
           inert={!open}
+          tabIndex={-1}
+          onKeyDown={handleMenuKeyDown}
           className={`absolute right-0 z-50 mt-2 w-[min(100vw-1.5rem,20rem)] overflow-visible rounded-2xl border border-m3-border/70 bg-m3-card shadow-[0_12px_40px_-12px_rgb(0_0_0_/0.35)] [--hosanna-origin:top_right] ${open ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
         >
           {panelBody}

@@ -15,6 +15,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cn } from "./cn";
 import { sharedUiT } from "./sharedT";
 import { useCommandPalette, type CommandAction } from "./CommandPaletteContext";
+import { useFocusTrap } from "./useFocusTrap";
 import { usePresence } from "./usePresence";
 
 export interface CommandPaletteProps {
@@ -72,10 +73,12 @@ export function CommandPalette({
   const dialogId = useId();
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
   const mounted = usePresence(isOpen, 190);
+  useFocusTrap(isOpen, panelRef);
 
   const [previousOpen, setPreviousOpen] = useState(isOpen);
   const [previousParentId, setPreviousParentId] = useState(activeParentId);
@@ -158,7 +161,7 @@ export function CommandPalette({
     closePalette();
   };
 
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       if (activeParentId) setActiveParentId(null);
@@ -192,19 +195,24 @@ export function CommandPalette({
       )}
       aria-hidden={!isOpen}
       inert={!isOpen}
-      onClick={closePalette}
     >
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={t("palette.close")}
+        onClick={closePalette}
+        className="absolute inset-0 cursor-default"
+      />
       <section
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={`${dialogId}-title`}
         className={cn(
-          "w-full max-w-2xl overflow-hidden rounded-2xl border border-m3-border/80 bg-m3-card shadow-2xl transition-[transform,opacity] duration-200 [transition-timing-function:cubic-bezier(.2,.8,.2,1)]",
+          "relative z-10 w-full max-w-2xl overflow-hidden rounded-2xl border border-m3-border/80 bg-m3-card shadow-2xl transition-[transform,opacity] duration-200 [transition-timing-function:cubic-bezier(.2,.8,.2,1)]",
           isOpen ? "translate-y-0 scale-100 opacity-100" : "-translate-y-2 scale-[.985] opacity-0",
           className,
         )}
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={handleKeyDown}
       >
         <div className="relative flex min-h-16 items-center gap-3 border-b border-m3-border px-4 py-3 sm:px-5">
           <Search className="h-5 w-5 shrink-0 text-m3-primary" aria-hidden="true" />
@@ -217,6 +225,7 @@ export function CommandPalette({
           <input
             ref={inputRef}
             type="search"
+            data-autofocus
             role="combobox"
             aria-label={t("palette.searchPlaceholder")}
             aria-autocomplete="list"
@@ -229,6 +238,7 @@ export function CommandPalette({
             spellCheck={false}
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={handleKeyDown}
             placeholder={t(activeParentId ? "palette.searchSubmenu" : "palette.searchPlaceholder")}
             className="min-w-0 flex-1 bg-transparent py-2 text-base text-m3-text outline-none placeholder:text-m3-input focus-visible:ring-0"
           />

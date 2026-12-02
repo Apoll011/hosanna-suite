@@ -4,8 +4,9 @@
  */
 
 import type { sharedPt } from "./pt";
+import { printEs } from "./print";
 
-/** Cross-app UI strings shared by Studio and Auth. */
+/** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedEs: typeof sharedPt = {
   brand: {
     name: "Hosanna",
@@ -21,6 +22,105 @@ export const sharedEs: typeof sharedPt = {
     expand: "Expandir",
     collapse: "Cerrar",
     closeNavigation: "Cerrar navegación",
+    trash: "Papelera",
+  },
+  sidebar: {
+    trash: "Papelera",
+  },
+  workspaceData: {
+    hooks: {
+      untitled: "Sin título",
+      songs: {
+        created: "Canción creada correctamente.",
+        imported: "Canción importada correctamente.",
+        moved: "Canción movida correctamente.",
+        deleted: "Canción enviada a la papelera.",
+        updated: "Canción actualizada correctamente.",
+        restored: "Canción restaurada correctamente.",
+        batchMoved: "{count} canciones movidas.",
+        deleteError: "No se pudo eliminar la canción: {error}",
+        saveError: "No se pudo guardar la canción: {error}",
+      },
+      folders: {
+        created: "Carpeta “{name}” creada.",
+        createError: "No se pudo crear la carpeta.",
+        renamed: "Carpeta renombrada.",
+        renameError: "No se pudo renombrar la carpeta.",
+        customized: "Carpeta personalizada.",
+        customizeError: "No se pudo personalizar la carpeta.",
+        moved: "Carpeta movida.",
+        moveError: "No se pudo mover la carpeta.",
+        deleted: "Carpeta enviada a la papelera.",
+        deleteError: "No se pudo eliminar la carpeta.",
+        restored: "Carpeta restaurada.",
+        restoreError: "No se pudo restaurar la carpeta.",
+      },
+      collections: {
+        created: "Colección creada correctamente.",
+        createError: "No se pudo crear la colección.",
+        updated: "Colección actualizada.",
+        updateError: "No se pudo actualizar la colección.",
+        deleted: "Colección enviada a la papelera.",
+        deleteError: "No se pudo eliminar la colección.",
+        restored: "Colección restaurada.",
+        restoreError: "No se pudo restaurar la colección.",
+        songsAdded: "Canciones añadidas a la colección.",
+        songsAddError: "No se pudieron añadir canciones a la colección.",
+        songsRemoved: "Canciones eliminadas de la colección.",
+        songsRemoveError: "No se pudieron eliminar canciones de la colección.",
+      },
+    },
+  },
+  trashPage: {
+    loading: "Cargando papelera...",
+    emptyTitle: "La papelera está vacía",
+    emptyDesc:
+      "Los elementos eliminados aparecen aquí durante 30 días antes de ser removidos definitivamente.",
+    errorTitle: "No se pudo cargar la papelera",
+    loadError: "Comprueba la conexión e inténtalo de nuevo.",
+    deletedAt: "Eliminado el",
+    permanentDeletion: "Eliminación definitiva",
+    restore: "Restaurar",
+  },
+  print: {
+    ...printEs,
+    titles: {
+      songs: "Colección de canciones ({count})",
+      folder: "Carpeta: {name}",
+      folders: "Carpetas ({count})",
+      collection: "Colección: {name}",
+      collections: "Colecciones ({count})",
+      service: "Plan de culto: {name}",
+      services: "Cultos ({count})",
+      event: "Evento: {name}",
+      events: "Agenda ({count} eventos)",
+      batch: "Lote de impresión ({count} elementos)",
+    },
+  },
+  calendar: {
+    title: "Calendario",
+    goToToday: "Ir a hoy",
+    previousPeriod: "Período anterior",
+    nextPeriod: "Próximo período",
+    viewByDay: "Ver por día",
+    viewByWeek: "Ver por semana",
+    viewByMonth: "Ver por mes",
+    viewByYear: "Ver por año",
+    viewByAgenda: "Ver por agenda",
+    filterPeople: "Filtrar calendario por persona",
+    addEvent: "Añadir evento",
+    eventCount: "Eventos: {count}",
+    emptyAgendaTitle: "No hay eventos este mes",
+    emptyAgendaDescription: "Aquí aparecerán los eventos programados para este mes.",
+    weekViewUnsupported: "La vista semanal no está disponible en dispositivos pequeños.",
+    weekViewUseDayOrMonth: "Cambia a la vista diaria o mensual.",
+    emptyDay: "No hay eventos programados para este día.",
+    expandPanel: "Expandir panel del calendario",
+    expandForDate: "Expandir calendario para {date}",
+    clickToExpand: "Haz clic para expandir",
+    eventsScheduledExpand: "{count} eventos programados. Expandir calendario",
+    eventsScheduled: "{count} eventos programados",
+    eventsForDate: "Eventos · {date}",
   },
   billing: {
     period: {
@@ -145,6 +245,7 @@ export const sharedEs: typeof sharedPt = {
       member: "Miembro",
       orgAdmin: "Administrador",
       orgMember: "Miembro",
+      roleUnavailable: "Rol no disponible",
       orgMemberViewer: "Consulta de miembros",
       orgInviter: "Gestor de invitaciones",
       teamViewer: "Consulta de equipos",
@@ -272,6 +373,7 @@ export const sharedEs: typeof sharedPt = {
       clearSearch: "Borrar búsqueda",
       open: "Abrir paleta de comandos",
       search: "Buscar",
+      close: "Cerrar paleta de comandos",
     },
     comingSoon: "Próximamente",
     switcher: {
@@ -281,6 +383,7 @@ export const sharedEs: typeof sharedPt = {
       empty: "No hay aplicaciones disponibles.",
       error: "No se pudieron cargar las aplicaciones.",
       goHome: "Inicio Hosanna",
+      current: "Aplicación actual",
     },
     accountMenu: {
       open: "Menú de cuenta",
@@ -298,6 +401,7 @@ export const sharedEs: typeof sharedPt = {
       title: "Notificaciones",
       buttonTitle: "Buzón de notificaciones",
       unreadCount: "{count} no leída(s)",
+      unreadItem: "No leída",
       markAllRead: "Marcar todas como leídas",
       readAll: "Leer todas",
       all: "Todas ({count})",

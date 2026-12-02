@@ -12,7 +12,7 @@ import {
   getProviderPlaceholder,
   parseUrlFallback,
 } from "@/src/lib/providers/onlineChordProviders";
-import { CifraResult } from "@/src/types";
+import { CifraResult } from "@hosanna/workspace-data/types";
 import { getCifra } from "@/src/utils";
 import { ConversionResult, convertToChordProDetailed } from "@hosanna/chordpro";
 import { Check, Copy, FileText, Globe, Undo2 } from "lucide-react";
@@ -351,6 +351,7 @@ export const ThirdPartyProvidersModal: React.FC<ThirdPartyProvidersModalProps> =
                   type="button"
                   role="switch"
                   aria-checked={previewOnly}
+                  aria-label={t("modals.showChordProOnlyLabel")}
                   onClick={() => setPreviewOnly((v) => !v)}
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                     previewOnly ? "bg-m3-primary" : "bg-m3-border"
@@ -450,6 +451,7 @@ export const ThirdPartyProvidersModal: React.FC<ThirdPartyProvidersModalProps> =
                   type="button"
                   role="switch"
                   aria-checked={previewOnly}
+                  aria-label={t("modals.showChordProOnlyLabel")}
                   onClick={() => setPreviewOnly((v) => !v)}
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
                     previewOnly ? "bg-m3-primary" : "bg-m3-border"

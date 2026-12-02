@@ -8,7 +8,9 @@ import { LoginHistorySection } from "@/components/account/LoginHistory";
 import { NotificationSettingsSection } from "@/components/account/NotificationSettings";
 import { SocialAccountsSection } from "@/components/account/SocialAccounts";
 import { TwoFactorSection } from "@/components/account/TwoFactor";
+import { PendingInvitationsPanel } from "@/components/invitations/PendingInvitationsPanel";
 import { useAuthUser } from "@/hooks/useAuthUser";
+import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { authClient } from "@/lib/auth/client";
 import { compressImage } from "@/lib/account/compress-image";
 import { useI18n } from "@/lib/ui/i18n";
@@ -24,6 +26,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  MailCheck,
   PenLine,
   Save,
   Trash2,
@@ -34,7 +37,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
-type AccountTab = "profile" | "connections" | "sessions" | "preferences";
+type AccountTab = "profile" | "invitations" | "connections" | "sessions" | "preferences";
 
 function initials(name?: string | null) {
   if (!name) return "U";
@@ -52,6 +55,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
   const router = useRouter();
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const { user, setUser, isLoading, refresh, clear } = useAuthUser({ initialUser });
+  const pendingInvitations = usePendingInvitations(!isLoading && Boolean(user));
 
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const [isCompressingAvatar, setIsCompressingAvatar] = useState(false);
@@ -322,6 +326,16 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
         onChange={(id) => setActiveTab(id as AccountTab)}
         items={[
           { id: "profile", label: t("account.tabs.profile") },
+          {
+            id: "invitations",
+            label:
+              pendingInvitations.invitations.length > 0
+                ? t("account.invitations.tabWithCount", {
+                    count: pendingInvitations.invitations.length,
+                  })
+                : t("account.tabs.invitations"),
+            icon: <MailCheck className="h-4 w-4" />,
+          },
           {
             id: "connections",
             label: t("account.tabs.connections"),
@@ -620,6 +634,14 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
               </div>
             </Surface>
           </>
+        ) : null}
+
+        {activeTab === "invitations" ? (
+          <PendingInvitationsPanel
+            state={pendingInvitations}
+            variant="account"
+            onToast={showToast}
+          />
         ) : null}
 
         {activeTab === "connections" ? <SocialAccountsSection onToast={showToast} /> : null}

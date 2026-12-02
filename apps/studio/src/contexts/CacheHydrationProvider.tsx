@@ -4,8 +4,8 @@
  */
 
 import React, { useEffect, useRef } from "react";
-import { ensureOrgScopedData, getDatabase } from "../db";
-import { isDemoMode } from "../demo/index";
+import { ensureOrgScopedData, getDatabase } from "@hosanna/workspace-data/db";
+import { isDemoMode } from "@hosanna/demo";
 import { useAuth } from "./AuthContext";
 
 interface Props {

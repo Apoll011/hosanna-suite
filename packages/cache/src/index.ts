@@ -109,7 +109,7 @@ type RedisClient = {
 };
 
 function resolveRedisUrl(opts: CreateCacheOptions): string | null {
-  return opts.redisUrl ?? process.env.REDIS_URL ?? null;
+  return opts.redisUrl !== undefined ? opts.redisUrl : (process.env.REDIS_URL ?? null);
 }
 
 function resolveBackend(opts: CreateCacheOptions): CacheBackend {
@@ -172,7 +172,7 @@ export function createSecondaryStorage(opts?: {
   namespace?: string;
   redisUrl?: string | null;
 }): SecondaryStorage | null {
-  const redisUrl = opts?.redisUrl ?? process.env.REDIS_URL ?? null;
+  const redisUrl = opts?.redisUrl !== undefined ? opts.redisUrl : (process.env.REDIS_URL ?? null);
   if (!redisUrl) return null;
 
   const prefix = `${opts?.namespace ?? "ba"}:`;

@@ -7,7 +7,7 @@ import type {
   Assignee,
   Responsibility,
   ResponsibilityCategory,
-} from "../../src/types";
+} from "@hosanna/workspace-data/types";
 import {
   assigneeKey,
   bulletList,

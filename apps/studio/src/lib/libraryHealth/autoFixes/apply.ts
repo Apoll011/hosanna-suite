@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { getDatabase } from "../../../db";
-import type { Song } from "../../../types";
+import { getDatabase } from "@hosanna/workspace-data/db";
+import type { Song } from "@hosanna/workspace-data/types";
 import type { ScoreMissingCriterion } from "./types";
 import { getAutoFixForCriterion, listAutoFixes } from "./registry";
 

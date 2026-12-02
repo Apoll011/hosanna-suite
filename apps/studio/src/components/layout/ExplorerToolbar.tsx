@@ -6,7 +6,7 @@
 import { Button, Can, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 
-import { Service } from "@/src/types";
+import { Service } from "@hosanna/workspace-data/types";
 import {
   Archive,
   ArrowUpDown,
@@ -106,6 +106,13 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
     ],
     [t],
   );
+  // Services and collections share the songs sort state, whose defaults ("number")
+  // have no matching option here. Map them onto the sort actually applied.
+  const activeSortBy = useMemo(() => {
+    if (view === "services") return sortBy === "title" ? "title" : "updatedAt";
+    if (view === "collections") return sortBy === "artist" ? "updatedAt" : sortBy;
+    return sortBy;
+  }, [view, sortBy]);
   const [isCollectionMenuOpen, setIsCollectionMenuOpen] = useState(false);
   const collectionMenuRef = useRef<HTMLDivElement>(null);
 
@@ -143,11 +150,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         <SpringDropdown
           mode="single"
           options={sortOptions}
-          selected={
-            view === "services" && sortBy === "title"
-              ? `updatedAt-${sortOrder}`
-              : `${sortBy}-${sortOrder}`
-          }
+          selected={`${activeSortBy}-${sortOrder}`}
           onChange={(value) => {
             const [sortField, order] = value.split("-");
             if (
@@ -225,6 +228,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
               <div
                 data-collection-context-menu
                 role="menu"
+                aria-label={t("explorer.moreOptions")}
                 className="absolute right-0 top-full mt-2 w-52 bg-m3-card border border-m3-border rounded-xl shadow-lg z-50 p-1.5 space-y-0.5 hosanna-enter"
               >
                 <Can permission="export.pdf">

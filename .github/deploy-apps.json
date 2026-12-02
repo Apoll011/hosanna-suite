@@ -1,24 +1,40 @@
 {
   "apps": [
     {
+      "id": "planning",
+      "package": "@hosanna/planning",
+      "dir": "apps/planning",
+      "buildEnv": [
+        "VITE_API_URL",
+        "VITE_AUTH_URL",
+        "VITE_PUBLIC_POSTHOG_KEY",
+        "VITE_PUBLIC_POSTHOG_HOST"
+      ],
+      "targets": {
+        "dev": {
+          "url": "https://dev.planning.hosanna.live"
+        },
+        "prod": {
+          "url": "https://planning.hosanna.live"
+        }
+      }
+    },
+    {
       "id": "studio",
       "package": "@hosanna/studio",
       "dir": "apps/studio",
       "buildEnv": [
         "VITE_API_URL",
         "VITE_AUTH_URL",
-        "VITE_TURNSTILE_SITE_KEY",
         "VITE_PUBLIC_POSTHOG_KEY",
         "VITE_PUBLIC_POSTHOG_HOST"
       ],
       "targets": {
         "dev": {
-          "url": "https://dev-studio.hosanna.live",
-          "wranglerEnv": "preview"
+          "url": "https://dev.studio.hosanna.live"
         },
         "prod": {
-          "url": "https://studio.hosanna.live",
-          "wranglerEnv": "production"
+          "url": "https://studio.hosanna.live"
         }
       }
     },
@@ -36,6 +52,9 @@
       "targets": {
         "prod": {
           "url": "https://hosanna.live"
+        },
+        "dev": {
+          "url": "https://dev.previews.hosanna.live"
         }
       }
     }

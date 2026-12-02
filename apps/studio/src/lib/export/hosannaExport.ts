@@ -7,7 +7,7 @@ import {
   type HosannaExportFolder,
   type HosannaExportSong,
 } from "@hosanna/types";
-import type { HosanaDatabase } from "@/src/db";
+import type { HosanaDatabase } from "@hosanna/workspace-data/db";
 
 export interface ExportableFolder {
   id: string;

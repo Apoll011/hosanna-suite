@@ -6,8 +6,9 @@
 import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { activateOnKey } from "@/src/lib/a11y";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
-import { usePreviewSettings } from "@/src/hooks/usePreviewSettings";
+import { usePreviewSettings } from "@hosanna/print";
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
 import {
@@ -19,7 +20,7 @@ import {
   type SpringDropdownOption,
 } from "@hosanna/ui";
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import {
   ChordProRenderer,
   instrumentRegistry,
@@ -52,9 +53,9 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { useParams } from "react-router-dom";
 import { HelpModal } from "../../components/modals/HelpModal";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "../../contexts/PrintContext";
+import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
-import { useSong, useSongs } from "../../hooks/useSongs";
+import { useSong, useSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 
 type LayoutMode = "editor" | "split" | "preview";
@@ -540,6 +541,7 @@ export const SongEditorPage: React.FC = () => {
             />
           }
           <div
+            role="presentation"
             className="hosanna-sheet flex-1 overflow-auto bg-m3-card relative"
             onClick={() => showPreviewSettings && setShowPreviewSettings(false)}
           >

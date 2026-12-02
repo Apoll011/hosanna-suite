@@ -4,7 +4,7 @@
  */
 
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
-import { Service } from "@/src/types";
+import { Service } from "@hosanna/workspace-data/types";
 import { Link2, Search, X } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 

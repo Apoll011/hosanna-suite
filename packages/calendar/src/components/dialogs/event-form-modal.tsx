@@ -34,8 +34,13 @@ const SectionHeader: React.FC<{
   </div>
 );
 
-const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <label className="block text-label ml-1 mb-1.5">{children}</label>
+const FieldLabel: React.FC<{ htmlFor: string; children: React.ReactNode }> = ({
+  htmlFor,
+  children,
+}) => (
+  <label htmlFor={htmlFor} className="block text-label ml-1 mb-1.5">
+    {children}
+  </label>
 );
 
 const fieldInputClass =
@@ -92,7 +97,7 @@ const NOTES_MAX = 500;
 export interface EventFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (value: EventFormValue) => void;
+  onSubmit: (value: EventFormValue) => void | Promise<void>;
   onDelete?: () => void;
   initial?: Partial<EventFormValue>;
   title?: string;
@@ -133,6 +138,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 }) => {
   const [form, setForm] = useState<EventFormValue>(() => emptyEventForm(initial, usualStartTime));
   const [titleTouched, setTitleTouched] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -143,6 +149,21 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
   const titleIsEmpty = form.title.trim().length === 0;
   const showTitleError = titleTouched && titleIsEmpty;
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setTitleTouched(true);
+    if (titleIsEmpty || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await onSubmit(form);
+    } catch {
+      return;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSelectService = (serviceId: string | null) => {
     if (!serviceId) {
@@ -188,12 +209,8 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       dataTour="create-event-modal"
     >
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setTitleTouched(true);
-          if (titleIsEmpty) return;
-          onSubmit(form);
-        }}
+        onSubmit={(event) => void handleSubmit(event)}
+        aria-busy={isSubmitting}
         className="space-y-7 pt-1"
       >
         {/* Linked Service */}
@@ -235,10 +252,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           </div>
 
           <div>
-            <FieldLabel>Event Type</FieldLabel>
+            <FieldLabel htmlFor="event-type">Event Type</FieldLabel>
             <div className="relative">
               <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
               <input
+                id="event-type"
                 list="agenda-event-types"
                 value={form.type}
                 onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
@@ -255,14 +273,22 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
           {/* Color Picker */}
           <div>
-            <FieldLabel>Color</FieldLabel>
-            <div className="flex items-center gap-2 mt-1">
+            <span id="event-color-label" className="block text-label ml-1 mb-1.5">
+              Color
+            </span>
+            <div
+              role="group"
+              aria-labelledby="event-color-label"
+              className="flex items-center gap-2 mt-1"
+            >
               {EVENT_COLOR_OPTIONS.map((c) => {
                 const isSelected = (form.color ?? "blue") === c;
                 return (
                   <button
                     key={c}
                     type="button"
+                    aria-label={`${c} event color`}
+                    aria-pressed={isSelected}
                     onClick={() => setForm((f) => ({ ...f, color: c }))}
                     className={`size-6 rounded-full transition-transform cursor-pointer ${
                       EVENT_COLOR_CLASSES[c]
@@ -284,10 +310,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           <SectionHeader icon={<Clock className="w-3.5 h-3.5" />} title="Date & Time" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <FieldLabel>Date</FieldLabel>
+              <FieldLabel htmlFor="event-date">Date</FieldLabel>
               <div className="relative">
                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
                 <input
+                  id="event-date"
                   type="date"
                   value={form.date}
                   onChange={(e) => setForm((f) => ({ ...f, date: e.target.value }))}
@@ -298,10 +325,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             </div>
 
             <div>
-              <FieldLabel>Start Time</FieldLabel>
+              <FieldLabel htmlFor="event-time">Start Time</FieldLabel>
               <div className="relative">
                 <Clock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
                 <input
+                  id="event-time"
                   type="time"
                   value={form.time}
                   onChange={(e) => setForm((f) => ({ ...f, time: e.target.value }))}
@@ -314,11 +342,12 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
           {/* Duration */}
           <div>
-            <FieldLabel>Duration</FieldLabel>
+            <FieldLabel htmlFor="event-duration">Duration</FieldLabel>
             <div className="flex items-center gap-3">
               <div className="relative flex-1">
                 <Clock3 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
                 <input
+                  id="event-duration"
                   type="number"
                   min={5}
                   max={720}
@@ -381,10 +410,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
         <section className="space-y-2.5">
           <SectionHeader icon={<MapPin className="w-3.5 h-3.5" />} title="Location & Notes" />
           <div>
-            <FieldLabel>Location</FieldLabel>
+            <FieldLabel htmlFor="event-location">Location</FieldLabel>
             <div className="relative">
               <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
               <input
+                id="event-location"
                 type="text"
                 value={form.location}
                 onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
@@ -396,12 +426,15 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
           <div>
             <div className="flex items-center justify-between ml-1 mb-1.5">
-              <label className="text-label">Notes</label>
+              <label htmlFor="event-notes" className="text-label">
+                Notes
+              </label>
               <span className="text-[10px] text-m3-secondary">
                 {form.notes.length}/{NOTES_MAX}
               </span>
             </div>
             <textarea
+              id="event-notes"
               value={form.notes}
               maxLength={NOTES_MAX}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
@@ -421,6 +454,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               size="sm"
               icon={<Trash2 className="w-4 h-4" />}
               onClick={onDelete}
+              disabled={isSubmitting}
               className="text-m3-danger hover:text-m3-danger hover:bg-m3-danger/10"
             >
               Delete
@@ -430,10 +464,22 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           )}
 
           <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={titleIsEmpty}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={titleIsEmpty || isSubmitting}
+              isLoading={isSubmitting}
+            >
               {submitLabel}
             </Button>
           </div>

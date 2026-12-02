@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { ResponsibilityCategory } from "@/src/types";
+import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { InvitationStatus } from "better-auth/plugins/organization";
 import React, {
   createContext,
@@ -14,8 +14,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { getDemoOrganization, getDemoUser } from "../demo/demoAuth";
-import { clearDemoData, isDemoMode } from "../demo/index";
+import { clearDemoData, getDemoOrganization, getDemoUser, isDemoMode } from "@hosanna/demo";
 import {
   clearPersonalSettingsCache,
   getPersistedSettingsJson,
@@ -42,8 +41,12 @@ import {
   getDatabase,
   resetDatabase,
   resetReplication,
-} from "../db";
-import { deleteIndexedDbByName, PROD_CHECKPOINT_DB_NAME, PROD_DB_NAME } from "../db/dbNames";
+} from "@hosanna/workspace-data/db";
+import {
+  deleteIndexedDbByName,
+  PROD_CHECKPOINT_DB_NAME,
+  PROD_DB_NAME,
+} from "@hosanna/workspace-data/db/dbNames";
 
 export { CACHED_USER_KEY } from "../lib/authSessionCache";
 
@@ -163,8 +166,8 @@ const DemoAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children })
     window.location.assign("/login");
   }, []);
   const demoNoOp = useCallback(async () => {}, []);
-  const demoOrg = useMemo(() => getDemoOrganization(), []);
-  const demoUser = useMemo(() => getDemoUser(), []);
+  const demoOrg = useMemo(() => getDemoOrganization() as unknown as Organization, []);
+  const demoUser = useMemo(() => getDemoUser() as unknown as SessionUser, []);
   const demoDemoValue = useMemo<AuthContextType>(
     () => ({
       user: demoUser,

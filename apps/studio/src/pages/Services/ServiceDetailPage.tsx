@@ -6,11 +6,12 @@
 import { parseRoles } from "@hosanna/auth";
 import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useFolders } from "@/src/hooks/useFolders";
-import { usePreviewSettings } from "@/src/hooks/usePreviewSettings";
+import { activateOnKey } from "@/src/lib/a11y";
+import { useFolders } from "@hosanna/workspace-data/react";
+import { usePreviewSettings } from "@hosanna/print";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
-import { ServiceElement } from "@/src/types";
-import { filterSearchableSongsWithLiqe } from "@/src/utils";
+import { ServiceElement } from "@hosanna/workspace-data/types";
+import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
 import {
   attachClosestEdge,
   extractClosestEdge,
@@ -68,11 +69,11 @@ import {
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "../../contexts/PrintContext";
+import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
 import { useOrgSettings } from "../../hooks/useOrgSettings";
 import { useService, useServices } from "../../hooks/useServices";
-import { useSearchableSongs, useSong, useSongs } from "../../hooks/useSongs";
+import { useSearchableSongs, useSong, useSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 import { AnnouncementModal } from "./modals/Announcement";
 import { ScriptureModal } from "./modals/Bible";
@@ -238,6 +239,7 @@ const SongPreview: React.FC<{ element: ServiceElement; chrome?: boolean }> = ({
       )}
 
       <div
+        role="presentation"
         className="hosanna-sheet flex-1 min-h-0 overflow-y-auto overscroll-contain bg-m3-card relative custom-scrollbar p-2"
         onClick={() => showSettings && setShowSettings(false)}
       >
@@ -496,7 +498,13 @@ const ServiceRow: React.FC<ServiceRowProps> = ({
           <Icon className="w-4 h-4" />
         </div>
 
-        <div className="min-w-0 flex-1 cursor-pointer select-none" onClick={handleExpandToggle}>
+        <div
+          role="button"
+          tabIndex={0}
+          onKeyDown={activateOnKey}
+          className="min-w-0 flex-1 cursor-pointer select-none"
+          onClick={handleExpandToggle}
+        >
           <p className="text-sm font-semibold truncate text-m3-text">
             {element.title || t("serviceDetailPage.untitledElement")}
           </p>
@@ -584,9 +592,17 @@ const ServiceRow: React.FC<ServiceRowProps> = ({
             </button>
             {menuOpen && menuPos && (
               <>
-                <div className="fixed inset-0 z-70" onClick={() => setMenuOpen(false)} />
+                <div
+                  role="presentation"
+                  className="fixed inset-0 z-70"
+                  onClick={() => setMenuOpen(false)}
+                />
                 <div
                   role="menu"
+                  tabIndex={-1}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setMenuOpen(false);
+                  }}
                   style={{ top: menuPos.top, left: menuPos.left }}
                   className="fixed z-80 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
                   onClick={(e) => e.stopPropagation()}
@@ -1809,6 +1825,9 @@ export const ServiceDetailPage: React.FC = () => {
                       </div>
                     ) : (
                       <div
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={activateOnKey}
                         className="flex items-center justify-between gap-4 group cursor-pointer"
                         onClick={() => setIsEditingGeneralNotes(true)}
                       >

@@ -10,9 +10,10 @@ import {
   Can,
 } from "@hosanna/ui";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { activateOnKey } from "@/src/lib/a11y";
 import { useI18n } from "@/src/lib/i18n";
 
-import { Service } from "@/src/types";
+import { Service } from "@hosanna/workspace-data/types";
 import {
   Archive,
   ArchiveRestore,
@@ -35,10 +36,10 @@ import {
 } from "../../components/explorer";
 import { ServiceForm } from "../../components/forms/ServiceForm";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "../../contexts/PrintContext";
-import { useMarqueeSelection } from "../../hooks/useMarqueeSelection";
+import { usePrint } from "@hosanna/print";
+import { useMarqueeSelection } from "@hosanna/ui";
 import { useServices } from "../../hooks/useServices";
-import { useAllSongs } from "../../hooks/useSongs";
+import { useAllSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 
 interface ServicesPageProps {
@@ -423,6 +424,11 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         />
         {contextMenu && contextMenu.service === null && (
           <div
+            role="menu"
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setContextMenu(null);
+            }}
             style={{ top: contextMenu.y, left: contextMenu.x }}
             className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
             onClick={(e) => e.stopPropagation()}
@@ -463,6 +469,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
 
   return (
     <div
+      role="presentation"
       className="flex-1 flex flex-col w-full space-y-6 animate-in fade-in duration-300 overflow-y-auto h-full relative select-none p-6"
       onMouseDown={handleWorkspaceMouseDown}
       onContextMenu={handleCanvasContextMenu}
@@ -634,6 +641,11 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
 
       {contextMenu && (
         <div
+          role="menu"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setContextMenu(null);
+          }}
           style={{ top: contextMenu.y, left: contextMenu.x }}
           className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
           onClick={(e) => e.stopPropagation()}

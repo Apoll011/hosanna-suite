@@ -864,6 +864,17 @@ export const pt = {
       joinedLabel: "Entrou em",
       detailsTitle: "Detalhes do membro",
       leaveOrg: "Sair da organização",
+      onlyOwnerLeaveNote:
+        "É o único proprietário. Nomeie outro proprietário ou transfira a propriedade antes de sair.",
+      onlyOwnerLeaveTitle: "Transfira a propriedade antes de sair",
+      transferOwnershipDesc:
+        "Escolha outro membro da organização para ser o novo proprietário. Continuará como administrador e poderá sair depois.",
+      transferOwnership: "Transferir propriedade",
+      transferTargetLabel: "Novo proprietário",
+      transferTargetPlaceholder: "Selecione um membro",
+      transferNoMembers: "Adicione outro membro antes de transferir a propriedade.",
+      transferSuccess: "Propriedade transferida. Agora é administrador e pode sair.",
+      transferError: "Não foi possível transferir a propriedade. Tente novamente.",
       removeMember: "Remover membro",
       rbacTitle: "Acesso",
       changeRole: "Editar acesso",
@@ -1003,12 +1014,30 @@ export const pt = {
     tabs: {
       ariaLabel: "Secções da conta",
       profile: "Perfil",
+      invitations: "Convites",
       connections: "Contas associadas",
       sessions: "Sessões e histórico",
       preferences: "Idioma e preferências",
     },
     subtitle: "Gerir o seu perfil, segurança, notificações e sessões Hosanna.",
     signOut: "Terminar sessão",
+    invitations: {
+      title: "Convites de espaço",
+      description:
+        "Convites para entrar noutro espaço de trabalho. Aceite para o adicionar à sua conta ou recuse para o remover.",
+      count: "{count} pendente(s)",
+      tabWithCount: "Convites ({count})",
+      role: "Função: {role}",
+      loading: "A carregar convites…",
+      loadError: "Não foi possível carregar os convites.",
+      retry: "Tentar novamente",
+      emptyTitle: "Sem convites pendentes",
+      emptyDescription: "Os convites para entrar num espaço de trabalho aparecem aqui.",
+      accepted: "Convite para {organization} aceite.",
+      declined: "Convite para {organization} recusado.",
+      acceptError: "Não foi possível aceitar o convite. Tente novamente.",
+      declineError: "Não foi possível recusar o convite. Tente novamente.",
+    },
     danger: {
       title: "Zona de perigo",
       desc: "Eliminar permanentemente a sua conta pessoal Hosanna e todos os dados associados.",
@@ -1094,6 +1123,7 @@ export const pt = {
       billing: "Faturação",
       ai: "IA",
       regional: "Regional",
+      printing: "Impressão",
       activity: "Atividade",
       data: "Dados",
     },
@@ -1140,6 +1170,19 @@ export const pt = {
     regional: {
       title: "Regional",
       description: "Fuso horário, idioma e preferências regionais do espaço.",
+    },
+    printing: {
+      title: "Impressão",
+      description:
+        "Predefinições da organização para imprimir cânticos, pastas, planos de culto, eventos e escalas.",
+      optionsTitle: "Opções de impressão",
+      optionsDescription: "Defina os padrões usados pelo Studio e outras aplicações deste espaço.",
+      noAccessTitle: "Sem acesso",
+      noAccessDescription:
+        "Apenas proprietários e administradores podem alterar as predefinições de impressão.",
+      discard: "Descartar alterações",
+      save: "Guardar predefinições de impressão",
+      saving: "A guardar predefinições de impressão…",
     },
     activity: {
       title: "Atividade",

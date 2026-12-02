@@ -141,8 +141,12 @@ export function OrgRegionalPage() {
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <label className="text-label">{t("settings.general.timezone")}</label>
+              <label htmlFor="org-timezone" className="text-label">
+                {t("settings.general.timezone")}
+              </label>
               <select
+                id="org-timezone"
+                aria-label={t("settings.general.timezone")}
                 disabled={isSaving}
                 value={general.timezone}
                 onChange={(e) => update("timezone", e.target.value)}

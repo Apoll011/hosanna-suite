@@ -19,6 +19,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { sharedUiT } from "@hosanna/ui";
 import { useEffect, useState } from "react";
 
 import { useCalendar } from "../../contexts/calendar-context";
@@ -57,6 +58,7 @@ import type {
 interface IProps {
   singleDayEvents: AgendaEvent[];
   multiDayEvents: AgendaEvent[];
+  fillAvailableSpace?: boolean;
 }
 
 const COLOR_CLASSES: Record<string, string> = {
@@ -69,7 +71,11 @@ const COLOR_CLASSES: Record<string, string> = {
   gray: "bg-neutral-500",
 };
 
-export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
+export function CalendarDayView({
+  singleDayEvents,
+  multiDayEvents,
+  fillAvailableSpace = false,
+}: IProps) {
   const {
     selectedDate,
     setSelectedDate,
@@ -93,6 +99,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
     canUpdate,
     canDelete,
   } = useCalendar();
+  const t = sharedUiT();
 
   const [, setCurrentTime] = useState(new Date());
   const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState(false);
@@ -156,7 +163,13 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row h-[calc(100vh-210px)] min-h-[620px] w-full overflow-hidden bg-m3-card relative">
+    <div
+      className={
+        fillAvailableSpace
+          ? "relative flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden bg-m3-card lg:flex-row"
+          : "relative flex h-[calc(100vh-210px)] min-h-[620px] w-full flex-col overflow-hidden bg-m3-card lg:flex-row"
+      }
+    >
       {/* ================= Left Panel: Mini Calendar & Day Events List ================= */}
       {isLeftPanelCollapsed ? (
         /* Collapsed Left Rail: never collapses fully */
@@ -165,17 +178,21 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
             type="button"
             onClick={() => setIsLeftPanelCollapsed(false)}
             className="p-2 rounded-lg text-m3-secondary hover:text-m3-primary hover:bg-m3-hover cursor-pointer transition-colors"
-            title="Expand calendar panel"
-            aria-label="Expand calendar panel"
+            title={t("calendar.expandPanel")}
+            aria-label={t("calendar.expandPanel")}
           >
             <PanelLeftOpen className="size-4" />
           </button>
 
           {/* Date badge */}
-          <div
+          <button
+            type="button"
+            aria-label={t("calendar.expandForDate", {
+              date: format(selectedDate, "MMMM d"),
+            })}
             onClick={() => setIsLeftPanelCollapsed(false)}
             className="mt-4 flex flex-col items-center cursor-pointer hover:opacity-80 transition-opacity"
-            title="Click to expand"
+            title={t("calendar.clickToExpand")}
           >
             <span className="text-[10px] font-bold text-m3-secondary uppercase tracking-wider">
               {format(selectedDate, "MMM")}
@@ -183,17 +200,19 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
             <span className="text-sm font-extrabold text-m3-primary mt-0.5">
               {format(selectedDate, "d")}
             </span>
-          </div>
+          </button>
 
           {/* Event count dot */}
           {dayEvents.length > 0 && (
-            <div
+            <button
+              type="button"
+              aria-label={t("calendar.eventsScheduledExpand", { count: dayEvents.length })}
               className="mt-3 size-5 rounded-full bg-m3-primary/15 text-m3-primary text-[10px] font-bold flex items-center justify-center cursor-pointer"
               onClick={() => setIsLeftPanelCollapsed(false)}
-              title={`${dayEvents.length} events scheduled`}
+              title={t("calendar.eventsScheduled", { count: dayEvents.length })}
             >
               {dayEvents.length}
-            </div>
+            </button>
           )}
         </div>
       ) : (
@@ -203,7 +222,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
           <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-m3-border shrink-0 bg-m3-sidebar/20">
             <span className="text-xs font-bold text-m3-text flex items-center gap-1.5">
               <CalendarIcon className="size-3.5 text-m3-primary" />
-              Calendar
+              {t("calendar.title")}
             </span>
             <button
               type="button"
@@ -229,7 +248,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
           <div className="flex-1 min-h-0 p-3 overflow-y-auto space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-m3-secondary uppercase tracking-wider">
-                Events · {format(selectedDate, "d MMM")}
+                {t("calendar.eventsForDate", { date: format(selectedDate, "d MMM") })}
               </h4>
               <span className="text-[11px] font-bold text-m3-primary bg-m3-sidebar rounded-full px-2 py-0.5">
                 {dayEvents.length}
@@ -238,7 +257,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
 
             {dayEvents.length === 0 ? (
               <div className="py-6 text-center space-y-2">
-                <p className="text-xs text-m3-secondary italic">No events scheduled for this day</p>
+                <p className="text-xs text-m3-secondary italic">{t("calendar.emptyDay")}</p>
                 {canCreate && (
                   <Button
                     type="button"
@@ -248,7 +267,7 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                     onClick={() => handleOpenCreateModal()}
                   >
                     <Plus className="size-3" />
-                    Add Event
+                    {t("calendar.addEvent")}
                   </Button>
                 )}
               </div>
@@ -358,7 +377,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       )}
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={0}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:00`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:00`)
                           }
@@ -367,7 +388,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       </DroppableTimeBlock>
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={15}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:15`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:15`)
                           }
@@ -378,7 +401,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-m3-border/30"></div>
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={30}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:30`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:30`)
                           }
@@ -387,7 +412,9 @@ export function CalendarDayView({ singleDayEvents, multiDayEvents }: IProps) {
                       </DroppableTimeBlock>
 
                       <DroppableTimeBlock date={selectedDate} hour={hour} minute={45}>
-                        <div
+                        <button
+                          type="button"
+                          aria-label={`Create event at ${String(hour).padStart(2, "0")}:45`}
                           onClick={() =>
                             handleOpenCreateModal(`${String(hour).padStart(2, "0")}:45`)
                           }

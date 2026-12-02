@@ -1,0 +1,38 @@
+{
+  "name": "@hosanna/demo",
+  "version": "1.2.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Shared demo sessions, organization, fixtures, and database seeding for Hosanna apps",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./flags": {
+      "types": "./src/flags.ts",
+      "default": "./src/flags.ts"
+    },
+    "./interactive-session": {
+      "types": "./src/interactiveSession.ts",
+      "default": "./src/interactiveSession.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"test/**/*.test.ts\"",
+    "lint": "eslint --config ../config/eslint.config.js ."
+  },
+  "dependencies": {
+    "@hosanna/auth": "workspace:*",
+    "@hosanna/workspace-data": "workspace:*"
+  },
+  "devDependencies": {
+    "@hosanna/config": "workspace:*",
+    "@types/node": "catalog:",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:",
+    "eslint": "^9.32.0"
+  }
+}

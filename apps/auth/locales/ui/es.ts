@@ -866,6 +866,17 @@ export const es: typeof pt = {
       joinedLabel: "Alta",
       detailsTitle: "Detalles del miembro",
       leaveOrg: "Salir de la organización",
+      onlyOwnerLeaveNote:
+        "Eres la única persona propietaria. Nombra a otra persona propietaria o transfiere la propiedad antes de salir.",
+      onlyOwnerLeaveTitle: "Transfiere la propiedad antes de salir",
+      transferOwnershipDesc:
+        "Elige a otro miembro de la organización para que sea el nuevo propietario. Seguirás como administrador y podrás salir después.",
+      transferOwnership: "Transferir propiedad",
+      transferTargetLabel: "Nuevo propietario",
+      transferTargetPlaceholder: "Selecciona un miembro",
+      transferNoMembers: "Añade otro miembro antes de transferir la propiedad.",
+      transferSuccess: "Propiedad transferida. Ahora eres administrador y puedes salir.",
+      transferError: "No se pudo transferir la propiedad. Inténtalo de nuevo.",
       removeMember: "Eliminar miembro",
       rbacTitle: "Acceso",
       changeRole: "Editar acceso",
@@ -1008,12 +1019,30 @@ export const es: typeof pt = {
     tabs: {
       ariaLabel: "Secciones de la cuenta",
       profile: "Perfil",
+      invitations: "Invitaciones",
       connections: "Cuentas asociadas",
       sessions: "Sesiones e historial",
       preferences: "Idioma y preferencias",
     },
     subtitle: "Gestiona tu perfil, seguridad, notificaciones y sesiones de Hosanna.",
     signOut: "Cerrar sesión",
+    invitations: {
+      title: "Invitaciones a espacios",
+      description:
+        "Invitaciones para unirte a otro espacio de trabajo. Acepta para añadirlo a tu cuenta o rechaza para eliminarla.",
+      count: "{count} pendientes",
+      tabWithCount: "Invitaciones ({count})",
+      role: "Rol: {role}",
+      loading: "Cargando invitaciones…",
+      loadError: "No se pudieron cargar las invitaciones.",
+      retry: "Intentar de nuevo",
+      emptyTitle: "Sin invitaciones pendientes",
+      emptyDescription: "Las invitaciones para unirte a un espacio de trabajo aparecerán aquí.",
+      accepted: "Invitación a {organization} aceptada.",
+      declined: "Invitación a {organization} rechazada.",
+      acceptError: "No se pudo aceptar la invitación. Inténtalo de nuevo.",
+      declineError: "No se pudo rechazar la invitación. Inténtalo de nuevo.",
+    },
     danger: {
       title: "Zona de peligro",
       desc: "Eliminar permanentemente tu cuenta personal de Hosanna y todos los datos asociados.",
@@ -1098,6 +1127,7 @@ export const es: typeof pt = {
       billing: "Facturación",
       ai: "IA",
       regional: "Regional",
+      printing: "Impresión",
       activity: "Actividad",
       data: "Datos",
     },
@@ -1144,6 +1174,20 @@ export const es: typeof pt = {
     regional: {
       title: "Regional",
       description: "Zona horaria, idioma y preferencias regionales del espacio.",
+    },
+    printing: {
+      title: "Impresión",
+      description:
+        "Preferencias de impresión de la organización para canciones, carpetas, planes de culto, eventos y escalas.",
+      optionsTitle: "Opciones de impresión",
+      optionsDescription:
+        "Configura los valores predeterminados para Studio y otras aplicaciones de este espacio.",
+      noAccessTitle: "Sin acceso",
+      noAccessDescription:
+        "Solo los propietarios y administradores pueden cambiar las preferencias de impresión.",
+      discard: "Descartar cambios",
+      save: "Guardar preferencias de impresión",
+      saving: "Guardando preferencias de impresión…",
     },
     activity: {
       title: "Actividad",

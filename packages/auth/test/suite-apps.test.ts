@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { SUITE_APP_REGISTRY, getSuiteAppUrl, listSuiteApps } from "../src/index.js";
+import { getSuiteAppUrl, listSuiteApps, SUITE_APP_REGISTRY } from "../src/suite/apps.js";
 
 const env = {
   authOrigin: "https://auth.hosanna.live",
@@ -47,7 +47,7 @@ describe("listSuiteApps", () => {
     assert.equal(auth?.logoUrl, "https://auth.hosanna.live/favicon.png");
     assert.equal(auth?.accent, "#0F766E");
     assert.equal(music?.logoUrl, "https://studio.hosanna.live/favicon.png");
-    assert.equal(music?.accent, "#0284c7");
+    assert.equal(music?.accent, "#0369a1");
   });
 
   it("exposes i18n keys for catalog labels", () => {

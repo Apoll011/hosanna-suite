@@ -6,7 +6,7 @@
  * Population epoch detects spurious IDB wipes across sessions.
  */
 
-import { idbClear, idbGet, idbPut, openIDB } from "../engine/idb";
+import { idbClear, idbDelete, idbGet, idbPut, openIDB } from "../engine/idb";
 import type { Checkpoint, ReplicationStorage } from "./types";
 
 let _cpDb: IDBDatabase | null = null;
@@ -91,6 +91,26 @@ export async function saveCheckpoint(
   try {
     localStorage.setItem(`${storage.checkpointLsPrefix()}_${collectionName}`, JSON.stringify(cp));
   } catch {}
+}
+
+export async function clearReplicationCollectionState(
+  storage: ReplicationStorage,
+  collectionName: string,
+): Promise<void> {
+  try {
+    localStorage.removeItem(`${storage.checkpointLsPrefix()}_${collectionName}`);
+  } catch {}
+
+  try {
+    const db = await getCheckpointDb(storage);
+    await Promise.all([
+      idbDelete(db, CP_STORE, collectionName),
+      idbDelete(db, CACHE_STORE, collectionName),
+    ]);
+  } catch {
+    _cpDb = null;
+    _cpDbName = null;
+  }
 }
 
 /**

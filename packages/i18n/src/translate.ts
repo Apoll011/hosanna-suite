@@ -11,7 +11,7 @@ export function lookup(dict: unknown, key: string): unknown {
   const parts = key.split(".");
   let node: unknown = dict;
   for (const part of parts) {
-    if (node && typeof node === "object" && part in (node as object)) {
+    if (node && typeof node === "object" && Object.hasOwn(node, part)) {
       node = (node as Record<string, unknown>)[part];
     } else {
       return undefined;

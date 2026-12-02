@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { configureApiClient } from "@/src/api";
+import { configureApiClient } from "@hosanna/workspace-data/api";
 import { prefetchAuthAccount } from "@/src/lib/authUrl";
+import { getAuthAppUrl } from "@/src/lib/authUrl";
+import { captureException } from "./lib/posthog";
 import { preloadEditor } from "@hosanna/chordpro/editor";
 import { useEffect } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
@@ -9,15 +11,19 @@ import { InteractiveOnboardingController } from "./components/tour/InteractiveOn
 import { AuthProvider } from "./contexts/AuthContext";
 import { CacheHydrationProvider } from "./contexts/CacheHydrationProvider";
 import { NavigationTransitionProvider } from "./contexts/NavigationTransitionContext";
-import { PrintProvider } from "./contexts/PrintContext";
+import { PrintRuntimeProvider } from "./contexts/PrintRuntimeProvider";
 import { StudioPermissionsProvider } from "./contexts/StudioPermissionsProvider";
 import { SyncProvider } from "./contexts/SyncContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { WorkspaceDataBindingsProvider } from "./contexts/WorkspaceDataBindingsProvider";
 import { I18nProvider } from "./lib/i18n";
 import { trackPageview } from "./lib/posthog";
 import { AppRoutes } from "./routes/AppRoutes";
 
-configureApiClient(localStorage.getItem("server_url") || import.meta.env.VITE_API_URL || "/api");
+configureApiClient(localStorage.getItem("server_url") || import.meta.env.VITE_API_URL || "/api", {
+  identityBaseURL: getAuthAppUrl(),
+  reportError: captureException,
+});
 
 function PageviewTracker() {
   const location = useLocation();
@@ -57,18 +63,20 @@ export default function App() {
         <I18nProvider>
           <ThemeProvider>
             <SyncProvider>
-              <CacheHydrationProvider>
-                <PrintProvider>
-                  <BrowserRouter>
-                    <NavigationTransitionProvider>
-                      <PageviewTracker />
-                      <NavigationProgressBar />
-                      <InteractiveOnboardingController />
-                      <AppRoutes />
-                    </NavigationTransitionProvider>
-                  </BrowserRouter>
-                </PrintProvider>
-              </CacheHydrationProvider>
+              <WorkspaceDataBindingsProvider>
+                <CacheHydrationProvider>
+                  <PrintRuntimeProvider>
+                    <BrowserRouter>
+                      <NavigationTransitionProvider>
+                        <PageviewTracker />
+                        <NavigationProgressBar />
+                        <InteractiveOnboardingController />
+                        <AppRoutes />
+                      </NavigationTransitionProvider>
+                    </BrowserRouter>
+                  </PrintRuntimeProvider>
+                </CacheHydrationProvider>
+              </WorkspaceDataBindingsProvider>
             </SyncProvider>
           </ThemeProvider>
         </I18nProvider>

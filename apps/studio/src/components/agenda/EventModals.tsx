@@ -6,7 +6,7 @@
 import { useOrgSettings } from "@/src/hooks/useOrgSettings";
 import { useServices } from "@/src/hooks/useServices";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
-import { Assignee, ResponsibilityCategory, TEventColor } from "@/src/types";
+import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
 import { Button, Input, Modal } from "@hosanna/ui";
 import {
   Calendar,

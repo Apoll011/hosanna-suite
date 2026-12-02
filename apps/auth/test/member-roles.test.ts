@@ -11,8 +11,10 @@ import {
   grantableRoles,
   isGrantable,
   isLastMemberManager,
+  isOnlyOrganizationOwner,
   matchingPreset,
   memberRoleIds,
+  planOrganizationOwnershipTransfer,
   presetRoles,
   wouldLoseMemberManagement,
   toggleRole,
@@ -107,6 +109,55 @@ describe("toggleRole", () => {
   it("ignores owner and the baseline", () => {
     assert.deepEqual(toggleRole(["org.member"], "owner", true), ["org.member"]);
     assert.deepEqual(toggleRole(["org.member"], "org.member", false), ["org.member"]);
+  });
+});
+
+describe("organization owner guardrails", () => {
+  const members = [
+    { id: "owner-member", userId: "owner-1", role: "owner" },
+    { id: "regular-member", userId: "member-1", role: "org.member" },
+  ];
+
+  it("detects the current user's sole ownership", () => {
+    assert.equal(isOnlyOrganizationOwner(members, "owner-1"), true);
+    assert.equal(isOnlyOrganizationOwner(members, "member-1"), false);
+  });
+
+  it("allows leaving when another owner exists", () => {
+    assert.equal(
+      isOnlyOrganizationOwner(
+        [...members, { id: "second-owner", userId: "owner-2", role: "owner" }],
+        "owner-1",
+      ),
+      false,
+    );
+  });
+
+  it("plans a transfer that keeps the current owner as an admin", () => {
+    const result = planOrganizationOwnershipTransfer(members, "owner-1", "regular-member");
+    assert.equal(result.ok, true);
+    if (!result.ok) return;
+    assert.equal(result.plan.currentOwnerNextRole, "org.admin,org.member");
+    assert.equal(result.plan.targetOwner.id, "regular-member");
+  });
+
+  it("rejects transfers by non-owners, to self, or when another owner exists", () => {
+    assert.deepEqual(planOrganizationOwnershipTransfer(members, "member-1", "owner-1"), {
+      ok: false,
+      reason: "not_owner",
+    });
+    assert.deepEqual(planOrganizationOwnershipTransfer(members, "owner-1", "owner-member"), {
+      ok: false,
+      reason: "invalid_target",
+    });
+    assert.deepEqual(
+      planOrganizationOwnershipTransfer(
+        [...members, { id: "owner-2", userId: "owner-2", role: "owner" }],
+        "owner-1",
+        "member-1",
+      ),
+      { ok: false, reason: "not_sole_owner" },
+    );
   });
 });
 

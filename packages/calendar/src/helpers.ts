@@ -26,6 +26,7 @@ import {
   addYears,
   isSameYear,
   isWithinInterval,
+  type Locale,
 } from "date-fns";
 
 import type { ICalendarCell, AgendaEvent } from "./interfaces";
@@ -53,8 +54,9 @@ export function getEventColor(event: AgendaEvent): TEventColor {
 
 // ================ Header helper functions ================ //
 
-export function rangeText(view: TCalendarView, date: Date) {
-  const formatString = "MMM d, yyyy";
+export function rangeText(view: TCalendarView, date: Date, locale?: Locale) {
+  const formatString = "PP";
+  const formatDate = (value: Date) => format(value, formatString, locale ? { locale } : undefined);
   let start: Date;
   let end: Date;
 
@@ -76,12 +78,12 @@ export function rangeText(view: TCalendarView, date: Date) {
       end = endOfWeek(date);
       break;
     case "day":
-      return format(date, formatString);
+      return formatDate(date);
     default:
       return "Error while formatting ";
   }
 
-  return `${format(start, formatString)} - ${format(end, formatString)}`;
+  return `${formatDate(start)} - ${formatDate(end)}`;
 }
 
 export function navigateDate(
@@ -261,12 +263,12 @@ export function calculateMonthEventPositions(
   });
 
   const sortedEvents = [
-    ...multiDayEvents.sort((a, b) => {
+    ...[...multiDayEvents].sort((a, b) => {
       const aDuration = differenceInDays(getEventEnd(a), getEventStart(a));
       const bDuration = differenceInDays(getEventEnd(b), getEventStart(b));
       return bDuration - aDuration || getEventStart(a).getTime() - getEventStart(b).getTime();
     }),
-    ...singleDayEvents.sort((a, b) => getEventStart(a).getTime() - getEventStart(b).getTime()),
+    ...[...singleDayEvents].sort((a, b) => getEventStart(a).getTime() - getEventStart(b).getTime()),
   ];
 
   sortedEvents.forEach((event) => {

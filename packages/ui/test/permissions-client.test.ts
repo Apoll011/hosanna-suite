@@ -28,18 +28,26 @@ describe("checkPermissionsLocally / checkPermissionAnyLocally", () => {
   it("returns null without a known role", () => {
     assert.equal(checkPermissionsLocally(["song.access"], null), null);
     assert.equal(checkPermissionAnyLocally(["song.access"], null), null);
+    assert.equal(checkPermissionsLocally([], []), null);
+    assert.equal(checkPermissionAnyLocally([], " \t "), null);
   });
 
   it("AND-checks all permissions for a role", () => {
     assert.equal(checkPermissionsLocally(["song.access", "song.create"], "guest"), false);
     assert.equal(checkPermissionsLocally(["song.access"], "guest"), true);
     assert.equal(checkPermissionsLocally(["song.create", "ai.use"], "owner"), true);
+    assert.equal(checkPermissionsLocally(["song.access"], ["guest", "music.editor"]), true);
   });
 
   it("OR-checks any permission for a role", () => {
     assert.equal(checkPermissionAnyLocally(["song.create", "song.access"], "guest"), true);
     assert.equal(checkPermissionAnyLocally(["song.create", "ai.use"], "guest"), false);
     assert.equal(checkPermissionAnyLocally(["notification.sent"], "owner"), true);
+  });
+
+  it("uses the baseline role for a malformed non-empty role source", () => {
+    assert.equal(checkPermissionsLocally(["song.access"], "not-a-role"), true);
+    assert.equal(checkPermissionsLocally(["song.update"], "not-a-role"), false);
   });
 });
 
@@ -48,7 +56,11 @@ describe("preloadPermissionsForRole", () => {
 
   it("is a no-op for null and does not throw for a real role", () => {
     preloadPermissionsForRole(null);
+    preloadPermissionsForRole([]);
     preloadPermissionsForRole("musician");
+    preloadPermissionsForRole(["guest", "music.editor"], "org:1");
+    assert.equal(lookupCachedAny(["song.update"], "org:1"), true);
+    assert.equal(lookupCachedAny(["billing.manage"], "org:1"), false);
   });
 });
 

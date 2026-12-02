@@ -3,10 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { isDemoMode } from "@/src/demo";
+import { isDemoMode } from "@hosanna/demo";
 import { navigateToAuthAccount, prefetchAuthAccount } from "@/src/lib/authUrl";
 import { useI18n } from "@/src/lib/i18n";
-import { Folder } from "@/src/types";
+import { Folder } from "@hosanna/workspace-data/types";
 import { Organization } from "better-auth/client";
 import {
   AccountMenu,
@@ -37,7 +37,6 @@ import { createPortal } from "react-dom";
 import { useTheme } from "../../contexts/ThemeContext";
 import type { Organization as AuthOrganization } from "../../contexts/AuthContext";
 import { ViewName } from "../../layouts/view";
-import { getRoleLabel } from "../../utils/settingsUtils";
 import { FolderTreeItemNode, FolderTreeNode } from "../explorer";
 
 interface AppSidebarProps {
@@ -374,7 +373,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           <AccountMenu
             variant="extended"
             collapsed={isSidebarCollapsed}
-            triggerSubtitle={getRoleLabel(user.role ?? "org.member")}
+            organizationRole={user.role}
             user={{
               name: user.name,
               email: user.email,

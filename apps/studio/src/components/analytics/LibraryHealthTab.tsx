@@ -7,7 +7,7 @@ import { Button, Spinner, Surface, useCan } from "@hosanna/ui";
 import { SongScoreVisualizer } from "@/src/components/explorer/SongScoreVisualizer";
 import { useSync } from "@/src/contexts/SyncContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useAllSongs } from "@/src/hooks/useSongs";
+import { useAllSongs } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import {
   applyLibraryHealthAutoFixes,

@@ -59,6 +59,13 @@ export const STUDIO_HOST_PROFILE: LogosHostProfile = {
   planningAppId: "studio",
 };
 
+export const PLANNING_HOST_PROFILE: LogosHostProfile = {
+  appId: "planning",
+  capabilities: ["catalog.songs", "catalog.services", "editor.services", "navigate.local", "print"],
+  musicAppId: "studio",
+  planningAppId: "planning",
+};
+
 export const AUTH_HOST_PROFILE: LogosHostProfile = {
   appId: "auth",
   capabilities: ["catalog.songs", "catalog.services"],

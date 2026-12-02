@@ -4,7 +4,7 @@
  */
 
 import { parseChordPro } from "@hosanna/chordpro";
-import type { Song } from "../../../types";
+import type { Song } from "@hosanna/workspace-data/types";
 import { injectChordProDirective } from "./chordProMeta";
 import type { LibraryHealthAutoFix } from "./types";
 

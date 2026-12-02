@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { defineConfig, devices } from "@playwright/test";
 
-import { AUTH_URL, SAAS_URL, STUDIO_URL } from "./tests/helpers/urls";
+import { AUTH_URL, PLANNING_URL, SAAS_URL, STUDIO_URL } from "./tests/helpers/urls";
 
 const isCI = !!process.env.CI;
 
@@ -46,6 +46,11 @@ export default defineConfig({
       testMatch: /studio\/.*\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], baseURL: STUDIO_URL },
     },
+    {
+      name: "planning",
+      testMatch: /planning\/.*\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], baseURL: PLANNING_URL },
+    },
   ],
   webServer: [
     {
@@ -67,6 +72,16 @@ export default defineConfig({
     {
       command: "pnpm --filter @hosanna/studio exec vite --host 127.0.0.1 --port 5173",
       url: STUDIO_URL,
+      reuseExistingServer: !isCI,
+      timeout: 120_000,
+      env: {
+        ...process.env,
+        VITE_AUTH_URL: AUTH_URL,
+      },
+    },
+    {
+      command: "pnpm --filter @hosanna/planning exec vite --host 127.0.0.1 --port 5175",
+      url: PLANNING_URL,
       reuseExistingServer: !isCI,
       timeout: 120_000,
       env: {

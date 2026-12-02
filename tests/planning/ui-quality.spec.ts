@@ -1,0 +1,93 @@
+import { expect, test } from "@playwright/test";
+
+test("Planning service cards open with Enter and service notes have a label", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await expect(page.getByTestId("planning-sidebar").getByText(/owner|propriet.rio/i)).toBeVisible();
+
+  await page.goto("/hosanna-demo/services?create=1");
+  const serviceForm = page.getByRole("dialog");
+  await serviceForm
+    .getByLabel(/service title|title of the service|título do culto/i)
+    .fill("Keyboard QA Service");
+  await serviceForm
+    .getByLabel(/general planning notes|notas gerais de planeamento/i)
+    .fill("Keyboard navigation check");
+  await serviceForm.getByRole("button", { name: /save|guardar|salvar/i }).click();
+  await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
+
+  await page.goto("/hosanna-demo/services");
+  const serviceCard = page.getByRole("button", { name: /Keyboard QA Service/ }).first();
+  await serviceCard.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
+  await expect(page.getByRole("heading", { name: "Keyboard QA Service" })).toBeVisible();
+});
+
+test("Planning event creation and editing complete from the Events page", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await page.getByRole("button", { name: /eventos|events/i }).click();
+  await page.waitForURL("**/hosanna-demo/events");
+  await page.getByRole("button", { name: /novo evento|new event/i }).click();
+
+  const createDialog = page.getByRole("dialog");
+  await createDialog.getByLabel("Title").fill("QA event");
+  await createDialog.getByRole("button", { name: /create event|criar evento/i }).click();
+  await expect(page.getByText("QA event").last()).toBeVisible();
+
+  await page.getByRole("button", { name: /edit event|editar evento/i }).click();
+  const editDialog = page.getByRole("dialog");
+  await editDialog.getByLabel("Title").fill("Updated QA event");
+  await editDialog.getByRole("button", { name: /save|salvar|guardar/i }).click();
+  await expect(page.getByText("Updated QA event").last()).toBeVisible();
+});
+
+test("Planning services fit a narrow viewport without horizontal page overflow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page
+    .getByRole("button", { name: /menu principal|main menu/i })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /cultos|services/i }).click();
+  await page.waitForURL("**/hosanna-demo/services");
+
+  const hasHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(hasHorizontalOverflow).toBe(false);
+});
+
+test("Planning calendar toolbar and views fit representative viewport sizes", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await expect(page.getByRole("heading", { name: /calendar|calend.rio/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /add event|adicionar evento/i })).toBeVisible();
+
+  const views = [
+    /view by day|ver por dia/i,
+    /view by week|ver por semana/i,
+    /view by month|ver por m.s/i,
+    /view by year|ver por ano/i,
+    /view by agenda|ver por agenda/i,
+  ];
+
+  for (const width of [390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const view of views) {
+      const control = page.getByRole("button", { name: view });
+      await expect(control).toBeVisible();
+      await control.click();
+      const hasHorizontalOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasHorizontalOverflow).toBe(false);
+    }
+  }
+});

@@ -28,6 +28,7 @@ export type ReplicationCollectionConfig = {
   name: string;
   /** Lower waves run first; same wave runs in parallel. */
   wave: number;
+  push?: boolean;
 };
 
 export type ReplicationHttpClient = {

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import { readFileTextWithProgress } from "./readFile";
 import type { ProviderImportResult, SongImportContext, SongImportProvider } from "./types";
 

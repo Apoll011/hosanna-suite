@@ -43,30 +43,34 @@ Session extras: `fcm`, `notify`, `activeOrganizationId`, `activeTeamId`.
 
 Organizations are the tenant boundary. Teams are optional subgroups.
 
+### Printing defaults
+
+Organization-wide print defaults are managed in Auth at `/account/organization/printing` and remain stored in `organization.metadata.settings.print`. Auth, Studio, and Planning use the shared `@hosanna/print` option model and metadata merge helper. Updates require `organization.update`; Better Auth enforces the permission on writes. Per-print `includeSongs` choices and ChordPro preview settings remain outside these organization defaults.
+
 **Roles** (`packages/auth/src/authorization/roles.ts`, `@hosanna/auth`):
 
 Roles are a single additive list stored on `member.role` / `invitation.role` as
 comma-joined tokens (Better Auth's native multi-role model). Each role carries
 one area of responsibility; the effective permission set is the union.
 
-| Role                     | Grants                                                        |
-| ------------------------ | ------------------------------------------------------------- |
-| `owner`                  | Everything, billing, backup import. Exclusive role token      |
-| `admin` / `org.admin`    | Governance: members, invitations, teams, settings, AI, audits |
-| `org.member`             | Read-only baseline (songs, services, collections, agenda)     |
-| `org.member-viewer`      | Read member profiles                                          |
-| `org.inviter`            | Create and resend invitations                                 |
-| `music.contributor`      | Create/update/import songs                                    |
-| `music.editor`           | Contributor + folders/collections + library health            |
-| `music.librarian`        | Editor + song/folder/collection deletion                      |
-| `planning.participant`   | Update services and agenda                                    |
-| `planning.coordinator`   | Create/access/update services and agenda                      |
-| `planning.administrator` | Coordinator + service/agenda deletion                         |
-| `team.viewer`            | Read teams and their members                                  |
-| `team.editor`            | Read member profiles; edit any team's name and membership     |
-| `team.manager`           | Read member profiles; create/edit/delete any team             |
-| `platform.ai-user`       | `ai.use`                                                      |
-| `platform.notifier`      | `notification.sent`                                           |
+| Role                     | Grants                                                             |
+| ------------------------ | ------------------------------------------------------------------ |
+| `owner`                  | Everything, billing, backup import. Exclusive role token           |
+| `admin` / `org.admin`    | Governance: members, invitations, teams, settings, AI, audits      |
+| `org.member`             | Read-only baseline (songs, folders, services, collections, agenda) |
+| `org.member-viewer`      | Read member profiles                                               |
+| `org.inviter`            | Create and resend invitations                                      |
+| `music.contributor`      | Create/update/import songs                                         |
+| `music.editor`           | Contributor + folders/collections + library health                 |
+| `music.librarian`        | Editor + song/folder/collection deletion                           |
+| `planning.participant`   | Update services and agenda                                         |
+| `planning.coordinator`   | Create/access/update services and agenda                           |
+| `planning.administrator` | Coordinator + service/agenda deletion                              |
+| `team.viewer`            | Read teams and their members                                       |
+| `team.editor`            | Read member profiles; edit any team's name and membership          |
+| `team.manager`           | Read member profiles; create/edit/delete any team                  |
+| `platform.ai-user`       | `ai.use`                                                           |
+| `platform.notifier`      | `notification.sent`                                                |
 
 Every non-owner assignment is normalized to include `org.member`. Owner is
 stored alone. Invites default to `org.member`; unknown tokens are ignored, and
@@ -80,7 +84,10 @@ Helpers live in `packages/auth/src/authorization/access.ts`:
 `whereMemberHasAnyRole` (`roleQuery.ts`) for exact CSV-token Prisma filters.
 Organization hooks in `createAuth.ts` enforce baseline insertion, owner
 exclusivity, last-member-manager protection, invitation escalation checks,
-role-change audit events, cache invalidation, and role-change email.
+role-change audit events, cache invalidation, and role-change email. The Auth
+app's `POST /api/organization/transfer-ownership` is the only UI ownership
+transfer path: it requires the active owner, atomically promotes another current
+member and leaves the former owner as `org.admin` plus `org.member`.
 
 Middleware: `requirePermission` / `requireAll` / `requireAny` / `requireRole`
 check the union of roles. API request context exposes `roles` (authoritative)

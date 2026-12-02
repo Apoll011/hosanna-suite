@@ -14,12 +14,16 @@
  * deliberately NOT handled here.
  */
 
-import { notificationsApi, type NotificationType, type SendNotificationsResult } from "@/src/api";
+import {
+  notificationsApi,
+  type NotificationType,
+  type SendNotificationsResult,
+} from "@hosanna/workspace-data/api";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
 import { useI18n } from "@/src/lib/i18n";
 import { useCan } from "@hosanna/ui";
-import type { AgendaEvent, ResponsibilityCategory } from "@/src/types";
+import type { AgendaEvent, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { formatLongDate } from "@/src/utils/agendaDate";
 import {
   bulletList,

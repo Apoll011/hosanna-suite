@@ -4,9 +4,9 @@
  */
 
 import { isTransientNetworkError } from "@hosanna/replication/replication";
-import { getDatabase } from "@/src/db";
-import { Song } from "@/src/types";
-import type { HosanaDatabase } from "@/src/db";
+import { getDatabase } from "@hosanna/workspace-data/db";
+import { Song } from "@hosanna/workspace-data/types";
+import type { HosanaDatabase } from "@hosanna/workspace-data/db";
 import { createLocalImportSink, type ImportSink } from "./sink";
 import {
   ImportProgressCallback,

@@ -346,10 +346,10 @@ export function PricingCard({
         <div className="mt-8 flex items-baseline gap-1.5">
           <span
             ref={numRef}
-            className="num font-display text-5xl sm:text-6xl font-semibold text-[#0284c7]"
+            className="num font-display text-5xl sm:text-6xl font-semibold text-[#0369a1]"
             aria-label={`${price}€`}
           />
-          <span className="font-display text-5xl sm:text-6xl font-semibold text-[#0284c7]">€</span>
+          <span className="font-display text-5xl sm:text-6xl font-semibold text-[#0369a1]">€</span>
           <span className="ml-1 text-slate-500">{unit}</span>
         </div>
 
@@ -358,7 +358,7 @@ export function PricingCard({
         <ul className="mt-8 grid gap-3 sm:grid-cols-2">
           {features.map((f) => (
             <li key={f} className="flex items-start gap-2 text-sm text-slate-700">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0284c7]" />
+              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0369a1]" />
               <span>{f}</span>
             </li>
           ))}

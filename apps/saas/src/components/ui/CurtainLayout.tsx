@@ -116,7 +116,7 @@ export function Footer() {
             </p>
             <a
               href="mailto:hosanna.songbook@gmail.com"
-              className="inline-flex items-center gap-2 mt-6 text-base font-semibold text-[#0284c7] hover:text-[#0369a1] transition-colors group"
+              className="inline-flex items-center gap-2 mt-6 text-base font-semibold text-[#0369a1] hover:text-[#075985] transition-colors group"
             >
               hosanna.songbook@gmail.com
               <span className="transition-transform group-hover:translate-x-1 font-bold">→</span>
@@ -171,8 +171,8 @@ export function Footer() {
                           className={cn(
                             "transition-colors font-medium",
                             isActive
-                              ? "text-[#0284c7] font-bold"
-                              : "text-slate-600 hover:text-[#0284c7]",
+                              ? "text-[#0369a1] font-bold"
+                              : "text-slate-600 hover:text-[#0369a1]",
                           )}
                         >
                           {link.label}
@@ -180,7 +180,7 @@ export function Footer() {
                       ) : (
                         <a
                           href={link.href}
-                          className="text-slate-600 transition-colors hover:text-[#0284c7] font-medium"
+                          className="text-slate-600 transition-colors hover:text-[#0369a1] font-medium"
                         >
                           {link.label}
                         </a>
@@ -204,7 +204,7 @@ export function Footer() {
                         <button
                           type="button"
                           onClick={link.onClick}
-                          className="text-left text-slate-600 transition-colors hover:text-[#0284c7] font-medium cursor-pointer"
+                          className="text-left text-slate-600 transition-colors hover:text-[#0369a1] font-medium cursor-pointer"
                         >
                           {link.label}
                         </button>
@@ -214,8 +214,8 @@ export function Footer() {
                           className={cn(
                             "transition-colors font-medium",
                             isActive
-                              ? "text-[#0284c7] font-bold"
-                              : "text-slate-600 hover:text-[#0284c7]",
+                              ? "text-[#0369a1] font-bold"
+                              : "text-slate-600 hover:text-[#0369a1]",
                           )}
                         >
                           {link.label}
@@ -232,7 +232,8 @@ export function Footer() {
         <div className="mt-10 flex flex-wrap items-center justify-center sm:justify-end gap-3.5">
           <button
             type="button"
-            className="bg-[#0284c7] text-white rounded-xl px-5 py-3 inline-flex items-center gap-3 shadow-sm cursor-default select-none"
+            aria-label="Get it on Google Play"
+            className="bg-[#0369a1] text-white rounded-xl px-5 py-3 inline-flex items-center gap-3 shadow-sm cursor-default select-none"
           >
             <svg
               viewBox="0 0 24 24"
@@ -252,7 +253,8 @@ export function Footer() {
 
           <button
             type="button"
-            className="bg-[#0284c7] text-white rounded-xl px-5 py-3 inline-flex items-center gap-3 shadow-sm cursor-default select-none"
+            aria-label="Download on the App Store"
+            className="bg-[#0369a1] text-white rounded-xl px-5 py-3 inline-flex items-center gap-3 shadow-sm cursor-default select-none"
           >
             <svg
               viewBox="0 0 24 24"

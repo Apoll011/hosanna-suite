@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Service, Song } from "@/src/types";
+import { Folder, Service, Song } from "@hosanna/workspace-data/types";
 import { CommandPalette, CommandPaletteTrigger, useCan } from "@hosanna/ui";
 import {
   BarChart3,
@@ -61,8 +61,8 @@ export interface HosannaCommandPaletteProps {
 }
 
 function InnerPalette(props: HosannaCommandPaletteProps) {
-  const { language } = useI18n();
-  useAiCommandPaletteActions();
+  const { t, language } = useI18n();
+  useAiCommandPaletteActions(t);
   const { isSearching } = useRxDbSearch({
     slugPrefix: props.slugPrefix,
     navigate: props.navigate,

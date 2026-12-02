@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/studio",
-  "version": "2.27.1",
+  "version": "2.29.1",
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
@@ -28,11 +28,14 @@
     "@hosanna/auth": "workspace:*",
     "@hosanna/chordpro": "workspace:*",
     "@hosanna/calendar": "workspace:*",
+    "@hosanna/demo": "workspace:*",
     "@hosanna/i18n": "workspace:*",
     "@hosanna/logos-ai": "workspace:*",
+    "@hosanna/print": "workspace:*",
     "@hosanna/replication": "workspace:*",
     "@hosanna/types": "workspace:*",
     "@hosanna/ui": "workspace:*",
+    "@hosanna/workspace-data": "workspace:*",
     "@preact/preset-vite": "^2.10.6",
     "@tailwindcss/vite": "^4.1.14",
     "@tanstack/markdown": "^0.0.13",

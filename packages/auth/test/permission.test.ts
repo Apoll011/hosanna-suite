@@ -83,6 +83,8 @@ describe("roles catalog", () => {
 describe("role authorization", () => {
   it("allows the baseline member read access and denies mutations", () => {
     assert.equal(orgMember.authorize(toPermissionRequest("song.access")).success, true);
+    assert.equal(orgMember.authorize(toPermissionRequest("folder.access")).success, true);
+    assert.equal(orgMember.authorize(toPermissionRequest("folder.create")).success, false);
     assert.equal(orgMember.authorize(toPermissionRequest("service.access")).success, true);
     assert.equal(orgMember.authorize(toPermissionRequest("collection.access")).success, true);
     assert.equal(orgMember.authorize(toPermissionRequest("agenda.access")).success, true);

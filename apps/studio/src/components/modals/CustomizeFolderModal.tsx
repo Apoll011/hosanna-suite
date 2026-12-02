@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Folder } from "@/src/types";
+import { Folder } from "@hosanna/workspace-data/types";
 import { Button, Modal } from "@hosanna/ui";
 import { Check, Loader2, Palette, RotateCcw, Search, Sparkles, X } from "lucide-react";
 import React, { useMemo, useState } from "react";

@@ -4,7 +4,7 @@ import { Calendar, Folder as FolderIcon, Music } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CommandAction } from "../command-palette.types";
 import { useCommandPalette } from "../contexts/CommandPaletteContext";
-import { Folder, Service, Song } from "../types";
+import { Folder, Service, Song } from "@hosanna/workspace-data/types";
 
 interface UseRxDbSearchProps {
   slugPrefix: string;

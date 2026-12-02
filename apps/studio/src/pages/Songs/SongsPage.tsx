@@ -4,22 +4,23 @@
  */
 
 import { Table } from "@/src/components/common";
+import { activateOnKey } from "@/src/lib/a11y";
 import { MarqueeSelectionBox } from "@/src/components/explorer";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
+import { useMarqueeSelection } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 import { Badge, Can, EmptyState, usePermissionValue } from "@hosanna/ui";
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import { FileText, FolderInput, Music, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { useFolders } from "../../hooks/useFolders";
+import { useFolders } from "@hosanna/workspace-data/react";
 import { useStudioSettings } from "../../hooks/usePersonalSettings";
-import { useAllSongs, useSearchableSongs } from "../../hooks/useSongs";
-import { filterSearchableSongsWithLiqe } from "../../utils";
+import { useAllSongs, useSearchableSongs } from "@hosanna/workspace-data/react";
+import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
 
 interface SongsPageProps {
   searchQuery?: string;
@@ -336,6 +337,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
 
   return (
     <div
+      role="presentation"
       ref={containerRef}
       data-tour="songs-list"
       onMouseDown={handleWorkspaceMouseDown}
@@ -514,6 +516,11 @@ export const SongsPage: React.FC<SongsPageProps> = ({
 
       {contextMenu && (
         <div
+          role="menu"
+          tabIndex={-1}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setContextMenu(null);
+          }}
           style={{ top: contextMenu.y, left: contextMenu.x }}
           className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
           onClick={(e) => e.stopPropagation()}

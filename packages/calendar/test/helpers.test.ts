@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { pt } from "date-fns/locale";
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
   getCalendarCells,
+  getEventColor,
+  getEventEnd,
+  getEventStart,
+  isWorkingHour,
   navigateDate,
   rangeText,
-  getEventStart,
-  getEventEnd,
-  getEventColor,
-  isWorkingHour,
 } from "../src/helpers";
 import type { AgendaEvent } from "../src/interfaces";
 
@@ -24,6 +25,10 @@ test("navigates dates by calendar view", () => {
   assert.equal(navigateDate(date, "month", "next").getMonth(), 1);
   assert.equal(navigateDate(date, "year", "previous").getFullYear(), 2025);
   assert.match(rangeText("day", date), /Jan 15, 2026/);
+});
+
+test("formats the visible date range using the active locale", () => {
+  assert.equal(rangeText("day", new Date(2026, 0, 15), pt), "15 de jan de 2026");
 });
 
 test("correctly parses AgendaEvent start and end dates", () => {

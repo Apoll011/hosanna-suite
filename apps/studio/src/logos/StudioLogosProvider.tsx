@@ -17,15 +17,15 @@ import {
 import { useCan } from "@hosanna/ui";
 import React, { useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { aiApi } from "../api/ai";
-import { servicesApi } from "../api/services";
-import { songsApi } from "../api/songs";
+import { aiApi } from "@hosanna/workspace-data/api";
+import { servicesApi } from "@hosanna/workspace-data/api/services";
+import { songsApi } from "@hosanna/workspace-data/api/songs";
 import { useAuth } from "../contexts/AuthContext";
-import { useSong, useSongMutations } from "../hooks/useSongs";
+import { useSong, useSongMutations } from "@hosanna/workspace-data/react";
 import { deriveView } from "../layouts/view";
 import { useI18n } from "../lib/i18n";
 import { renderPdfPages } from "../lib/import/pdfRenderer";
-import type { ServiceElement } from "../types";
+import type { ServiceElement } from "@hosanna/workspace-data/types";
 
 function useStudioSong(id: string | null | undefined) {
   return useSong(id ?? null);

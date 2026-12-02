@@ -4,8 +4,9 @@
  */
 
 import type { sharedPt } from "./pt";
+import { printEn } from "./print";
 
-/** Cross-app UI strings shared by Studio and Auth. */
+/** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedEn: typeof sharedPt = {
   brand: {
     name: "Hosanna",
@@ -21,6 +22,104 @@ export const sharedEn: typeof sharedPt = {
     expand: "Expand",
     collapse: "Collapse",
     closeNavigation: "Close navigation",
+    trash: "Trash",
+  },
+  sidebar: {
+    trash: "Trash",
+  },
+  workspaceData: {
+    hooks: {
+      untitled: "Untitled",
+      songs: {
+        created: "Song created successfully.",
+        imported: "Song imported successfully.",
+        moved: "Song moved successfully.",
+        deleted: "Song moved to trash.",
+        updated: "Song updated successfully.",
+        restored: "Song restored successfully.",
+        batchMoved: "{count} songs moved.",
+        deleteError: "Couldn't delete the song: {error}",
+        saveError: "Couldn't save the song: {error}",
+      },
+      folders: {
+        created: "Folder “{name}” created.",
+        createError: "Couldn't create the folder.",
+        renamed: "Folder renamed.",
+        renameError: "Couldn't rename the folder.",
+        customized: "Folder customized.",
+        customizeError: "Couldn't customize the folder.",
+        moved: "Folder moved.",
+        moveError: "Couldn't move the folder.",
+        deleted: "Folder moved to trash.",
+        deleteError: "Couldn't delete the folder.",
+        restored: "Folder restored.",
+        restoreError: "Couldn't restore the folder.",
+      },
+      collections: {
+        created: "Collection created successfully.",
+        createError: "Couldn't create the collection.",
+        updated: "Collection updated.",
+        updateError: "Couldn't update the collection.",
+        deleted: "Collection moved to trash.",
+        deleteError: "Couldn't delete the collection.",
+        restored: "Collection restored.",
+        restoreError: "Couldn't restore the collection.",
+        songsAdded: "Songs added to the collection.",
+        songsAddError: "Couldn't add songs to the collection.",
+        songsRemoved: "Songs removed from the collection.",
+        songsRemoveError: "Couldn't remove songs from the collection.",
+      },
+    },
+  },
+  trashPage: {
+    loading: "Loading trash...",
+    emptyTitle: "Trash is empty",
+    emptyDesc: "Deleted items appear here for 30 days before being permanently removed.",
+    errorTitle: "Couldn't load Trash",
+    loadError: "Check your connection and try again.",
+    deletedAt: "Deleted on",
+    permanentDeletion: "Permanent deletion",
+    restore: "Restore",
+  },
+  print: {
+    ...printEn,
+    titles: {
+      songs: "Song collection ({count} songs)",
+      folder: "Folder: {name}",
+      folders: "Folders ({count})",
+      collection: "Collection: {name}",
+      collections: "Collections ({count})",
+      service: "Service plan: {name}",
+      services: "Services ({count})",
+      event: "Event: {name}",
+      events: "Agenda ({count} events)",
+      batch: "Print batch ({count} items)",
+    },
+  },
+  calendar: {
+    title: "Calendar",
+    goToToday: "Go to today",
+    previousPeriod: "Previous period",
+    nextPeriod: "Next period",
+    viewByDay: "View by day",
+    viewByWeek: "View by week",
+    viewByMonth: "View by month",
+    viewByYear: "View by year",
+    viewByAgenda: "View by agenda",
+    filterPeople: "Filter calendar by person",
+    addEvent: "Add event",
+    eventCount: "Events: {count}",
+    emptyAgendaTitle: "No events for this month",
+    emptyAgendaDescription: "Events scheduled for this month will appear here.",
+    weekViewUnsupported: "Weekly view is not available on smaller devices.",
+    weekViewUseDayOrMonth: "Switch to daily or monthly view.",
+    emptyDay: "No events scheduled for this day.",
+    expandPanel: "Expand calendar panel",
+    expandForDate: "Expand calendar for {date}",
+    clickToExpand: "Click to expand",
+    eventsScheduledExpand: "{count} events scheduled. Expand calendar",
+    eventsScheduled: "{count} events scheduled",
+    eventsForDate: "Events · {date}",
   },
   billing: {
     period: {
@@ -144,6 +243,7 @@ export const sharedEn: typeof sharedPt = {
       member: "Member",
       orgAdmin: "Administrator",
       orgMember: "Member",
+      roleUnavailable: "Role unavailable",
       orgMemberViewer: "Member viewer",
       orgInviter: "Invitation sender",
       teamViewer: "Team viewer",
@@ -268,6 +368,7 @@ export const sharedEn: typeof sharedPt = {
       clearSearch: "Clear search",
       open: "Open command palette",
       search: "Search",
+      close: "Close command palette",
     },
     comingSoon: "Coming soon",
     switcher: {
@@ -277,6 +378,7 @@ export const sharedEn: typeof sharedPt = {
       empty: "No apps available.",
       error: "Could not load apps.",
       goHome: "Hosanna Home",
+      current: "Current app",
     },
     accountMenu: {
       open: "Account menu",
@@ -294,6 +396,7 @@ export const sharedEn: typeof sharedPt = {
       title: "Notifications",
       buttonTitle: "Notification inbox",
       unreadCount: "{count} unread",
+      unreadItem: "Unread",
       markAllRead: "Mark all as read",
       readAll: "Read all",
       all: "All ({count})",

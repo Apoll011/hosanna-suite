@@ -49,6 +49,10 @@ before(() => {
       "",
     ].join("\n"),
   );
+  write(
+    "pkg/test/format.test.ts",
+    'import { format } from "../src/http/format.ts";\nvoid format;\n',
+  );
   write("pkg/test/helpers/setup-env.ts", 'process.env.TEST = "1";\n');
   write("pkg/test/fixtures/sample.ts", "export const fixture = 1;\n");
 
@@ -95,11 +99,14 @@ describe("discoverSourceFiles", () => {
     const index = byPath.get("pkg/src/index.ts")!;
     const client = byPath.get("pkg/src/http/client.ts")!;
     const format = byPath.get("pkg/src/http/format.ts")!;
+    const formatTest = byPath.get("pkg/test/format.test.ts")!;
 
     assert.equal(index.hasMatchingTestFile, true);
     assert.deepEqual(index.matchingTestFiles, ["pkg/test/index.test.ts"]);
     assert.equal(client.hasMatchingTestFile, true);
-    assert.equal(format.hasMatchingTestFile, false);
+    assert.equal(format.hasMatchingTestFile, true);
+    assert.deepEqual(format.matchingTestFiles, ["pkg/test/format.test.ts"]);
+    assert.equal(formatTest.classification, "unit-test");
   });
 
   it("moves generated files out of production totals", () => {

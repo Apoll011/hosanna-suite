@@ -28,6 +28,15 @@ export function ContextMenuSurface({
 
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (previouslyFocused?.isConnected) previouslyFocused.focus({ preventScroll: true });
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
     setPosition({
       top: Math.max(8, Math.min(y, window.innerHeight - 320)),
       left: Math.max(8, Math.min(x, window.innerWidth - 240)),
@@ -61,6 +70,10 @@ export function ContextMenuSurface({
       onClose();
       return;
     }
+    if (event.key === "Tab") {
+      onClose();
+      return;
+    }
     if (
       event.key === "ArrowDown" ||
       event.key === "ArrowUp" ||
@@ -84,6 +97,7 @@ export function ContextMenuSurface({
       ref={menuRef}
       role="menu"
       aria-label={ariaLabel}
+      tabIndex={-1}
       onKeyDown={handleKeyDown}
       style={{
         ...props.style,
@@ -106,7 +120,7 @@ export function ContextMenuItem({ className, ...props }: ButtonHTMLAttributes<HT
       type={props.type ?? "button"}
       role="menuitem"
       className={cn(
-        "flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium text-m3-text transition-[background-color,color,transform] duration-150 hover:bg-m3-hover focus-visible:bg-m3-hover focus-visible:outline-none active:scale-[0.985]",
+        "flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left font-medium text-m3-text transition-[background-color,color,transform] duration-150 hover:bg-m3-hover focus-visible:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary active:scale-[0.985]",
         className,
       )}
     />

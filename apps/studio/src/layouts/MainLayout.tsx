@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Service, Song } from "@/src/types";
+import { Folder, Service, Song } from "@hosanna/workspace-data/types";
 import { getPersonalSettings } from "@hosanna/auth";
 import { WorkspaceFrame, WorkspaceMain, WorkspaceSurface } from "@hosanna/ui";
 import { ConversionResult } from "@hosanna/chordpro";
@@ -47,17 +47,17 @@ import {
 import { ToastContainer } from "../components/Toast";
 import { ProductTourController } from "../components/tour/ProductTourController";
 import { useAuth } from "../contexts/AuthContext";
-import { usePrint } from "../contexts/PrintContext";
+import { usePrint } from "@hosanna/print";
 import { useSync } from "../contexts/SyncContext";
-import { getDatabase, purgeExpiredTrash } from "../db";
+import { getDatabase, purgeExpiredTrash } from "@hosanna/workspace-data/db";
 import { useAgenda } from "../hooks/useAgenda";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { invalidateCollectionsCache, useCollections } from "../hooks/useCollections";
-import { useFolders } from "../hooks/useFolders";
+import { useFolders } from "@hosanna/workspace-data/react";
 import { useStudioSettings } from "../hooks/usePersonalSettings";
 import { useServices } from "../hooks/useServices";
 import { useSongImportController } from "../hooks/useSongImportController";
-import { invalidateSongsCache, useSearchableSongs, useSongs } from "../hooks/useSongs";
+import { invalidateSongsCache, useSearchableSongs, useSongs } from "@hosanna/workspace-data/react";
 import { useTrash } from "../hooks/useTrash";
 import {
   getAuthAppUrl,
@@ -70,7 +70,7 @@ import { track } from "../lib/posthog";
 import { writeThemeCookie } from "../lib/themeBoot";
 import { emitOnboardingEvent, getActiveOnboardingWaitFor } from "../lib/tour";
 import { StudioLogosProvider } from "../logos/StudioLogosProvider";
-import { filterSearchableSongsWithLiqe } from "../utils";
+import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
 import { deriveView } from "./view";
 
 export const MainLayout: React.FC = () => {
