@@ -236,7 +236,6 @@ export function CalendarPage() {
       ) : (
         <Calendar
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
-          toolbarTitle={t("planningApp.calendar")}
           fillAvailableSpace
           locale={locale}
           events={store.events}
