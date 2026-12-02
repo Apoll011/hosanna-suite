@@ -18,8 +18,8 @@ import { useAgendaNotifications } from "@/src/hooks/useAgendaNotifications";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useServices } from "@/src/hooks/useServices";
 import { useI18n } from "@/src/lib/i18n";
+import { assigneeKey, collectEventMembers, groupAssignees } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
-import { assigneeKey, collectEventMembers, groupAssignees } from "@/src/utils/agendaNotify";
 
 type PendingRemoval =
   | { kind: "responsibility"; eventId: string; respId: string }

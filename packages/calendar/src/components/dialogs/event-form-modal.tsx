@@ -16,6 +16,7 @@ import {
 import React, { useEffect, useState } from "react";
 import type { EventFormValue, Service } from "../../interfaces";
 import type { TEventColor } from "../../types";
+import { calendarT } from "../../utils/locale";
 import { ServiceLinkField, serviceTotalMinutes } from "./service-link-field";
 
 const SectionHeader: React.FC<{
@@ -62,13 +63,13 @@ const IconButton: React.FC<
   />
 );
 
-const EVENT_TYPE_PRESETS = [
-  "Culto Dominical",
-  "Estudo Bíblico",
-  "Reunião de Oração",
-  "Ensaio de Louvor",
-  "Culto de Jovens",
-  "Reunião de Liderança",
+const EVENT_TYPE_PRESET_KEYS = [
+  "agenda.eventTypes.sundayService",
+  "agenda.eventTypes.bibleStudy",
+  "agenda.eventTypes.prayerService",
+  "agenda.eventTypes.worshipRehearsal",
+  "agenda.eventTypes.specialEvent",
+  "agenda.eventTypes.teamMeeting",
 ];
 
 const EVENT_COLOR_OPTIONS: TEventColor[] = [
@@ -105,15 +106,17 @@ export interface EventFormModalProps {
   services?: Service[];
   servicesLoading?: boolean;
   usualStartTime?: string;
+  locale?: string;
 }
 
 const emptyEventForm = (
   initial: Partial<EventFormValue> | undefined,
   usualStartTime: string,
+  defaultType: string,
 ): EventFormValue => {
   return {
     title: initial?.title ?? "",
-    type: initial?.type ?? "Culto Dominical",
+    type: initial?.type ?? defaultType,
     date: initial?.date ?? new Date().toISOString().slice(0, 10),
     time: initial?.time ?? usualStartTime,
     durationMinutes: initial?.durationMinutes ?? 90,
@@ -130,22 +133,29 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   onSubmit,
   onDelete,
   initial,
-  title = "Event",
-  submitLabel = "Save",
+  title,
+  submitLabel,
   services = [],
   servicesLoading = false,
   usualStartTime = "10:00",
+  locale,
 }) => {
-  const [form, setForm] = useState<EventFormValue>(() => emptyEventForm(initial, usualStartTime));
+  const t = calendarT(locale);
+  const resolvedTitle = title ?? t("agenda.newEvent");
+  const resolvedSubmitLabel = submitLabel ?? t("common.save");
+  const defaultType = t("agenda.eventTypes.sundayService");
+  const [form, setForm] = useState<EventFormValue>(() =>
+    emptyEventForm(initial, usualStartTime, defaultType),
+  );
   const [titleTouched, setTitleTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setForm(emptyEventForm(initial, usualStartTime));
+      setForm(emptyEventForm(initial, usualStartTime, defaultType));
       setTitleTouched(false);
     }
-  }, [isOpen, initial, usualStartTime]);
+  }, [isOpen, initial, usualStartTime, defaultType]);
 
   const titleIsEmpty = form.title.trim().length === 0;
   const showTitleError = titleTouched && titleIsEmpty;

@@ -3,9 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Button, Input, Modal } from "@hosanna/ui";
+import { Button, Input, Modal, activateOnKey } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import { activateOnKey } from "@/src/lib/a11y";
 import { Collection, Song } from "@hosanna/workspace-data/types";
 import { Check, Search } from "lucide-react";
 import React, { useMemo, useState } from "react";

@@ -5,7 +5,7 @@
 
 import { navigateToAuthAccount } from "@/src/lib/authAccountHandoff";
 import { useI18n } from "@/src/lib/i18n";
-import { PageHeader, Tabs, useCan } from "@hosanna/ui";
+import { PageHeader, Tabs, useCan, useOnline } from "@hosanna/ui";
 
 import { isDemoMode } from "@hosanna/demo";
 import { AppWindow, Church, CloudOff, Info, Users, Zap } from "lucide-react";
@@ -17,7 +17,6 @@ import { FeaturesTab } from "../components/settings/FeaturesTab";
 import { ResponsibilitiesTab } from "../components/settings/ResponsibilitiesTab";
 import { ServiceBehaviorTab } from "../components/settings/ServiceBehaviorTab";
 import { useSync } from "../contexts/SyncContext";
-import { useOnline } from "../hooks/useOnline";
 
 type TabType = "app" | "services" | "responsibilities" | "features" | "about";
 

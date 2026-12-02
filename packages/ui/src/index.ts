@@ -6,6 +6,9 @@
  * Root remains a convenience barrel for existing app imports.
  */
 
+export { activateOnKey } from "./a11y";
+export { getAvatarGradient, getInitials } from "./avatar";
+export { compressImage } from "./compressImage";
 export {
   AccountMenu,
   AccountMenuDivider,
@@ -98,6 +101,7 @@ export { Surface, type SurfaceProps } from "./Surface";
 export { Tabs, type TabItem } from "./Tabs";
 export { useFocusTrap } from "./useFocusTrap";
 export { useMarqueeSelection, type SelectionBox } from "./useMarqueeSelection";
+export { useOnline } from "./useOnline";
 export { usePersonalSettings } from "./usePersonalSettings";
 export { usePresence } from "./usePresence";
 export { sharedUiT, type Language } from "./sharedT";

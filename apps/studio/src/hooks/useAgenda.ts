@@ -10,7 +10,7 @@ import {
   ReminderSettings,
   Responsibility,
 } from "@hosanna/workspace-data/types";
-import { mergeAssigneeNotificationState } from "@/src/utils/agendaNotify";
+import { mergeAssigneeNotificationState } from "@hosanna/workspace-data";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useSync } from "../contexts/SyncContext";

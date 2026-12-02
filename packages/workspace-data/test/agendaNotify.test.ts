@@ -7,7 +7,7 @@ import type {
   Assignee,
   Responsibility,
   ResponsibilityCategory,
-} from "@hosanna/workspace-data/types";
+} from "../src/types";
 import {
   assigneeKey,
   bulletList,
@@ -17,7 +17,7 @@ import {
   markMembersNotified,
   mergeAssigneeNotificationState,
   responsibilityLabel,
-} from "../../src/utils/agendaNotify";
+} from "../src/agendaNotify";
 
 const categories: Record<string, ResponsibilityCategory> = {
   guitar: { id: "guitar", label: "Guitarra", icon: "music", color: "amber" },
@@ -50,7 +50,6 @@ const buildEvent = (): AgendaEvent => ({
       { id: "m1", memberId: "m1", name: "Rita", notified: false },
       { id: "m2", memberId: "m2", name: "João", notified: true },
     ]),
-    // Manually typed assignee — no account to push to.
     responsibility("r3", "slides", [{ id: "manual-1", name: "Convidado" }]),
   ],
 });
@@ -65,8 +64,6 @@ test("one user with several responsibilities yields ONE aggregated group", () =>
 
 test("assignments already notified are never re-sent", () => {
   const groups = collectUnnotifiedAssignments(buildEvent(), categories, "Resp");
-
-  // João (m2) is `notified: true`, the manual assignee is unreachable.
   assert.ok(!groups.some((g) => g.memberId === "m2"));
 });
 
@@ -98,7 +95,6 @@ test("only members accepted by the API are marked as notified", () => {
     ]),
   ];
 
-  // m1 delivered, m2's FCM send failed.
   const next = markMembersNotified(pending, ["m1"]);
 
   assert.equal(next[0].assignees[0].notified, true);
@@ -107,13 +103,11 @@ test("only members accepted by the API are marked as notified", () => {
 
 test("marking is a no-op when nothing succeeded", () => {
   const event = buildEvent();
-
   assert.equal(markMembersNotified(event.responsibilities, []), event.responsibilities);
 });
 
 test("a newly assigned person starts pending, even if notified elsewhere", () => {
   const merged = mergeAssigneeNotificationState([], [{ id: "m1", memberId: "m1", name: "Rita" }]);
-
   assert.equal(merged[0].notified, false);
 });
 

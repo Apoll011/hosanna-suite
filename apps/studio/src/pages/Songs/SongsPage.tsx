@@ -4,13 +4,18 @@
  */
 
 import { Table } from "@/src/components/common";
-import { activateOnKey } from "@/src/lib/a11y";
 import { MarqueeSelectionBox } from "@/src/components/explorer";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useMarqueeSelection } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import { Badge, Can, EmptyState, usePermissionValue } from "@hosanna/ui";
+import {
+  Badge,
+  Can,
+  EmptyState,
+  activateOnKey,
+  useMarqueeSelection,
+  usePermissionValue,
+} from "@hosanna/ui";
 
 import { Song } from "@hosanna/workspace-data/types";
 import { FileText, FolderInput, Music, Trash2, X } from "lucide-react";

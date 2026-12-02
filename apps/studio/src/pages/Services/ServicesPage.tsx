@@ -5,12 +5,12 @@ import {
   Badge,
   EmptyState,
   Modal,
+  activateOnKey,
   useCan,
   usePermissionValue,
   Can,
 } from "@hosanna/ui";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { activateOnKey } from "@/src/lib/a11y";
 import { useI18n } from "@/src/lib/i18n";
 
 import { Service } from "@hosanna/workspace-data/types";

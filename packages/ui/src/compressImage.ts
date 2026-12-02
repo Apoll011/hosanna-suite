@@ -1,9 +1,5 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
-
-export const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promise<string> => {
+// SPDX-License-Identifier: AGPL-3.0-only
+export function compressImage(file: File, maxWidth = 800, quality = 0.8): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
@@ -36,4 +32,4 @@ export const compressImage = (file: File, maxWidth = 800, quality = 0.8): Promis
     };
     reader.onerror = (err) => reject(err);
   });
-};
+}

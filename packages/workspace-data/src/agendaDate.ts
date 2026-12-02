@@ -1,11 +1,9 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { Interpolation } from "@hosanna/i18n";
 
-import type { TranslateFn, TranslationKey } from "@/src/lib/i18n";
+export type AgendaTranslateFn = (key: string, vars?: Interpolation) => string;
 
-const WEEKDAY_KEYS: TranslationKey[] = [
+const WEEKDAY_KEYS = [
   "agenda.weekdaysFull.sunday",
   "agenda.weekdaysFull.monday",
   "agenda.weekdaysFull.tuesday",
@@ -13,9 +11,9 @@ const WEEKDAY_KEYS: TranslationKey[] = [
   "agenda.weekdaysFull.thursday",
   "agenda.weekdaysFull.friday",
   "agenda.weekdaysFull.saturday",
-];
+] as const;
 
-const MONTH_KEYS: TranslationKey[] = [
+const MONTH_KEYS = [
   "agenda.months.january",
   "agenda.months.february",
   "agenda.months.march",
@@ -28,11 +26,9 @@ const MONTH_KEYS: TranslationKey[] = [
   "agenda.months.october",
   "agenda.months.november",
   "agenda.months.december",
-];
+] as const;
 
-/** "domingo, 4 de outubro de 2026" — localized weekday + day + month + year. */
-export function formatLongDate(iso: string, t: TranslateFn): string {
-  // Accept date-only or full ISO datetime (same as formatShortDate).
+export function formatLongDate(iso: string, t: AgendaTranslateFn): string {
   const [y, m, d] = (iso || "").split("T")[0].split("-").map(Number);
   if (!y || !m || !d) return iso || "";
   const date = new Date(y, m - 1, d);
@@ -44,8 +40,7 @@ export function formatLongDate(iso: string, t: TranslateFn): string {
   });
 }
 
-/** "04/10/2026" — compact localized date. */
-export function formatShortDate(iso: string, t: TranslateFn): string {
+export function formatShortDate(iso: string, t: AgendaTranslateFn): string {
   const [y, m, d] = (iso || "").split("T")[0].split("-").map(Number);
   if (!y || !m || !d) return iso || "";
   return t("agenda.dateShort", {

@@ -6,7 +6,7 @@
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n } from "@/src/lib/i18n";
 import { Assignee } from "@hosanna/workspace-data/types";
-import { getAvatarGradient, getInitials } from "@/src/utils";
+import { getAvatarGradient, getInitials } from "@hosanna/ui";
 import { X } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 

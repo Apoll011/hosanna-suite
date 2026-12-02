@@ -5,7 +5,7 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { Responsibility, ResponsibilityCategory } from "@hosanna/workspace-data/types";
-import { COLOR_MAP, ICON_MAP } from "@/src/utils/iconMap";
+import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import { MoreVertical, Trash2, UserPlus } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { AvatarStack } from "./AvatarStack";

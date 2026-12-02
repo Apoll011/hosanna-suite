@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Button } from "@hosanna/ui";
+import { Button, activateOnKey } from "@hosanna/ui";
 import type { SongScoreLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
-import { activateOnKey } from "@/src/lib/a11y";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusicIcon, MoreVertical } from "lucide-react";
 import React from "react";

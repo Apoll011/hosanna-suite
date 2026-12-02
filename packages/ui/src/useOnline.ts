@@ -1,13 +1,6 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
-
+// SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useState } from "react";
 
-/**
- * Hook that tracks the online / offline network connectivity state.
- */
 export function useOnline(): boolean {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== "undefined" && typeof navigator.onLine === "boolean"

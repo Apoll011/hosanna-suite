@@ -7,15 +7,15 @@ import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
 import { useI18n } from "@/src/lib/i18n";
 import { useCan } from "@hosanna/ui";
-import type { AgendaEvent, ResponsibilityCategory } from "@hosanna/workspace-data/types";
-import { formatLongDate } from "@/src/utils/agendaDate";
 import {
   bulletList,
   collectEventMembers,
   collectUnnotifiedAssignments,
+  formatLongDate,
   markMembersNotified,
   type AssignmentGroup,
-} from "@/src/utils/agendaNotify";
+} from "@hosanna/workspace-data";
+import type { AgendaEvent, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { useCallback, useMemo, useState } from "react";
 import type { UseAgendaReturn } from "./useAgenda";
 
