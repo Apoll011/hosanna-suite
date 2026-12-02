@@ -2,6 +2,11 @@
 import { formatDate } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
+
+import { useCalendar } from "../../contexts/calendar-context";
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
+import { getEventsCount, navigateDate, rangeText } from "../../helpers";
 import { calendarT, calendarDateLocale } from "../../utils/locale";
 
 import type { AgendaEvent } from "../../interfaces";
@@ -15,7 +20,7 @@ interface IProps {
 
 export function DateNavigator({ view, events, locale }: IProps) {
   const { selectedDate, setSelectedDate } = useCalendar();
-  const t = sharedUiT();
+  const t = calendarT(locale);
   const dateLocale = calendarDateLocale(locale);
 
   const month = formatDate(selectedDate, "MMMM", { locale: dateLocale });

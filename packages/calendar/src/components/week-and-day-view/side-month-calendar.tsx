@@ -12,7 +12,7 @@ import {
   subMonths,
 } from "date-fns";
 import type { AgendaEvent } from "../../interfaces";
-import { calendarDateLocale, calendarWeekdayNames, calendarWeekStartsOn } from "../../utils/locale";
+import { calendarDateLocale, calendarT, calendarWeekdayNames, calendarWeekStartsOn } from "../../utils/locale";
 import { getEventStart } from "../../helpers";
 
 interface SideMonthCalendarProps {
@@ -35,6 +35,7 @@ export function SideMonthCalendar({
   }, [selectedDate]);
 
   const dateLocale = calendarDateLocale(locale);
+  const t = calendarT(locale);
   const weekdays = calendarWeekdayNames(locale, "narrow");
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Columns, Grid3x3, List, Plus, Grid2x2, CalendarRange } from "lucide-react";
-import { sharedUiT } from "@hosanna/ui";
 
 import { Button } from "../../ui/button";
 import { cn } from "../../lib/cn";
+import { calendarT } from "../../utils/locale";
 
 import { UserSelect } from "./user-select";
 import { TodayButton } from "./today-button";
@@ -32,7 +32,7 @@ export function CalendarHeader({
   onViewChange,
 }: IProps) {
   const { canCreate, onRequestCreateEvent } = useCalendar();
-  const t = sharedUiT();
+  const t = calendarT(locale);
 
   return (
     <div
