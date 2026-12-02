@@ -441,8 +441,8 @@ export const AgendaPage: React.FC = () => {
         <EventFormModal
           isOpen={isEditEventOpen}
           onClose={() => setIsEditEventOpen(false)}
-          onSubmit={(value) => {
-            store.updateEvent(selectedEvent.id, value);
+          onSubmit={async (value) => {
+            await store.updateEvent(selectedEvent.id, value);
             const changes: { date?: boolean; location?: boolean } = {};
             if (value.date !== selectedEvent.date || value.time !== selectedEvent.time) {
               changes.date = true;

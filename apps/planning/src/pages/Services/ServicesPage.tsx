@@ -61,7 +61,8 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
   const actualSearchQuery =
     externalSearchQuery !== undefined ? externalSearchQuery : (context.searchQuery as string) || "";
 
-  const { servicesQuery, createService, updateService, deleteService } = useServices();
+  const { servicesQuery, createService, updateService, deleteService, isCreating, isUpdating } =
+    useServices();
   const { songsQuery } = useAllSongs();
   const { printService, printServices } = usePrint();
   const allSongs = songsQuery.data?.songs ?? [];
@@ -481,6 +482,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
           <ServiceForm
             onSubmit={handleCreateServiceSubmit}
             onCancel={() => setIsCreateModalOpen(false)}
+            isLoading={isCreating}
           />
         </Modal>
       </div>
@@ -860,6 +862,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         <ServiceForm
           onSubmit={handleCreateServiceSubmit}
           onCancel={() => setIsCreateModalOpen(false)}
+          isLoading={isCreating}
         />
       </Modal>
 
@@ -877,6 +880,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
             }}
             onSubmit={handleEditServiceSubmit}
             onCancel={() => setEditTarget(null)}
+            isLoading={isUpdating}
           />
         )}
       </Modal>

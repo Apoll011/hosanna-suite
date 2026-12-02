@@ -97,7 +97,7 @@ const NOTES_MAX = 500;
 export interface EventFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (value: EventFormValue) => void;
+  onSubmit: (value: EventFormValue) => void | Promise<void>;
   onDelete?: () => void;
   initial?: Partial<EventFormValue>;
   title?: string;
@@ -138,6 +138,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 }) => {
   const [form, setForm] = useState<EventFormValue>(() => emptyEventForm(initial, usualStartTime));
   const [titleTouched, setTitleTouched] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -148,6 +149,21 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
   const titleIsEmpty = form.title.trim().length === 0;
   const showTitleError = titleTouched && titleIsEmpty;
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setTitleTouched(true);
+    if (titleIsEmpty || isSubmitting) return;
+
+    setIsSubmitting(true);
+    try {
+      await onSubmit(form);
+    } catch {
+      return;
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleSelectService = (serviceId: string | null) => {
     if (!serviceId) {
@@ -193,12 +209,8 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       dataTour="create-event-modal"
     >
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setTitleTouched(true);
-          if (titleIsEmpty) return;
-          onSubmit(form);
-        }}
+        onSubmit={(event) => void handleSubmit(event)}
+        aria-busy={isSubmitting}
         className="space-y-7 pt-1"
       >
         {/* Linked Service */}
@@ -442,6 +454,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               size="sm"
               icon={<Trash2 className="w-4 h-4" />}
               onClick={onDelete}
+              disabled={isSubmitting}
               className="text-m3-danger hover:text-m3-danger hover:bg-m3-danger/10"
             >
               Delete
@@ -451,10 +464,22 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           )}
 
           <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              disabled={isSubmitting}
+            >
               Cancel
             </Button>
-            <Button type="submit" variant="primary" size="sm" disabled={titleIsEmpty}>
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={titleIsEmpty || isSubmitting}
+              isLoading={isSubmitting}
+            >
               {submitLabel}
             </Button>
           </div>

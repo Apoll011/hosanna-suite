@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Button, Badge } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import { activateOnKey } from "@/src/lib/a11y";
 import { Service } from "@hosanna/workspace-data/types";
 import { Archive, Calendar, Church, MoreVertical } from "lucide-react";
 import React from "react";
@@ -41,15 +40,10 @@ export const ServiceGridCard: React.FC<ServiceGridCardProps> = React.memo(
 
     return (
       <div
-        role="button"
-        tabIndex={0}
-        onKeyDown={activateOnKey}
         data-item-id={service.id}
         data-item-type="service"
-        onClick={onClick}
-        onDoubleClick={onDoubleClick}
         onContextMenu={onContextMenu}
-        className={`${isCompact ? "p-3.5 rounded-2xl" : "p-5 rounded-3xl"} border transition-all cursor-pointer flex flex-col items-center text-center group relative shadow-sm select-none ${
+        className={`${isCompact ? "rounded-2xl" : "rounded-3xl"} border transition-all flex flex-col items-center text-center group relative shadow-sm select-none ${
           isArchived ? "opacity-50" : ""
         } ${
           isSelected
@@ -59,44 +53,58 @@ export const ServiceGridCard: React.FC<ServiceGridCardProps> = React.memo(
       >
         <button
           type="button"
+          aria-pressed={isSelected}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              onDoubleClick();
+            }
+          }}
+          onClick={onClick}
+          onDoubleClick={onDoubleClick}
+          className={`${isCompact ? "p-3.5 rounded-2xl" : "p-5 rounded-3xl"} w-full cursor-pointer flex flex-col items-center text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-m3-primary`}
+        >
+          <div
+            className={`${isCompact ? "w-10 h-10 rounded-xl mb-2" : "w-14 h-14 rounded-2xl mb-3"} border flex items-center justify-center group-hover:scale-110 transition-transform ${
+              isArchived
+                ? "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400"
+                : "bg-sky-500/10 border-sky-500/20 text-sky-600 dark:text-sky-400"
+            }`}
+          >
+            {isArchived ? (
+              <Archive className={`${isCompact ? "w-5 h-5" : "w-8 h-8"} opacity-80`} />
+            ) : (
+              <Church className={`${isCompact ? "w-5 h-5" : "w-8 h-8"} opacity-80`} />
+            )}
+          </div>
+
+          <span
+            className={`${isCompact ? "text-xs" : "text-sm"} font-semibold text-m3-text transition-colors truncate w-full px-1`}
+          >
+            {service.name}
+          </span>
+
+          <span className="text-[10px] text-m3-secondary font-bold truncate w-full px-1 mt-0.5 opacity-70">
+            {formatDate(service.date, {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+          </span>
+        </button>
+
+        <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             onContextMenu(e);
           }}
-          className={`absolute ${isCompact ? "top-2 right-2 p-1" : "top-3 right-3 p-1.5"} rounded-xl text-m3-secondary hover:text-m3-text hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-all z-10 cursor-pointer opacity-0 group-hover:opacity-100`}
+          className={`absolute ${isCompact ? "top-2 right-2 p-1" : "top-3 right-3 p-1.5"} rounded-xl text-m3-secondary hover:text-m3-text hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-all z-10 cursor-pointer opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}
           title={t("explorer.moreOptions")}
           aria-label={t("explorer.moreOptions")}
         >
           <MoreVertical className={isCompact ? "w-3.5 h-3.5" : "w-4.5 h-4.5"} />
         </button>
-
-        <div
-          className={`${isCompact ? "w-10 h-10 rounded-xl mb-2" : "w-14 h-14 rounded-2xl mb-3"} border flex items-center justify-center group-hover:scale-110 transition-transform ${
-            isArchived
-              ? "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400"
-              : "bg-sky-500/10 border-sky-500/20 text-sky-600 dark:text-sky-400"
-          }`}
-        >
-          {isArchived ? (
-            <Archive className={`${isCompact ? "w-5 h-5" : "w-8 h-8"} opacity-80`} />
-          ) : (
-            <Church className={`${isCompact ? "w-5 h-5" : "w-8 h-8"} opacity-80`} />
-          )}
-        </div>
-
-        <span
-          className={`${isCompact ? "text-xs" : "text-sm"} font-semibold text-m3-text transition-colors truncate w-full px-1`}
-        >
-          {service.name}
-        </span>
-
-        <span className="text-[10px] text-m3-secondary font-bold truncate w-full px-1 mt-0.5 opacity-70">
-          {formatDate(service.date, {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })}
-        </span>
       </div>
     );
   },

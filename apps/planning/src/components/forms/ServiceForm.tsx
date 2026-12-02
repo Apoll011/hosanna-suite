@@ -108,8 +108,11 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
       />
 
       <div className="flex flex-col gap-1.5">
-        <label className="text-label ml-0.5">{t("forms.planningNotes")}</label>
+        <label htmlFor="service-notes" className="text-label ml-0.5">
+          {t("forms.planningNotes")}
+        </label>
         <textarea
+          id="service-notes"
           name="notes"
           rows={3}
           placeholder={t("forms.planningNotesPlaceholder")}
