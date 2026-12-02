@@ -12,12 +12,10 @@
       ],
       "targets": {
         "dev": {
-          "url": "https://dev-planning.hosanna.live",
-          "wranglerEnv": "preview"
+          "url": "https://dev.planning.hosanna.live"
         },
         "prod": {
-          "url": "https://planning.hosanna.live",
-          "wranglerEnv": "production"
+          "url": "https://planning.hosanna.live"
         }
       }
     },
@@ -33,12 +31,10 @@
       ],
       "targets": {
         "dev": {
-          "url": "https://dev-studio.hosanna.live",
-          "wranglerEnv": "preview"
+          "url": "https://dev.studio.hosanna.live"
         },
         "prod": {
-          "url": "https://studio.hosanna.live",
-          "wranglerEnv": "production"
+          "url": "https://studio.hosanna.live"
         }
       }
     },
@@ -58,8 +54,7 @@
           "url": "https://hosanna.live"
         },
         "dev": {
-          "url": "https://dev.hosanna.live",
-          "wranglerEnv": "preview"
+          "url": "https://dev.hosanna.live"
         }
       }
     }
