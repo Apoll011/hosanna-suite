@@ -39,6 +39,7 @@ hosanna.live          → apps/saas        (@hosanna/saas)
 blog.hosanna.live     → separate blog repo (not in this monorepo)
 auth.hosanna.live     → apps/auth        (identity, /home hub, suite catalog, billing)
 studio.hosanna.live   → apps/studio      (@hosanna/studio)
+Planning              → apps/planning    (@hosanna/planning)
 api.hosanna.live      → apps/api         (@hosanna/api)
 mobile / desktop      → Flutter musician app (separate repo)
 ```

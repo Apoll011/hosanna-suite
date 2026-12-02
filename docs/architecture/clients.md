@@ -36,20 +36,20 @@
 
 **What it is:** Preact + Vite application for calendar, events, and services.
 
-Planning uses the configurable workspace shell from `@hosanna/ui` and consumes
-Studio's established client providers and domain pages. This keeps both apps on
-the same Better Auth session, organization scope, IndexedDB database, API
-client, permissions, and five-collection replication lifecycle. It does not
-create a separate auth client, local database, or replication manager.
+Planning is a standalone app with its own routes, locale overlays, and page
+implementations. It uses `@hosanna/ui` for workspace chrome,
+`@hosanna/auth` for the shared Better Auth client and personal settings, and
+`@hosanna/workspace-data` for the shared IndexedDB schema, API client, domain
+types, and replication configuration.
 
 **Initial routes:** `/:org/calendar` is the landing page, `/:org/events` is the
 agenda/events view, and `/:org/services` plus `/:org/services/:id` provide the
 service list and editor. Legacy `/:org/agenda` redirects to Events.
 
-Planning's Calendar, Events, and Services screens reuse Studio page
-implementations and their existing hooks and API integrations. App navigation
-and the workspace shell are Planning-owned; shared shell primitives remain in
-`@hosanna/ui`.
+Studio and Planning use the same organization-scoped IndexedDB database,
+replication collections/checkpoints, and API infrastructure. Planning owns its
+page components and locale overlays; common shell components and tokens stay
+in `@hosanna/ui`.
 
 ---
 
