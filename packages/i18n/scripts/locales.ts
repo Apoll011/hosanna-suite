@@ -184,6 +184,40 @@ function usedKeys(keys: string[], pluralKeys: Set<string>, usage: Usage): Set<st
   return used;
 }
 
+interface CallKey {
+  key: string;
+  plural: boolean;
+  prefix: boolean;
+}
+
+function collectCallKeys(files: string[]): CallKey[] {
+  const found: CallKey[] = [];
+
+  for (const file of files) {
+    const text = readFileSync(file, "utf8");
+
+    const add = (fn: string, raw: string, prefix: boolean) => {
+      if (raw.includes("${")) return;
+      found.push({ key: raw, plural: fn === "tc", prefix });
+    };
+
+    for (const match of text.matchAll(/\b(t|tc)\(\s*"((?:\\.|[^"\\])*)"/g)) {
+      add(match[1], match[2], false);
+    }
+    for (const match of text.matchAll(/\b(t|tc)\(\s*'((?:\\.|[^'\\])*)'/g)) {
+      add(match[1], match[2], false);
+    }
+    for (const match of text.matchAll(/\b(t|tc)\(\s*`([^`]*)`/g)) {
+      const body = match[2];
+      const interpolation = body.indexOf("${");
+      if (interpolation === -1) add(match[1], body, false);
+      else add(match[1], body.slice(0, interpolation), true);
+    }
+  }
+
+  return found;
+}
+
 async function loadModule<T = Dict>(relativePath: string): Promise<T> {
   const url = pathToFileURL(join(ROOT, relativePath)).href;
   return (await import(url)) as T;
