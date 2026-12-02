@@ -27,7 +27,7 @@ export const DemoPage: React.FC = () => {
     async function initDemo() {
       try {
         const locale = (typeof navigator !== "undefined" && navigator.language) || "pt";
-        await startDemoSession(locale, window.location.search);
+        await startDemoSession(locale, window.location.search, { app: "studio" });
 
         window.location.replace(`/${DEMO_ORG_SLUG}/folders`);
       } catch (err) {

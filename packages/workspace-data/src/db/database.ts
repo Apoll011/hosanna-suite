@@ -88,6 +88,23 @@ export function resetDatabase(): void {
   dbPromise = null;
 }
 
+/**
+ * Close the open IndexedDB connection and bust the singleton.
+ * Required before deleting a database in the same tab, otherwise the delete
+ * request stays blocked and the old data survives the wipe.
+ */
+export async function closeDatabase(): Promise<void> {
+  const pending = dbPromise;
+  resetDatabase();
+  if (!pending) return;
+  try {
+    const db = await pending;
+    db._idb.close();
+  } catch {
+    // A failed open has nothing to close.
+  }
+}
+
 // Wire the idb layer back to this module so it can clear the singleton
 // automatically when the IDB connection is closed (onversionchange / onclose).
 _registerResetDatabase(resetDatabase);
