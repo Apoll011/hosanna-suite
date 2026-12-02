@@ -2,6 +2,7 @@
 import { useMemo } from "react";
 import { CalendarX2 } from "lucide-react";
 import { format, endOfDay, startOfDay, isSameMonth } from "date-fns";
+import { sharedUiT } from "@hosanna/ui";
 
 import { useCalendar } from "../../contexts/calendar-context";
 
@@ -14,10 +15,16 @@ import type { AgendaEvent } from "../../interfaces";
 interface IProps {
   singleDayEvents: AgendaEvent[];
   multiDayEvents: AgendaEvent[];
+  fillAvailableSpace?: boolean;
 }
 
-export function CalendarAgendaView({ singleDayEvents, multiDayEvents }: IProps) {
+export function CalendarAgendaView({
+  singleDayEvents,
+  multiDayEvents,
+  fillAvailableSpace = false,
+}: IProps) {
   const { selectedDate } = useCalendar();
+  const t = sharedUiT();
 
   const eventsByDay = useMemo(() => {
     const allDates = new Map<
@@ -64,7 +71,10 @@ export function CalendarAgendaView({ singleDayEvents, multiDayEvents }: IProps) 
   }, [singleDayEvents, multiDayEvents, selectedDate]);
 
   return (
-    <ScrollArea className="h-[800px] px-6" type="always">
+    <ScrollArea
+      className={fillAvailableSpace ? "min-h-0 flex-1 px-6" : "h-[800px] px-6"}
+      type="always"
+    >
       {eventsByDay.length > 0 ? (
         <div className="space-y-6 pb-4">
           {eventsByDay.map(({ date, events, multiDayEvents }) => (
@@ -79,10 +89,8 @@ export function CalendarAgendaView({ singleDayEvents, multiDayEvents }: IProps) 
       ) : (
         <div className="flex flex-col items-center justify-center gap-2 py-20 text-center">
           <CalendarX2 className="size-10 text-m3-secondary" />
-          <p className="text-base font-semibold text-m3-text">No events for this month</p>
-          <p className="text-xs text-m3-secondary">
-            Events scheduled for this month will appear here.
-          </p>
+          <p className="text-base font-semibold text-m3-text">{t("calendar.emptyAgendaTitle")}</p>
+          <p className="text-xs text-m3-secondary">{t("calendar.emptyAgendaDescription")}</p>
         </div>
       )}
     </ScrollArea>

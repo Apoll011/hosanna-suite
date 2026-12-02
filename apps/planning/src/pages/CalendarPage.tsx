@@ -33,7 +33,7 @@ type PendingRemoval =
     };
 
 export function CalendarPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { organization } = useAuth();
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
@@ -228,57 +228,57 @@ export function CalendarPage() {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-auto bg-m3-bg px-4 py-5 sm:px-6 lg:px-8">
-      <div className="flex w-full flex-col gap-5">
-        {store.isLoading ? (
-          <div className="flex items-center justify-center py-24">
-            <Spinner label={t("common.loading")} />
-          </div>
-        ) : (
-          <section className="overflow-hidden rounded-lg border border-m3-border bg-m3-card shadow-sm w-full">
-            <Calendar
-              events={store.events}
-              categories={store.categories}
-              users={memberUsers}
-              services={servicesQuery.data ?? []}
-              defaultView="month"
-              workingHours={null}
-              canCreate={canCreateAgenda}
-              canUpdate={canUpdateAgenda}
-              canDelete={canDeleteAgenda}
-              onEventCreate={(ev) => store.addEvent(ev as unknown as EventFormValue)}
-              onEventUpdate={handleUpdateEvent}
-              onEventDelete={handleDeleteEvent}
-              onEventSelect={(ev) => selectEvent(ev?.id ?? null)}
-              onOpenService={(serviceId) => navigate(`${slugPrefix}/services/${serviceId}`)}
-              onRequestCreateEvent={(init) => {
-                setEventFormInitial(init ?? {});
-                setIsNewEventOpen(true);
-              }}
-              onRequestEditEvent={(event) => {
-                selectEvent(event.id);
-                setIsEditEventOpen(true);
-              }}
-              onAddResponsibility={(eventId) => {
-                selectEvent(eventId);
-                setIsAddResponsibilityOpen(true);
-              }}
-              onEditAssignees={(eventId, respId) => {
-                selectEvent(eventId);
-                setEditingAssigneesFor(respId);
-              }}
-              onRemoveResponsibility={(eventId, respId) => {
-                setPendingRemoval({
-                  kind: "responsibility",
-                  eventId,
-                  respId,
-                });
-              }}
-              onPrintEvent={(ev) => printEvent(ev as unknown as AgendaEvent, store.categories)}
-            />
-          </section>
-        )}
-      </div>
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg">
+      {store.isLoading ? (
+        <div className="flex min-h-0 flex-1 items-center justify-center">
+          <Spinner label={t("common.loading")} />
+        </div>
+      ) : (
+        <Calendar
+          className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
+          toolbarTitle={t("planningApp.calendar")}
+          fillAvailableSpace
+          locale={locale}
+          events={store.events}
+          categories={store.categories}
+          users={memberUsers}
+          services={servicesQuery.data ?? []}
+          defaultView="month"
+          workingHours={null}
+          canCreate={canCreateAgenda}
+          canUpdate={canUpdateAgenda}
+          canDelete={canDeleteAgenda}
+          onEventCreate={(ev) => store.addEvent(ev as unknown as EventFormValue)}
+          onEventUpdate={handleUpdateEvent}
+          onEventDelete={handleDeleteEvent}
+          onEventSelect={(ev) => selectEvent(ev?.id ?? null)}
+          onOpenService={(serviceId) => navigate(`${slugPrefix}/services/${serviceId}`)}
+          onRequestCreateEvent={(init) => {
+            setEventFormInitial(init ?? {});
+            setIsNewEventOpen(true);
+          }}
+          onRequestEditEvent={(event) => {
+            selectEvent(event.id);
+            setIsEditEventOpen(true);
+          }}
+          onAddResponsibility={(eventId) => {
+            selectEvent(eventId);
+            setIsAddResponsibilityOpen(true);
+          }}
+          onEditAssignees={(eventId, respId) => {
+            selectEvent(eventId);
+            setEditingAssigneesFor(respId);
+          }}
+          onRemoveResponsibility={(eventId, respId) => {
+            setPendingRemoval({
+              kind: "responsibility",
+              eventId,
+              respId,
+            });
+          }}
+          onPrintEvent={(ev) => printEvent(ev as unknown as AgendaEvent, store.categories)}
+        />
+      )}
 
       <EventFormModal
         isOpen={isNewEventOpen}

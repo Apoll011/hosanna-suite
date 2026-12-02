@@ -32,7 +32,7 @@ type PendingRemoval =
     };
 
 export function CalendarPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { organization } = useAuth();
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
@@ -218,6 +218,7 @@ export function CalendarPage() {
               users={memberUsers}
               services={servicesQuery.data ?? []}
               defaultView="month"
+              locale={locale}
               workingHours={null}
               canCreate={canCreateAgenda}
               canUpdate={canUpdateAgenda}

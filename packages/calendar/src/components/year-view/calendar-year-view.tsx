@@ -12,9 +12,15 @@ interface IProps {
   allEvents: AgendaEvent[];
   onDateClick?: (date: Date) => void;
   onMonthClick?: (date: Date) => void;
+  fillAvailableSpace?: boolean;
 }
 
-export function CalendarYearView({ allEvents, onDateClick, onMonthClick }: IProps) {
+export function CalendarYearView({
+  allEvents,
+  onDateClick,
+  onMonthClick,
+  fillAvailableSpace = false,
+}: IProps) {
   const { selectedDate } = useCalendar();
 
   const months = useMemo(() => {
@@ -23,7 +29,7 @@ export function CalendarYearView({ allEvents, onDateClick, onMonthClick }: IProp
   }, [selectedDate]);
 
   return (
-    <div className="p-4">
+    <div className={fillAvailableSpace ? "min-h-0 flex-1 overflow-auto p-4" : "p-4"}>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {months.map((month) => (
           <YearViewMonth

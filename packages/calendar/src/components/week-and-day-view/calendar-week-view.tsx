@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { startOfWeek, addDays, format, isSameDay, areIntervalsOverlapping } from "date-fns";
+import { sharedUiT } from "@hosanna/ui";
 
 import { useCalendar } from "../../contexts/calendar-context";
 
@@ -26,10 +27,16 @@ import type { AgendaEvent } from "../../interfaces";
 interface IProps {
   singleDayEvents: AgendaEvent[];
   multiDayEvents: AgendaEvent[];
+  fillAvailableSpace?: boolean;
 }
 
-export function CalendarWeekView({ singleDayEvents, multiDayEvents }: IProps) {
+export function CalendarWeekView({
+  singleDayEvents,
+  multiDayEvents,
+  fillAvailableSpace = false,
+}: IProps) {
   const { selectedDate, workingHours, visibleHours } = useCalendar();
+  const t = sharedUiT();
 
   const { hours, earliestEventHour, latestEventHour } = getVisibleHours(
     visibleHours,
@@ -41,12 +48,20 @@ export function CalendarWeekView({ singleDayEvents, multiDayEvents }: IProps) {
 
   return (
     <>
-      <div className="flex flex-col items-center justify-center border-b py-4 text-sm text-m3-secondary sm:hidden">
-        <p>Weekly view is not available on smaller devices.</p>
-        <p>Please switch to daily or monthly view.</p>
+      <div
+        className={`flex flex-col items-center justify-center border-b py-4 text-sm text-m3-secondary sm:hidden ${
+          fillAvailableSpace ? "flex-1" : ""
+        }`}
+      >
+        <p>{t("calendar.weekViewUnsupported")}</p>
+        <p>{t("calendar.weekViewUseDayOrMonth")}</p>
       </div>
 
-      <div className="hidden flex-col sm:flex">
+      <div
+        className={`hidden flex-col sm:flex ${
+          fillAvailableSpace ? "min-h-0 flex-1 overflow-hidden" : ""
+        }`}
+      >
         <div>
           <WeekViewMultiDayEventsRow selectedDate={selectedDate} multiDayEvents={multiDayEvents} />
 
@@ -67,7 +82,7 @@ export function CalendarWeekView({ singleDayEvents, multiDayEvents }: IProps) {
           </div>
         </div>
 
-        <ScrollArea className="h-[800px]" type="always">
+        <ScrollArea className={fillAvailableSpace ? "min-h-0 flex-1" : "h-[800px]"} type="always">
           <div className="flex">
             {/* Hours column */}
             <div className="relative w-18">

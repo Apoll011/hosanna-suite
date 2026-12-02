@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCalendar } from "../../contexts/calendar-context";
+import { sharedUiT } from "@hosanna/ui";
 
 import { AvatarGroup } from "../../ui/avatar-group";
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
@@ -8,6 +9,7 @@ import { useMemo } from "react";
 
 export function UserSelect() {
   const { users, selectedUserId, setSelectedUserId } = useCalendar();
+  const t = sharedUiT();
   const options = useMemo<SpringDropdownOption<string>[]>(
     () => [
       {
@@ -49,7 +51,7 @@ export function UserSelect() {
       options={options}
       selected={selectedUserId}
       onChange={setSelectedUserId}
-      ariaLabel="Filter calendar by assignee"
+      ariaLabel={t("calendar.filterPeople")}
       className="h-9 flex-1 md:max-w-48"
     />
   );
