@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  calendarTc,
   calendarWeekDays,
   calendarWeekdayNames,
   calendarWeekStartsOn,
@@ -75,6 +76,13 @@ describe("calendar locale", () => {
     assert.equal(resolveWeekStartsOn("pt-PT", 7), 1);
     assert.equal(resolveWeekStartsOn("en-US", 1.5), 0);
     assert.equal(resolveWeekStartsOn("en-US"), 0);
+  });
+
+  it("pluralizes responsibility notification counts for the active locale", () => {
+    assert.equal(calendarTc("en-US")("agenda.notify.pending", 1), "1 user to notify");
+    assert.equal(calendarTc("en-US")("agenda.notify.pending", 4), "4 users to notify");
+    assert.equal(calendarTc("pt-PT")("agenda.notify.pending", 1), "1 utilizador por notificar");
+    assert.equal(calendarTc("pt-PT")("agenda.notify.pending", 4), "4 utilizadores por notificar");
   });
 
   it("aligns week ranges and month grids to the explicit week start", () => {

@@ -31,6 +31,10 @@ export interface CalendarProviderProps {
   onAddResponsibility?: (eventId: string) => void;
   onEditAssignees?: (eventId: string, respId: string) => void;
   onRemoveResponsibility?: (eventId: string, respId: string) => void;
+  onNotifyAssignments?: () => void;
+  canNotify?: boolean;
+  unnotifiedCount?: number;
+  isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
   onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
@@ -70,6 +74,10 @@ interface ICalendarContext {
   addResponsibility?: (eventId: string) => void;
   editAssignees?: (eventId: string, respId: string) => void;
   removeResponsibility?: (eventId: string, respId: string) => void;
+  notifyAssignments?: () => void;
+  canNotify: boolean;
+  unnotifiedCount: number;
+  isNotifying: boolean;
   printEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
   onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
@@ -105,6 +113,10 @@ export function CalendarProvider({
   onAddResponsibility,
   onEditAssignees,
   onRemoveResponsibility,
+  onNotifyAssignments,
+  canNotify = false,
+  unnotifiedCount = 0,
+  isNotifying = false,
   onPrintEvent,
   onOpenService,
   onRequestCreateEvent,
@@ -212,6 +224,10 @@ export function CalendarProvider({
         addResponsibility: onAddResponsibility,
         editAssignees: onEditAssignees,
         removeResponsibility: onRemoveResponsibility,
+        notifyAssignments: onNotifyAssignments,
+        canNotify,
+        unnotifiedCount,
+        isNotifying,
         printEvent: onPrintEvent,
         onOpenService,
         onRequestCreateEvent,

@@ -249,6 +249,10 @@ export function CalendarPage() {
                   respId,
                 });
               }}
+              onNotifyAssignments={notifications.notifyAssignments}
+              canNotify={notifications.canNotify}
+              unnotifiedCount={notifications.unnotifiedCount}
+              isNotifying={notifications.isNotifying}
               onPrintEvent={(ev) => printEvent(ev as unknown as AgendaEvent, store.categories)}
             />
           </section>

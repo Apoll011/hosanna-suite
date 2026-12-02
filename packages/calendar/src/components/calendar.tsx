@@ -38,6 +38,10 @@ export interface CalendarProps {
   onAddResponsibility?: (eventId: string) => void;
   onEditAssignees?: (eventId: string, respId: string) => void;
   onRemoveResponsibility?: (eventId: string, respId: string) => void;
+  onNotifyAssignments?: () => void;
+  canNotify?: boolean;
+  unnotifiedCount?: number;
+  isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
   onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
@@ -72,6 +76,10 @@ export function Calendar({
   onAddResponsibility,
   onEditAssignees,
   onRemoveResponsibility,
+  onNotifyAssignments,
+  canNotify = false,
+  unnotifiedCount = 0,
+  isNotifying = false,
   onPrintEvent,
   onOpenService,
   onRequestCreateEvent,
@@ -107,6 +115,10 @@ export function Calendar({
       onAddResponsibility={onAddResponsibility}
       onEditAssignees={onEditAssignees}
       onRemoveResponsibility={onRemoveResponsibility}
+      onNotifyAssignments={onNotifyAssignments}
+      canNotify={canNotify}
+      unnotifiedCount={unnotifiedCount}
+      isNotifying={isNotifying}
       onPrintEvent={onPrintEvent}
       onOpenService={onOpenService}
       onRequestCreateEvent={onRequestCreateEvent}

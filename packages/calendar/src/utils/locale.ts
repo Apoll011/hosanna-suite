@@ -1,13 +1,19 @@
-import { sharedUiT, type Language } from "@hosanna/ui";
+import { sharedUiT, sharedUiTc, type Language } from "@hosanna/ui";
 import { addDays, format, startOfWeek } from "date-fns";
 import { enUS, es, pt } from "date-fns/locale";
 import type { Day, Locale } from "date-fns";
 
-export function calendarT(localeTag?: string) {
+function calendarLanguage(localeTag?: string): Language | undefined {
   const language = localeTag?.toLowerCase().split(/[-_]/)[0];
-  const supportedLanguage: Language | undefined =
-    language === "pt" || language === "en" || language === "es" ? language : undefined;
-  return sharedUiT(supportedLanguage);
+  return language === "pt" || language === "en" || language === "es" ? language : undefined;
+}
+
+export function calendarT(localeTag?: string) {
+  return sharedUiT(calendarLanguage(localeTag));
+}
+
+export function calendarTc(localeTag?: string) {
+  return sharedUiTc(calendarLanguage(localeTag));
 }
 
 export function calendarDateLocale(localeTag?: string): Locale {
@@ -22,7 +28,8 @@ export function calendarWeekStartsOn(localeTag?: string): Day {
 }
 
 export function resolveWeekStartsOn(localeTag?: string, weekStartsOn?: number): Day {
-  return typeof weekStartsOn === "number" && Number.isInteger(weekStartsOn) &&
+  return typeof weekStartsOn === "number" &&
+    Number.isInteger(weekStartsOn) &&
     weekStartsOn >= 0 &&
     weekStartsOn <= 6
     ? (weekStartsOn as Day)

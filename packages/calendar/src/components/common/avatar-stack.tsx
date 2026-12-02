@@ -7,15 +7,23 @@ interface AvatarStackProps {
   assignees: Assignee[];
   max?: number;
   size?: "sm" | "md";
+  unassignedLabel?: string;
 }
 
-export const AvatarStack: React.FC<AvatarStackProps> = ({ assignees, max = 4, size = "sm" }) => {
+export const AvatarStack: React.FC<AvatarStackProps> = ({
+  assignees,
+  max = 4,
+  size = "sm",
+  unassignedLabel = "Unassigned",
+}) => {
   const dim = size === "sm" ? "w-7 h-7 text-[10px]" : "w-9 h-9 text-xs";
   const visible = assignees.slice(0, max);
   const overflow = assignees.length - visible.length;
 
   if (assignees.length === 0) {
-    return <span className="text-[11px] font-semibold text-m3-secondary italic">Unassigned</span>;
+    return (
+      <span className="text-[11px] font-semibold text-m3-secondary italic">{unassignedLabel}</span>
+    );
   }
 
   if (assignees.length === 1) {
