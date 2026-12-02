@@ -75,6 +75,11 @@ export const en: typeof pt = {
     openAnalytics: "Analytics",
     switchWorkspace: "Switch workspace",
     manageOrganization: "Manage organization",
+    trash: "Trash",
+    countCalendar: "{count} events this month",
+    countEvents: "{count} upcoming events",
+    countServices: "{count} services",
+    countTrash: "{count} deleted items",
   },
   addressBar: {
     atRootLevel: "At Root Level",

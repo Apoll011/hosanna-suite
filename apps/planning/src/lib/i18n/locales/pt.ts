@@ -73,6 +73,11 @@ export const pt = {
     openAnalytics: "Análises",
     switchWorkspace: "Mudar de organização",
     manageOrganization: "Gerir organização",
+    trash: "Lixeira",
+    countCalendar: "{count} eventos este mês",
+    countEvents: "{count} eventos próximos",
+    countServices: "{count} cultos",
+    countTrash: "{count} itens apagados",
   },
   addressBar: {
     atRootLevel: "No Nível Raiz",

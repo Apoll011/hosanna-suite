@@ -2,6 +2,7 @@ import { AiChatDock, AiChatToggle } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
 import {
   AccountMenu,
+  Badge,
   InboxButton,
   WorkspaceAddressBar,
   WorkspaceFrame,
@@ -24,6 +25,7 @@ import { ToastContainer } from "../components/Toast";
 import { SyncStatusBadge } from "../components/SyncStatusBadge";
 import { useService } from "../hooks/useServices";
 import { useAgendaEvent } from "../hooks/useAgendaEvent";
+import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
 import { useI18n } from "../lib/i18n";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
@@ -31,6 +33,35 @@ import { PlanningCommandPalette } from "../components/PlanningCommandPalette";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
+
+function NavCountBadge({
+  active,
+  value,
+  isLoading,
+}: {
+  active: boolean;
+  value: number | null;
+  isLoading: boolean;
+}) {
+  if (value !== null) {
+    return (
+      <Badge
+        variant={active ? "accent" : "neutral"}
+        className="min-w-6 justify-center tabular-nums"
+      >
+        {value}
+      </Badge>
+    );
+  }
+  if (!isLoading) return null;
+  return (
+    <span aria-hidden="true">
+      <Badge variant="neutral" className="min-w-6 justify-center tabular-nums">
+        &ndash;
+      </Badge>
+    </span>
+  );
+}
 
 export function PlanningLayout() {
   const { t, language } = useI18n();
@@ -63,6 +94,7 @@ export function PlanningLayout() {
     organization?.id ?? null,
   );
   const { printService } = usePrint();
+  const { counts, isLoading: isCountsLoading } = usePlanningNavCounts();
 
   const select = useCallback(
     (path: PlanningPagePath) => {
@@ -80,6 +112,16 @@ export function PlanningLayout() {
         label: t("planningApp.calendar"),
         icon: <CalendarDays className="h-4 w-4" />,
         active: activePage === "calendar",
+        badge: (
+          <NavCountBadge
+            active={activePage === "calendar"}
+            value={counts?.calendar ?? null}
+            isLoading={isCountsLoading}
+          />
+        ),
+        ariaLabel: counts
+          ? `${t("planningApp.calendar")}, ${t("sidebar.countCalendar", { count: counts.calendar })}`
+          : undefined,
         onSelect: () => select("calendar"),
       },
       {
@@ -87,6 +129,16 @@ export function PlanningLayout() {
         label: t("planningApp.events"),
         icon: <CalendarRange className="h-4 w-4" />,
         active: activePage === "events" || activePage === "agenda",
+        badge: (
+          <NavCountBadge
+            active={activePage === "events" || activePage === "agenda"}
+            value={counts?.events ?? null}
+            isLoading={isCountsLoading}
+          />
+        ),
+        ariaLabel: counts
+          ? `${t("planningApp.events")}, ${t("sidebar.countEvents", { count: counts.events })}`
+          : undefined,
         onSelect: () => select("events"),
       },
       {
@@ -94,10 +146,20 @@ export function PlanningLayout() {
         label: t("common.services"),
         icon: <Church className="h-4 w-4" />,
         active: activePage === "services",
+        badge: (
+          <NavCountBadge
+            active={activePage === "services"}
+            value={counts?.services ?? null}
+            isLoading={isCountsLoading}
+          />
+        ),
+        ariaLabel: counts
+          ? `${t("common.services")}, ${t("sidebar.countServices", { count: counts.services })}`
+          : undefined,
         onSelect: () => select("services"),
       },
     ],
-    [activePage, select, t],
+    [activePage, counts, isCountsLoading, select, t],
   );
 
   const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {
@@ -236,6 +298,18 @@ export function PlanningLayout() {
                       label={t("sidebar.trash")}
                       active={activePage === "trash"}
                       collapsed={sidebarCollapsed}
+                      badge={
+                        <NavCountBadge
+                          active={activePage === "trash"}
+                          value={counts?.trash ?? null}
+                          isLoading={isCountsLoading}
+                        />
+                      }
+                      aria-label={
+                        counts
+                          ? `${t("sidebar.trash")}, ${t("sidebar.countTrash", { count: counts.trash })}`
+                          : undefined
+                      }
                       onClick={() => select("trash")}
                     />
                   ) : null}

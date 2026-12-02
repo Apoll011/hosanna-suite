@@ -41,6 +41,7 @@ export interface WorkspaceSidebarItem {
   onSelect: () => void;
   badge?: ReactNode;
   title?: string;
+  ariaLabel?: string;
   tourId?: string;
 }
 
@@ -151,6 +152,7 @@ export function WorkspaceSidebar({
               collapsed={collapsed}
               badge={item.badge}
               title={item.title}
+              aria-label={item.ariaLabel}
               onClick={item.onSelect}
             />
           ))}
