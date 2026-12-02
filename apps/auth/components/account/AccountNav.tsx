@@ -15,6 +15,7 @@ import {
   CreditCard,
   Database,
   MapPin,
+  Printer,
   User,
   Users,
   UsersRound,
@@ -71,6 +72,12 @@ const ORG_ITEMS: OrgNavItem[] = [
     href: "/account/organization/regional",
     labelKey: "account.nav.regional",
     icon: MapPin,
+    permission: "organization.update",
+  },
+  {
+    href: "/account/organization/printing",
+    labelKey: "account.nav.printing",
+    icon: Printer,
     permission: "organization.update",
   },
   {

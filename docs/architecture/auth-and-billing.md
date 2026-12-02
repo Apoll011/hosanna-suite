@@ -43,6 +43,10 @@ Session extras: `fcm`, `notify`, `activeOrganizationId`, `activeTeamId`.
 
 Organizations are the tenant boundary. Teams are optional subgroups.
 
+### Printing defaults
+
+Organization-wide print defaults are managed in Auth at `/account/organization/printing` and remain stored in `organization.metadata.settings.print`. Auth, Studio, and Planning use the shared `@hosanna/print` option model and metadata merge helper. Updates require `organization.update`; Better Auth enforces the permission on writes. Per-print `includeSongs` choices and ChordPro preview settings remain outside these organization defaults.
+
 **Roles** (`packages/auth/src/authorization/roles.ts`, `@hosanna/auth`):
 
 Roles are a single additive list stored on `member.role` / `invitation.role` as

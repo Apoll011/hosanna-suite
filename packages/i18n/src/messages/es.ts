@@ -4,6 +4,7 @@
  */
 
 import type { sharedPt } from "./pt";
+import { printEs } from "./print";
 
 /** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedEs: typeof sharedPt = {
@@ -82,6 +83,7 @@ export const sharedEs: typeof sharedPt = {
     restore: "Restaurar",
   },
   print: {
+    ...printEs,
     titles: {
       songs: "Colección de canciones ({count})",
       folder: "Carpeta: {name}",

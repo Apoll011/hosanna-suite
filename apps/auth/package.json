@@ -33,6 +33,7 @@
     "@hosanna/i18n": "workspace:*",
     "@hosanna/logos-ai": "workspace:*",
     "@hosanna/notifications": "workspace:*",
+    "@hosanna/print": "workspace:*",
     "@hosanna/storage": "workspace:*",
     "@hosanna/ui": "workspace:*",
     "@prisma/adapter-pg": "^7.9.1",

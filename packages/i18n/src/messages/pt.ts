@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { printPt } from "./print";
+
 /** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedPt = {
   brand: {
@@ -80,6 +82,7 @@ export const sharedPt = {
     restore: "Restaurar",
   },
   print: {
+    ...printPt,
     titles: {
       songs: "Coletânea ({count} cânticos)",
       folder: "Pasta: {name}",

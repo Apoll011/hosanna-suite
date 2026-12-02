@@ -1120,6 +1120,7 @@ export const en: typeof pt = {
       billing: "Billing",
       ai: "AI",
       regional: "Regional",
+      printing: "Printing",
       activity: "Activity",
       data: "Data",
     },
@@ -1166,6 +1167,18 @@ export const en: typeof pt = {
     regional: {
       title: "Regional",
       description: "Timezone, language, and regional workspace preferences.",
+    },
+    printing: {
+      title: "Printing",
+      description:
+        "Organization-wide defaults for printed songs, folders, service plans, events, and rosters.",
+      optionsTitle: "Print options",
+      optionsDescription: "Set the defaults used by Studio and other apps in this workspace.",
+      noAccessTitle: "No access",
+      noAccessDescription: "Only organization owners and administrators can change print defaults.",
+      discard: "Discard changes",
+      save: "Save print defaults",
+      saving: "Saving print defaults…",
     },
     activity: {
       title: "Activity",

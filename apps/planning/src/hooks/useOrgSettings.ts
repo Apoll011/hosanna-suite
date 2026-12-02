@@ -3,12 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import {
-  DEFAULT_PRINT_OPTIONS,
-  resolveOrgPrintSettings,
-  toOrgPrintSettings,
-} from "@hosanna/print/options";
-import type { OrgPrintSettings } from "@hosanna/print/types";
 import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
@@ -43,13 +37,10 @@ export interface OrgAgendaSettings {
   responsibilityCategories: ResponsibilityCategory[];
 }
 
-export type { OrgPrintSettings };
-
 export interface OrgSettings {
   general: OrgGeneralSettings;
   services: OrgServicesSettings;
   agenda: OrgAgendaSettings;
-  print: OrgPrintSettings;
 }
 
 interface OrgMetadataStructure {
@@ -65,7 +56,6 @@ interface OrgMetadataStructure {
     agenda?: {
       responsibilityCategories?: ResponsibilityCategory[];
     };
-    print?: Partial<OrgPrintSettings>;
     [key: string]: unknown;
   };
   [key: string]: unknown;
@@ -98,7 +88,6 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   agenda: {
     responsibilityCategories: DEFAULT_RESPONSIBILITY_CATEGORIES,
   },
-  print: toOrgPrintSettings(DEFAULT_PRINT_OPTIONS),
 };
 
 /** Normalize stored clock strings to `HH:MM` (24h). */
@@ -141,7 +130,6 @@ function parseOrgSettings(metadata: OrgMetadataStructure): OrgSettings {
       responsibilityCategories:
         agenda.responsibilityCategories ?? DEFAULT_ORG_SETTINGS.agenda.responsibilityCategories,
     },
-    print: resolveOrgPrintSettings(s.print),
   };
 }
 
@@ -259,10 +247,6 @@ export function useOrgSettings(): UseOrgSettingsReturn {
               agenda: {
                 ...currentMetadata.settings?.agenda,
                 responsibilityCategories: settings.agenda.responsibilityCategories,
-              },
-              print: {
-                ...currentMetadata.settings?.print,
-                ...settings.print,
               },
             },
           },

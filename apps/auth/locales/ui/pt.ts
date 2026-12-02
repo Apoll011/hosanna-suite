@@ -1123,6 +1123,7 @@ export const pt = {
       billing: "Faturação",
       ai: "IA",
       regional: "Regional",
+      printing: "Impressão",
       activity: "Atividade",
       data: "Dados",
     },
@@ -1169,6 +1170,19 @@ export const pt = {
     regional: {
       title: "Regional",
       description: "Fuso horário, idioma e preferências regionais do espaço.",
+    },
+    printing: {
+      title: "Impressão",
+      description:
+        "Predefinições da organização para imprimir cânticos, pastas, planos de culto, eventos e escalas.",
+      optionsTitle: "Opções de impressão",
+      optionsDescription: "Defina os padrões usados pelo Studio e outras aplicações deste espaço.",
+      noAccessTitle: "Sem acesso",
+      noAccessDescription:
+        "Apenas proprietários e administradores podem alterar as predefinições de impressão.",
+      discard: "Descartar alterações",
+      save: "Guardar predefinições de impressão",
+      saving: "A guardar predefinições de impressão…",
     },
     activity: {
       title: "Atividade",

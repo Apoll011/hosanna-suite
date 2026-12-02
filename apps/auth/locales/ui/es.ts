@@ -1127,6 +1127,7 @@ export const es: typeof pt = {
       billing: "Facturación",
       ai: "IA",
       regional: "Regional",
+      printing: "Impresión",
       activity: "Actividad",
       data: "Datos",
     },
@@ -1173,6 +1174,20 @@ export const es: typeof pt = {
     regional: {
       title: "Regional",
       description: "Zona horaria, idioma y preferencias regionales del espacio.",
+    },
+    printing: {
+      title: "Impresión",
+      description:
+        "Preferencias de impresión de la organización para canciones, carpetas, planes de culto, eventos y escalas.",
+      optionsTitle: "Opciones de impresión",
+      optionsDescription:
+        "Configura los valores predeterminados para Studio y otras aplicaciones de este espacio.",
+      noAccessTitle: "Sin acceso",
+      noAccessDescription:
+        "Solo los propietarios y administradores pueden cambiar las preferencias de impresión.",
+      discard: "Descartar cambios",
+      save: "Guardar preferencias de impresión",
+      saving: "Guardando preferencias de impresión…",
     },
     activity: {
       title: "Actividad",

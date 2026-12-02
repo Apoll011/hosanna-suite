@@ -213,6 +213,9 @@ importers:
       '@hosanna/notifications':
         specifier: workspace:*
         version: link:../../packages/notifications
+      '@hosanna/print':
+        specifier: workspace:*
+        version: link:../../packages/print
       '@hosanna/storage':
         specifier: workspace:*
         version: link:../../packages/storage

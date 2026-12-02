@@ -2,8 +2,8 @@ import { useMemo, type ReactNode } from "react";
 import { useCallback } from "react";
 import {
   PrintProvider,
+  mergeOrgPrintSettingsMetadata,
   resolveOrgPrintSettings,
-  toOrgPrintSettings,
   type PrintOptions,
   type PrintRuntime,
 } from "@hosanna/print";
@@ -38,13 +38,7 @@ export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
       if (!organization) return;
       await authClient.organization.update({
         data: {
-          metadata: {
-            ...metadata,
-            settings: {
-              ...settingsMetadata,
-              print: toOrgPrintSettings(options),
-            },
-          },
+            metadata: mergeOrgPrintSettingsMetadata(metadata, options),
         },
       });
       await refetch();

@@ -133,6 +133,35 @@ export function toOrgPrintSettings(options: PrintOptions): OrgPrintSettings {
   return rest;
 }
 
+export function mergeOrgPrintSettingsMetadata(
+  metadata: unknown,
+  options: PrintOptions,
+): Record<string, unknown> {
+  const root =
+    metadata && typeof metadata === "object" && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>)
+      : {};
+  const settings =
+    root.settings && typeof root.settings === "object" && !Array.isArray(root.settings)
+      ? (root.settings as Record<string, unknown>)
+      : {};
+  const print =
+    settings.print && typeof settings.print === "object" && !Array.isArray(settings.print)
+      ? (settings.print as Record<string, unknown>)
+      : {};
+
+  return {
+    ...root,
+    settings: {
+      ...settings,
+      print: {
+        ...print,
+        ...resolveOrgPrintSettings(options),
+      },
+    },
+  };
+}
+
 export function clampFontSize(size: number): number {
   return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, Math.round(size)));
 }
