@@ -8,7 +8,7 @@ import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { activateOnKey } from "@/src/lib/a11y";
 import { useFolders } from "@hosanna/workspace-data/react";
-import { usePreviewSettings } from "@/src/hooks/usePreviewSettings";
+import { usePreviewSettings } from "@hosanna/print";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { ServiceElement } from "@hosanna/workspace-data/types";
 import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";

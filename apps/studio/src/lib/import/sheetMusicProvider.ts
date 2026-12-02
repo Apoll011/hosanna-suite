@@ -8,7 +8,7 @@ import {
   type CreateSongImportJobInput,
   type SongImportSourceType,
 } from "@hosanna/workspace-data/api/songs";
-import { aiApi } from "@/src/api/ai";
+import { aiApi } from "@hosanna/workspace-data/api";
 import { ApiError } from "@hosanna/workspace-data/api/client";
 import { SheetMusicImportModal } from "@/src/components/modals/SheetMusicImportModal";
 import { Song } from "@hosanna/workspace-data/types";

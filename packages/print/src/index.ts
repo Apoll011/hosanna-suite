@@ -11,3 +11,12 @@ export type { OrgPrintSettings, PrintBrand, PrintItem, PrintOptions, PrintPayloa
 export { PRINT_BRAND_ACCENT } from "./brand";
 export { TemplatePicker } from "./TemplatePicker";
 export { getTemplateFamilyInfo } from "./templateFamilies";
+export {
+  clearSongPitchOverlay,
+  loadAllSongPitchOverlays,
+  loadSongPitchOverlay,
+  saveSongPitchOverlay,
+  usePreviewSettings,
+  type PreviewSettings,
+  type SongPitchOverlay,
+} from "./usePreviewSettings";

@@ -6,6 +6,10 @@
 export { AiChatDock } from "./chat/components/Dock";
 export { AiChatProvider, useAiChat, useAiChatOptional } from "./chat/provider";
 export { AiChatToggle } from "./chat/components/Toggle";
+export {
+  useLogosCommandPaletteActions,
+  type PaletteTranslate,
+} from "./chat/useCommandPaletteActions";
 export { LogosMascot } from "./mascot";
 export { AiProposalBanner } from "./proposals/components/Banner";
 
@@ -13,6 +17,7 @@ export {
   AUTH_HOST_PROFILE,
   DEFAULT_MUSIC_APP,
   DEFAULT_PLANNING_APP,
+  PLANNING_HOST_PROFILE,
   LogosHostProvider,
   LogosRouteProvider,
   LogosSongAdapterProvider,

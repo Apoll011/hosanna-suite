@@ -8,7 +8,7 @@ import { activateOnKey } from "@/src/lib/a11y";
 import { MarqueeSelectionBox } from "@/src/components/explorer";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
+import { useMarqueeSelection } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 import { Badge, Can, EmptyState, usePermissionValue } from "@hosanna/ui";
 

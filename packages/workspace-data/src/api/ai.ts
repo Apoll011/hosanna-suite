@@ -2,11 +2,11 @@
  * @license
  * SPDX-License-Identifier: AGPL-3.0-only
  *
- * Studio AI client surface used by Logos chat. Org AI admin (keys, memory,
- * billing) lives on auth-app — those APIs are not called from Studio UI.
+ * Shared AI client surface used by Logos chat in workspace apps.
  */
 
-import { getApiClient, unwrapApiResult } from "@hosanna/workspace-data/api";
+import { unwrapApiResult } from "./client";
+import { getApiClient } from "./http";
 
 export type AiProvider = "openai" | "anthropic" | "google" | "deepseek" | "openai_compatible";
 
@@ -98,7 +98,7 @@ export const aiApi = {
 
   streamChat: async (body: {
     messages: AiUiMessage[];
-    appId?: "music";
+    appId?: "music" | "planning";
     context?: AiChatContext;
     locale?: string;
     signal?: AbortSignal;

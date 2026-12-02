@@ -8,7 +8,7 @@ import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { activateOnKey } from "@/src/lib/a11y";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
-import { usePreviewSettings } from "@/src/hooks/usePreviewSettings";
+import { usePreviewSettings } from "@hosanna/print";
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
 import {

@@ -13,7 +13,7 @@ import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionM
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollection, useCollections } from "@/src/hooks/useCollections";
-import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
+import { useMarqueeSelection } from "@hosanna/ui";
 import { useAllSongs } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { Can, ConfirmDialog, EmptyState, Spinner, useCan } from "@hosanna/ui";

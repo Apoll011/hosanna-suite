@@ -43,8 +43,7 @@ export function loadAllSongPitchOverlays(): Record<string, SongPitchOverlay> {
 }
 
 export function loadSongPitchOverlay(songId: string): SongPitchOverlay | null {
-  const all = loadAllSongPitchOverlays();
-  return all[songId] ?? null;
+  return loadAllSongPitchOverlays()[songId] ?? null;
 }
 
 export function saveSongPitchOverlay(songId: string, overlay: SongPitchOverlay): void {
@@ -73,24 +72,20 @@ function loadSettings(): PreviewSettings {
   }
 }
 
-let state: PreviewSettings = loadSettings();
+let state = loadSettings();
 const listeners = new Set<() => void>();
 
-function setState(updater: (prev: PreviewSettings) => PreviewSettings) {
+function setState(updater: (previous: PreviewSettings) => PreviewSettings) {
   state = updater(state);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // localStorage unavailable — silently ignore
-  }
-  listeners.forEach((l) => l());
+  } catch {}
+  listeners.forEach((listener) => listener());
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+  return () => listeners.delete(listener);
 }
 
 function getSnapshot() {
@@ -98,13 +93,12 @@ function getSnapshot() {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("storage", (e) => {
-    if (e.key === STORAGE_KEY && e.newValue) {
-      try {
-        state = { ...DEFAULT_SETTINGS, ...JSON.parse(e.newValue) };
-        listeners.forEach((l) => l());
-      } catch {}
-    }
+  window.addEventListener("storage", (event) => {
+    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    try {
+      state = { ...DEFAULT_SETTINGS, ...JSON.parse(event.newValue) };
+      listeners.forEach((listener) => listener());
+    } catch {}
   });
 }
 
@@ -123,30 +117,30 @@ export function usePreviewSettings(
     previousScope.current = scope;
     const overlay = sameSong ? null : loadSongPitchOverlay(songId);
     if (overlay) {
-      setState((prev) => ({
-        ...prev,
+      setState((previous) => ({
+        ...previous,
         transposeVal: overlay.transposeVal,
         capoVal: overlay.capoVal,
       }));
     } else if (directiveDefaults) {
-      setState((prev) => ({
-        ...prev,
+      setState((previous) => ({
+        ...previous,
         transposeVal: directiveDefaults.transposeVal,
         capoVal: directiveDefaults.capoVal,
       }));
     }
   }, [
+    directiveDefaults,
+    directiveDefaults?.capoVal,
+    directiveDefaults?.transposeVal,
     songId,
     variantId,
-    directiveDefaults,
-    directiveDefaults?.transposeVal,
-    directiveDefaults?.capoVal,
   ]);
 
   const updateSetting = useCallback(
     <K extends keyof PreviewSettings>(key: K, value: PreviewSettings[K]) => {
-      setState((prev) => {
-        const next = { ...prev, [key]: value };
+      setState((previous) => {
+        const next = { ...previous, [key]: value };
         if (songId && (key === "transposeVal" || key === "capoVal")) {
           saveSongPitchOverlay(songId, {
             transposeVal: next.transposeVal,
@@ -162,19 +156,19 @@ export function usePreviewSettings(
   const resetSettings = useCallback(() => {
     if (songId) {
       clearSongPitchOverlay(songId);
-      setState((prev) => ({
+      setState((previous) => ({
         ...DEFAULT_SETTINGS,
-        fontSize: prev.fontSize,
-        instrument: prev.instrument,
-        showDiagrams: prev.showDiagrams,
-        showChords: prev.showChords,
+        fontSize: previous.fontSize,
+        instrument: previous.instrument,
+        showDiagrams: previous.showDiagrams,
+        showChords: previous.showChords,
         transposeVal: directiveDefaults?.transposeVal ?? 0,
         capoVal: directiveDefaults?.capoVal ?? 0,
       }));
     } else {
       setState(() => DEFAULT_SETTINGS);
     }
-  }, [songId, directiveDefaults?.transposeVal, directiveDefaults?.capoVal]);
+  }, [directiveDefaults?.capoVal, directiveDefaults?.transposeVal, songId]);
 
   return { settings, updateSetting, resetSettings };
 }

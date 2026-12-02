@@ -13,7 +13,7 @@ import { useSync } from "@/src/contexts/SyncContext";
 import { getDatabase } from "@hosanna/workspace-data/db";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollections } from "@/src/hooks/useCollections";
-import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
+import { useMarqueeSelection } from "@hosanna/ui";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "@/src/lib/export/hosannaExport";
 import { useI18n } from "@/src/lib/i18n";
 

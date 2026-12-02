@@ -174,10 +174,10 @@ When editing a file, **strip narrative comments you would not be allowed to add*
 
 - `@hosanna/auth`: shared auth factory helpers, suite registry, **personal-settings** store + scope registry. Apps configure a host (`configurePersonalSettings`); they do not reimplement the store.
 - `@hosanna/auth/server`: server-only Better Auth factory; do not import from Vite/Studio client bundles.
-- `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives). Prefer these over one-off copies.
+- `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives, `usePersonalSettings`, and `useMarqueeSelection`). Prefer these over one-off copies.
 - Planning owns its app routes, locales, and page implementations. Shared auth, domain data, API, and replication behavior belongs in `@hosanna/auth`, `@hosanna/workspace-data`, or `@hosanna/replication`, not in imports from `apps/studio`.
 - `@hosanna/demo`: shared demo flags, account/workspace fixtures, deterministic sample data, and demo seeding/cleanup. Keep product UI and route-specific redirects in the host app.
-- `@hosanna/print`: shared print models, layouts, templates, and preview behavior. Hosts provide their own auth, permissions, locale, and organization settings through the print runtime.
+- `@hosanna/print`: shared print models, layouts, templates, preview behavior, and `usePreviewSettings`. Hosts provide their own auth, permissions, locale, and organization settings through the print runtime.
 - `@hosanna/workspace-data/react`: shared song, folder, and collection data hooks. Keep agenda/services hooks local when they are app-owned.
 - Studio and Planning both use `@hosanna/ui` workspace shell primitives. Keep app navigation and page behavior host-owned.
 - `@hosanna/db` / Prisma: schema and migrations; treat destructive DB ops as forbidden (see §10).

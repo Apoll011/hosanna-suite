@@ -17,7 +17,7 @@ import {
 import { useCan } from "@hosanna/ui";
 import React, { useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { aiApi } from "../api/ai";
+import { aiApi } from "@hosanna/workspace-data/api";
 import { servicesApi } from "@hosanna/workspace-data/api/services";
 import { songsApi } from "@hosanna/workspace-data/api/songs";
 import { useAuth } from "../contexts/AuthContext";
