@@ -63,7 +63,7 @@ interface LocaleLibrary {
 }
 
 const ptLyrics: LocaleLibrary["lyric"] = {
-  verse: (title) => [
+  verse: (_title) => [
     `Senhor, em Ti encontramos vida e esperança`,
     `Tua fidelidade é o tema deste louvor a Ti`,
   ],
@@ -71,7 +71,7 @@ const ptLyrics: LocaleLibrary["lyric"] = {
 };
 
 const enLyrics: LocaleLibrary["lyric"] = {
-  verse: (title) => [
+  verse: (_title) => [
     `Lord, in You we find our life and hope`,
     `Your faithfulness is the theme of this song`,
   ],
@@ -79,7 +79,7 @@ const enLyrics: LocaleLibrary["lyric"] = {
 };
 
 const esLyrics: LocaleLibrary["lyric"] = {
-  verse: (title) => [
+  verse: (_title) => [
     `Señor, en Ti encontramos vida y esperanza`,
     `Tu fidelidad es el tema de esta canción`,
   ],

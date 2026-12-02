@@ -110,6 +110,7 @@ export const AiChatDock: React.FC = () => {
       }`}
     >
       {open && (
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
         <div
           role="separator"
           aria-orientation="vertical"
@@ -117,6 +118,7 @@ export const AiChatDock: React.FC = () => {
           aria-valuemin={MIN_W}
           aria-valuemax={MAX_W}
           aria-valuenow={Math.round(width)}
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}

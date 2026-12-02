@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { sharedUiT, type Language } from "./sharedT";
@@ -55,6 +55,11 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const nameInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    nameInputRef.current?.focus();
+  }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -86,11 +91,11 @@ export const ServiceForm: React.FC<ServiceFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <Input
+        ref={nameInputRef}
         name="name"
         label={t("forms.serviceTitle")}
         placeholder={t("forms.serviceTitlePlaceholder")}
         error={errors.name}
-        autoFocus
         value={formData.name}
         onChange={handleChange}
         disabled={isLoading}

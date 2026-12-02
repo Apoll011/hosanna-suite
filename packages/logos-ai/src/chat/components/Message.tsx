@@ -16,7 +16,7 @@ import {
   Square,
   X,
 } from "lucide-react";
-import React, { memo, useMemo, useRef, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import { AiChatMarkdown } from "./Markdown";
 import { AiToolGroup } from "./ToolGroup";
 import { CopyButton } from "./CopyButton";
@@ -54,6 +54,24 @@ const UserMessage: React.FC<Pick<Props, "msg" | "streaming" | "onEdit">> = ({
   const [draft, setDraft] = useState(text);
   const [lightbox, setLightbox] = useState<string | null>(null);
   const areaRef = useRef<HTMLTextAreaElement>(null);
+  const closeLightboxRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (editing) areaRef.current?.focus();
+  }, [editing]);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    closeLightboxRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setLightbox(null);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [lightbox]);
 
   const submit = () => {
     const next = draft.trim();
@@ -67,7 +85,6 @@ const UserMessage: React.FC<Pick<Props, "msg" | "streaming" | "onEdit">> = ({
       <div className="w-full max-w-[92%] space-y-1.5">
         <textarea
           ref={areaRef}
-          autoFocus
           value={draft}
           rows={Math.min(8, Math.max(2, draft.split("\n").length))}
           onChange={(e) => setDraft(e.currentTarget.value)}
@@ -174,22 +191,29 @@ const UserMessage: React.FC<Pick<Props, "msg" | "streaming" | "onEdit">> = ({
 
       {lightbox && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          onClick={() => setLightbox(null)}
+          aria-label={t("ai.chat.closeImage")}
         >
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t("ai.chat.closeImage")}
+            onClick={() => setLightbox(null)}
+            className="fixed inset-0 bg-black/70 cursor-default"
+          />
           <img
             src={lightbox}
             alt=""
-            className="max-h-full max-w-full rounded-lg shadow-xl"
-            onClick={(e) => e.stopPropagation()}
+            className="relative z-10 max-h-full max-w-full rounded-lg shadow-xl"
           />
           <button
+            ref={closeLightboxRef}
             type="button"
             onClick={() => setLightbox(null)}
             aria-label={t("ai.chat.closeImage")}
-            className="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70"
+            className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/50 text-white flex items-center justify-center hover:bg-black/70"
           >
             <X className="w-4 h-4" />
           </button>
