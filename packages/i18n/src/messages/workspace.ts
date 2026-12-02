@@ -465,8 +465,8 @@ export const workspacePt = {
       notFoundError: "Passagem não encontrada.",
       chapterNotFoundError: "Capítulo não encontrado nesta tradução.",
       noVersesError: "Nenhum versículo encontrado no intervalo especificado.",
-      timeoutError: "A busca demorou muito tempo. Tente novamente.",
-      genericError: "Erro ao buscar a passagem. Verifique a sua ligação à internet.",
+      timeoutError: "A pesquisa demorou demasiado tempo. Tente novamente.",
+      genericError: "Erro ao pesquisar a passagem. Verifique a sua ligação à internet.",
     },
     custom: {
       modalTitle: "Elemento Personalizado",

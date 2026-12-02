@@ -23,6 +23,11 @@ test("active Portuguese workspace copy uses European Portuguese terms and spelli
     "Formatos aceites: Salmos 23, João 3:16, Génesis 1:1-5, 1 João 3:16",
   );
   assert.equal(activePortugueseMessages.serviceModals.bible.searchBtn, "Pesquisar");
+  assert.equal(activePortugueseMessages.serviceModals.bible.searchingBtn, "A pesquisar...");
+  assert.equal(
+    activePortugueseMessages.serviceModals.bible.genericError,
+    "Erro ao pesquisar a passagem. Verifique a sua ligação à internet.",
+  );
   assert.equal(activePortugueseMessages.explorer.songsCount, "{count} músicas");
   assert.equal(activePortugueseMessages.explorer.itemsCount, "{count} itens");
 });
