@@ -15,9 +15,11 @@ export interface PlanningTrashItem {
   purgeAt: string | null;
 }
 
+let cachedTrashItems: PlanningTrashItem[] | null = null;
+
 export function usePlanningTrash() {
-  const [items, setItems] = useState<PlanningTrashItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [items, setItems] = useState<PlanningTrashItem[]>(() => cachedTrashItems ?? []);
+  const [isLoading, setIsLoading] = useState(() => cachedTrashItems === null);
   const [isError, setIsError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const { restoreService, isRestoring: isRestoringService } = useServices();
@@ -39,7 +41,11 @@ export function usePlanningTrash() {
 
         const emit = () => {
           if (!receivedServices || !receivedEvents || !isSubscribed) return;
-          setItems([...services, ...events].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+          const next = [...services, ...events].sort((a, b) =>
+            b.updatedAt.localeCompare(a.updatedAt),
+          );
+          cachedTrashItems = next;
+          setItems(next);
           setIsLoading(false);
           setIsError(false);
         };
@@ -99,7 +105,7 @@ export function usePlanningTrash() {
     isError,
     retry: () => {
       setIsError(false);
-      setIsLoading(true);
+      setIsLoading(cachedTrashItems === null);
       setReloadKey((key) => key + 1);
     },
     restoreItem,

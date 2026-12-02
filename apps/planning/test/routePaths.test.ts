@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { resolvePlanningBreadcrumbs } from "../src/routes/breadcrumbs";
-import { planningPreloadRoute } from "../src/routes/routePreloader";
+import {
+  isRoutePreloaded,
+  planningPreloadRoute,
+  prefetchQueue,
+} from "../src/routes/routePreloader";
+import { DEFAULT_PLANNING_SETTINGS, planningSettings } from "../src/lib/planningSettings";
 import { planningHomePath } from "../src/routes/routePaths";
 
 test("Planning home resolves to the organization calendar", () => {
@@ -110,4 +115,20 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
     calendarCrumbs.map(({ label }) => label),
     ["Home", "Calendar", "Christmas Eve"],
   );
+});
+
+test("Planning route preloader registers all routes for idle prefetch", () => {
+  assert.equal(prefetchQueue.length, 5);
+  assert.equal(isRoutePreloaded("/org/calendar"), false);
+  assert.equal(isRoutePreloaded("/org/unknown"), false);
+});
+
+test("Planning settings scope defaults and updates sidebarCollapsed and viewMode", () => {
+  assert.deepEqual(DEFAULT_PLANNING_SETTINGS, {
+    sidebarCollapsed: false,
+    viewMode: "grid",
+  });
+  planningSettings.setKey("sidebarCollapsed", true);
+  assert.equal(planningSettings.get().sidebarCollapsed, true);
+  planningSettings.setKey("sidebarCollapsed", false);
 });

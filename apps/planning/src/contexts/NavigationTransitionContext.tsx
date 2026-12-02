@@ -8,7 +8,7 @@ import React, {
   useTransition,
 } from "react";
 import { useNavigate, type NavigateOptions, type To } from "react-router-dom";
-import { preloadRoute } from "../routes/routePreloader";
+import { isRoutePreloaded, preloadRoute } from "../routes/routePreloader";
 
 export interface NavigationTransitionContextType {
   navigate: (to: To | number, options?: NavigateOptions) => void;
@@ -33,8 +33,16 @@ export const NavigationTransitionProvider: React.FC<{
         return;
       }
 
+      const path = typeof to === "string" ? to : (to.pathname ?? "");
       const navigationId = ++activeNavigation.current;
-      const preload = preloadRoute(typeof to === "string" ? to : (to.pathname ?? ""));
+
+      if (isRoutePreloaded(path)) {
+        setIsPreloading(false);
+        startTransition(() => navigate(to, options));
+        return;
+      }
+
+      const preload = preloadRoute(path);
       if (!preload) {
         setIsPreloading(false);
         startTransition(() => navigate(to, options));

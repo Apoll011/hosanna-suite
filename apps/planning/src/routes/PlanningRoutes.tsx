@@ -1,5 +1,5 @@
 import { ExternalAuthRedirect, Spinner, usePreloadPermissions } from "@hosanna/ui";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
@@ -13,8 +13,65 @@ import {
   ServiceDetailPage,
   ServicesPage,
   TrashPage,
+  prefetchQueue,
 } from "./routePreloader";
 import { DemoPage } from "../pages/DemoPage";
+
+type NetworkConnectionLike = {
+  saveData?: boolean;
+  effectiveType?: string;
+};
+
+function canPrefetch(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & {
+    connection?: NetworkConnectionLike;
+    mozConnection?: NetworkConnectionLike;
+    webkitConnection?: NetworkConnectionLike;
+  };
+  const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
+  if (!connection) return true;
+  if (connection.saveData) return false;
+  return !["slow-2g", "2g"].includes(connection.effectiveType || "");
+}
+
+function runWhenIdle(cb: () => void, timeout = 2000): number {
+  if (typeof window === "undefined") return 0;
+  if ("requestIdleCallback" in window) {
+    return window.requestIdleCallback(cb, { timeout });
+  }
+  return globalThis.setTimeout(cb, 1) as unknown as number;
+}
+
+function cancelIdle(id: number): void {
+  if (typeof window === "undefined") return;
+  if ("cancelIdleCallback" in window) {
+    window.cancelIdleCallback(id);
+  } else {
+    globalThis.clearTimeout(id);
+  }
+}
+
+function prefetchRemainingRoutes(): () => void {
+  if (!canPrefetch()) return () => {};
+
+  let index = 0;
+  let idleId = 0;
+  let cancelled = false;
+
+  const step = () => {
+    if (cancelled || index >= prefetchQueue.length) return;
+    const load = prefetchQueue[index++];
+    void load().catch(() => {});
+    idleId = runWhenIdle(step);
+  };
+
+  idleId = runWhenIdle(step);
+  return () => {
+    cancelled = true;
+    cancelIdle(idleId);
+  };
+}
 
 function PageLoader() {
   const { t } = useI18n();
@@ -68,6 +125,8 @@ function OrganizationGuard() {
 export function PlanningRoutes() {
   usePreloadPermissions();
 
+  useEffect(() => prefetchRemainingRoutes(), []);
+
   return (
     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
       <Suspense fallback={<PageLoader />}>
@@ -118,8 +177,22 @@ export function PlanningRoutes() {
                     </ErrorBoundary>
                   }
                 />
-                <Route path="services/:id" element={<ServiceDetailPage />} />
-                <Route path="trash" element={<TrashPage />} />
+                <Route
+                  path="services/:id"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <ServiceDetailPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="trash"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <TrashPage />
+                    </ErrorBoundary>
+                  }
+                />
                 <Route path="*" element={<Navigate to="calendar" replace />} />
               </Route>
             </Route>

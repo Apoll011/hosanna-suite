@@ -10,6 +10,7 @@ import {
 import { usePersonalSettings } from "@hosanna/ui";
 import { CACHED_USER_KEY } from "@hosanna/auth/client";
 import { authClient } from "../lib/authClient";
+import { ensurePlanningSettingsRegistered } from "../lib/planningSettings";
 
 export type { PersonalSettings, PersonalTheme };
 export {
@@ -19,11 +20,19 @@ export {
   syncSettingsFromMetadata,
 };
 
+export {
+  DEFAULT_PLANNING_SETTINGS,
+  usePlanningSettings,
+  type PlanningSettings,
+  type ViewMode,
+} from "../lib/planningSettings";
+
 let configured = false;
 
 function ensureConfigured() {
   if (configured || typeof window === "undefined") return;
   configured = true;
+  ensurePlanningSettingsRegistered();
   configurePersonalSettings({
     cachedUserKey: CACHED_USER_KEY,
     updateUserMetadata: async (metadataJson) => {

@@ -1,52 +1,149 @@
-import { lazy } from "react";
+// SPDX-License-Identifier: AGPL-3.0-only
+import React, { createElement, lazy } from "react";
+import { captureException } from "../lib/posthog";
 
-const loadCalendar = () => import("../pages/CalendarPage");
-const loadEvents = () => import("../pages/AgendaPage");
-const loadServices = () => import("../pages/Services/ServicesPage");
-const loadServiceDetail = () => import("../pages/Services/ServiceDetailPage");
-const loadTrash = () => import("../pages/TrashPage");
+export type LazyImportFn<T extends object> = () => Promise<{
+  default: React.ComponentType<T>;
+}>;
 
-export const CalendarPage = lazy(async () => ({
-  default: (await loadCalendar()).CalendarPage,
-}));
-export const EventsPage = lazy(async () => ({
-  default: (await loadEvents()).AgendaPage,
-}));
-export const ServicesPage = lazy(async () => ({
-  default: (await loadServices()).ServicesPage,
-}));
-export const ServiceDetailPage = lazy(async () => ({
-  default: (await loadServiceDetail()).ServiceDetailPage,
-}));
-export const TrashPage = lazy(async () => ({
-  default: (await loadTrash()).TrashPage,
-}));
+export interface LazyPreloadableComponent<T extends object> extends React.FC<T> {
+  preload: () => Promise<{ default: React.ComponentType<T> }>;
+  isPreloaded: () => boolean;
+}
+
+export const prefetchQueue: Array<() => Promise<unknown>> = [];
+
+export const lazyImport = <T extends object>(
+  componentImport: LazyImportFn<T>,
+): LazyPreloadableComponent<T> => {
+  let cachedPromise: Promise<{ default: React.ComponentType<T> }> | null = null;
+  let resolvedComponent: React.ComponentType<T> | null = null;
+
+  const load = () => {
+    if (!cachedPromise) {
+      cachedPromise = (async () => {
+        const pageHasAlreadyBeenForceRefreshed = JSON.parse(
+          window.localStorage.getItem("page-force-refreshed") || "false",
+        );
+
+        try {
+          const component = await componentImport();
+          resolvedComponent = component.default;
+          if (pageHasAlreadyBeenForceRefreshed) {
+            window.localStorage.setItem("page-force-refreshed", "false");
+          }
+          return component;
+        } catch (error) {
+          cachedPromise = null;
+          if (!pageHasAlreadyBeenForceRefreshed) {
+            window.localStorage.setItem("page-force-refreshed", "true");
+            window.location.reload();
+            return new Promise<never>(() => {});
+          }
+          captureException(error, { kind: "chunk_load" });
+          throw error;
+        }
+      })();
+    }
+    return cachedPromise;
+  };
+
+  prefetchQueue.push(load);
+
+  const LazyComp = lazy(load);
+
+  const PreloadableRoute: LazyPreloadableComponent<T> = (props) => {
+    if (resolvedComponent) {
+      return createElement(resolvedComponent, props);
+    }
+    return createElement(LazyComp, props);
+  };
+  PreloadableRoute.preload = load;
+  PreloadableRoute.isPreloaded = () => resolvedComponent !== null;
+
+  return PreloadableRoute;
+};
+
+export const CalendarPage = lazyImport(() =>
+  import("../pages/CalendarPage").then((m) => ({ default: m.CalendarPage })),
+);
+export const EventsPage = lazyImport(() =>
+  import("../pages/AgendaPage").then((m) => ({ default: m.AgendaPage })),
+);
+export const ServicesPage = lazyImport(() =>
+  import("../pages/Services/ServicesPage").then((m) => ({ default: m.ServicesPage })),
+);
+export const ServiceDetailPage = lazyImport(() =>
+  import("../pages/Services/ServiceDetailPage").then((m) => ({ default: m.ServiceDetailPage })),
+);
+export const TrashPage = lazyImport(() =>
+  import("../pages/TrashPage").then((m) => ({ default: m.TrashPage })),
+);
 
 export type PlanningPreloadRoute = "calendar" | "events" | "services" | "service-detail" | "trash";
 
+const routePreloaders: Array<{
+  id: PlanningPreloadRoute;
+  pattern: RegExp;
+  preload: () => Promise<unknown>;
+  isPreloaded: () => boolean;
+}> = [
+  {
+    id: "service-detail",
+    pattern: /\/services\/[^/?#]+/,
+    preload: () => ServiceDetailPage.preload(),
+    isPreloaded: () => ServiceDetailPage.isPreloaded(),
+  },
+  {
+    id: "services",
+    pattern: /\/services(\/|\?|#|$)/,
+    preload: () => ServicesPage.preload(),
+    isPreloaded: () => ServicesPage.isPreloaded(),
+  },
+  {
+    id: "events",
+    pattern: /\/(?:events|agenda)(\/|\?|#|$)/,
+    preload: () => EventsPage.preload(),
+    isPreloaded: () => EventsPage.isPreloaded(),
+  },
+  {
+    id: "calendar",
+    pattern: /\/calendar(\/|\?|#|$)/,
+    preload: () => CalendarPage.preload(),
+    isPreloaded: () => CalendarPage.isPreloaded(),
+  },
+  {
+    id: "trash",
+    pattern: /\/trash(\/|\?|#|$)/,
+    preload: () => TrashPage.preload(),
+    isPreloaded: () => TrashPage.isPreloaded(),
+  },
+];
+
 export function planningPreloadRoute(path: string): PlanningPreloadRoute | null {
   const route = path.split(/[?#]/, 1)[0] ?? path;
-  if (/\/calendar\/?$/.test(route)) return "calendar";
-  if (/\/(?:events|agenda)\/?$/.test(route)) return "events";
-  if (/\/services\/[^/]+\/?$/.test(route)) return "service-detail";
-  if (/\/services\/?$/.test(route)) return "services";
-  if (/\/trash\/?$/.test(route)) return "trash";
+  for (const entry of routePreloaders) {
+    if (entry.pattern.test(route)) return entry.id;
+  }
   return null;
 }
 
-export function preloadRoute(path: string): Promise<unknown> | null {
-  switch (planningPreloadRoute(path)) {
-    case "calendar":
-      return loadCalendar();
-    case "events":
-      return loadEvents();
-    case "services":
-      return loadServices();
-    case "service-detail":
-      return loadServiceDetail();
-    case "trash":
-      return loadTrash();
-    default:
-      return null;
+export function isRoutePreloaded(pathname: string): boolean {
+  const route = pathname.split(/[?#]/, 1)[0] ?? pathname;
+  for (const entry of routePreloaders) {
+    if (entry.pattern.test(route)) {
+      return entry.isPreloaded();
+    }
   }
+  return false;
+}
+
+export function preloadRoute(pathname: string): Promise<unknown> | null {
+  const route = pathname.split(/[?#]/, 1)[0] ?? pathname;
+  for (const entry of routePreloaders) {
+    if (entry.pattern.test(route)) {
+      return entry.preload();
+    }
+  }
+  return null;
 }

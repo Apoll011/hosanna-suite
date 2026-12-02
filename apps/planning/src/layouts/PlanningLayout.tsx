@@ -5,6 +5,7 @@ import {
   AccountMenu,
   Badge,
   InboxButton,
+  Spinner,
   SyncStatusBadge,
   ToastContainer,
   WorkspaceAddressBar,
@@ -18,7 +19,7 @@ import {
 } from "@hosanna/ui";
 import { useService } from "@hosanna/workspace-data/react";
 import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { authClient } from "../lib/authClient";
@@ -26,6 +27,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSync } from "../contexts/SyncContext";
 import { useAgendaEvent } from "../hooks/useAgendaEvent";
+import { usePlanningSettings, type ViewMode } from "../hooks/usePersonalSettings";
 import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
 import { useI18n } from "../lib/i18n";
 import { useAppNavigate } from "../hooks/useAppNavigate";
@@ -64,6 +66,15 @@ function NavCountBadge({
   );
 }
 
+function OutletLoader() {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-1 items-center justify-center bg-m3-bg">
+      <Spinner size="lg" label={t("common.loading")} />
+    </div>
+  );
+}
+
 export function PlanningLayout() {
   const { t, tc, language } = useI18n();
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
@@ -79,9 +90,19 @@ export function PlanningLayout() {
     "service.create",
     "agenda.create",
   ]);
+  const { settings, updateSetting } = usePlanningSettings();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const sidebarCollapsed = settings.sidebarCollapsed;
+  const toggleSidebarCollapsed = useCallback(() => {
+    updateSetting("sidebarCollapsed", !sidebarCollapsed);
+  }, [sidebarCollapsed, updateSetting]);
+  const viewMode = settings.viewMode;
+  const setViewMode = useCallback(
+    (mode: ViewMode) => {
+      updateSetting("viewMode", mode);
+    },
+    [updateSetting],
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const organizationSlug = organization?.slug ?? null;
   const slugPrefix = organizationSlug ? `/${organizationSlug}` : "";
@@ -277,7 +298,7 @@ export function PlanningLayout() {
         logout={logout}
         currentService={serviceDetail ? (service ?? null) : null}
         sidebarCollapsed={sidebarCollapsed}
-        toggleSidebar={() => setSidebarCollapsed((value) => !value)}
+        toggleSidebar={toggleSidebarCollapsed}
         toggleTheme={toggleDarkMode}
         setViewMode={setViewMode}
         printService={printService}
@@ -299,7 +320,7 @@ export function PlanningLayout() {
               open={sidebarOpen}
               collapsed={sidebarCollapsed}
               onDismiss={() => setSidebarOpen(false)}
-              onToggleCollapse={() => setSidebarCollapsed((value) => !value)}
+              onToggleCollapse={toggleSidebarCollapsed}
               collapseLabel={t("sidebar.collapse")}
               expandLabel={t("sidebar.expand")}
               navigationLabel={t("sidebar.mainMenu")}
@@ -434,13 +455,20 @@ export function PlanningLayout() {
                   }
                 />
                 <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg">
-                  <Outlet
-                    context={{
-                      viewMode,
-                      density: "comfortable",
-                      searchQuery,
-                    }}
-                  />
+                  <Suspense fallback={<OutletLoader />}>
+                    <div
+                      key={`${activePage}:${serviceId ?? ""}`}
+                      className="planning-page-enter flex min-h-0 flex-1 flex-col overflow-hidden"
+                    >
+                      <Outlet
+                        context={{
+                          viewMode,
+                          density: "comfortable",
+                          searchQuery,
+                        }}
+                      />
+                    </div>
+                  </Suspense>
                 </div>
               </WorkspaceSurface>
             </WorkspaceMain>

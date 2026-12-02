@@ -55,3 +55,42 @@ test("Planning Trash is available from the sidebar and shows its empty state", a
   await expect(page.getByRole("heading", { name: "Lixeira" })).toBeVisible();
   await expect(page.getByText("O lixo está vazio")).toBeVisible();
 });
+
+test("Planning keeps collapsed sidebar state and mounted layout across page transitions", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  const sidebar = page.getByTestId("planning-sidebar");
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).not.toHaveAttribute("data-collapsed", "true");
+
+  await sidebar.evaluate((el) => {
+    (window as Window & { __planningSidebarEl?: Element }).__planningSidebarEl = el;
+  });
+
+  await page.getByRole("button", { name: /recolher|collapse/i }).click();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  await page.getByRole("button", { name: /cultos|services/i }).click();
+  await page.waitForURL("**/hosanna-demo/services");
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  await page.getByRole("button", { name: /eventos|events/i }).click();
+  await page.waitForURL("**/hosanna-demo/events");
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  await page.goBack();
+  await page.waitForURL("**/hosanna-demo/services");
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  const stayedMounted = await sidebar.evaluate(
+    (el) => (window as Window & { __planningSidebarEl?: Element }).__planningSidebarEl === el,
+  );
+  expect(stayedMounted).toBe(true);
+
+  await page.reload();
+  await page.waitForURL("**/hosanna-demo/services", { timeout: 30_000 });
+  await expect(page.getByTestId("planning-sidebar")).toHaveAttribute("data-collapsed", "true");
+});
