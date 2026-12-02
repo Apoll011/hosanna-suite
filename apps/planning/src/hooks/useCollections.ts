@@ -13,15 +13,16 @@ export { invalidateCollectionsCache };
 
 export function useCollections() {
   const data = useCollectionsData();
+  const { getCollectionSongs } = data;
   const { printCollection: openPrintCollection, printCollections: openPrintCollections } =
     usePrint();
 
   const printCollection = useCallback(
     async (collection: Collection, songs?: Song[], options?: Partial<PrintOptions>) => {
-      const resolvedSongs = songs ?? (await data.getCollectionSongs(collection.id));
+      const resolvedSongs = songs ?? (await getCollectionSongs(collection.id));
       openPrintCollection(collection, resolvedSongs, options);
     },
-    [data.getCollectionSongs, openPrintCollection],
+    [getCollectionSongs, openPrintCollection],
   );
 
   const printCollections = useCallback(
@@ -29,12 +30,12 @@ export function useCollections() {
       const collectionsWithSongs = await Promise.all(
         collections.map(async (collection) => ({
           collection,
-          songs: await data.getCollectionSongs(collection.id),
+          songs: await getCollectionSongs(collection.id),
         })),
       );
       openPrintCollections(collectionsWithSongs, undefined, options);
     },
-    [data.getCollectionSongs, openPrintCollections],
+    [getCollectionSongs, openPrintCollections],
   );
 
   return { ...data, printCollection, printCollections };

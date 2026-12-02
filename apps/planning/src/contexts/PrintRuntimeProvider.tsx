@@ -24,8 +24,14 @@ export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
   const { language, locale, t, tc } = useI18n();
   const { showToast } = useSync();
   const { granted: canSave } = useCan("organization.update");
-  const metadata = (organization?.metadata as Record<string, unknown>) ?? {};
-  const settingsMetadata = (metadata.settings as Record<string, unknown> | undefined) ?? {};
+  const metadata = useMemo(
+    () => (organization?.metadata as Record<string, unknown>) ?? {},
+    [organization?.metadata],
+  );
+  const settingsMetadata = useMemo(
+    () => (metadata.settings as Record<string, unknown> | undefined) ?? {},
+    [metadata],
+  );
   const defaults = resolveOrgPrintSettings(settingsMetadata.print);
   const save = useCallback(
     async (options: PrintOptions) => {
