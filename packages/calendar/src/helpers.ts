@@ -26,6 +26,7 @@ import {
   addYears,
   isSameYear,
   isWithinInterval,
+  type Day,
   type Locale,
 } from "date-fns";
 
@@ -63,7 +64,9 @@ export function rangeText(
   const formatString = "PP";
   const formatDate = (value: Date) => format(value, formatString, locale ? { locale } : undefined);
   const weekOptions =
-    locale || weekStartsOn !== undefined ? { locale, weekStartsOn } : undefined;
+    locale || weekStartsOn !== undefined
+      ? { locale, weekStartsOn: weekStartsOn as Day | undefined }
+      : undefined;
   let start: Date;
   let end: Date;
 
@@ -117,7 +120,9 @@ export function getEventsCount(
   weekStartsOn?: number,
 ): number {
   const weekOptions =
-    locale || weekStartsOn !== undefined ? { locale, weekStartsOn } : undefined;
+    locale || weekStartsOn !== undefined
+      ? { locale, weekStartsOn: weekStartsOn as Day | undefined }
+      : undefined;
   const compareFns = {
     agenda: isSameMonth,
     year: isSameYear,

@@ -62,13 +62,13 @@ describe("calendar locale", () => {
       "Sun",
     ]);
     assert.deepEqual(calendarWeekdayNames("pt-PT", "narrow", 6), [
-      "Sá",
-      "Do",
-      "Lu",
-      "Ma",
-      "Mi",
-      "Ju",
-      "Vi",
+      "Sáb",
+      "Dom",
+      "Seg",
+      "Ter",
+      "Qua",
+      "Qui",
+      "Sex",
     ]);
     assert.equal(resolveWeekStartsOn("pt-PT", 0), 0);
     assert.equal(resolveWeekStartsOn("en-US", 1), 1);
