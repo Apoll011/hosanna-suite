@@ -6,8 +6,7 @@ import { isSameDay } from "date-fns";
 
 import { CalendarProvider, useCalendar } from "../contexts/calendar-context";
 import { DndProviderWrapper } from "./dnd/dnd-provider";
-import { CalendarHeader } from "./header/calendar-header";
-import { CalendarYearView } from "./year-view/calendar-year-view";
+import { CalendarHeader } from "./header/calendar-header";import { CalendarYearView } from "./year-view/calendar-year-view";
 import { CalendarMonthView } from "./month-view/calendar-month-view";
 import { CalendarAgendaView } from "./agenda-view/calendar-agenda-view";
 import { CalendarDayView } from "./week-and-day-view/calendar-day-view";
@@ -93,6 +92,7 @@ export function Calendar({
       initialDate={initialDate}
       initialEventId={initialEventId}
       view={view}
+      locale={locale}
       onViewChange={onViewChange}
       onDateChange={onDateChange}
       onEventCreate={onEventCreate}
@@ -133,7 +133,8 @@ function CalendarContent({
   fillAvailableSpace?: boolean;
   locale?: string;
 }) {
-  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate } = useCalendar();
+  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate, locale } =
+    useCalendar();
 
   const filteredEvents = useMemo(() => {
     return events.filter((event) => {
@@ -166,11 +167,9 @@ function CalendarContent({
         );
       }
       if (view === "week") {
-        const weekStart = new Date(selectedDate);
-        weekStart.setDate(selectedDate.getDate() - selectedDate.getDay());
-        weekStart.setHours(0, 0, 0, 0);
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
+        const weekDays = calendarWeekDays(selectedDate, locale);
+        const weekStart = weekDays[0]!;
+        const weekEnd = new Date(weekDays[6]!);
         weekEnd.setHours(23, 59, 59, 999);
         return start <= weekEnd && end >= weekStart;
       }

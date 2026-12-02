@@ -74,8 +74,8 @@ export function rangeText(view: TCalendarView, date: Date, locale?: Locale) {
       end = endOfMonth(date);
       break;
     case "week":
-      start = startOfWeek(date);
-      end = endOfWeek(date);
+      start = startOfWeek(date, locale ? { locale } : undefined);
+      end = endOfWeek(date, locale ? { locale } : undefined);
       break;
     case "day":
       return formatDate(date);
@@ -102,12 +102,17 @@ export function navigateDate(
   return operations[view](date, 1);
 }
 
-export function getEventsCount(events: AgendaEvent[], date: Date, view: TCalendarView): number {
+export function getEventsCount(
+  events: AgendaEvent[],
+  date: Date,
+  view: TCalendarView,
+  locale?: Locale,
+): number {
   const compareFns = {
     agenda: isSameMonth,
     year: isSameYear,
     day: isSameDay,
-    week: isSameWeek,
+    week: (a: Date, b: Date) => isSameWeek(a, b, locale ? { locale } : undefined),
     month: isSameMonth,
   };
 
@@ -214,7 +219,7 @@ export function getVisibleHours(visibleHours: TVisibleHours, singleDayEvents: Ag
 
 // ================ Month view helper functions ================ //
 
-export function getCalendarCells(selectedDate: Date): ICalendarCell[] {
+export function getCalendarCells(selectedDate: Date, weekStartsOn = 0): ICalendarCell[] {
   const currentYear = selectedDate.getFullYear();
   const currentMonth = selectedDate.getMonth();
 
@@ -223,13 +228,14 @@ export function getCalendarCells(selectedDate: Date): ICalendarCell[] {
 
   const daysInMonth = getDaysInMonth(currentYear, currentMonth);
   const firstDayOfMonth = getFirstDayOfMonth(currentYear, currentMonth);
+  const leadingCells = (firstDayOfMonth - weekStartsOn + 7) % 7;
   const daysInPrevMonth = getDaysInMonth(currentYear, currentMonth - 1);
-  const totalDays = firstDayOfMonth + daysInMonth;
+  const totalDays = leadingCells + daysInMonth;
 
-  const prevMonthCells = Array.from({ length: firstDayOfMonth }, (_, i) => ({
-    day: daysInPrevMonth - firstDayOfMonth + i + 1,
+  const prevMonthCells = Array.from({ length: leadingCells }, (_, i) => ({
+    day: daysInPrevMonth - leadingCells + i + 1,
     currentMonth: false,
-    date: new Date(currentYear, currentMonth - 1, daysInPrevMonth - firstDayOfMonth + i + 1),
+    date: new Date(currentYear, currentMonth - 1, daysInPrevMonth - leadingCells + i + 1),
   }));
 
   const currentMonthCells = Array.from({ length: daysInMonth }, (_, i) => ({

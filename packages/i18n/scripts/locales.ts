@@ -107,7 +107,22 @@ function setPath(dict: Dict, path: string, value: unknown): void {
 
 function walkFiles(root: string, out: string[] = []): string[] {
   for (const entry of readdirSync(root)) {
-    if (["node_modules", "dist", "coverage", "build", ".turbo", "test", "tests", "__tests__"].includes(entry)) {
+    if (
+      [
+        "node_modules",
+        "dist",
+        "coverage",
+        "build",
+        ".turbo",
+        ".next",
+        ".vite",
+        ".vercel",
+        ".cache",
+        "test",
+        "tests",
+        "__tests__",
+      ].includes(entry)
+    ) {
       continue;
     }
     const full = join(root, entry);
@@ -530,6 +545,32 @@ async function dedupeCommand(): Promise<void> {
   }
 }
 
+async function sharedReportCommand(): Promise<void> {
+  const files = [...walkFiles(join(ROOT, "apps")), ...walkFiles(join(ROOT, "packages"))].filter(
+    (file) => !isLocaleSource(file),
+  );
+  const usage = collectUsage(files);
+  const shared = await loadSharedBase();
+  const flat = flatten(shared.pt);
+  const pluralKeys = new Set(
+    [...flat.entries()].filter(([, value]) => isPlural(value)).map(([key]) => key),
+  );
+  const used = usedKeys([...flat.keys()], pluralKeys, usage);
+  const unused = [...flat.keys()].filter((key) => !used.has(key)).sort();
+
+  const groups = new Map<string, number>();
+  for (const key of unused) {
+    const group = key.split(".")[0];
+    groups.set(group, (groups.get(group) ?? 0) + 1);
+  }
+
+  console.log(`\nshared: ${flat.size} keys, ${unused.length} unused`);
+  for (const [group, count] of [...groups.entries()].sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${group}: ${count}`);
+  }
+  for (const key of unused) console.log(`  unused     ${key}`);
+}
+
 async function checkCommand(): Promise<void> {
   const names = (process.argv[3] ? [process.argv[3]] : ["planning", "studio"]) as ScopeName[];
   const reports = await Promise.all(names.map(async (name) => (await analyze(name)).report));
@@ -563,10 +604,13 @@ const commands: Record<string, () => Promise<void>> = {
   dedupe: dedupeCommand,
   check: checkCommand,
   format: formatCommand,
+  shared: sharedReportCommand,
 };
 
 if (!commands[command]) {
-  console.error(`Unknown command "${command}". Use report, prune, dedupe, check, or format.`);
+  console.error(
+    `Unknown command "${command}". Use report, prune, dedupe, check, format, or shared.`,
+  );
   process.exit(1);
 }
 
