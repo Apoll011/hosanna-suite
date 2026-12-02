@@ -38,13 +38,13 @@ export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
       if (!organization) return;
       await authClient.organization.update({
         data: {
-            metadata: mergeOrgPrintSettingsMetadata(metadata, options),
+          metadata: mergeOrgPrintSettingsMetadata(metadata, options),
         },
       });
       await refetch();
       track("print_defaults_saved");
     },
-    [metadata, organization, refetch, settingsMetadata],
+    [metadata, organization, refetch],
   );
 
   const runtime = useMemo<PrintRuntime>(

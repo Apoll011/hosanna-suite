@@ -90,7 +90,9 @@ function OrgPrintingForm({
         <Surface>
           <div className="mb-6">
             <h2 className="text-title text-m3-text">{t("print.options.groups.template")}</h2>
-            <p className="mt-1 text-muted">{t(`print.templates.${options.templateFamily}.description`)}</p>
+            <p className="mt-1 text-muted">
+              {t(`print.templates.${options.templateFamily}.description`)}
+            </p>
           </div>
           <TemplatePicker
             value={options.templateFamily}
