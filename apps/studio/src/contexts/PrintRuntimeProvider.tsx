@@ -8,8 +8,7 @@ import {
   type PrintRuntime,
 } from "@hosanna/print";
 import { useCan } from "@hosanna/ui";
-import { useAgenda } from "../hooks/useAgenda";
-import { useOrgSettings } from "../hooks/useOrgSettings";
+import { useAgenda, useOrgSettings } from "@hosanna/workspace-data/react";
 import { loadSongPitchOverlay } from "@hosanna/print";
 import { authClient } from "../lib/authClient";
 import { useAuth } from "./AuthContext";

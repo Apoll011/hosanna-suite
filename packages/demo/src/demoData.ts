@@ -1,139 +1,180 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
- * Demo Mode — dynamic demo data generator.
+ * Canonical demo dataset.
  *
- * All dates are computed relative to `new Date()` so they always appear
- * current regardless of when the demo is accessed. The data is localizable
- * via the `locale` string ("pt", "en", "es").
+ * Every date is computed relative to "now" so the demo never looks stale.
+ * IDs are index-based and stable across locales and app reloads, which keeps
+ * cross-app references (service songs, agenda links, member assignees) valid.
  *
- * This module is intentionally free of React imports so it can be called
- * from non-component code (e.g. seedDemoDatabase).
+ * The output uses the real workspace document types, so seeded records obey
+ * the same shape/constraints as organisation data.
  */
 
-export type DemoDocument = { id: string } & Record<string, unknown>;
+import type {
+  AgendaEventDocType,
+  CollectionDocType,
+  FolderDocType,
+  ServiceDocType,
+  SongDocType,
+} from "@hosanna/workspace-data/db/schemas";
+import type { Responsibility, ServiceElement } from "@hosanna/workspace-data/types";
+import { DEMO_PEOPLE } from "./people";
 
-type DemoFolder = DemoDocument & { name: string; parentId: string | null };
-type DemoSong = DemoDocument & {
+export interface DemoData {
+  folders: FolderDocType[];
+  songs: SongDocType[];
+  collections: CollectionDocType[];
+  services: ServiceDocType[];
+  agendaEvents: AgendaEventDocType[];
+}
+
+type DemoLocale = "pt" | "en" | "es";
+
+interface LocalizedSong {
   title: string;
   artist: string;
-  collectionIds?: string[];
-};
-type DemoCollection = DemoDocument & { name: string; songIds: string[] };
-type DemoService = DemoDocument & {
+  tags: string[];
+}
+
+interface LocalizedCollection {
   name: string;
-  date: string;
-  archived: boolean;
-  elements?: Array<{ id: string; type: string }>;
+  description: string;
+  color: string;
+  icon: string;
+  songIndexes: number[];
+}
+
+interface LocaleLibrary {
+  folders: string[];
+  songs: LocalizedSong[];
+  collections: LocalizedCollection[];
+  serviceNames: string[];
+  serviceNotes: Array<string | null>;
+  agendaEventTypes: string[];
+  agendaTitles: string[];
+  locations: Array<string | null>;
+  elementTitles: Record<"welcome" | "scripture" | "message" | "announcement" | "custom", string>;
+  passages: string[];
+  sermonTitles: string[];
+  lyric: {
+    verse: (title: string) => [string, string];
+    chorus: (title: string) => [string, string];
+  };
+}
+
+const ptLyrics: LocaleLibrary["lyric"] = {
+  verse: (_title) => [
+    `Senhor, em Ti encontramos vida e esperança`,
+    `Tua fidelidade é o tema deste louvor a Ti`,
+  ],
+  chorus: (title) => [`Digno és de toda honra e glória`, `${title}, para sempre Te adorarei`],
 };
-type DemoAgendaEvent = DemoDocument & {
-  date: string;
-  title: string;
-  responsibilities: Array<{
-    id: string;
-    categoryId: string;
-    assignees: Array<{ id: string; name: string; memberId: string; avatarUrl: null }>;
-  }>;
+
+const enLyrics: LocaleLibrary["lyric"] = {
+  verse: (_title) => [
+    `Lord, in You we find our life and hope`,
+    `Your faithfulness is the theme of this song`,
+  ],
+  chorus: (title) => [`Worthy of all honor and glory`, `${title}, forever we will worship You`],
 };
 
-const deterministicId = (kind: string, index: number) => `demo-${kind}-${index + 1}`;
+const esLyrics: LocaleLibrary["lyric"] = {
+  verse: (_title) => [
+    `Señor, en Ti encontramos vida y esperanza`,
+    `Tu fidelidad es el tema de esta canción`,
+  ],
+  chorus: (title) => [`Digno de toda honra y gloria`, `${title}, por siempre te adoraré`],
+};
 
-function toLocalDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function toIso(d: Date): string {
-  return d.toISOString();
-}
-
-function addDays(d: Date, n: number): Date {
-  const r = new Date(d);
-  r.setDate(r.getDate() + n);
-  return r;
-}
-
-/** Returns the nearest upcoming Sunday (or today if it is Sunday). */
-function nextSunday(from: Date = new Date()): Date {
-  const d = new Date(from);
-  const dow = d.getDay(); // 0 = Sunday
-  const daysUntilSunday = dow === 0 ? 0 : 7 - dow;
-  return addDays(d, daysUntilSunday);
-}
-
-/** Returns the Sunday before nextSunday(). */
-function lastSunday(from: Date = new Date()): Date {
-  const ns = nextSunday(from);
-  return addDays(ns, -7);
-}
-
-const LOCALE_DATA = {
+const LOCALE_DATA: Record<DemoLocale, LocaleLibrary> = {
   pt: {
-    folders: ["Hinos Clássicos", "Louvores Contemporâneos", "Natal e Páscoa", "Especiais"],
+    folders: [
+      "Hinos Clássicos",
+      "Louvores Contemporâneos",
+      "Natal e Páscoa",
+      "Especiais",
+      "Juventude",
+      "Coral",
+    ],
     songs: [
-      {
-        title: "Digno És",
-        artist: "Hosanna! Music",
-        tags: ["louvor", "adoração", "destaque"],
-      },
-      {
-        title: "Grande é o Senhor",
-        artist: "Igreja Universal",
-        tags: ["hino", "clássico", "destaque"],
-      },
-      {
-        title: "Santo Espírito",
-        artist: "Fernandinho",
-        tags: ["adoração", "contemporâneo"],
-      },
+      { title: "Digno És", artist: "Hosanna! Music", tags: ["louvor", "adoração", "destaque"] },
+      { title: "Grande é o Senhor", artist: "Igreja Universal", tags: ["hino", "clássico"] },
+      { title: "Santo Espírito", artist: "Fernandinho", tags: ["adoração", "contemporâneo"] },
       { title: "Nada Além do Sangue", artist: "Vineyard", tags: ["adoração"] },
-      {
-        title: "Oceanos",
-        artist: "Hillsong UNITED",
-        tags: ["contemporâneo", "adoração"],
-      },
+      { title: "Oceanos", artist: "Hillsong UNITED", tags: ["contemporâneo", "adoração"] },
       { title: "Tão Profundo", artist: "Aline Barros", tags: ["louvor"] },
-      {
-        title: "Quão Grande és Tu",
-        artist: "Tradicional",
-        tags: ["hino", "clássico"],
-      },
-      {
-        title: "Maravilhosa Graça",
-        artist: "Tradicional",
-        tags: ["hino", "graça"],
-      },
-      {
-        title: "Glória no Alto",
-        artist: "Coral Betel",
-        tags: ["louvor", "natal"],
-      },
-      { title: "Aleluia", artist: "Various", tags: ["adoração", "louvor"] },
-      {
-        title: "Preciso de Ti",
-        artist: "Comunidade da Graça",
-        tags: ["adoração"],
-      },
-      {
-        title: "Brilha Jesus",
-        artist: "Diante do Trono",
-        tags: ["louvor", "contemporâneo"],
-      },
+      { title: "Quão Grande és Tu", artist: "Tradicional", tags: ["hino", "clássico"] },
+      { title: "Maravilhosa Graça", artist: "Tradicional", tags: ["hino", "graça"] },
+      { title: "Glória no Alto", artist: "Coral Betel", tags: ["louvor", "natal"] },
+      { title: "Aleluia", artist: "Vários", tags: ["adoração", "louvor"] },
+      { title: "Preciso de Ti", artist: "Comunidade da Graça", tags: ["adoração"] },
+      { title: "Brilha Jesus", artist: "Diante do Trono", tags: ["louvor", "contemporâneo"] },
       { title: "A Ele a Glória", artist: "Tradicional", tags: ["hino"] },
+      { title: "Resgate", artist: "Ana Paula Valadão", tags: ["adoração", "contemporâneo"] },
+      { title: "Bondade de Deus", artist: "Isaías Saad", tags: ["adoração", "destaque"] },
+      { title: "Lugar Secreto", artist: "Gabriela Rocha", tags: ["adoração"] },
+      { title: "Teu Sangue", artist: "Fernandinho", tags: ["adoração"] },
+      { title: "Cordeiro de Deus", artist: "Ministério Zoe", tags: ["louvor"] },
+      { title: "Vitorioso És", artist: "Gabriel Guedes", tags: ["louvor"] },
+      { title: "Emmanuel", artist: "Ministério Vida", tags: ["natal", "adoração"] },
+    ],
+    collections: [
       {
-        title: "Resgate",
-        artist: "Ana Paula Valadão",
-        tags: ["adoração", "contemporâneo"],
+        name: "Favoritos da Igreja",
+        description: "Louvores mais pedidos pela congregação",
+        color: "violet",
+        icon: "star",
+        songIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      },
+      {
+        name: "Setlist do Domingo",
+        description: "Repertório preparado para o próximo culto",
+        color: "amber",
+        icon: "music",
+        songIndexes: [0, 4, 7, 10, 14, 15, 18],
+      },
+      {
+        name: "Oração e Adoração",
+        description: "Canções para momentos de oração",
+        color: "sky",
+        icon: "heart",
+        songIndexes: [1, 6, 10, 16],
+      },
+      {
+        name: "Natal",
+        description: "Repertório para a celebração de Natal",
+        color: "rose",
+        icon: "gift",
+        songIndexes: [8, 19, 1],
+      },
+      {
+        name: "Juventude",
+        description: "Louvores para encontros de jovens",
+        color: "emerald",
+        icon: "users",
+        songIndexes: [12, 13, 15, 17, 18],
+      },
+      {
+        name: "Coral",
+        description: "Arranjos para o coral da igreja",
+        color: "indigo",
+        icon: "book",
+        songIndexes: [2, 7, 9, 13, 19],
       },
     ],
-    collections: ["Favoritos da Igreja", "Setlist do Culto", "Louvores de Oração"],
-    services: ["Culto Dominical", "Culto da Manhã", "Culto da Tarde", "Culto Especial"],
+    serviceNames: [
+      "Culto Dominical",
+      "Culto da Manhã",
+      "Culto da Tarde",
+      "Culto Especial",
+      "Culto de Oração",
+      "Ensaio Geral",
+    ],
     serviceNotes: [
-      "Verificar o sistema de som antes do culto.",
-      "Preparar o ambiente com antecedência.",
+      "Verificar o sistema de som e a afinação dos instrumentos antes do culto.",
+      "Preparar o ambiente com antecedência e revisar a ordem do culto.",
       null,
-      "Culto especial de aniversário da igreja.",
+      "Culto especial de aniversário da igreja, com participação do coral.",
     ],
     agendaEventTypes: [
       "Culto Dominical",
@@ -141,6 +182,7 @@ const LOCALE_DATA = {
       "Ensaio",
       "Culto de Oração",
       "Evento Especial",
+      "Ensaio do Coral",
     ],
     agendaTitles: [
       "Culto Dominical",
@@ -148,6 +190,7 @@ const LOCALE_DATA = {
       "Ensaio da Banda",
       "Culto de Oração e Jejum",
       "Evento de Celebração",
+      "Ensaio do Coral",
     ],
     locations: ["Templo Principal", "Salão de Reuniões", "Sala de Ensaio", null, "Praça Central"],
     elementTitles: {
@@ -164,68 +207,100 @@ const LOCALE_DATA = {
       "Renovação Espiritual",
       "A Promessa de Deus",
     ],
+    lyric: ptLyrics,
   },
   en: {
-    folders: ["Classic Hymns", "Contemporary Worship", "Christmas & Easter", "Special Songs"],
+    folders: [
+      "Classic Hymns",
+      "Contemporary Worship",
+      "Christmas & Easter",
+      "Special Songs",
+      "Youth",
+      "Choir",
+    ],
     songs: [
-      {
-        title: "Worthy is the Lamb",
-        artist: "Hillsong",
-        tags: ["worship", "praise", "featured"],
-      },
+      { title: "Worthy is the Lamb", artist: "Hillsong", tags: ["worship", "praise"] },
       {
         title: "Great is Thy Faithfulness",
         artist: "Traditional",
-        tags: ["hymn", "classic", "featured"],
-      },
-      {
-        title: "Holy Spirit",
-        artist: "Francesca Battistelli",
-        tags: ["worship", "contemporary"],
-      },
-      { title: "Nothing But the Blood", artist: "Vineyard", tags: ["worship"] },
-      {
-        title: "Oceans",
-        artist: "Hillsong UNITED",
-        tags: ["contemporary", "worship"],
-      },
-      { title: "So Much Deeper", artist: "Various", tags: ["praise"] },
-      {
-        title: "How Great Thou Art",
-        artist: "Traditional",
         tags: ["hymn", "classic"],
       },
-      {
-        title: "Amazing Grace",
-        artist: "Traditional",
-        tags: ["hymn", "grace"],
-      },
-      {
-        title: "Gloria in Excelsis",
-        artist: "Church Choir",
-        tags: ["praise", "christmas"],
-      },
+      { title: "Holy Spirit", artist: "Francesca Battistelli", tags: ["worship"] },
+      { title: "Nothing But the Blood", artist: "Vineyard", tags: ["worship"] },
+      { title: "Oceans", artist: "Hillsong UNITED", tags: ["contemporary", "worship"] },
+      { title: "So Much Deeper", artist: "Various", tags: ["praise"] },
+      { title: "How Great Thou Art", artist: "Traditional", tags: ["hymn", "classic"] },
+      { title: "Amazing Grace", artist: "Traditional", tags: ["hymn", "grace"] },
+      { title: "Gloria in Excelsis", artist: "Church Choir", tags: ["praise", "christmas"] },
       { title: "Alleluia", artist: "Various", tags: ["worship", "praise"] },
       { title: "I Need Thee", artist: "Community Church", tags: ["worship"] },
-      {
-        title: "Shine Jesus Shine",
-        artist: "Graham Kendrick",
-        tags: ["praise", "contemporary"],
-      },
+      { title: "Shine Jesus Shine", artist: "Graham Kendrick", tags: ["praise"] },
       { title: "To God Be the Glory", artist: "Traditional", tags: ["hymn"] },
+      { title: "Rescue", artist: "Lauren Daigle", tags: ["worship"] },
+      { title: "Goodness of God", artist: "Bethel Music", tags: ["worship"] },
+      { title: "Secret Place", artist: "Gabriela Rocha", tags: ["worship"] },
+      { title: "Your Blood", artist: "Hillsong", tags: ["worship"] },
+      { title: "Lamb of God", artist: "Ministry Zoe", tags: ["praise"] },
+      { title: "Victorious", artist: "Elevation Worship", tags: ["praise"] },
+      { title: "Emmanuel", artist: "Life Ministry", tags: ["christmas", "worship"] },
+    ],
+    collections: [
       {
-        title: "Rescue",
-        artist: "Lauren Daigle",
-        tags: ["worship", "contemporary"],
+        name: "Church Favorites",
+        description: "Most requested songs by the congregation",
+        color: "violet",
+        icon: "star",
+        songIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      },
+      {
+        name: "Sunday Setlist",
+        description: "Prepared for the next Sunday service",
+        color: "amber",
+        icon: "music",
+        songIndexes: [0, 4, 7, 10, 14, 15, 18],
+      },
+      {
+        name: "Prayer Worship",
+        description: "Songs for prayer and reflection",
+        color: "sky",
+        icon: "heart",
+        songIndexes: [1, 6, 10, 16],
+      },
+      {
+        name: "Christmas",
+        description: "Songs for the Christmas celebration",
+        color: "rose",
+        icon: "gift",
+        songIndexes: [8, 19, 1],
+      },
+      {
+        name: "Youth",
+        description: "Worship for youth gatherings",
+        color: "emerald",
+        icon: "users",
+        songIndexes: [12, 13, 15, 17, 18],
+      },
+      {
+        name: "Choir",
+        description: "Arrangements for the church choir",
+        color: "indigo",
+        icon: "book",
+        songIndexes: [2, 7, 9, 13, 19],
       },
     ],
-    collections: ["Church Favorites", "Weekend Setlist", "Prayer Worship"],
-    services: ["Sunday Service", "Morning Service", "Evening Service", "Special Service"],
+    serviceNames: [
+      "Sunday Service",
+      "Morning Service",
+      "Evening Service",
+      "Special Service",
+      "Prayer Service",
+      "Full Rehearsal",
+    ],
     serviceNotes: [
-      "Check the sound system before the service.",
-      "Prepare the environment in advance.",
+      "Check the sound system and tune instruments before the service.",
+      "Prepare the room in advance and review the order of service.",
       null,
-      "Special church anniversary service.",
+      "Special church anniversary service with the choir.",
     ],
     agendaEventTypes: [
       "Sunday Service",
@@ -233,6 +308,7 @@ const LOCALE_DATA = {
       "Rehearsal",
       "Prayer Service",
       "Special Event",
+      "Choir Rehearsal",
     ],
     agendaTitles: [
       "Sunday Service",
@@ -240,6 +316,7 @@ const LOCALE_DATA = {
       "Band Rehearsal",
       "Prayer and Fasting Service",
       "Celebration Event",
+      "Choir Rehearsal",
     ],
     locations: ["Main Sanctuary", "Meeting Hall", "Rehearsal Room", null, "Town Square"],
     elementTitles: {
@@ -251,76 +328,100 @@ const LOCALE_DATA = {
     },
     passages: ["John 3:16", "Psalm 23", "Romans 8:28", "Philippians 4:13", "Isaiah 40:31"],
     sermonTitles: ["God's Grace", "The Power of Faith", "Spiritual Renewal", "God's Promise"],
+    lyric: enLyrics,
   },
   es: {
-    folders: ["Himnos Clásicos", "Alabanza Contemporánea", "Navidad y Pascua", "Especiales"],
+    folders: [
+      "Himnos Clásicos",
+      "Alabanza Contemporánea",
+      "Navidad y Pascua",
+      "Especiales",
+      "Juventud",
+      "Coro",
+    ],
     songs: [
-      {
-        title: "Digno Eres",
-        artist: "Hosanna! Music",
-        tags: ["alabanza", "adoración", "destacada"],
-      },
+      { title: "Digno Eres", artist: "Hosanna! Music", tags: ["alabanza", "adoración"] },
       {
         title: "Grande es tu Fidelidad",
         artist: "Tradicional",
-        tags: ["himno", "clásico", "destacada"],
-      },
-      {
-        title: "Espíritu Santo",
-        artist: "Fernandinho",
-        tags: ["adoración", "contemporáneo"],
-      },
-      {
-        title: "Nada Más que la Sangre",
-        artist: "Vineyard",
-        tags: ["adoración"],
-      },
-      {
-        title: "Océanos",
-        artist: "Hillsong UNITED",
-        tags: ["contemporáneo", "adoración"],
-      },
-      { title: "Tan Profundo", artist: "Aline Barros", tags: ["alabanza"] },
-      {
-        title: "Cuán Grande es Él",
-        artist: "Tradicional",
         tags: ["himno", "clásico"],
       },
-      {
-        title: "Sublime Gracia",
-        artist: "Tradicional",
-        tags: ["himno", "gracia"],
-      },
-      {
-        title: "Gloria en las Alturas",
-        artist: "Coro Betel",
-        tags: ["alabanza", "navidad"],
-      },
+      { title: "Espíritu Santo", artist: "Fernandinho", tags: ["adoración"] },
+      { title: "Nada Más que la Sangre", artist: "Vineyard", tags: ["adoración"] },
+      { title: "Océanos", artist: "Hillsong UNITED", tags: ["adoración"] },
+      { title: "Tan Profundo", artist: "Aline Barros", tags: ["alabanza"] },
+      { title: "Cuán Grande es Él", artist: "Tradicional", tags: ["himno", "clásico"] },
+      { title: "Sublime Gracia", artist: "Tradicional", tags: ["himno", "gracia"] },
+      { title: "Gloria en las Alturas", artist: "Coro Betel", tags: ["alabanza", "navidad"] },
       { title: "Aleluya", artist: "Varios", tags: ["adoración", "alabanza"] },
-      {
-        title: "Te Necesito",
-        artist: "Comunidad de la Gracia",
-        tags: ["adoración"],
-      },
-      {
-        title: "Brilla Jesús",
-        artist: "Ante el Trono",
-        tags: ["alabanza", "contemporáneo"],
-      },
+      { title: "Te Necesito", artist: "Comunidad de la Gracia", tags: ["adoración"] },
+      { title: "Brilla Jesús", artist: "Ante el Trono", tags: ["alabanza"] },
       { title: "A Él la Gloria", artist: "Tradicional", tags: ["himno"] },
+      { title: "Rescate", artist: "Ana Paula Valadão", tags: ["adoración"] },
+      { title: "Bondad de Dios", artist: "Isaías Saad", tags: ["adoración"] },
+      { title: "Lugar Secreto", artist: "Gabriela Rocha", tags: ["adoración"] },
+      { title: "Tu Sangre", artist: "Fernandinho", tags: ["adoración"] },
+      { title: "Cordero de Dios", artist: "Ministerio Zoe", tags: ["alabanza"] },
+      { title: "Victorioso Eres", artist: "Gabriel Guedes", tags: ["alabanza"] },
+      { title: "Emanuel", artist: "Ministerio Vida", tags: ["navidad", "adoración"] },
+    ],
+    collections: [
       {
-        title: "Rescate",
-        artist: "Ana Paula Valadão",
-        tags: ["adoración", "contemporáneo"],
+        name: "Favoritos de la Iglesia",
+        description: "Las canciones más pedidas por la congregación",
+        color: "violet",
+        icon: "star",
+        songIndexes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      },
+      {
+        name: "Lista del Domingo",
+        description: "Repertorio preparado para el próximo culto",
+        color: "amber",
+        icon: "music",
+        songIndexes: [0, 4, 7, 10, 14, 15, 18],
+      },
+      {
+        name: "Oración y Adoración",
+        description: "Canciones para momentos de oración",
+        color: "sky",
+        icon: "heart",
+        songIndexes: [1, 6, 10, 16],
+      },
+      {
+        name: "Navidad",
+        description: "Repertorio para la celebración de Navidad",
+        color: "rose",
+        icon: "gift",
+        songIndexes: [8, 19, 1],
+      },
+      {
+        name: "Juventud",
+        description: "Alabanza para encuentros de jóvenes",
+        color: "emerald",
+        icon: "users",
+        songIndexes: [12, 13, 15, 17, 18],
+      },
+      {
+        name: "Coro",
+        description: "Arreglos para el coro de la iglesia",
+        color: "indigo",
+        icon: "book",
+        songIndexes: [2, 7, 9, 13, 19],
       },
     ],
-    collections: ["Favoritos de la Iglesia", "Lista del Culto", "Alabanza de Oración"],
-    services: ["Culto Dominical", "Culto Matutino", "Culto Vespertino", "Culto Especial"],
+    serviceNames: [
+      "Culto Dominical",
+      "Culto Matutino",
+      "Culto Vespertino",
+      "Culto Especial",
+      "Culto de Oración",
+      "Ensayo General",
+    ],
     serviceNotes: [
-      "Verificar el sistema de sonido antes del culto.",
-      "Preparar el ambiente con anticipación.",
+      "Verificar el sistema de sonido y afinar los instrumentos antes del culto.",
+      "Preparar el ambiente con anticipación y revisar el orden del culto.",
       null,
-      "Culto especial de aniversario de la iglesia.",
+      "Culto especial de aniversario de la iglesia con participación del coro.",
     ],
     agendaEventTypes: [
       "Culto Dominical",
@@ -328,6 +429,7 @@ const LOCALE_DATA = {
       "Ensayo",
       "Culto de Oración",
       "Evento Especial",
+      "Ensayo del Coro",
     ],
     agendaTitles: [
       "Culto Dominical",
@@ -335,6 +437,7 @@ const LOCALE_DATA = {
       "Ensayo de la Banda",
       "Culto de Oración y Ayuno",
       "Evento de Celebración",
+      "Ensayo del Coro",
     ],
     locations: ["Templo Principal", "Salón de Reuniones", "Sala de Ensayo", null, "Plaza Central"],
     elementTitles: {
@@ -351,15 +454,39 @@ const LOCALE_DATA = {
       "Renovación Espiritual",
       "La Promesa de Dios",
     ],
+    lyric: esLyrics,
   },
-} as const;
+};
 
-type SupportedLocale = keyof typeof LOCALE_DATA;
+const SUPPORTED_LOCALES: readonly DemoLocale[] = ["pt", "en", "es"];
 
-function resolveLocale(locale: string): SupportedLocale {
-  const lang = locale.split("-")[0].toLowerCase();
-  if (lang === "pt" || lang === "en" || lang === "es") return lang;
-  return "pt";
+function resolveLocale(locale: string): DemoLocale {
+  const lang = locale.split("-")[0]?.toLowerCase();
+  return (SUPPORTED_LOCALES as readonly string[]).includes(lang ?? "")
+    ? (lang as DemoLocale)
+    : "pt";
+}
+
+const deterministicId = (kind: string, index: number) => `demo-${kind}-${index + 1}`;
+
+function toLocalDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function addDays(d: Date, n: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + n);
+  return r;
+}
+
+/** Nearest upcoming Sunday (or today when it is Sunday). */
+function nextSunday(from: Date): Date {
+  const d = new Date(from);
+  const dow = d.getDay();
+  return addDays(d, dow === 0 ? 0 : 7 - dow);
 }
 
 const SAMPLE_CHORD_PROGRESSIONS = [
@@ -370,33 +497,37 @@ const SAMPLE_CHORD_PROGRESSIONS = [
   "F  C  Gm  Bb",
 ];
 
-function makeSongContent(title: string, artist: string, idx: number): string {
-  const progression = SAMPLE_CHORD_PROGRESSIONS[idx % SAMPLE_CHORD_PROGRESSIONS.length];
+function makeSongContent(
+  locale: DemoLocale,
+  title: string,
+  artist: string,
+  index: number,
+  lyric: LocaleLibrary["lyric"],
+): string {
+  const progression = SAMPLE_CHORD_PROGRESSIONS[index % SAMPLE_CHORD_PROGRESSIONS.length]!;
   const [c1, c2, c3, c4] = progression.split("  ").map((c) => `[${c}]`);
+  const [verse1, verse2] = lyric.verse(title);
+  const [chorus1, chorus2] = lyric.chorus(title);
   return [
     `{title: ${title}}`,
     `{artist: ${artist}}`,
     `{key: ${progression.split("  ")[0]}}`,
+    `{tempo: ${68 + (index % 5) * 4}}`,
     "",
     "{start_of_verse: Verso 1}",
-    `${c1}Senhor, ${c2}Tu és digno de toda ${c3}honra e ${c4}glória`,
-    `${c1}Em Ti ${c2}confio, com ${c3}todo o meu ${c4}coração`,
+    `${c1}${verse1}`,
+    `${c2}${verse2}`,
     "{end_of_verse}",
     "",
     "{start_of_chorus: Refrão}",
-    `${c1}Aleluia, ${c2}aleluia`,
-    `${c3}Glória a Deus nas ${c4}alturas`,
-    `${c1}Aleluia, ${c2}aleluia`,
-    `${c3}Digno és de ${c4}louvor`,
+    `${c3}${chorus1}`,
+    `${c4}${chorus2}`,
     "{end_of_chorus}",
+    "{repeat: 2}",
   ].join("\n");
 }
 
-// actually demonstrates the parser's richer features: multiple sections,
-// repeats, comments/comment boxes, an instrumental chord grid, a tab
-// section, and an alternate arrangement via {start_of_version}/{end_of_version}.
-
-const SHOWCASE_SONG_CONTENT: Record<SupportedLocale, string> = {
+const SHOWCASE_SONG_CONTENT: Record<DemoLocale, string> = {
   pt: `{title: Digno És}
 {artist: Hosanna! Music}
 {key: G}
@@ -444,33 +575,8 @@ const SHOWCASE_SONG_CONTENT: Record<SupportedLocale, string> = {
 |: [G]  [C]  |  [D]  [Em] :|
 {end_of_grid}
 
-{start_of_tab: Introdução (violão)}
-e|--------0-------0------|
-B|------1-------1--------|
-G|----0-------0----------|
-D|--2-------2------------|
-A|-----------------------|
-E|-3---------------------|
-{end_of_tab}
-
 {cb: Nota de regência: reduzir dinâmica na última repetição do refrão}
-
-{start_of_version: Acústica}
-{tempo: 64}
-{capo: 3}
-
-{start_of_verse: Verso 1}
-[G]Tu és digno, [C]Senhor e [D]Rei
-[Em]Toda honra [C]a Ti [D]pertence
-{end_of_verse}
-
-{start_of_chorus: Refrão}
-[C]Digno és, [G]digno és
-[D]O Cordeiro que foi [Em]morto
-{end_of_chorus}
-{end_of_version}
 `,
-
   en: `{title: Worthy is the Lamb}
 {artist: Hillsong}
 {key: G}
@@ -518,33 +624,8 @@ E|-3---------------------|
 |: [G]  [C]  |  [D]  [Em] :|
 {end_of_grid}
 
-{start_of_tab: Intro (acoustic guitar)}
-e|--------0-------0------|
-B|------1-------1--------|
-G|----0-------0----------|
-D|--2-------2------------|
-A|-----------------------|
-E|-3---------------------|
-{end_of_tab}
-
 {cb: Conductor's note: pull back dynamics on the final chorus repeat}
-
-{start_of_version: Acoustic}
-{tempo: 64}
-{capo: 3}
-
-{start_of_verse: Verse 1}
-[G]You are worthy, [C]Lord and [D]King
-[Em]Every honor [C]belongs to [D]You
-{end_of_verse}
-
-{start_of_chorus: Chorus}
-[C]Worthy is, [G]worthy is
-[D]The Lamb who once was [Em]slain
-{end_of_chorus}
-{end_of_version}
 `,
-
   es: `{title: Digno Eres}
 {artist: Hosanna! Music}
 {key: G}
@@ -592,41 +673,11 @@ E|-3---------------------|
 |: [G]  [C]  |  [D]  [Em] :|
 {end_of_grid}
 
-{start_of_tab: Introducción (guitarra acústica)}
-e|--------0-------0------|
-B|------1-------1--------|
-G|----0-------0----------|
-D|--2-------2------------|
-A|-----------------------|
-E|-3---------------------|
-{end_of_tab}
-
 {cb: Nota de dirección: bajar la dinámica en la última repetición del coro}
-
-{start_of_version: Acústica}
-{tempo: 64}
-{capo: 3}
-
-{start_of_verse: Verso 1}
-[G]Tú eres digno, [C]Señor y [D]Rey
-[Em]Todo honor [C]te per[D]tenece
-{end_of_verse}
-
-{start_of_chorus: Coro}
-[C]Digno eres, [G]digno eres
-[D]El Cordero que fue [Em]inmolado
-{end_of_chorus}
-{end_of_version}
 `,
 };
 
-/**
- * Second, lighter showcase — a classic hymn arranged with a capo, a
- * fingerstyle tab intro, and a comment, but no version/grid. Gives the
- * library a second "not just plain verse/chorus" example without
- * repeating the exact same feature set as the flagship showcase song.
- */
-const HYMN_SHOWCASE_CONTENT: Record<SupportedLocale, string> = {
+const HYMN_SHOWCASE_CONTENT: Record<DemoLocale, string> = {
   pt: `{title: Grande é o Senhor}
 {artist: Igreja Universal}
 {key: D}
@@ -660,7 +711,6 @@ E|3----------------------|
 
 {cb: Terminar em ritardando na última repetição}
 `,
-
   en: `{title: Great is Thy Faithfulness}
 {artist: Traditional}
 {key: D}
@@ -694,7 +744,6 @@ E|3----------------------|
 
 {cb: End with a ritardando on the final repeat}
 `,
-
   es: `{title: Grande es tu Fidelidad}
 {artist: Tradicional}
 {key: D}
@@ -730,38 +779,471 @@ E|3----------------------|
 `,
 };
 
-// OrganizationMember ids (from mock-auth's DEMO_ORGANIZATION.members) so
-// that anything keying off `memberId` (avatars, profile links, filters)
-// resolves correctly instead of pointing at nonexistent "demo-member-N" ids.
+const FOLDER_ASSIGNMENT: Array<number | null> = [
+  null,
+  null,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4,
+  4,
+  5,
+  5,
+  1,
+  0,
+];
 
-const DEMO_MEMBER_ID_BY_NAME: Record<string, string> = {
-  "Demo User": "demo-member-id",
-  "Maria Santos": "demo-member-2",
-  "João Silva": "demo-member-3",
-};
-
-export interface DemoData {
-  folders: DemoFolder[];
-  songs: DemoSong[];
-  collections: DemoCollection[];
-  services: DemoService[];
-  agendaEvents: DemoAgendaEvent[];
+interface ServiceBlueprint {
+  offsetDays: number;
+  nameIndex: number;
+  archived: boolean;
+  notesIndex: number;
+  songIndexes: number[];
+  passageIndex: number;
+  sermonIndex: number;
+  hasCustom?: boolean;
 }
 
-export function generateDemoData(locale: string): DemoData {
-  const loc = resolveLocale(locale);
-  const L = LOCALE_DATA[loc];
-  const now = new Date();
-  const nowIso = toIso(now);
+const SERVICE_BLUEPRINTS: ServiceBlueprint[] = [
+  {
+    offsetDays: -35,
+    nameIndex: 3,
+    archived: false,
+    notesIndex: 3,
+    songIndexes: [1, 5, 11],
+    passageIndex: 4,
+    sermonIndex: 2,
+    hasCustom: true,
+  },
+  {
+    offsetDays: -28,
+    nameIndex: 3,
+    archived: true,
+    notesIndex: 3,
+    songIndexes: [1, 6, 10],
+    passageIndex: 0,
+    sermonIndex: 2,
+    hasCustom: true,
+  },
+  {
+    offsetDays: -21,
+    nameIndex: 0,
+    archived: true,
+    notesIndex: 2,
+    songIndexes: [0, 2, 8],
+    passageIndex: 1,
+    sermonIndex: 0,
+  },
+  {
+    offsetDays: -14,
+    nameIndex: 0,
+    archived: true,
+    notesIndex: 0,
+    songIndexes: [3, 7, 12],
+    passageIndex: 2,
+    sermonIndex: 1,
+  },
+  {
+    offsetDays: -7,
+    nameIndex: 0,
+    archived: true,
+    notesIndex: 1,
+    songIndexes: [4, 9, 14],
+    passageIndex: 3,
+    sermonIndex: 3,
+    hasCustom: true,
+  },
+  {
+    offsetDays: -3,
+    nameIndex: 4,
+    archived: false,
+    notesIndex: 2,
+    songIndexes: [6, 11],
+    passageIndex: 4,
+    sermonIndex: 0,
+  },
+  {
+    offsetDays: 0,
+    nameIndex: 0,
+    archived: false,
+    notesIndex: 0,
+    songIndexes: [0, 4, 15],
+    passageIndex: 0,
+    sermonIndex: 1,
+  },
+  {
+    offsetDays: 7,
+    nameIndex: 0,
+    archived: false,
+    notesIndex: 1,
+    songIndexes: [1, 5, 16],
+    passageIndex: 1,
+    sermonIndex: 2,
+  },
+  {
+    offsetDays: 14,
+    nameIndex: 0,
+    archived: false,
+    notesIndex: 2,
+    songIndexes: [2, 12, 17],
+    passageIndex: 2,
+    sermonIndex: 3,
+    hasCustom: true,
+  },
+  {
+    offsetDays: 21,
+    nameIndex: 0,
+    archived: false,
+    notesIndex: 3,
+    songIndexes: [3, 13, 18],
+    passageIndex: 3,
+    sermonIndex: 0,
+  },
+  {
+    offsetDays: 28,
+    nameIndex: 3,
+    archived: false,
+    notesIndex: 3,
+    songIndexes: [0, 9, 19],
+    passageIndex: 4,
+    sermonIndex: 1,
+    hasCustom: true,
+  },
+];
 
-  const folderIds = L.folders.map((_, index) => deterministicId("folder", index));
-  const folders: DemoFolder[] = L.folders.map((name, i) => ({
-    id: folderIds[i]!,
+interface EventBlueprint {
+  offsetDays: number;
+  titleIndex: number;
+  typeIndex: number;
+  time: string;
+  durationMinutes: number;
+  locationIndex: number;
+  reminder: { enabled: boolean; label: string };
+  linkedServiceOffset?: number;
+  color: AgendaEventDocType["color"];
+  responsibilities: Array<{ categoryId: string; memberIndexes: number[] }>;
+}
+
+const EVENT_BLUEPRINTS: EventBlueprint[] = [
+  {
+    offsetDays: -21,
+    titleIndex: 0,
+    typeIndex: 0,
+    time: "10:00",
+    durationMinutes: 90,
+    locationIndex: 0,
+    reminder: { enabled: false, label: "" },
+    linkedServiceOffset: -21,
+    color: "blue",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [1] },
+      { categoryId: "preacher", memberIndexes: [0] },
+      { categoryId: "sound", memberIndexes: [4] },
+    ],
+  },
+  {
+    offsetDays: -14,
+    titleIndex: 0,
+    typeIndex: 0,
+    time: "10:00",
+    durationMinutes: 90,
+    locationIndex: 0,
+    reminder: { enabled: false, label: "" },
+    linkedServiceOffset: -14,
+    color: "blue",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [2] },
+      { categoryId: "preacher", memberIndexes: [6] },
+      { categoryId: "projection", memberIndexes: [5] },
+    ],
+  },
+  {
+    offsetDays: -10,
+    titleIndex: 1,
+    typeIndex: 1,
+    time: "19:30",
+    durationMinutes: 60,
+    locationIndex: 1,
+    reminder: { enabled: true, label: "1 dia antes" },
+    color: "purple",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [0] },
+      { categoryId: "welcome", memberIndexes: [9] },
+    ],
+  },
+  {
+    offsetDays: -7,
+    titleIndex: 0,
+    typeIndex: 0,
+    time: "10:00",
+    durationMinutes: 90,
+    locationIndex: 0,
+    reminder: { enabled: false, label: "" },
+    linkedServiceOffset: -7,
+    color: "blue",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [1, 3] },
+      { categoryId: "preacher", memberIndexes: [6] },
+      { categoryId: "sound", memberIndexes: [4] },
+    ],
+  },
+  {
+    offsetDays: -3,
+    titleIndex: 3,
+    typeIndex: 3,
+    time: "19:00",
+    durationMinutes: 75,
+    locationIndex: 0,
+    reminder: { enabled: true, label: "2 horas antes" },
+    linkedServiceOffset: -3,
+    color: "yellow",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [2] },
+      { categoryId: "welcome", memberIndexes: [9] },
+    ],
+  },
+  {
+    offsetDays: 0,
+    titleIndex: 0,
+    typeIndex: 0,
+    time: "10:00",
+    durationMinutes: 90,
+    locationIndex: 0,
+    reminder: { enabled: true, label: "1 hora antes" },
+    linkedServiceOffset: 0,
+    color: "blue",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [1] },
+      { categoryId: "preacher", memberIndexes: [0] },
+      { categoryId: "sound", memberIndexes: [4] },
+      { categoryId: "projection", memberIndexes: [5] },
+      { categoryId: "welcome", memberIndexes: [9] },
+    ],
+  },
+  {
+    offsetDays: 2,
+    titleIndex: 2,
+    typeIndex: 2,
+    time: "19:30",
+    durationMinutes: 120,
+    locationIndex: 2,
+    reminder: { enabled: true, label: "30 min antes" },
+    color: "green",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [1] },
+      { categoryId: "sound", memberIndexes: [4] },
+      { categoryId: "lighting", memberIndexes: [5] },
+    ],
+  },
+  {
+    offsetDays: 4,
+    titleIndex: 5,
+    typeIndex: 5,
+    time: "18:00",
+    durationMinutes: 90,
+    locationIndex: 2,
+    reminder: { enabled: true, label: "1 hora antes" },
+    color: "orange",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [2] },
+      { categoryId: "media", memberIndexes: [5] },
+    ],
+  },
+  {
+    offsetDays: 7,
+    titleIndex: 0,
+    typeIndex: 0,
+    time: "10:00",
+    durationMinutes: 90,
+    locationIndex: 0,
+    reminder: { enabled: true, label: "1 dia antes" },
+    linkedServiceOffset: 7,
+    color: "blue",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [3] },
+      { categoryId: "preacher", memberIndexes: [6] },
+      { categoryId: "sound", memberIndexes: [4] },
+      { categoryId: "projection", memberIndexes: [5] },
+    ],
+  },
+  {
+    offsetDays: 10,
+    titleIndex: 1,
+    typeIndex: 1,
+    time: "19:30",
+    durationMinutes: 60,
+    locationIndex: 1,
+    reminder: { enabled: true, label: "1 dia antes" },
+    color: "purple",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [0] },
+      { categoryId: "welcome", memberIndexes: [7] },
+    ],
+  },
+  {
+    offsetDays: 14,
+    titleIndex: 0,
+    typeIndex: 0,
+    time: "10:00",
+    durationMinutes: 90,
+    locationIndex: 0,
+    reminder: { enabled: true, label: "1 dia antes" },
+    linkedServiceOffset: 14,
+    color: "blue",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [1, 8] },
+      { categoryId: "preacher", memberIndexes: [0] },
+      { categoryId: "sound", memberIndexes: [4] },
+      { categoryId: "welcome", memberIndexes: [9] },
+    ],
+  },
+  {
+    offsetDays: 21,
+    titleIndex: 4,
+    typeIndex: 4,
+    time: "18:30",
+    durationMinutes: 150,
+    locationIndex: 4,
+    reminder: { enabled: true, label: "1 semana antes" },
+    linkedServiceOffset: 21,
+    color: "red",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [1, 3, 8] },
+      { categoryId: "preacher", memberIndexes: [6] },
+      { categoryId: "sound", memberIndexes: [4] },
+      { categoryId: "projection", memberIndexes: [5] },
+      { categoryId: "welcome", memberIndexes: [7, 9] },
+    ],
+  },
+  {
+    offsetDays: 28,
+    titleIndex: 0,
+    typeIndex: 0,
+    time: "10:00",
+    durationMinutes: 90,
+    locationIndex: 0,
+    reminder: { enabled: false, label: "" },
+    linkedServiceOffset: 28,
+    color: "blue",
+    responsibilities: [
+      { categoryId: "leader", memberIndexes: [2] },
+      { categoryId: "preacher", memberIndexes: [0] },
+      { categoryId: "sound", memberIndexes: [5] },
+    ],
+  },
+];
+
+function buildResponsibilities(eventIndex: number, blueprint: EventBlueprint): Responsibility[] {
+  return blueprint.responsibilities.map((responsibility, responsibilityIndex) => {
+    const id = `demo-responsibility-s${eventIndex + 1}-${responsibilityIndex + 1}`;
+    return {
+      id,
+      categoryId: responsibility.categoryId,
+      assignees: responsibility.memberIndexes.map((memberIndex, assigneeIndex) => {
+        const person = DEMO_PEOPLE[memberIndex] ?? DEMO_PEOPLE[0]!;
+        return {
+          id: `demo-assignee-s${eventIndex + 1}-${responsibilityIndex + 1}-${assigneeIndex + 1}`,
+          name: person.name,
+          memberId: person.memberId,
+          avatarUrl: null,
+          notified: eventIndex < 5,
+        };
+      }),
+    };
+  });
+}
+
+function buildElements(
+  serviceIndex: number,
+  blueprint: ServiceBlueprint,
+  songs: SongDocType[],
+  library: LocaleLibrary,
+): ServiceElement[] {
+  const elements: ServiceElement[] = [];
+  let position = 0;
+
+  const push = (element: Omit<ServiceElement, "id" | "position">) => {
+    elements.push({
+      id: `demo-element-s${serviceIndex + 1}-${position + 1}`,
+      position,
+      ...element,
+    });
+    position += 1;
+  };
+
+  push({ type: "welcome", title: library.elementTitles.welcome, duration: 5 });
+
+  const addSong = (songIndex: number) => {
+    const song = songs[songIndex];
+    if (!song) return;
+    push({
+      type: "song",
+      title: song.title,
+      songId: song.id,
+      duration: 5,
+      notes: position === 2 ? "Introdução apenas com piano e violão." : undefined,
+    });
+  };
+
+  addSong(blueprint.songIndexes[0] ?? 0);
+  push({
+    type: "scripture",
+    title: library.elementTitles.scripture,
+    passage: library.passages[blueprint.passageIndex % library.passages.length],
+    duration: 5,
+  });
+  addSong(blueprint.songIndexes[1] ?? 1);
+
+  if (blueprint.hasCustom) {
+    push({
+      type: "custom",
+      title: library.elementTitles.custom,
+      content: "Apresentação especial preparada pela equipe de louvor.",
+      duration: 8,
+    });
+  }
+
+  push({
+    type: "announcement",
+    title: library.elementTitles.announcement,
+    content: "Avisos da semana e próximos encontros da igreja.",
+    duration: 5,
+  });
+  push({
+    type: "message",
+    title: library.sermonTitles[blueprint.sermonIndex % library.sermonTitles.length],
+    duration: 40,
+  });
+
+  if (blueprint.songIndexes.length > 2) {
+    addSong(blueprint.songIndexes[2]!);
+  }
+
+  return elements;
+}
+
+export function generateDemoData(locale: string, now: Date = new Date()): DemoData {
+  const loc = resolveLocale(locale);
+  const library = LOCALE_DATA[loc];
+  const nowIso = now.toISOString();
+
+  const folderIds = library.folders.map((_, index) => deterministicId("folder", index));
+  const folders: FolderDocType[] = library.folders.map((name, index) => ({
+    id: folderIds[index]!,
     name,
-    color: (["violet", "amber", "sky", "rose"] as const)[i % 4],
-    icon: (["music", "star", "heart", "book"] as const)[i % 4],
+    color: (["violet", "amber", "sky", "rose", "emerald", "indigo"] as const)[index % 6],
+    icon: (["music", "star", "heart", "book", "users", "gift"] as const)[index % 6],
     parentId: null,
-    songCount: i === 0 ? 5 : i === 1 ? 6 : i === 2 ? 2 : 1,
+    songCount: 0,
     folderCount: 0,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -770,71 +1252,41 @@ export function generateDemoData(locale: string): DemoData {
     purgeAt: null,
   }));
 
-  // "showcase" ChordPro content so the demo library actually exercises
-  // verses/chorus/bridge, repeats, comments, an instrumental grid, tab
-  // sections, capo/original-key/ccli/youtube/duration metadata, and an
-  // alternate arrangement via {start_of_version}. Every other song keeps
-  const songIds = L.songs.map((_, index) => deterministicId("song", index));
-  const folderAssignment = [null, null, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 3];
-  const collectionSongIndexes = [
-    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-    [4, 5, 6, 7, 8, 9, 10, 11, 12, 13],
-    [0, 5, 12],
-  ];
-  const songs: DemoSong[] = L.songs.map((s, i) => {
-    let content: string;
-    if (i === 0) {
-      content = SHOWCASE_SONG_CONTENT[loc];
-    } else if (i === 1) {
-      content = HYMN_SHOWCASE_CONTENT[loc];
-    } else {
-      content = makeSongContent(s.title, s.artist, i);
-    }
-
-    return {
-      id: songIds[i],
-      title: s.title,
-      artist: s.artist,
-      content,
-      folderId: folderAssignment[i] === null ? null : folderIds[folderAssignment[i]],
-      path:
-        folderAssignment[i] === null
-          ? `${s.title.replace(/\s/g, "_")}.chopro`
-          : `${L.folders[folderAssignment[i]]}/${s.title.replace(/\s/g, "_")}.chopro`,
-      tags: s.tags as unknown as string[],
-      song_number: i + 1,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      _deleted: false,
-      isDeleted: false,
-      purgeAt: null,
-    };
-  });
+  const songIds = library.songs.map((_, index) => deterministicId("song", index));
+  const collectionIds = library.collections.map((_, index) => deterministicId("collection", index));
 
   const collectionIdsBySong = new Map<string, Set<string>>();
-  const collections: DemoCollection[] = L.collections.map((name, i) => {
-    const collectionId = deterministicId("collection", i);
-    const songIdsForCollection = collectionSongIndexes[i].map((idx) => songIds[idx]);
-
-    for (const songId of songIdsForCollection) {
-      const nextCollectionIds = collectionIdsBySong.get(songId) ?? new Set<string>();
-      nextCollectionIds.add(collectionId);
-      collectionIdsBySong.set(songId, nextCollectionIds);
+  for (const [collectionIndex, collection] of library.collections.entries()) {
+    for (const songIndex of collection.songIndexes) {
+      const songId = songIds[songIndex];
+      if (!songId) continue;
+      const current = collectionIdsBySong.get(songId) ?? new Set<string>();
+      current.add(collectionIds[collectionIndex]!);
+      collectionIdsBySong.set(songId, current);
     }
+  }
+
+  const songs: SongDocType[] = library.songs.map((song, index) => {
+    const folderIndex = FOLDER_ASSIGNMENT[index] ?? null;
+    const folderName = folderIndex === null ? null : library.folders[folderIndex];
+    let content: string;
+    if (index === 0) content = SHOWCASE_SONG_CONTENT[loc];
+    else if (index === 1) content = HYMN_SHOWCASE_CONTENT[loc];
+    else content = makeSongContent(loc, song.title, song.artist, index, library.lyric);
 
     return {
-      id: collectionId,
-      name,
-      description:
-        i === 0
-          ? "Featured songs for worship"
-          : i === 1
-            ? "Songs planned for the weekend service"
-            : "Songs for prayer and reflection",
-      color: ["violet", "amber", "sky"][i % 3],
-      icon: ["star", "music", "heart"][i % 3],
-      songCount: songIdsForCollection.length,
-      songIds: songIdsForCollection,
+      id: songIds[index]!,
+      title: song.title,
+      artist: song.artist,
+      content,
+      folderId: folderIndex === null ? null : folderIds[folderIndex],
+      collectionIds: Array.from(collectionIdsBySong.get(songIds[index]!) ?? []),
+      path:
+        folderName === null
+          ? `${song.title.replace(/\s/g, "_")}.chopro`
+          : `${folderName}/${song.title.replace(/\s/g, "_")}.chopro`,
+      tags: [...song.tags],
+      song_number: index + 1,
       createdAt: nowIso,
       updatedAt: nowIso,
       _deleted: false,
@@ -843,249 +1295,87 @@ export function generateDemoData(locale: string): DemoData {
     };
   });
 
-  for (const song of songs) {
-    song.collectionIds = Array.from(collectionIdsBySong.get(song.id) ?? []);
-  }
-
-  const thisSunday = nextSunday(now);
-  const prevSunday = lastSunday(now);
-  const nextNextSunday = addDays(thisSunday, 7);
-
-  let elementIndex = 0;
-  const makeElement = (
-    type: "welcome" | "scripture" | "message" | "announcement" | "song",
-    pos: number,
-    songIdx?: number,
-  ) => ({
-    id: deterministicId("element", elementIndex++),
-    type,
-    title:
-      type === "song" && songIdx !== undefined
-        ? songs[songIdx].title
-        : type === "message"
-          ? L.sermonTitles[pos % L.sermonTitles.length]
-          : L.elementTitles[type],
-    position: pos,
-    ...(type === "song" && songIdx !== undefined ? { songId: songIds[songIdx], duration: 5 } : {}),
-    ...(type === "scripture" ? { passage: L.passages[pos % L.passages.length], duration: 5 } : {}),
-    ...(type === "message" ? { duration: 40 } : {}),
-    ...(type === "welcome" || type === "announcement" ? { duration: 5 } : {}),
+  const collections: CollectionDocType[] = library.collections.map((collection, index) => {
+    const id = collectionIds[index]!;
+    const collectionSongs = songs.filter((song) => song.collectionIds?.includes(id));
+    return {
+      id,
+      name: collection.name,
+      description: collection.description,
+      color: collection.color,
+      icon: collection.icon,
+      songCount: collectionSongs.length,
+      songIds: collectionSongs.map((song) => song.id),
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      _deleted: false,
+      isDeleted: false,
+      purgeAt: null,
+    };
   });
 
-  const services: DemoService[] = [
-    {
-      id: deterministicId("service", 0),
-      name: `${L.services[0]} — ${toLocalDate(thisSunday)}`,
-      date: toLocalDate(thisSunday),
-      notes: L.serviceNotes[0],
-      elements: [
-        makeElement("welcome", 0),
-        makeElement("song", 1, 0),
-        makeElement("song", 2, 4),
-        makeElement("scripture", 3),
-        makeElement("song", 4, 2),
-        makeElement("message", 5),
-        makeElement("announcement", 6),
-      ],
-      archived: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      _deleted: false,
-      isDeleted: false,
-      purgeAt: null,
-    },
-    {
-      id: deterministicId("service", 1),
-      name: `${L.services[0]} — ${toLocalDate(nextNextSunday)}`,
-      date: toLocalDate(nextNextSunday),
-      notes: L.serviceNotes[1],
-      elements: [
-        makeElement("welcome", 0),
-        makeElement("song", 1, 5),
-        makeElement("song", 2, 9),
-        makeElement("scripture", 3),
-        makeElement("song", 4, 11),
-        makeElement("message", 5),
-        makeElement("announcement", 6),
-      ],
-      archived: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      _deleted: false,
-      isDeleted: false,
-      purgeAt: null,
-    },
-    {
-      id: deterministicId("service", 2),
-      name: `${L.services[0]} — ${toLocalDate(prevSunday)}`,
-      date: toLocalDate(prevSunday),
-      notes: L.serviceNotes[2],
-      elements: [
-        makeElement("welcome", 0),
-        makeElement("song", 1, 1),
-        makeElement("song", 2, 6),
-        makeElement("scripture", 3),
-        makeElement("message", 4),
-        makeElement("announcement", 5),
-      ],
-      archived: false,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      _deleted: false,
-      isDeleted: false,
-      purgeAt: null,
-    },
-    {
-      id: deterministicId("service", 3),
-      name: L.services[3],
-      date: toLocalDate(addDays(prevSunday, -14)),
-      notes: L.serviceNotes[3],
-      elements: [
-        makeElement("welcome", 0),
-        makeElement("song", 1, 3),
-        makeElement("song", 2, 7),
-        makeElement("message", 3),
-        makeElement("announcement", 4),
-      ],
-      archived: true,
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      _deleted: false,
-      isDeleted: false,
-      purgeAt: null,
-    },
-  ];
+  const sunday = nextSunday(now);
+  const serviceIdByOffset = new Map<number, string>();
+  const serviceIds = SERVICE_BLUEPRINTS.map((_, index) => deterministicId("service", index));
+  SERVICE_BLUEPRINTS.forEach((blueprint, index) => {
+    serviceIdByOffset.set(blueprint.offsetDays, serviceIds[index]!);
+  });
 
-  const makeResponsibilities = (eventIdx: number) => {
-    const sets: Array<{ categoryId: string; names: string[] }[]> = [
-      [
-        { categoryId: "leader", names: ["Maria Santos"] },
-        { categoryId: "preacher", names: ["Demo User"] },
-        { categoryId: "sound", names: ["João Silva"] },
-      ],
-      [
-        { categoryId: "leader", names: ["Maria Santos", "Demo User"] },
-        { categoryId: "projection", names: ["João Silva"] },
-      ],
-      [
-        { categoryId: "sound", names: ["João Silva"] },
-        { categoryId: "projection", names: ["Maria Santos"] },
-        { categoryId: "welcome", names: ["Demo User"] },
-      ],
-      [
-        { categoryId: "leader", names: ["Demo User"] },
-        { categoryId: "welcome", names: ["João Silva", "Maria Santos"] },
-      ],
-      [
-        { categoryId: "preacher", names: ["Demo User"] },
-        { categoryId: "sound", names: ["João Silva"] },
-        { categoryId: "leader", names: ["Maria Santos"] },
-      ],
-    ];
-    return (sets[eventIdx % sets.length] ?? []).map((r, index) => ({
-      id: deterministicId("responsibility", eventIdx * 10 + index),
-      categoryId: r.categoryId,
-      assignees: r.names.map((name, i) => ({
-        id: `assignee-${eventIdx}-${i}`,
-        name,
-        memberId: DEMO_MEMBER_ID_BY_NAME[name] ?? `demo-member-${i + 1}`,
-        avatarUrl: null,
-      })),
-    }));
-  };
+  const services: ServiceDocType[] = SERVICE_BLUEPRINTS.map((blueprint, index) => {
+    const date = toLocalDate(addDays(sunday, blueprint.offsetDays));
+    const name = library.serviceNames[blueprint.nameIndex] ?? library.serviceNames[0]!;
+    return {
+      id: serviceIds[index]!,
+      name: `${name} — ${date}`,
+      date,
+      notes: library.serviceNotes[blueprint.notesIndex] ?? null,
+      elements: buildElements(index, blueprint, songs, library),
+      archived: blueprint.archived,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      _deleted: false,
+      isDeleted: false,
+      purgeAt: null,
+    };
+  });
 
-  const agendaEvents: DemoAgendaEvent[] = [
-    {
-      id: deterministicId("event", 0),
-      date: toLocalDate(addDays(now, -10)),
-      title: L.agendaTitles[0],
-      type: L.agendaEventTypes[0],
-      time: "10:00",
-      durationMinutes: 90,
-      location: L.locations[0],
-      notes: null,
-      reminder: { enabled: false, label: "" },
-      linkedServiceId: null,
-      responsibilities: makeResponsibilities(0),
+  const agendaEvents: AgendaEventDocType[] = EVENT_BLUEPRINTS.map((blueprint, index) => {
+    const date = toLocalDate(addDays(sunday, blueprint.offsetDays));
+    return {
+      id: deterministicId("event", index),
+      date,
+      title: library.agendaTitles[blueprint.titleIndex] ?? library.agendaTitles[0]!,
+      type: library.agendaEventTypes[blueprint.typeIndex] ?? library.agendaEventTypes[0]!,
+      time: blueprint.time,
+      durationMinutes: blueprint.durationMinutes,
+      location:
+        blueprint.locationIndex === 3 ? null : (library.locations[blueprint.locationIndex] ?? null),
+      notes:
+        index % 3 === 0 ? "Chegar com 30 minutos de antecedência para a passagem de som." : null,
+      color: blueprint.color ?? null,
+      reminder: blueprint.reminder,
+      linkedServiceId:
+        blueprint.linkedServiceOffset === undefined
+          ? null
+          : (serviceIdByOffset.get(blueprint.linkedServiceOffset) ?? null),
+      responsibilities: buildResponsibilities(index, blueprint),
       createdAt: nowIso,
       updatedAt: nowIso,
       isDeleted: false,
       purgeAt: null,
       _deleted: false,
-    },
-    {
-      id: deterministicId("event", 1),
-      date: toLocalDate(addDays(now, -3)),
-      title: L.agendaTitles[1],
-      type: L.agendaEventTypes[1],
-      time: "19:30",
-      durationMinutes: 60,
-      location: L.locations[1],
-      notes: null,
-      reminder: { enabled: true, label: "1 dia antes" },
-      linkedServiceId: null,
-      responsibilities: makeResponsibilities(1),
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      isDeleted: false,
-      purgeAt: null,
-      _deleted: false,
-    },
-    {
-      id: deterministicId("event", 2),
-      date: toLocalDate(thisSunday),
-      title: L.agendaTitles[0],
-      type: L.agendaEventTypes[0],
-      time: "10:00",
-      durationMinutes: 90,
-      location: L.locations[0],
-      notes: null,
-      reminder: { enabled: true, label: "1 hora antes" },
-      linkedServiceId: services[0].id,
-      responsibilities: makeResponsibilities(2),
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      isDeleted: false,
-      purgeAt: null,
-      _deleted: false,
-    },
-    {
-      id: deterministicId("event", 3),
-      date: toLocalDate(addDays(now, 5)),
-      title: L.agendaTitles[2],
-      type: L.agendaEventTypes[2],
-      time: "19:00",
-      durationMinutes: 120,
-      location: L.locations[2],
-      notes: null,
-      reminder: { enabled: true, label: "30 min antes" },
-      linkedServiceId: null,
-      responsibilities: makeResponsibilities(3),
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      isDeleted: false,
-      purgeAt: null,
-      _deleted: false,
-    },
-    {
-      id: deterministicId("event", 4),
-      date: toLocalDate(nextNextSunday),
-      title: L.agendaTitles[0],
-      type: L.agendaEventTypes[0],
-      time: "10:00",
-      durationMinutes: 90,
-      location: L.locations[0],
-      notes: null,
-      reminder: { enabled: true, label: "1 hora antes" },
-      linkedServiceId: services[1].id,
-      responsibilities: makeResponsibilities(4),
-      createdAt: nowIso,
-      updatedAt: nowIso,
-      isDeleted: false,
-      purgeAt: null,
-      _deleted: false,
-    },
-  ];
+    };
+  });
 
   return { folders, songs, collections, services, agendaEvents };
+}
+
+export function getDemoDataCounts(data: DemoData): Record<string, number> {
+  return {
+    folders: data.folders.length,
+    songs: data.songs.length,
+    collections: data.collections.length,
+    services: data.services.length,
+    agendaEvents: data.agendaEvents.length,
+  };
 }

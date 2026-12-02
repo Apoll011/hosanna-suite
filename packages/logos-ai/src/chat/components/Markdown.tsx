@@ -17,33 +17,43 @@ function nodeText(node: unknown): string {
 }
 
 const components = {
-  a(props) {
-    const href = props.href ?? "";
-    const external = /^https?:\/\//i.test(href);
+  a({ children, href, rel, target, ...rest }) {
+    const external = /^https?:\/\//i.test(href ?? "");
     return (
       <a
-        {...props}
+        {...rest}
+        href={href}
         className="text-m3-primary underline underline-offset-2 decoration-m3-primary/40 hover:decoration-m3-primary wrap-break-word"
-        rel={external ? "nofollow noopener noreferrer" : props.rel}
-        target={external ? "_blank" : props.target}
-      />
+        rel={external ? "nofollow noopener noreferrer" : rel}
+        target={external ? "_blank" : target}
+      >
+        {children}
+      </a>
     );
   },
   p(props) {
     return <p {...props} className="my-1.5 leading-relaxed text-[13px]" />;
   },
-  h1(props) {
+  h1({ children, ...rest }) {
     return (
-      <h1 {...props} className="mt-2 mb-1 text-[15px] font-semibold leading-snug text-m3-text" />
+      <h1 {...rest} className="mt-2 mb-1 text-[15px] font-semibold leading-snug text-m3-text">
+        {children}
+      </h1>
     );
   },
-  h2(props) {
+  h2({ children, ...rest }) {
     return (
-      <h2 {...props} className="mt-2 mb-1 text-[14px] font-semibold leading-snug text-m3-text" />
+      <h2 {...rest} className="mt-2 mb-1 text-[14px] font-semibold leading-snug text-m3-text">
+        {children}
+      </h2>
     );
   },
-  h3(props) {
-    return <h3 {...props} className="mt-1.5 mb-0.5 text-[13px] font-semibold text-m3-text" />;
+  h3({ children, ...rest }) {
+    return (
+      <h3 {...rest} className="mt-1.5 mb-0.5 text-[13px] font-semibold text-m3-text">
+        {children}
+      </h3>
+    );
   },
   ul(props) {
     return <ul {...props} className="my-1.5 list-disc pl-4 space-y-0.5 text-[13px]" />;

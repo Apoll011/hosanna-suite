@@ -1,8 +1,12 @@
+import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";
 import { AiChatDock, AiChatToggle } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
 import {
   AccountMenu,
+  Badge,
   InboxButton,
+  SyncStatusBadge,
+  ToastContainer,
   WorkspaceAddressBar,
   WorkspaceFrame,
   WorkspaceMain,
@@ -12,18 +16,17 @@ import {
   useCanAny,
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
+import { useService } from "@hosanna/workspace-data/react";
 import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { useRegisterSW } from "virtual:pwa-register/react";
 import { authClient } from "../lib/authClient";
-import { getAuthOrigin } from "../lib/authOrigin";
 import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSync } from "../contexts/SyncContext";
-import { ToastContainer } from "../components/Toast";
-import { SyncStatusBadge } from "../components/SyncStatusBadge";
-import { useService } from "../hooks/useServices";
 import { useAgendaEvent } from "../hooks/useAgendaEvent";
+import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
 import { useI18n } from "../lib/i18n";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
@@ -32,11 +35,44 @@ import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
 
+function NavCountBadge({
+  active,
+  value,
+  isLoading,
+}: {
+  active: boolean;
+  value: number | null;
+  isLoading: boolean;
+}) {
+  if (value !== null) {
+    return (
+      <Badge
+        variant={active ? "accent" : "neutral"}
+        className="min-w-6 justify-center tabular-nums"
+      >
+        {value}
+      </Badge>
+    );
+  }
+  if (!isLoading) return null;
+  return (
+    <span aria-hidden="true">
+      <Badge variant="neutral" className="min-w-6 justify-center tabular-nums">
+        &ndash;
+      </Badge>
+    </span>
+  );
+}
+
 export function PlanningLayout() {
-  const { t, language } = useI18n();
+  const { t, tc, language } = useI18n();
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
   const { theme, setTheme, toggleDarkMode } = useTheme();
-  const { showToast } = useSync();
+  const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck, lastSyncedAt } = useSync();
+  const {
+    needRefresh: [needRefresh],
+    updateServiceWorker,
+  } = useRegisterSW();
   const location = useLocation();
   const { navigate } = useAppNavigate();
   const { granted: canManageTrash, loading: isTrashPermissionLoading } = useCanAny([
@@ -63,6 +99,23 @@ export function PlanningLayout() {
     organization?.id ?? null,
   );
   const { printService } = usePrint();
+  const { counts, isLoading: isCountsLoading } = usePlanningNavCounts();
+
+  useEffect(() => {
+    if (!needRefresh) return;
+    showToast({
+      type: "info",
+      title: t("layout.newVersionTitle"),
+      description: t("layout.newVersionDesc"),
+      duration: 0,
+      action: {
+        label: t("layout.reload"),
+        onClick: () => {
+          void updateServiceWorker(true);
+        },
+      },
+    });
+  }, [needRefresh, showToast, updateServiceWorker, t]);
 
   const select = useCallback(
     (path: PlanningPagePath) => {
@@ -80,6 +133,16 @@ export function PlanningLayout() {
         label: t("planningApp.calendar"),
         icon: <CalendarDays className="h-4 w-4" />,
         active: activePage === "calendar",
+        badge: (
+          <NavCountBadge
+            active={activePage === "calendar"}
+            value={counts?.calendar ?? null}
+            isLoading={isCountsLoading}
+          />
+        ),
+        ariaLabel: counts
+          ? `${t("planningApp.calendar")}, ${tc("sidebar.countCalendar", counts.calendar)}`
+          : undefined,
         onSelect: () => select("calendar"),
       },
       {
@@ -87,6 +150,16 @@ export function PlanningLayout() {
         label: t("planningApp.events"),
         icon: <CalendarRange className="h-4 w-4" />,
         active: activePage === "events" || activePage === "agenda",
+        badge: (
+          <NavCountBadge
+            active={activePage === "events" || activePage === "agenda"}
+            value={counts?.events ?? null}
+            isLoading={isCountsLoading}
+          />
+        ),
+        ariaLabel: counts
+          ? `${t("planningApp.events")}, ${tc("sidebar.countEvents", counts.events)}`
+          : undefined,
         onSelect: () => select("events"),
       },
       {
@@ -94,10 +167,20 @@ export function PlanningLayout() {
         label: t("common.services"),
         icon: <Church className="h-4 w-4" />,
         active: activePage === "services",
+        badge: (
+          <NavCountBadge
+            active={activePage === "services"}
+            value={counts?.services ?? null}
+            isLoading={isCountsLoading}
+          />
+        ),
+        ariaLabel: counts
+          ? `${t("common.services")}, ${tc("sidebar.countServices", counts.services)}`
+          : undefined,
         onSelect: () => select("services"),
       },
     ],
-    [activePage, select, t],
+    [activePage, counts, isCountsLoading, select, t],
   );
 
   const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {
@@ -184,7 +267,7 @@ export function PlanningLayout() {
       icon: <Building2 className="h-4 w-4 text-m3-secondary" aria-hidden />,
     },
   ];
-  const authOrigin = getAuthOrigin();
+  const authOrigin = getAuthAppUrl();
 
   return (
     <PlanningLogosProvider>
@@ -236,6 +319,18 @@ export function PlanningLayout() {
                       label={t("sidebar.trash")}
                       active={activePage === "trash"}
                       collapsed={sidebarCollapsed}
+                      badge={
+                        <NavCountBadge
+                          active={activePage === "trash"}
+                          value={counts?.trash ?? null}
+                          isLoading={isCountsLoading}
+                        />
+                      }
+                      aria-label={
+                        counts
+                          ? `${t("sidebar.trash")}, ${tc("sidebar.countTrash", counts.trash)}`
+                          : undefined
+                      }
                       onClick={() => select("trash")}
                     />
                   ) : null}
@@ -322,7 +417,16 @@ export function PlanningLayout() {
                   }
                   actions={
                     <div className="flex w-full items-center justify-end gap-2 md:w-auto">
-                      <SyncStatusBadge showText={false} />
+                      <SyncStatusBadge
+                        syncStatus={syncStatus}
+                        lastSyncedAt={lastSyncedAt}
+                        onSync={triggerSyncCheck}
+                        onOrgRequired={() =>
+                          redirectToAuthApp("/home", { returnUrl: window.location.href })
+                        }
+                        language={language}
+                        showText={false}
+                      />
                       <AiChatToggle />
                       <InboxButton client={authClient} language={language} className="shrink-0" />
                       <PlanningAppSwitcher />
@@ -342,7 +446,7 @@ export function PlanningLayout() {
             </WorkspaceMain>
             <AiChatDock />
           </WorkspaceFrame>
-          <ToastContainer />
+          <ToastContainer toasts={toasts} onRemove={removeToast} />
         </>
       </PlanningCommandPalette>
     </PlanningLogosProvider>

@@ -3,6 +3,8 @@ import { differenceInDays, format, startOfDay } from "date-fns";
 
 import { AgendaEventCard } from "./agenda-event-card";
 import { getEventStart, getEventEnd } from "../../helpers";
+import { useCalendar } from "../../contexts/calendar-context";
+import { calendarDateLocale } from "../../utils/locale";
 
 import type { AgendaEvent } from "../../interfaces";
 
@@ -13,6 +15,8 @@ interface IProps {
 }
 
 export function AgendaDayGroup({ date, events, multiDayEvents }: IProps) {
+  const { locale } = useCalendar();
+  const dateLocale = calendarDateLocale(locale);
   const sortedEvents = [...events].sort(
     (a, b) => getEventStart(a).getTime() - getEventStart(b).getTime(),
   );
@@ -20,7 +24,9 @@ export function AgendaDayGroup({ date, events, multiDayEvents }: IProps) {
   return (
     <div className="space-y-4">
       <div className="sticky top-0 flex items-center gap-4 bg-m3-card py-2 border-b border-m3-border/50">
-        <p className="text-sm font-semibold text-m3-text">{format(date, "EEEE, MMMM d, yyyy")}</p>
+        <p className="text-sm font-semibold text-m3-text">
+          {format(date, "EEEE, MMMM d, yyyy", { locale: dateLocale })}
+        </p>
       </div>
 
       <div className="space-y-2">

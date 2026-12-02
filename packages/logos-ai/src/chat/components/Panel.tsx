@@ -73,6 +73,7 @@ export const AiChatPanel: React.FC<PanelProps> = ({ wide, onToggleWide }) => {
     editAndResend,
   } = useAiChat();
 
+  const asideRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<AiChatComposerHandle>(null);
@@ -140,23 +141,35 @@ export const AiChatPanel: React.FC<PanelProps> = ({ wide, onToggleWide }) => {
     if (open) composerRef.current?.focus();
   }, [open, threadId]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.key === "Escape" &&
+        !e.defaultPrevented &&
+        !streaming &&
+        asideRef.current?.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, streaming, setOpen]);
+
   if (!visible) return null;
 
   const lastIndex = messages.length - 1;
 
   return (
     <aside
+      ref={asideRef}
       className={`logos-chat-panel h-full w-full flex flex-col bg-m3-card overflow-hidden transition-opacity duration-200 ${
         open ? "opacity-100" : "opacity-0 pointer-events-none"
       }`}
       // `inert` removes the hidden panel from tab order and the a11y tree.
       {...({ inert: !open } as Record<string, unknown>)}
       aria-label={t("ai.chat.title")}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && !e.defaultPrevented && !streaming) {
-          setOpen(false);
-        }
-      }}
     >
       <header className="logos-chat-header flex items-center gap-2 pl-3 pr-2 py-2 border-b border-m3-border shrink-0">
         <LogosMascot flat interactive size={40} mood={mood} />

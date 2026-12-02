@@ -12,9 +12,8 @@ import {
 } from "@hosanna/ui";
 import { useLogosCommandPaletteActions } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
+import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import type { Service, Song } from "@hosanna/workspace-data/types";
-import { useAgenda } from "../hooks/useAgenda";
-import { useServices } from "../hooks/useServices";
 import { getServiceSongs } from "../utils/serviceSongs";
 import {
   CalendarDays,

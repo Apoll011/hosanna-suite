@@ -4,9 +4,8 @@
  */
 
 import { getDatabase } from "@hosanna/workspace-data/db";
+import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import { useEffect, useState } from "react";
-import { useAgenda } from "./useAgenda";
-import { useServices } from "./useServices";
 
 export interface PlanningTrashItem {
   id: string;

@@ -16,6 +16,7 @@ import {
 import React, { useEffect, useState } from "react";
 import type { EventFormValue, Service } from "../../interfaces";
 import type { TEventColor } from "../../types";
+import { calendarT } from "../../utils/locale";
 import { ServiceLinkField, serviceTotalMinutes } from "./service-link-field";
 
 const SectionHeader: React.FC<{
@@ -62,13 +63,13 @@ const IconButton: React.FC<
   />
 );
 
-const EVENT_TYPE_PRESETS = [
-  "Culto Dominical",
-  "Estudo Bíblico",
-  "Reunião de Oração",
-  "Ensaio de Louvor",
-  "Culto de Jovens",
-  "Reunião de Liderança",
+const EVENT_TYPE_PRESET_KEYS = [
+  "agenda.eventTypes.sundayService",
+  "agenda.eventTypes.bibleStudy",
+  "agenda.eventTypes.prayerService",
+  "agenda.eventTypes.worshipRehearsal",
+  "agenda.eventTypes.specialEvent",
+  "agenda.eventTypes.teamMeeting",
 ];
 
 const EVENT_COLOR_OPTIONS: TEventColor[] = [
@@ -105,15 +106,17 @@ export interface EventFormModalProps {
   services?: Service[];
   servicesLoading?: boolean;
   usualStartTime?: string;
+  locale?: string;
 }
 
 const emptyEventForm = (
   initial: Partial<EventFormValue> | undefined,
   usualStartTime: string,
+  defaultType: string,
 ): EventFormValue => {
   return {
     title: initial?.title ?? "",
-    type: initial?.type ?? "Culto Dominical",
+    type: initial?.type ?? defaultType,
     date: initial?.date ?? new Date().toISOString().slice(0, 10),
     time: initial?.time ?? usualStartTime,
     durationMinutes: initial?.durationMinutes ?? 90,
@@ -130,22 +133,29 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   onSubmit,
   onDelete,
   initial,
-  title = "Event",
-  submitLabel = "Save",
+  title,
+  submitLabel,
   services = [],
   servicesLoading = false,
   usualStartTime = "10:00",
+  locale,
 }) => {
-  const [form, setForm] = useState<EventFormValue>(() => emptyEventForm(initial, usualStartTime));
+  const t = calendarT(locale);
+  const resolvedTitle = title ?? t("agenda.newEvent");
+  const resolvedSubmitLabel = submitLabel ?? t("common.save");
+  const defaultType = t("agenda.eventTypes.sundayService");
+  const [form, setForm] = useState<EventFormValue>(() =>
+    emptyEventForm(initial, usualStartTime, defaultType),
+  );
   const [titleTouched, setTitleTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setForm(emptyEventForm(initial, usualStartTime));
+      setForm(emptyEventForm(initial, usualStartTime, defaultType));
       setTitleTouched(false);
     }
-  }, [isOpen, initial, usualStartTime]);
+  }, [isOpen, initial, usualStartTime, defaultType]);
 
   const titleIsEmpty = form.title.trim().length === 0;
   const showTitleError = titleTouched && titleIsEmpty;
@@ -204,7 +214,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={title}
+      title={resolvedTitle}
       maxWidth="xl"
       dataTour="create-event-modal"
     >
@@ -217,24 +227,28 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
         <section className="space-y-2.5">
           <SectionHeader
             icon={<Layers className="w-3.5 h-3.5" />}
-            title="Linked Service"
-            hint="Link an order of worship from Services"
+            title={t("agenda.linkedService")}
+            hint={t("agenda.linkedServiceHint")}
           />
           <ServiceLinkField
             services={services}
             isLoading={servicesLoading}
             value={form.linkedServiceId}
             onChange={handleSelectService}
+            locale={locale}
           />
         </section>
 
         {/* Basic Information */}
         <section className="space-y-2.5">
-          <SectionHeader icon={<FileText className="w-3.5 h-3.5" />} title="Information" />
+          <SectionHeader
+            icon={<FileText className="w-3.5 h-3.5" />}
+            title={t("agenda.information")}
+          />
           <div>
             <Input
-              label="Title"
-              placeholder="e.g. Sunday Morning Service"
+              label={t("agenda.eventTitle")}
+              placeholder={t("agenda.eventTitlePlaceholder")}
               icon={<FileText className="w-4 h-4" />}
               value={form.title}
               onChange={(e) => {
@@ -246,13 +260,13 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             />
             {showTitleError && (
               <p className="flex items-center gap-1 text-[11px] font-semibold text-m3-danger mt-1.5 ml-1">
-                <Info className="w-3 h-3" /> Title is required
+                <Info className="w-3 h-3" /> {t("agenda.eventTitleRequired")}
               </p>
             )}
           </div>
 
           <div>
-            <FieldLabel htmlFor="event-type">Event Type</FieldLabel>
+            <FieldLabel htmlFor="event-type">{t("agenda.type")}</FieldLabel>
             <div className="relative">
               <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
               <input
@@ -260,13 +274,14 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                 list="agenda-event-types"
                 value={form.type}
                 onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-                placeholder="Type or select a category"
+                placeholder={t("agenda.typePlaceholder")}
                 className={fieldInputClass}
               />
               <datalist id="agenda-event-types">
-                {EVENT_TYPE_PRESETS.map((t) => (
-                  <option key={t} value={t} />
-                ))}
+                {EVENT_TYPE_PRESET_KEYS.map((key) => {
+                  const label = t(key);
+                  return <option key={key} value={label} />;
+                })}
               </datalist>
             </div>
           </div>
@@ -274,7 +289,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
           {/* Color Picker */}
           <div>
             <span id="event-color-label" className="block text-label ml-1 mb-1.5">
-              Color
+              {t("calendar.color")}
             </span>
             <div
               role="group"
@@ -287,7 +302,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                   <button
                     key={c}
                     type="button"
-                    aria-label={`${c} event color`}
+                    aria-label={t("calendar.eventColor", { color: t(`calendar.colors.${c}`) })}
                     aria-pressed={isSelected}
                     onClick={() => setForm((f) => ({ ...f, color: c }))}
                     className={`size-6 rounded-full transition-transform cursor-pointer ${
@@ -307,10 +322,10 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
         {/* Date and Time */}
         <section className="space-y-2.5">
-          <SectionHeader icon={<Clock className="w-3.5 h-3.5" />} title="Date & Time" />
+          <SectionHeader icon={<Clock className="w-3.5 h-3.5" />} title={t("agenda.scheduling")} />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <FieldLabel htmlFor="event-date">Date</FieldLabel>
+              <FieldLabel htmlFor="event-date">{t("common.date")}</FieldLabel>
               <div className="relative">
                 <Calendar className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
                 <input
@@ -325,7 +340,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             </div>
 
             <div>
-              <FieldLabel htmlFor="event-time">Start Time</FieldLabel>
+              <FieldLabel htmlFor="event-time">{t("agenda.time")}</FieldLabel>
               <div className="relative">
                 <Clock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
                 <input
@@ -342,7 +357,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
           {/* Duration */}
           <div>
-            <FieldLabel htmlFor="event-duration">Duration</FieldLabel>
+            <FieldLabel htmlFor="event-duration">{t("agenda.duration")}</FieldLabel>
             <div className="flex items-center gap-3">
               <div className="relative flex-1">
                 <Clock3 className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
@@ -362,21 +377,21 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                   className={fieldInputClass}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-m3-secondary pointer-events-none">
-                  minutes
+                  {t("calendar.minutesUnit")}
                 </span>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <IconButton
                   onClick={() => adjustDuration(-15)}
                   disabled={form.durationMinutes <= 5}
-                  title="-15 min"
+                  title={t("agenda.decreaseDuration")}
                 >
                   <Minus className="w-4 h-4" />
                 </IconButton>
                 <IconButton
                   onClick={() => adjustDuration(15)}
                   disabled={form.durationMinutes >= 720}
-                  title="+15 min"
+                  title={t("agenda.increaseDuration")}
                 >
                   <Plus className="w-4 h-4" />
                 </IconButton>
@@ -398,7 +413,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                         : "border-m3-border text-m3-secondary hover:border-m3-primary/40 hover:text-m3-primary"
                     }`}
                   >
-                    {mins}m
+                    {t("agenda.minutes", { minutes: mins })}
                   </button>
                 );
               })}
@@ -408,9 +423,12 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
         {/* Location & Notes */}
         <section className="space-y-2.5">
-          <SectionHeader icon={<MapPin className="w-3.5 h-3.5" />} title="Location & Notes" />
+          <SectionHeader
+            icon={<MapPin className="w-3.5 h-3.5" />}
+            title={t("calendar.locationAndNotes")}
+          />
           <div>
-            <FieldLabel htmlFor="event-location">Location</FieldLabel>
+            <FieldLabel htmlFor="event-location">{t("agenda.location")}</FieldLabel>
             <div className="relative">
               <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
               <input
@@ -480,7 +498,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
               disabled={titleIsEmpty || isSubmitting}
               isLoading={isSubmitting}
             >
-              {submitLabel}
+              {resolvedSubmitLabel}
             </Button>
           </div>
         </div>

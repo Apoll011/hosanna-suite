@@ -3,25 +3,32 @@ import { DEMO_ORG_SLUG, startDemoSession } from "@hosanna/demo";
 import { useEffect, useRef, useState } from "react";
 
 export function DemoPage() {
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
 
-    void startDemoSession(navigator.language || "pt", window.location.search)
+    void startDemoSession(navigator.language || "pt", window.location.search, { app: "planning" })
       .then(() => window.location.replace(`/${DEMO_ORG_SLUG}/calendar`))
       .catch((error: unknown) => {
         console.error("[Planning demo] Failed to start:", error);
-        setFailed(true);
+        setFailure(error instanceof Error ? error.message : String(error));
       });
   }, []);
 
-  if (failed) {
+  if (failure) {
     return (
-      <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-m3-bg">
-        <p className="text-title">Couldn&apos;t start the demo. Try again.</p>
+      <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-m3-bg p-6 text-center">
+        <p className="text-title">Couldn&apos;t start the demo.</p>
+        <p className="max-w-xl text-muted text-sm" role="alert">
+          {failure}
+        </p>
+        <p className="max-w-xl text-muted text-xs">
+          The demo workspace is created from scratch each time. If the problem persists, clear this
+          site&apos;s storage and try again.
+        </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
@@ -36,7 +43,7 @@ export function DemoPage() {
   return (
     <div className="flex h-screen w-screen flex-col items-center justify-center gap-4 bg-m3-bg">
       <Spinner size="lg" />
-      <p className="text-muted">Starting demo...</p>
+      <p className="text-muted">Preparing the demo workspace...</p>
     </div>
   );
 }

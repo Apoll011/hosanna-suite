@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Spinner, usePreloadPermissions } from "@hosanna/ui";
+import { ExternalAuthRedirect, Spinner, usePreloadPermissions } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 import React, { Suspense, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -13,7 +13,6 @@ import { isDemoMode } from "@hosanna/demo";
 import { MainLayout } from "../layouts/MainLayout";
 
 import { captureException } from "../lib/posthog";
-import { ExternalAuthRedirect } from "../components/ExternalAuthRedirect";
 import { ProtectedRoute } from "./ProtectedRoute";
 
 const PageLoader = () => {

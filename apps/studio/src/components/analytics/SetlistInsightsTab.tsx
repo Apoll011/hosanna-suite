@@ -4,8 +4,7 @@
  */
 
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useServices } from "@/src/hooks/useServices";
-import { useAllSongs } from "@hosanna/workspace-data/react";
+import { useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import { useI18n, type TranslationKey } from "@/src/lib/i18n";
 import { computeSetlistInsights, type SongPlayStat } from "@/src/lib/setlistInsights";
 import { Input, Spinner, Surface } from "@hosanna/ui";

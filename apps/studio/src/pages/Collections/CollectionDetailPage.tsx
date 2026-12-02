@@ -4,19 +4,25 @@
  */
 
 import { Table } from "@/src/components/common";
-import { activateOnKey } from "@/src/lib/a11y";
-import { BatchActionFloatingBar } from "@/src/components/explorer/BatchActionFloatingBar";
-import { MarqueeSelectionBox } from "@/src/components/explorer/MarqueeSelectionBox";
 import type { CollectionToolbarActions } from "@/src/components/layout";
 import { AddSongsToCollectionModal } from "@/src/components/modals/AddSongsToCollectionModal";
 import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollection, useCollections } from "@/src/hooks/useCollections";
-import { useMarqueeSelection } from "@hosanna/ui";
 import { useAllSongs } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
-import { Can, ConfirmDialog, EmptyState, Spinner, useCan } from "@hosanna/ui";
+import {
+  BatchActionFloatingBar,
+  Can,
+  ConfirmDialog,
+  EmptyState,
+  MarqueeSelectionBox,
+  Spinner,
+  activateOnKey,
+  useCan,
+  useMarqueeSelection,
+} from "@hosanna/ui";
 
 import { Song } from "@hosanna/workspace-data/types";
 import { CheckSquare, ExternalLink, FolderKanban, Music2, Trash2, X } from "lucide-react";

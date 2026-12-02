@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { configureApiClient } from "@hosanna/workspace-data/api";
-import { prefetchAuthAccount } from "@/src/lib/authUrl";
-import { getAuthAppUrl } from "@/src/lib/authUrl";
+import { getAuthAppUrl } from "@hosanna/auth/client";
+import { prefetchAuthAccount } from "@/src/lib/authAccountHandoff";
 import { captureException } from "./lib/posthog";
 import { preloadEditor } from "@hosanna/chordpro/editor";
 import { useEffect } from "react";
@@ -19,6 +19,10 @@ import { WorkspaceDataBindingsProvider } from "./contexts/WorkspaceDataBindingsP
 import { I18nProvider } from "./lib/i18n";
 import { trackPageview } from "./lib/posthog";
 import { AppRoutes } from "./routes/AppRoutes";
+import { DemoPage } from "./pages/DemoPage";
+
+const isDemoEntryPath = () =>
+  typeof window !== "undefined" && /^\/demo\/?$/.test(window.location.pathname);
 
 configureApiClient(localStorage.getItem("server_url") || import.meta.env.VITE_API_URL || "/api", {
   identityBaseURL: getAuthAppUrl(),
@@ -56,6 +60,10 @@ export default function App() {
     const id = window.setTimeout(() => prefetchAuthAccount(), 2000);
     return () => window.clearTimeout(id);
   }, []);
+
+  if (isDemoEntryPath()) {
+    return <DemoPage />;
+  }
 
   return (
     <AuthProvider>

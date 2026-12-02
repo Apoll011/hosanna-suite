@@ -10,11 +10,12 @@ import { getSuiteAppUrl, listSuiteApps, SUITE_APP_REGISTRY } from "../src/suite/
 const env = {
   authOrigin: "https://auth.hosanna.live",
   studioUrl: "https://studio.hosanna.live/",
+  planningUrl: "https://planning.hosanna.live/",
   organizationSlug: "grace",
 };
 
 describe("listSuiteApps", () => {
-  it("returns apps sorted by sortOrder with Account and Music live", () => {
+  it("returns apps sorted by sortOrder with Account, Music, and Planning live", () => {
     const apps = listSuiteApps(env);
     assert.ok(apps.length >= 6);
     const orders = apps.map((a) => a.sortOrder);
@@ -35,8 +36,9 @@ describe("listSuiteApps", () => {
     assert.equal(music?.accessible, true);
     assert.equal(music?.homeUrl, "https://studio.hosanna.live/grace");
 
-    assert.equal(planning?.status, "coming_soon");
-    assert.equal(planning?.accessible, false);
+    assert.equal(planning?.status, "live");
+    assert.equal(planning?.accessible, true);
+    assert.equal(planning?.homeUrl, "https://planning.hosanna.live");
   });
 
   it("resolves logos against each app's logoHost origin", () => {
@@ -66,9 +68,10 @@ describe("listSuiteApps", () => {
 });
 
 describe("getSuiteAppUrl", () => {
-  it("returns account and music URLs", () => {
+  it("returns account, music, and planning URLs", () => {
     assert.equal(getSuiteAppUrl("auth", env), "https://auth.hosanna.live/account");
     assert.equal(getSuiteAppUrl("music", env), "https://studio.hosanna.live/grace");
+    assert.equal(getSuiteAppUrl("planning", env), "https://planning.hosanna.live");
   });
 });
 

@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  DEMO_APP_CONFIGS,
+  getDemoAppConfig,
+  resolveDemoResources,
+  type DemoResource,
+} from "../src/resources";
+
+test("planning seeds only the resources it reads", () => {
+  assert.deepEqual(resolveDemoResources("planning"), ["songs", "services", "agendaEvents"]);
+  assert.ok(!resolveDemoResources("planning").includes("folders"));
+  assert.ok(!resolveDemoResources("planning").includes("collections"));
+});
+
+test("studio seeds the full library and planning set", () => {
+  assert.deepEqual(resolveDemoResources("studio"), [
+    "folders",
+    "songs",
+    "collections",
+    "services",
+    "agendaEvents",
+  ]);
+});
+
+test("resource resolution deduplicates extras and exposes landing paths", () => {
+  const extra: DemoResource[] = ["songs", "folders"];
+  assert.deepEqual(resolveDemoResources("planning", extra), [
+    "songs",
+    "services",
+    "agendaEvents",
+    "folders",
+  ]);
+  assert.equal(getDemoAppConfig("planning").landingPath, "calendar");
+  assert.equal(getDemoAppConfig("studio").landingPath, "folders");
+  assert.ok(DEMO_APP_CONFIGS.studio.resources.length > DEMO_APP_CONFIGS.planning.resources.length);
+});

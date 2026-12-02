@@ -28,12 +28,11 @@ import { aiApi, servicesApi, songsApi } from "@hosanna/workspace-data/api";
 import type { Service, ServiceElement } from "@hosanna/workspace-data/types";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { useLocation, useParams } from "react-router-dom";
+import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import { useAuth } from "../contexts/AuthContext";
-import { useAgenda } from "../hooks/useAgenda";
 import { useAppNavigate } from "../hooks/useAppNavigate";
-import { useServices } from "../hooks/useServices";
+import { getAuthAppUrl } from "@hosanna/auth/client";
 import { useSync } from "../contexts/SyncContext";
-import { getAuthOrigin } from "../lib/authOrigin";
 import { useI18n } from "../lib/i18n";
 import { getServiceSongs } from "../utils/serviceSongs";
 
@@ -146,7 +145,7 @@ function PlanningLogosActionBridge({ children }: { children: ReactNode }) {
         resolveOrigin: (id) =>
           resolveHosannaAppOrigin(id, {
             overrides: {
-              auth: getAuthOrigin(),
+              auth: getAuthAppUrl(),
               planning: typeof window !== "undefined" ? window.location.origin : undefined,
             },
           }),

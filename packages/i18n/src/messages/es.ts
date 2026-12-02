@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import type { sharedPt } from "./pt";
+import { deepMerge } from "../merge";
+import type { BaseSharedPt } from "./pt";
 import { printEs } from "./print";
+import { workspaceEs } from "./workspace";
 
 /** Cross-app UI strings shared by Studio, Planning, and Auth. */
-export const sharedEs: typeof sharedPt = {
+const baseEs: BaseSharedPt = {
   brand: {
     name: "Hosanna",
   },
@@ -108,6 +110,29 @@ export const sharedEs: typeof sharedPt = {
     viewByYear: "Ver por año",
     viewByAgenda: "Ver por agenda",
     filterPeople: "Filtrar calendario por persona",
+    allPeople: "Todas las personas",
+    previousMonth: "Mes anterior",
+    nextMonth: "Mes siguiente",
+    collapseSidebar: "Contraer barra lateral",
+    printEvent: "Imprimir evento",
+    closeDetails: "Cerrar detalles",
+    options: "Opciones",
+    noAssignee: "Sin responsable",
+    noOne: "Nadie",
+    noServicesFound: "No se han encontrado servicios.",
+    color: "Color",
+    eventColor: "Color del evento: {color}",
+    colors: {
+      blue: "azul",
+      green: "verde",
+      red: "rojo",
+      yellow: "amarillo",
+      purple: "morado",
+      orange: "naranja",
+      gray: "gris",
+    },
+    minutesUnit: "minutos",
+    locationAndNotes: "Ubicación y notas",
     addEvent: "Añadir evento",
     eventCount: "Eventos: {count}",
     emptyAgendaTitle: "No hay eventos este mes",
@@ -445,3 +470,5 @@ export const sharedEs: typeof sharedPt = {
     },
   },
 };
+
+export const sharedEs = deepMerge(baseEs, workspaceEs);

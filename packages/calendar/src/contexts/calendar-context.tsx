@@ -19,6 +19,7 @@ export interface CalendarProviderProps {
   initialDate?: Date;
   initialEventId?: string | null;
   view?: TCalendarView;
+  locale?: string;
   onViewChange?: (view: TCalendarView) => void;
   onDateChange?: (date: Date) => void;
   onEventCreate?: (event: AgendaEvent) => void;
@@ -40,6 +41,7 @@ export interface CalendarProviderProps {
 interface ICalendarContext {
   view: TCalendarView;
   setView: (view: TCalendarView) => void;
+  locale?: string;
   selectedDate: Date;
   setSelectedDate: (date: Date | undefined) => void;
   selectedUserId: IUser["id"] | "all";
@@ -89,6 +91,7 @@ export function CalendarProvider({
   initialDate,
   initialEventId = null,
   view: controlledView,
+  locale,
   onViewChange,
   onDateChange,
   onEventCreate,
@@ -177,6 +180,7 @@ export function CalendarProvider({
       value={{
         view,
         setView,
+        locale,
         selectedDate,
         setSelectedDate,
         selectedUserId,

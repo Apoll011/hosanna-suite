@@ -4,7 +4,7 @@
  */
 
 import { isDemoMode } from "@hosanna/demo";
-import { navigateToAuthAccount } from "@/src/lib/authUrl";
+import { navigateToAuthAccount } from "@/src/lib/authAccountHandoff";
 import React, { useEffect } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 

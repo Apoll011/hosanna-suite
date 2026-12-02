@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { useMemo } from "react";
 import { isSameDay } from "date-fns";
+import { useMemo } from "react";
 
 import { CalendarProvider, useCalendar } from "../contexts/calendar-context";
+import { getEventEnd, getEventStart } from "../helpers";
+import { calendarWeekDays } from "../utils/locale";
+import { CalendarAgendaView } from "./agenda-view/calendar-agenda-view";
 import { DndProviderWrapper } from "./dnd/dnd-provider";
 import { CalendarHeader } from "./header/calendar-header";
-import { CalendarYearView } from "./year-view/calendar-year-view";
 import { CalendarMonthView } from "./month-view/calendar-month-view";
-import { CalendarAgendaView } from "./agenda-view/calendar-agenda-view";
 import { CalendarDayView } from "./week-and-day-view/calendar-day-view";
 import { CalendarWeekView } from "./week-and-day-view/calendar-week-view";
-import { getEventStart, getEventEnd } from "../helpers";
+import { CalendarYearView } from "./year-view/calendar-year-view";
 
 import type { AgendaEvent, IUser, ResponsibilityCategory, Service } from "../interfaces";
 import type { TCalendarView, TVisibleHours, TWorkingHours } from "../types";
@@ -93,6 +94,7 @@ export function Calendar({
       initialDate={initialDate}
       initialEventId={initialEventId}
       view={view}
+      locale={locale}
       onViewChange={onViewChange}
       onDateChange={onDateChange}
       onEventCreate={onEventCreate}
@@ -166,11 +168,9 @@ function CalendarContent({
         );
       }
       if (view === "week") {
-        const weekStart = new Date(selectedDate);
-        weekStart.setDate(selectedDate.getDate() - selectedDate.getDay());
-        weekStart.setHours(0, 0, 0, 0);
-        const weekEnd = new Date(weekStart);
-        weekEnd.setDate(weekStart.getDate() + 6);
+        const weekDays = calendarWeekDays(selectedDate, locale);
+        const weekStart = weekDays[0]!;
+        const weekEnd = new Date(weekDays[6]!);
         weekEnd.setHours(23, 59, 59, 999);
         return start <= weekEnd && end >= weekStart;
       }
@@ -189,7 +189,7 @@ function CalendarContent({
       );
       return start <= dayEnd && end >= dayStart;
     });
-  }, [events, selectedDate, selectedUserId, view]);
+  }, [events, selectedDate, selectedUserId, view, locale]);
 
   const singleDayEvents = filteredEvents.filter((event) =>
     isSameDay(getEventStart(event), getEventEnd(event)),

@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useOrgSettings } from "@/src/hooks/useOrgSettings";
-import { useServices } from "@/src/hooks/useServices";
+import { useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
 import { Button, Input, Modal } from "@hosanna/ui";

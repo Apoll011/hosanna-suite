@@ -199,7 +199,7 @@ export function CommandPalette({
       <button
         type="button"
         tabIndex={-1}
-        aria-label={t("palette.close")}
+        aria-label={t("suite.commandPalette.close")}
         onClick={closePalette}
         className="absolute inset-0 cursor-default"
       />
@@ -245,7 +245,7 @@ export function CommandPalette({
           {searchQuery && (
             <button
               type="button"
-              aria-label={t("palette.clearSearch")}
+              aria-label={t("suite.commandPalette.clearSearch")}
               onClick={() => {
                 setSearchQuery("");
                 inputRef.current?.focus();

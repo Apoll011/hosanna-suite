@@ -8,14 +8,14 @@ Leaders plan here. Musicians play from the [Hosanna mobile app](https://github.c
 
 Live: [studio.hosanna.live](https://studio.hosanna.live)
 
-**Preview (develop):** [dev-studio.hosanna.live](https://dev-studio.hosanna.live) — Worker `studio-preview`  
+**Preview (develop):** [dev.studio.hosanna.live](https://dev.studio.hosanna.live) — Worker `studio-preview`  
 **Production (main):** [studio.hosanna.live](https://studio.hosanna.live) — Worker `studio`
 
 ### Deploy (Cloudflare Workers)
 
 ```bash
 pnpm turbo run build --filter=@hosanna/studio
-pnpm --filter @hosanna/studio deploy:preview      # → studio-preview / dev-studio.hosanna.live
+pnpm --filter @hosanna/studio deploy:preview      # → studio-preview / dev.studio.hosanna.live
 pnpm --filter @hosanna/studio deploy:production   # → studio / studio.hosanna.live
 ```
 

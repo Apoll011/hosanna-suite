@@ -10,8 +10,16 @@ import { WorkspaceDataBindingsProvider } from "./contexts/WorkspaceDataBindingsP
 import { I18nProvider } from "./lib/i18n";
 import { NavigationProgressBar } from "./components/NavigationProgressBar";
 import { PlanningRoutes } from "./routes/PlanningRoutes";
+import { DemoPage } from "./pages/DemoPage";
+
+const isDemoEntryPath = () =>
+  typeof window !== "undefined" && /^\/demo\/?$/.test(window.location.pathname);
 
 export default function App() {
+  if (isDemoEntryPath()) {
+    return <DemoPage />;
+  }
+
   return (
     <AuthProvider>
       <PlanningPermissionsProvider>

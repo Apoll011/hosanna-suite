@@ -27,14 +27,14 @@ import {
   CACHED_TRIAL_KEY,
   CACHED_USER_KEY,
   canTrustCachedSessionForPaint,
+  createResumeRefetchGate,
+  fetchSubscriptionRows,
   readCachedUserId,
-} from "../lib/authSessionCache";
+} from "@hosanna/auth/client";
 import { clearPermissionCache } from "@hosanna/ui";
 import { parseRoles, primaryRole } from "@hosanna/auth";
 import { isTransientNetworkError } from "@hosanna/replication/replication";
 import { captureException, identify, posthog, track } from "../lib/posthog";
-import { createResumeRefetchGate } from "../lib/resumeRefetch";
-import { fetchSubscriptionRows } from "../lib/subscriptions";
 import {
   clearReplicationState,
   ensureOrgScopedData,
@@ -47,8 +47,6 @@ import {
   PROD_CHECKPOINT_DB_NAME,
   PROD_DB_NAME,
 } from "@hosanna/workspace-data/db/dbNames";
-
-export { CACHED_USER_KEY } from "../lib/authSessionCache";
 
 export interface SessionUser {
   id: string;
@@ -396,7 +394,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       let acceptedTrial: boolean | null = null;
       if (activeOrg) {
         try {
-          const subscriptions = await fetchSubscriptionRows(activeOrg.id);
+          const subscriptions = await fetchSubscriptionRows(authClient, activeOrg.id);
           acceptedTrial = subscriptions.length > 0;
         } catch {
           // Unknown — fail open so existing users are never locked out of `/`.

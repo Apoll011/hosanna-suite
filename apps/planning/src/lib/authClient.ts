@@ -1,4 +1,3 @@
-import { createHosannaAuthClient } from "@hosanna/auth/client";
-import { getAuthOrigin } from "./authOrigin";
+import { createHosannaAuthClient, getAuthAppUrl } from "@hosanna/auth/client";
 
-export const authClient = createHosannaAuthClient({ baseURL: getAuthOrigin() });
+export const authClient = createHosannaAuthClient({ baseURL: getAuthAppUrl() });

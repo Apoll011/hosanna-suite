@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { areIntervalsOverlapping, format, isSameDay } from "date-fns";
+import { areIntervalsOverlapping, format, isSameDay, parseISO } from "date-fns";
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -19,7 +19,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { sharedUiT } from "@hosanna/ui";
+import { calendarT, calendarDateLocale } from "../../utils/locale";
 import { useEffect, useState } from "react";
 
 import { useCalendar } from "../../contexts/calendar-context";
@@ -78,6 +78,7 @@ export function CalendarDayView({
 }: IProps) {
   const {
     selectedDate,
+    locale,
     setSelectedDate,
     visibleHours,
     workingHours,
@@ -99,7 +100,8 @@ export function CalendarDayView({
     canUpdate,
     canDelete,
   } = useCalendar();
-  const t = sharedUiT();
+  const t = calendarT(locale);
+  const dateLocale = calendarDateLocale(locale);
 
   const [, setCurrentTime] = useState(new Date());
   const [isLeftPanelCollapsed, setIsLeftPanelCollapsed] = useState(false);
@@ -188,14 +190,14 @@ export function CalendarDayView({
           <button
             type="button"
             aria-label={t("calendar.expandForDate", {
-              date: format(selectedDate, "MMMM d"),
+              date: format(selectedDate, "MMMM d", { locale: dateLocale }),
             })}
             onClick={() => setIsLeftPanelCollapsed(false)}
             className="mt-4 flex flex-col items-center cursor-pointer hover:opacity-80 transition-opacity"
             title={t("calendar.clickToExpand")}
           >
             <span className="text-[10px] font-bold text-m3-secondary uppercase tracking-wider">
-              {format(selectedDate, "MMM")}
+              {format(selectedDate, "MMM", { locale: dateLocale })}
             </span>
             <span className="text-sm font-extrabold text-m3-primary mt-0.5">
               {format(selectedDate, "d")}
@@ -228,8 +230,8 @@ export function CalendarDayView({
               type="button"
               onClick={() => setIsLeftPanelCollapsed(true)}
               className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer transition-colors"
-              title="Collapse sidebar"
-              aria-label="Collapse sidebar"
+              title={t("calendar.collapseSidebar")}
+              aria-label={t("calendar.collapseSidebar")}
             >
               <PanelLeftClose className="size-4" />
             </button>
@@ -241,6 +243,7 @@ export function CalendarDayView({
               selectedDate={selectedDate}
               onSelectDate={setSelectedDate}
               events={singleDayEvents}
+              locale={locale}
             />
           </div>
 
@@ -248,7 +251,9 @@ export function CalendarDayView({
           <div className="flex-1 min-h-0 p-3 overflow-y-auto space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-m3-secondary uppercase tracking-wider">
-                {t("calendar.eventsForDate", { date: format(selectedDate, "d MMM") })}
+                {t("calendar.eventsForDate", {
+                  date: format(selectedDate, "d MMM", { locale: dateLocale }),
+                })}
               </h4>
               <span className="text-[11px] font-bold text-m3-primary bg-m3-sidebar rounded-full px-2 py-0.5">
                 {dayEvents.length}
@@ -329,9 +334,9 @@ export function CalendarDayView({
             <div className="flex items-center flex-1 min-w-0">
               <div className="w-18 shrink-0"></div>
               <span className="flex-1 pl-4 text-left text-sm font-semibold text-m3-text">
-                {format(selectedDate, "EEEE")},{" "}
+                {format(selectedDate, "EEEE", { locale: dateLocale })},{" "}
                 <span className="text-m3-secondary font-normal">
-                  {format(selectedDate, "d MMMM yyyy")}
+                  {format(selectedDate, "d MMMM yyyy", { locale: dateLocale })}
                 </span>
               </span>
             </div>
@@ -498,7 +503,7 @@ export function CalendarDayView({
                   type="button"
                   onClick={() => printEvent(currentSelectedEvent)}
                   className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
-                  title="Print Event"
+                  title={t("calendar.printEvent")}
                 >
                   <Printer className="size-4" />
                 </button>
@@ -509,7 +514,7 @@ export function CalendarDayView({
                   type="button"
                   onClick={() => handleOpenEditModal(currentSelectedEvent)}
                   className="p-1 rounded-md text-m3-secondary hover:text-m3-primary hover:bg-m3-hover cursor-pointer"
-                  title="Edit Event"
+                  title={t("agenda.editEvent")}
                 >
                   <Pencil className="size-4" />
                 </button>
@@ -520,7 +525,7 @@ export function CalendarDayView({
                   type="button"
                   onClick={() => deleteEvent(currentSelectedEvent)}
                   className="p-1 rounded-md text-m3-secondary hover:text-red-600 hover:bg-m3-hover cursor-pointer"
-                  title="Delete Event"
+                  title={t("agenda.deleteEvent")}
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -530,8 +535,8 @@ export function CalendarDayView({
                 type="button"
                 onClick={() => setSelectedEventId(null)}
                 className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer ml-1"
-                title="Close Details"
-                aria-label="Close Details"
+                title={t("calendar.closeDetails")}
+                aria-label={t("calendar.closeDetails")}
               >
                 <PanelRightClose className="size-4" />
               </button>
@@ -546,7 +551,7 @@ export function CalendarDayView({
               <span>
                 {currentSelectedEvent.time || format(getEventStart(currentSelectedEvent), "HH:mm")}
                 {currentSelectedEvent.durationMinutes
-                  ? ` (${currentSelectedEvent.durationMinutes} min)`
+                  ? ` (${t("agenda.minutes", { minutes: currentSelectedEvent.durationMinutes })})`
                   : ""}
               </span>
             </div>
@@ -564,7 +569,7 @@ export function CalendarDayView({
               <div className="border-t pt-3 space-y-1.5">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-secondary">
                   <Link2 className="size-3.5 text-m3-primary" />
-                  <span>Linked Service</span>
+                  <span>{t("agenda.linkedService")}</span>
                 </div>
                 <div className="bg-m3-sidebar/50 rounded-xl p-3 border border-m3-border/60">
                   <div className="flex items-center justify-between gap-2">
@@ -576,17 +581,19 @@ export function CalendarDayView({
                         type="button"
                         onClick={() => onOpenService(linkedService.id)}
                         className="text-m3-primary hover:text-m3-primary/80 flex items-center gap-1 text-xs font-semibold cursor-pointer shrink-0"
-                        title="Open Service"
+                        title={t("agenda.openService")}
                       >
-                        <span>Open</span>
+                        <span>{t("agenda.openService")}</span>
                         <ExternalLink className="size-3" />
                       </button>
                     )}
                   </div>
                   <p className="text-[11px] text-m3-secondary mt-1">
-                    {linkedService.date}
+                    {format(parseISO(linkedService.date), "P", { locale: dateLocale })}
                     {linkedService.elements?.length
-                      ? ` · ${serviceTotalMinutes(linkedService)} min`
+                      ? ` · ${t("agenda.minutes", {
+                          minutes: serviceTotalMinutes(linkedService),
+                        })}`
                       : ""}
                   </p>
                 </div>
@@ -608,7 +615,7 @@ export function CalendarDayView({
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-text">
                   <Users className="size-4 text-m3-primary" />
-                  <span>Responsibilities</span>
+                  <span>{t("agenda.responsibilities")}</span>
                   <span className="text-[11px] bg-m3-sidebar rounded-full px-2 py-0.5 font-bold">
                     {currentSelectedEvent.responsibilities?.length ?? 0}
                   </span>
@@ -623,7 +630,7 @@ export function CalendarDayView({
                     onClick={() => addResponsibility(currentSelectedEvent.id)}
                   >
                     <Plus className="size-3.5" />
-                    Add
+                    {t("agenda.addResponsibility")}
                   </Button>
                 )}
               </div>
@@ -631,7 +638,7 @@ export function CalendarDayView({
               {!currentSelectedEvent.responsibilities ||
               currentSelectedEvent.responsibilities.length === 0 ? (
                 <p className="text-xs text-m3-secondary italic py-3 text-center">
-                  No responsibilities assigned.
+                  {t("agenda.noResponsibilities")}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -656,7 +663,7 @@ export function CalendarDayView({
                               <IconComponent className="w-3.5 h-3.5" />
                             </div>
                             <span className="text-xs font-bold text-m3-text truncate">
-                              {cat?.label ?? "Responsibility"}
+                              {cat?.label ?? t("agenda.responsibility")}
                             </span>
                           </div>
 
@@ -666,7 +673,7 @@ export function CalendarDayView({
                                 type="button"
                                 onClick={() => setOpenRespMenuId(isMenuOpen ? null : r.id)}
                                 className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
-                                title="Options"
+                                title={t("calendar.options")}
                               >
                                 <MoreVertical className="size-3.5" />
                               </button>
@@ -683,7 +690,7 @@ export function CalendarDayView({
                                       className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold text-m3-text hover:bg-m3-hover rounded-lg transition-colors cursor-pointer text-left"
                                     >
                                       <UserPlus className="w-3.5 h-3.5 text-m3-primary" />
-                                      <span>Edit Assignees</span>
+                                      <span>{t("agenda.editAssignments")}</span>
                                     </button>
                                   )}
                                   {removeResponsibility && (
@@ -696,7 +703,7 @@ export function CalendarDayView({
                                       className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer text-left"
                                     >
                                       <Trash2 className="w-3.5 h-3.5" />
-                                      <span>Remove</span>
+                                      <span>{t("agenda.remove")}</span>
                                     </button>
                                   )}
                                 </div>
@@ -723,8 +730,9 @@ export function CalendarDayView({
         isOpen={isNewEventOpen}
         onClose={() => setIsNewEventOpen(false)}
         initial={modalInitial}
-        title="New Event"
-        submitLabel="Create Event"
+        title={t("agenda.newEvent")}
+        submitLabel={t("agenda.createEvent")}
+        locale={locale}
         services={services}
         onSubmit={(formVal) => {
           createEvent({
@@ -741,8 +749,9 @@ export function CalendarDayView({
           isOpen={isEditEventOpen}
           onClose={() => setIsEditEventOpen(false)}
           initial={modalInitial}
-          title="Edit Event"
-          submitLabel="Save Changes"
+          title={t("agenda.editEvent")}
+          submitLabel={t("common.save")}
+          locale={locale}
           services={services}
           onDelete={
             canDelete && deleteEvent

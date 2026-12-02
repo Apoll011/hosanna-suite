@@ -4,7 +4,7 @@ Hosanna Auth (`apps/auth`, `auth.hosanna.live`) hosts Better Auth **and** the au
 
 ## Cutover checklist
 
-1. **DNS** — `auth.hosanna.live` / `dev-auth.hosanna.live` → Vercel project for `apps/auth`.
+1. **DNS** — `auth.hosanna.live` / `dev.auth.hosanna.live` → Vercel project for `apps/auth`.
 2. **Env (auth app)** — copy Better Auth / Google / Stripe / Turnstile / Resend / Supabase / `DATABASE_URL` from API; set `AUTH_URL` + `NEXT_PUBLIC_AUTH_URL` to the auth origin; `STUDIO_URL` / `MCP_RESOURCE_URL` as today.
 3. **Google OAuth** — add redirect URI `https://auth.hosanna.live/api/auth/callback/google` (and dev).
 4. **Stripe** — point webhook endpoint at `https://auth.hosanna.live/api/auth/stripe/webhook` (or the Better Auth Stripe path in use).

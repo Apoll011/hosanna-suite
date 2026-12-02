@@ -7,11 +7,8 @@ import { Spinner, Surface } from "@hosanna/ui";
 import { organizationRoleLabel } from "@hosanna/i18n";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { getDatabase } from "@hosanna/workspace-data/db";
-import { useAgenda } from "@/src/hooks/useAgenda";
 import { useCollections } from "@/src/hooks/useCollections";
-import { useFolders } from "@hosanna/workspace-data/react";
-import { useServices } from "@/src/hooks/useServices";
-import { useAllSongs } from "@hosanna/workspace-data/react";
+import { useAgenda, useAllSongs, useFolders, useServices } from "@hosanna/workspace-data/react";
 import { useSubscription } from "@/src/hooks/useSubscription";
 import { useI18n, type TranslationKey } from "@/src/lib/i18n";
 import {

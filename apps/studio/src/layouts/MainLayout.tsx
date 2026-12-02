@@ -26,9 +26,9 @@ import { AlertCircle } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { EventFormValue } from "../components/agenda/EventModals";
+import type { EventFormValue } from "@hosanna/calendar";
+import { BatchActionFloatingBar, ToastContainer } from "@hosanna/ui";
 import {
-  BatchActionFloatingBar,
   buildFolderTree,
   getFolderAncestors,
   getFolderDescendantIds,
@@ -44,30 +44,29 @@ import {
   ExplorerToolbar,
   type CollectionToolbarActions,
 } from "../components/layout";
-import { ToastContainer } from "../components/Toast";
 import { ProductTourController } from "../components/tour/ProductTourController";
 import { useAuth } from "../contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useSync } from "../contexts/SyncContext";
 import { getDatabase, purgeExpiredTrash } from "@hosanna/workspace-data/db";
-import { useAgenda } from "../hooks/useAgenda";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { invalidateCollectionsCache, useCollections } from "../hooks/useCollections";
-import { useFolders } from "@hosanna/workspace-data/react";
 import { useStudioSettings } from "../hooks/usePersonalSettings";
-import { useServices } from "../hooks/useServices";
 import { useSongImportController } from "../hooks/useSongImportController";
-import { invalidateSongsCache, useSearchableSongs, useSongs } from "@hosanna/workspace-data/react";
-import { useTrash } from "../hooks/useTrash";
 import {
-  getAuthAppUrl,
-  navigateToAuthAccount,
-  prefetchAuthAccount,
-  redirectToAuthApp,
-} from "../lib/authUrl";
+  invalidateSongsCache,
+  useAgenda,
+  useFolders,
+  useSearchableSongs,
+  useServices,
+  useSongs,
+} from "@hosanna/workspace-data/react";
+import { useTrash } from "../hooks/useTrash";
+import { writeThemeCookie } from "@hosanna/auth";
+import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";
+import { navigateToAuthAccount, prefetchAuthAccount } from "../lib/authAccountHandoff";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "../lib/export/hosannaExport";
 import { track } from "../lib/posthog";
-import { writeThemeCookie } from "../lib/themeBoot";
 import { emitOnboardingEvent, getActiveOnboardingWaitFor } from "../lib/tour";
 import { StudioLogosProvider } from "../logos/StudioLogosProvider";
 import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
@@ -112,7 +111,7 @@ export const MainLayout: React.FC = () => {
     printEvent,
   } = usePrint();
 
-  const { showToast, syncStatus, triggerSyncCheck } = useSync();
+  const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck } = useSync();
 
   const handleSwitchOrganization = useCallback(
     async (org: Parameters<typeof switchOrganization>[0]) => {
@@ -1792,7 +1791,7 @@ export const MainLayout: React.FC = () => {
         <AiChatDock />
       </WorkspaceFrame>
 
-      <ToastContainer />
+      <ToastContainer toasts={toasts} onRemove={removeToast} />
       <ProductTourController />
 
       <BatchActionFloatingBar

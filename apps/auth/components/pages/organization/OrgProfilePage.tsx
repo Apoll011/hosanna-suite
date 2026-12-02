@@ -4,7 +4,6 @@
 import { AccountCenter } from "@/components/account/AccountCenter";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { authClient } from "@/lib/auth/client";
-import { compressImage } from "@/lib/account/compress-image";
 import { useI18n } from "@/lib/ui/i18n";
 import {
   DEFAULT_ACCENT_COLOR,
@@ -13,7 +12,17 @@ import {
   readOrgAppearance,
   type OrgAppearance,
 } from "@/lib/organization/ui";
-import { Button, Can, Cannot, Input, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
+import {
+  Button,
+  Can,
+  Cannot,
+  Input,
+  PageHeader,
+  Spinner,
+  Surface,
+  compressImage,
+  useCan,
+} from "@hosanna/ui";
 import { Camera, Check, ImagePlus, PenLine, Save, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 

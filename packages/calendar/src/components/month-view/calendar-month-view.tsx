@@ -6,6 +6,7 @@ import { useCalendar } from "../../contexts/calendar-context";
 import { DayCell } from "./day-cell";
 
 import { getCalendarCells, calculateMonthEventPositions } from "../../helpers";
+import { calendarWeekdayNames, calendarWeekStartsOn } from "../../utils/locale";
 
 import type { AgendaEvent } from "../../interfaces";
 
@@ -16,19 +17,21 @@ interface IProps {
   fillAvailableSpace?: boolean;
 }
 
-const WEEK_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export function CalendarMonthView({
   singleDayEvents,
   multiDayEvents,
   onDateClick,
   fillAvailableSpace = false,
 }: IProps) {
-  const { selectedDate } = useCalendar();
+  const { selectedDate, locale } = useCalendar();
 
   const allEvents = [...multiDayEvents, ...singleDayEvents];
+  const weekDays = calendarWeekdayNames(locale);
 
-  const cells = useMemo(() => getCalendarCells(selectedDate), [selectedDate]);
+  const cells = useMemo(
+    () => getCalendarCells(selectedDate, calendarWeekStartsOn(locale)),
+    [selectedDate, locale],
+  );
 
   const eventPositions = useMemo(
     () => calculateMonthEventPositions(multiDayEvents, singleDayEvents, selectedDate),
@@ -38,7 +41,7 @@ export function CalendarMonthView({
   return (
     <div className={fillAvailableSpace ? "flex min-h-0 flex-1 flex-col overflow-auto" : undefined}>
       <div className="grid shrink-0 grid-cols-7 divide-x divide-m3-border">
-        {WEEK_DAYS.map((day) => (
+        {weekDays.map((day) => (
           <div key={day} className="flex items-center justify-center py-2">
             <span className="text-xs font-medium text-m3-secondary">{day}</span>
           </div>

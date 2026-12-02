@@ -3,9 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f4f6f8" />
-    <link rel="icon" type="image/jpeg" href="/brand/planning-source.jpeg" />
     <title>Hosanna Planning</title>
+    <meta name="application-name" content="Hosanna Planning" />
+    <link rel="canonical" href="https://planning.hosanna.live/" />
+    <meta
+      name="description"
+      content="Plan services, events, teams, rooms, and resources in Hosanna Planning."
+    />
+    <link rel="icon" type="image/png" sizes="192x192" href="/planning-icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/planning-icon-512.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Planning" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f4f6f8" media="(prefers-color-scheme: light)" />
+    <!-- Blocking: apply .dark before first paint (storage → cookie → default). -->
+    <script>
+      (function () {
+        try {
+          var bg = { light: "#f4f6f8", dark: "#0b0d12" };
+          var theme = "light";
+          var raw = localStorage.getItem("personal-settings");
+          if (raw) {
+            try {
+              var p = JSON.parse(raw);
+              if (p && (p.theme === "light" || p.theme === "dark" || p.theme === "system"))
+                theme = p.theme;
+            } catch (e) {}
+          }
+          var m = document.cookie.match(/(?:^|; )hosanna_color_scheme=([^;]*)/);
+          if (m) {
+            var cv = decodeURIComponent(m[1]);
+            if (cv === "light" || cv === "dark" || cv === "system") theme = cv;
+          }
+          var dark =
+            theme === "dark" ||
+            (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          var r = document.documentElement;
+          r.classList.toggle("dark", dark);
+          r.style.colorScheme = dark ? "dark" : "light";
+          r.style.backgroundColor = dark ? bg.dark : bg.light;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

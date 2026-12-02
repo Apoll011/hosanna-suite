@@ -50,6 +50,10 @@ function toHex(r: number, g: number, b: number): string {
   return `#${[r, g, b].map((n) => clampByte(n).toString(16).padStart(2, "0")).join("")}`;
 }
 
+function normalizeHex(hex: string): string {
+  return toHex(...parseHex(hex));
+}
+
 function mix(
   a: [number, number, number],
   b: [number, number, number],
@@ -85,7 +89,15 @@ export function getSuiteAppAccent(id: SuiteAppId): string {
 }
 
 export function getSuiteAppBrandTokens(id: SuiteAppId): SuiteAppBrandTokens {
-  return brandTokensFromAccent(getSuiteAppAccent(id));
+  const app = SUITE_APP_REGISTRY.find((entry) => entry.id === id);
+  const tokens = brandTokensFromAccent(app?.accent ?? FALLBACK_ACCENT);
+  if (!app?.palette) return tokens;
+  return {
+    ...tokens,
+    accentDark: normalizeHex(app.palette.dark),
+    accentBright: normalizeHex(app.palette.bright),
+    accentSoft: normalizeHex(app.palette.container),
+  };
 }
 
 /** CSS custom properties consumed by app globals / `@hosanna/ui`. */
@@ -125,6 +137,20 @@ export function applySuiteAppAccent(
   opts?: { dark?: boolean },
 ): void {
   const light = suiteAppAccentCssVars(id);
+
+  if (el === document.documentElement) {
+    const dark = suiteAppAccentDarkCssVars(id);
+    const styleId = "hosanna-suite-accent";
+    let style = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!style) {
+      style = document.createElement("style");
+      style.id = styleId;
+      document.head.appendChild(style);
+    }
+    style.textContent = `:root{${declarations(light)}}:root.dark{${declarations(dark)}}`;
+    return;
+  }
+
   for (const [k, v] of Object.entries(light)) {
     el.style.setProperty(k, v);
   }
@@ -133,4 +159,10 @@ export function applySuiteAppAccent(
       el.style.setProperty(k, v);
     }
   }
+}
+
+function declarations(vars: Record<string, string>): string {
+  return Object.entries(vars)
+    .map(([k, v]) => `${k}:${v}`)
+    .join(";");
 }

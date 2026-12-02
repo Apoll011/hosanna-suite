@@ -5,19 +5,19 @@
   "workers_dev": true,
   "preview_urls": true,
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
   },
   "routes": [
     {
       "pattern": "planning.hosanna.live",
       "custom_domain": true,
       "previews_enabled": true,
-      "enabled": true
-    }
+      "enabled": true,
+    },
   ],
-  "previews": {}
+  "previews": {},
 }

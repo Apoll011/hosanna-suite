@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { createHosannaAuthClient } from "@hosanna/auth/client";
-import { getAuthAppUrl } from "./authUrl";
+import { createHosannaAuthClient, getAuthAppUrl } from "@hosanna/auth/client";
 
 /**
  * Studio Better Auth client — always targets the auth app host.

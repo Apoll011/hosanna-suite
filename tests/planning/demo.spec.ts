@@ -8,6 +8,13 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
   await expect(page.getByRole("button", { name: /calend.rio|calendar/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /eventos|events/i })).toBeVisible();
 
+  await expect(page.getByText("Sunday Service").first()).toBeVisible();
+
+  await page.getByRole("button", { name: /cultos|services/i }).click();
+  await page.waitForURL("**/hosanna-demo/services");
+  await expect(page.locator('[data-item-type="service"]').first()).toBeVisible();
+  expect(await page.locator('[data-item-type="service"]').count()).toBeGreaterThanOrEqual(3);
+
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("dialog").getByRole("combobox").fill("agenda");
@@ -17,6 +24,7 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
     .click();
   await page.waitForURL("**/hosanna-demo/events");
 
+  await expect(page.getByText("Sunday Service").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /home|início/i })).toBeVisible();
   await page.getByRole("button", { name: /home|início/i }).click();
   await page.waitForURL("**/hosanna-demo/calendar");

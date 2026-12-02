@@ -3,17 +3,24 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { ConfirmDialog, Spinner, Badge, EmptyState, useCan, Can } from "@hosanna/ui";
-import { BatchActionFloatingBar } from "@/src/components/explorer/BatchActionFloatingBar";
-import { activateOnKey } from "@/src/lib/a11y";
-import { MarqueeSelectionBox } from "@/src/components/explorer/MarqueeSelectionBox";
+import {
+  BatchActionFloatingBar,
+  ConfirmDialog,
+  Spinner,
+  Badge,
+  EmptyState,
+  MarqueeSelectionBox,
+  activateOnKey,
+  useCan,
+  useMarqueeSelection,
+  Can,
+} from "@hosanna/ui";
 import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
 import { getDatabase } from "@hosanna/workspace-data/db";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollections } from "@/src/hooks/useCollections";
-import { useMarqueeSelection } from "@hosanna/ui";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "@/src/lib/export/hosannaExport";
 import { useI18n } from "@/src/lib/i18n";
 

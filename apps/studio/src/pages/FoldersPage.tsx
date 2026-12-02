@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Spinner, EmptyState, Can, CanAll, FileDrop, useCan } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import { activateOnKey } from "@/src/lib/a11y";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FolderOpen, Upload } from "lucide-react";
 import React from "react";

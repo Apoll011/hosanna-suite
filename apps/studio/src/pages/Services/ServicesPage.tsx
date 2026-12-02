@@ -10,7 +10,6 @@ import {
   Can,
 } from "@hosanna/ui";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { activateOnKey } from "@/src/lib/a11y";
 import { useI18n } from "@/src/lib/i18n";
 
 import { Service } from "@hosanna/workspace-data/types";
@@ -28,18 +27,17 @@ import {
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { usePrint } from "@hosanna/print";
 import {
   BatchActionFloatingBar,
   MarqueeSelectionBox,
+  ServiceForm,
   ServiceGridCard,
   ServiceTableRow,
-} from "../../components/explorer";
-import { ServiceForm } from "../../components/forms/ServiceForm";
-import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "@hosanna/print";
-import { useMarqueeSelection } from "@hosanna/ui";
-import { useServices } from "../../hooks/useServices";
-import { useAllSongs } from "@hosanna/workspace-data/react";
+  useMarqueeSelection,
+} from "@hosanna/ui";
+import { useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 
 interface ServicesPageProps {
@@ -51,7 +49,7 @@ type SortOrder = "asc" | "desc";
 
 export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externalSearchQuery }) => {
   const { navigate } = useAppNavigate();
-  const { t } = useI18n();
+  const { t, locale, language } = useI18n();
   const { organization } = useAuth();
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
   const context = (useOutletContext<Record<string, unknown>>() || {}) as Record<string, unknown>;
@@ -494,6 +492,8 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                 service={service}
                 isSelected={selectedServiceIds.has(service.id)}
                 density={density}
+                locale={locale}
+                language={language}
                 onClick={(e) => handleServiceClick(e, service, filteredServices)}
                 onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
                 onContextMenu={(e) => openContextMenu(e, service)}
@@ -526,6 +526,8 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                     isSelected={selectedServiceIds.has(service.id)}
                     isArchived
                     density={density}
+                    locale={locale}
+                    language={language}
                     onClick={(e) => handleServiceClick(e, service, filteredArchivedServices)}
                     onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
                     onContextMenu={(e) => openContextMenu(e, service)}
@@ -572,6 +574,8 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                     service={service}
                     isSelected={selectedServiceIds.has(service.id)}
                     density={density}
+                    locale={locale}
+                    language={language}
                     onClick={(e) => handleServiceClick(e, service, filteredServices)}
                     onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
                     onContextMenu={(e) => openContextMenu(e, service)}
@@ -609,6 +613,8 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                         isSelected={selectedServiceIds.has(service.id)}
                         isArchived
                         density={density}
+                        locale={locale}
+                        language={language}
                         onClick={(e) => handleServiceClick(e, service, filteredArchivedServices)}
                         onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
                         onContextMenu={(e) => openContextMenu(e, service)}

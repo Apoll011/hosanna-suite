@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { format } from "date-fns";
 import { Link2, Search, X } from "lucide-react";
 import type { Service } from "../../interfaces";
+import { calendarDateLocale, calendarT } from "../../utils/locale";
 
 export function serviceTotalMinutes(service: Service): number {
   const seconds = (service.elements ?? []).reduce(
@@ -11,10 +13,10 @@ export function serviceTotalMinutes(service: Service): number {
   return Math.max(1, Math.round(seconds / 60));
 }
 
-function formatShortDate(iso: string): string {
+function formatShortDate(iso: string, locale: string | undefined): string {
   const [y, m, d] = (iso || "").split("T")[0].split("-").map(Number);
   if (!y || !m || !d) return iso || "";
-  return `${String(d).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y}`;
+  return format(new Date(y, m - 1, d), "P", { locale: calendarDateLocale(locale) });
 }
 
 interface ServiceLinkFieldProps {
@@ -22,6 +24,7 @@ interface ServiceLinkFieldProps {
   isLoading?: boolean;
   value: string | null;
   onChange: (serviceId: string | null) => void;
+  locale?: string;
 }
 
 export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
@@ -29,7 +32,9 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
   isLoading = false,
   value,
   onChange,
+  locale,
 }) => {
+  const t = calendarT(locale);
   const [draft, setDraft] = useState("");
   const [highlight, setHighlight] = useState(0);
   const [open, setOpen] = useState(false);
@@ -95,7 +100,8 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
             <div className="min-w-0">
               <p className="text-xs font-bold text-m3-text truncate">{linked.name}</p>
               <p className="text-[11px] font-semibold text-m3-secondary">
-                {formatShortDate(linked.date)} · {serviceTotalMinutes(linked)} min
+                {formatShortDate(linked.date, locale)} ·{" "}
+                {t("agenda.minutes", { minutes: serviceTotalMinutes(linked) })}
               </p>
             </div>
           </div>
@@ -103,7 +109,7 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
             type="button"
             onClick={() => onChange(null)}
             className="p-1 rounded-lg text-m3-secondary hover:text-m3-danger hover:bg-m3-danger/10 transition-colors cursor-pointer"
-            title="Unlink"
+            title={t("agenda.removeLink")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -121,14 +127,16 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
             }}
             onFocus={() => setOpen(true)}
             onKeyDown={handleKeyDown}
-            placeholder={isLoading ? "Loading..." : "Search service to link..."}
+            placeholder={isLoading ? t("agenda.loadingServices") : t("agenda.searchServiceToLink")}
             className="w-full h-11 pl-10 pr-3 bg-m3-sidebar border border-m3-border rounded-md text-sm font-semibold focus:outline-none focus:border-m3-primary transition-colors disabled:opacity-50"
           />
 
           {open && (
             <div className="absolute top-full left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-m3-card border border-m3-border rounded-xl shadow-xl z-30 p-1 space-y-0.5">
               {filtered.length === 0 ? (
-                <p className="text-xs text-m3-secondary py-3 text-center">No services found</p>
+                <p className="text-xs text-m3-secondary py-3 text-center">
+                  {t("calendar.noServicesFound")}
+                </p>
               ) : (
                 filtered.map((s, idx) => (
                   <button
@@ -141,10 +149,12 @@ export const ServiceLinkField: React.FC<ServiceLinkFieldProps> = ({
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-m3-text truncate">{s.name}</p>
-                      <p className="text-[10px] text-m3-secondary">{formatShortDate(s.date)}</p>
+                      <p className="text-[10px] text-m3-secondary">
+                        {formatShortDate(s.date, locale)}
+                      </p>
                     </div>
                     <span className="text-[10px] font-semibold text-m3-secondary shrink-0">
-                      {serviceTotalMinutes(s)} min
+                      {t("agenda.minutes", { minutes: serviceTotalMinutes(s) })}
                     </span>
                   </button>
                 ))

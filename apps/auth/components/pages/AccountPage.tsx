@@ -12,11 +12,19 @@ import { PendingInvitationsPanel } from "@/components/invitations/PendingInvitat
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { authClient } from "@/lib/auth/client";
-import { compressImage } from "@/lib/account/compress-image";
 import { useI18n } from "@/lib/ui/i18n";
 import { clearCachedOrg } from "@/lib/organization/cache";
 import { clearCachedUser, writeCachedUser, toCachedUser } from "@/lib/session/cache";
-import { Button, GoogleTextField, Modal, PageHeader, Spinner, Surface, Tabs } from "@hosanna/ui";
+import {
+  Button,
+  GoogleTextField,
+  Modal,
+  PageHeader,
+  Spinner,
+  Surface,
+  Tabs,
+  compressImage,
+} from "@hosanna/ui";
 import type { CachedAuthUser } from "@/lib/session/cache";
 import Link from "next/link";
 import {

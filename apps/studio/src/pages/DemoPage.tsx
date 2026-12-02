@@ -7,42 +7,34 @@ import { Spinner } from "@hosanna/ui";
 import { DEMO_ORG_SLUG, startDemoSession } from "@hosanna/demo";
 import React, { useEffect, useRef, useState } from "react";
 
-/**
- * The `/demo` entry point.
- *
- * 1. Clears any stale demo data / singletons from a previous demo session.
- * 2. Sets the `isDemo` sessionStorage flag.
- * 3. Opens the local IndexedDB database fresh and seeds it with demo data.
- * 4. Hard-navigates to `/<demo-slug>/folders` so the full auth/routing
- *    stack re-boots with demo mode active.
- */
 export const DemoPage: React.FC = () => {
-  const [status, setStatus] = useState<"loading" | "error">("loading");
+  const [failure, setFailure] = useState<string | null>(null);
   const hasStarted = useRef(false);
 
   useEffect(() => {
     if (hasStarted.current) return;
     hasStarted.current = true;
 
-    async function initDemo() {
-      try {
-        const locale = (typeof navigator !== "undefined" && navigator.language) || "pt";
-        await startDemoSession(locale, window.location.search);
-
-        window.location.replace(`/${DEMO_ORG_SLUG}/folders`);
-      } catch (err) {
-        console.error("[Demo] Failed to initialise demo mode:", err);
-        setStatus("error");
-      }
-    }
-
-    void initDemo();
+    const locale = (typeof navigator !== "undefined" && navigator.language) || "pt";
+    void startDemoSession(locale, window.location.search, { app: "studio" })
+      .then(() => window.location.replace(`/${DEMO_ORG_SLUG}/folders`))
+      .catch((error: unknown) => {
+        console.error("[Studio demo] Failed to start:", error);
+        setFailure(error instanceof Error ? error.message : String(error));
+      });
   }, []);
 
-  if (status === "error") {
+  if (failure) {
     return (
-      <div className="h-screen w-screen flex flex-col items-center justify-center gap-4 bg-m3-bg text-m3-on-bg">
-        <p className="text-lg font-medium">Failed to start demo. Please try again.</p>
+      <div className="h-screen w-screen flex flex-col items-center justify-center gap-4 bg-m3-bg p-6 text-center text-m3-on-bg">
+        <p className="text-lg font-medium">Couldn&apos;t start the demo.</p>
+        <p className="max-w-xl text-sm text-m3-on-bg/70" role="alert">
+          {failure}
+        </p>
+        <p className="max-w-xl text-xs text-m3-on-bg/60">
+          The demo workspace is created from scratch each time. If the problem persists, clear this
+          site&apos;s storage and try again.
+        </p>
         <button
           className="px-4 py-2 rounded-md bg-m3-primary text-m3-on-primary text-sm"
           onClick={() => window.location.reload()}

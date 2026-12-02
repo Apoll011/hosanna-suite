@@ -5,7 +5,7 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { Assignee } from "@hosanna/workspace-data/types";
-import { getAvatarGradient, getInitials } from "@/src/utils";
+import { getAvatarGradient, getInitials } from "@hosanna/ui";
 import React from "react";
 
 interface AvatarStackProps {

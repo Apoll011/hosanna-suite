@@ -14,13 +14,11 @@ import { AddResponsibilityModal, EditAssigneesModal } from "@/src/components/age
 import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
-import { useAgenda } from "@/src/hooks/useAgenda";
-import { useAgendaNotifications } from "@/src/hooks/useAgendaNotifications";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useServices } from "@/src/hooks/useServices";
+import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
+import { assigneeKey, collectEventMembers, groupAssignees } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
-import { assigneeKey, collectEventMembers, groupAssignees } from "@/src/utils/agendaNotify";
 
 type PendingRemoval =
   | { kind: "responsibility"; eventId: string; respId: string }
@@ -236,7 +234,6 @@ export function CalendarPage() {
       ) : (
         <Calendar
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
-          toolbarTitle={t("planningApp.calendar")}
           fillAvailableSpace
           locale={locale}
           events={store.events}

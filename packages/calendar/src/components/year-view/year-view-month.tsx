@@ -4,6 +4,7 @@ import { format, isSameDay, getDaysInMonth, startOfMonth } from "date-fns";
 
 import { useCalendar } from "../../contexts/calendar-context";
 import { getEventStart, getEventEnd } from "../../helpers";
+import { calendarDateLocale, calendarWeekdayNames, calendarWeekStartsOn } from "../../utils/locale";
 
 import { YearViewDayCell } from "./year-view-day-cell";
 
@@ -17,21 +18,22 @@ interface IProps {
 }
 
 export function YearViewMonth({ month, events, onDateClick, onMonthClick }: IProps) {
-  const { setSelectedDate } = useCalendar();
+  const { setSelectedDate, locale } = useCalendar();
+  const dateLocale = calendarDateLocale(locale);
 
-  const monthName = format(month, "MMMM");
+  const monthName = format(month, "MMMM", { locale: dateLocale });
 
   const daysInMonth = useMemo(() => {
     const totalDays = getDaysInMonth(month);
-    const firstDay = startOfMonth(month).getDay();
+    const firstDay = (startOfMonth(month).getDay() - calendarWeekStartsOn(locale) + 7) % 7;
 
     const days = Array.from({ length: totalDays }, (_, i) => i + 1);
     const blanks = Array(firstDay).fill(null);
 
     return [...blanks, ...days];
-  }, [month]);
+  }, [month, locale]);
 
-  const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const weekDays = calendarWeekdayNames(locale, "narrow");
 
   const handleClick = () => {
     setSelectedDate(new Date(month.getFullYear(), month.getMonth(), 1));

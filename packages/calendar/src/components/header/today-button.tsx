@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatDate } from "date-fns";
-import { sharedUiT } from "@hosanna/ui";
-import { calendarDateLocale } from "../../utils/locale";
+import { calendarT, calendarDateLocale } from "../../utils/locale";
 
 import { useCalendar } from "../../contexts/calendar-context";
 
 export function TodayButton({ locale }: { locale?: string }) {
   const { setSelectedDate } = useCalendar();
-  const t = sharedUiT();
+  const t = calendarT(locale);
   const dateLocale = calendarDateLocale(locale);
 
   const today = new Date();

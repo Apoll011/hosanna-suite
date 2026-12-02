@@ -4,11 +4,10 @@
  */
 
 import { parseRoles } from "@hosanna/auth";
-import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { activateOnKey } from "@/src/lib/a11y";
+import { activateOnKey } from "@hosanna/ui";
 import { useFolders } from "@hosanna/workspace-data/react";
-import { usePreviewSettings } from "@hosanna/print";
+import { usePreviewSettings, ChordProPreviewSettings } from "@hosanna/print";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { ServiceElement } from "@hosanna/workspace-data/types";
 import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
@@ -71,15 +70,22 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
-import { useOrgSettings } from "../../hooks/useOrgSettings";
-import { useService, useServices } from "../../hooks/useServices";
-import { useSearchableSongs, useSong, useSongs } from "@hosanna/workspace-data/react";
+import {
+  useOrgSettings,
+  useSearchableSongs,
+  useService,
+  useServices,
+  useSong,
+  useSongs,
+} from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
-import { AnnouncementModal } from "./modals/Announcement";
-import { ScriptureModal } from "./modals/Bible";
-import { CustomModal } from "./modals/Custom";
-import { MessageModal } from "./modals/Message";
-import { WelcomeModal } from "./modals/Welcome";
+import {
+  AnnouncementModal,
+  CustomModal,
+  MessageModal,
+  ScriptureModal,
+  WelcomeModal,
+} from "@hosanna/ui";
 
 function arrayMove<T>(array: T[], fromIndex: number, toIndex: number): T[] {
   const newArray = [...array];
@@ -100,8 +106,8 @@ const getElementBadge = (type: string, t: TranslateFn) => {
     case "song":
       return {
         label: t("serviceDetailPage.badgeSong"),
-        bg: "#e0f2fe",
-        color: "#5babdb",
+        bg: "#F3E8CC",
+        color: "#8B6928",
         icon: Music,
       };
     case "welcome":

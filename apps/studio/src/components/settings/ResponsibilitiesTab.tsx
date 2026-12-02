@@ -5,11 +5,11 @@
 
 import { Button, Input, Spinner, Surface, useCan } from "@hosanna/ui";
 import { useAuth } from "@/src/contexts/AuthContext";
-import { useOrgSettings } from "@/src/hooks/useOrgSettings";
+import { useOrgSettings } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 
 import { ResponsibilityColor, ResponsibilityIconKey } from "@hosanna/workspace-data/types";
-import { COLOR_MAP, ICON_MAP } from "@/src/utils/iconMap";
+import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import { Loader2, Lock, Plus, RotateCcw, Save, Trash2, Users } from "lucide-react";
 import React, { useState } from "react";
 

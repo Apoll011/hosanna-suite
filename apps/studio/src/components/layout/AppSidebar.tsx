@@ -4,7 +4,7 @@
  */
 
 import { isDemoMode } from "@hosanna/demo";
-import { navigateToAuthAccount, prefetchAuthAccount } from "@/src/lib/authUrl";
+import { navigateToAuthAccount, prefetchAuthAccount } from "@/src/lib/authAccountHandoff";
 import { useI18n } from "@/src/lib/i18n";
 import { Folder } from "@hosanna/workspace-data/types";
 import { Organization } from "better-auth/client";

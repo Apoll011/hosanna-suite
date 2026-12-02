@@ -14,17 +14,18 @@ import React, {
   useState,
 } from "react";
 import {
+  applyDocumentTheme,
   getPersonalSettings,
   resolveDarkMode,
   runThemeTransition,
   syncThemeFromSharedCookie,
   updatePersonalSettingsSafe,
+  writeThemeCookie,
   type PersonalTheme,
 } from "@hosanna/auth";
 import { usePersonalSettings } from "../hooks/usePersonalSettings";
 import { authClient } from "../lib/authClient";
 import { track } from "../lib/posthog";
-import { applyDocumentTheme, writeThemeCookie } from "../lib/themeBoot";
 
 export type Theme = PersonalTheme;
 

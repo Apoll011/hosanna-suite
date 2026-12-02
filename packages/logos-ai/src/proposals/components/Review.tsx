@@ -9,7 +9,7 @@ import { useCatalogSong } from "../../host/catalog";
 import { hasCapability, musicAppId } from "../../host/capabilities";
 import { ChordProDiffEditor } from "@hosanna/chordpro/diff";
 import { ExternalLink, X } from "lucide-react";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { DIFF_THEME_STYLE, useDiffLabels } from "../diff";
 import { useProposalActions } from "../actions";
@@ -30,9 +30,17 @@ export const AiProposalReview: React.FC<Props> = ({ proposal, onClose }) => {
   const labels = useDiffLabels();
   const { data: song, isLoading } = useCatalogSong(proposal.entityId);
   const { applySong, decline, openInEditor } = useProposalActions();
+  const diffHostRef = useRef<HTMLDivElement>(null);
   const openEditorLabel = hasCapability(host.profile, "editor.songs")
     ? t("ai.chat.proposals.openEditor")
     : t("ai.chat.proposals.openInMusic", { app: musicAppId(host.profile) });
+
+  useEffect(() => {
+    if (!song) return;
+    diffHostRef.current
+      ?.querySelector<HTMLElement>('[role="application"]')
+      ?.focus({ preventScroll: true });
+  }, [song]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -90,7 +98,7 @@ export const AiProposalReview: React.FC<Props> = ({ proposal, onClose }) => {
           </button>
         </div>
 
-        <div className="flex-1 min-h-0">
+        <div ref={diffHostRef} className="flex-1 min-h-0">
           {isLoading ? (
             <div className="h-full flex items-center justify-center">
               <Spinner size="md" label={t("ai.chat.proposals.loadingSong")} />
@@ -116,7 +124,6 @@ export const AiProposalReview: React.FC<Props> = ({ proposal, onClose }) => {
               title={t("ai.chat.proposalTitle")}
               labels={labels}
               style={DIFF_THEME_STYLE}
-              autoFocus
               onAccept={async (content) => {
                 if (await applySong(proposal, content)) onClose();
               }}

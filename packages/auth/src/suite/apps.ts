@@ -28,6 +28,15 @@ export type SuiteAppUrlEnv = {
   organizationSlug?: string | null;
 };
 
+export type SuiteAppPalette = {
+  /** Pressed / darker shade. */
+  dark: string;
+  /** Brighter shade, also used for dark-mode primary. */
+  bright: string;
+  /** Soft container tint. */
+  container: string;
+};
+
 export type SuiteAppDefinition = {
   id: SuiteAppId;
   name: string;
@@ -43,6 +52,8 @@ export type SuiteAppDefinition = {
   sortOrder: number;
   /** App chrome accent (CSS hex). Drives tiles + host `--brand-*` via suite/accent. */
   accent: string;
+  /** Explicit brand shades. When omitted, shades are mixed from `accent`. */
+  palette?: SuiteAppPalette;
   categories?: readonly string[];
 };
 
@@ -134,7 +145,7 @@ function stripTrailingSlash(url: string): string {
  */
 
 /**
- * Static product registry. Account (`auth`) and Music are live today;
+ * Static product registry. Account, Music, and Planning are live today;
  * Music still launches on the Studio origin until the Music rename ships.
  */
 export const SUITE_APP_REGISTRY: readonly SuiteAppDefinition[] = [
@@ -170,11 +181,16 @@ export const SUITE_APP_REGISTRY: readonly SuiteAppDefinition[] = [
     shortName: "Planning",
     description: "Services, events, teams, rooms, and resources.",
     ...appKeys("planning"),
-    status: "coming_soon",
+    status: "live",
     logoUrl: "brand/planning-source.jpeg",
     logoHost: "auth",
     sortOrder: 30,
-    accent: "#059669",
+    accent: "#C49A3A",
+    palette: {
+      dark: "#8B6928",
+      bright: "#D8B76D",
+      container: "#F3E8CC",
+    },
     categories: ["operations"],
   },
   {
