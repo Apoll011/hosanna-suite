@@ -6,9 +6,11 @@
  */
 
 import {
+  clearReplicationCollectionState,
   clearReplicationState as clearPkg,
   createReplicationManager,
   resetReplicationManager,
+  type ReplicationCollectionConfig,
   type ReplicationManager,
   type ReplicationOptions,
 } from "@hosanna/replication";
@@ -31,6 +33,36 @@ export const WORKSPACE_REPLICATION_COLLECTIONS = [
   { name: "agendaEvents", wave: 2 },
 ] as const;
 
+export function createPlanningReplicationCollections(): ReplicationCollectionConfig[] {
+  return [
+    { name: "services", wave: 0 },
+    { name: "songs", wave: 1, push: false },
+    { name: "agendaEvents", wave: 2 },
+  ];
+}
+
+const DATABASE_COLLECTIONS = [
+  "songs",
+  "folders",
+  "collections",
+  "services",
+  "agendaEvents",
+] as const;
+
+async function clearUnconfiguredCollections(
+  db: HosanaDatabase,
+  configured: ReadonlySet<string>,
+  storage: ReturnType<typeof workspaceReplicationStorage>,
+): Promise<void> {
+  for (const name of DATABASE_COLLECTIONS) {
+    if (configured.has(name)) continue;
+    const collection = db[name];
+    const ids = collection.getAllRaw().map((doc) => doc.id);
+    if (ids.length > 0) await collection._purgeIds(ids);
+    await clearReplicationCollectionState(storage, name);
+  }
+}
+
 function workspaceReplicationStorage() {
   return {
     checkpointDbName: getCheckpointDbName,
@@ -45,18 +77,32 @@ export function setupReplication(
   orgSlug: string,
   options?: {
     onSyncError?: ReplicationOptions<HosanaDatabase>["onSyncError"];
+    collections?: ReplicationCollectionConfig[];
   },
 ): ReplicationManager {
+  const collections = options?.collections ?? [...WORKSPACE_REPLICATION_COLLECTIONS];
+  const configured = new Set(collections.map(({ name }) => name));
+  let localScopePrepared = false;
+  const storage = workspaceReplicationStorage();
+
   return createReplicationManager({
     db,
-    collections: [...WORKSPACE_REPLICATION_COLLECTIONS],
+    collections,
     orgSlug,
     http: {
       request: <T>(path: string, init?: RequestInit & { method?: string; body?: string }) =>
         getApiClient().request(path, init) as Promise<T>,
     },
-    canSync: () => orgScopeAllowsSync(db, orgSlug),
-    storage: workspaceReplicationStorage(),
+    canSync: async () => {
+      const allowed = await orgScopeAllowsSync(db, orgSlug);
+      if (!allowed) return false;
+      if (!localScopePrepared) {
+        await clearUnconfiguredCollections(db, configured, storage);
+        localScopePrepared = true;
+      }
+      return true;
+    },
+    storage,
     onAfterSync: async ({ db: syncedDb }) => {
       await recalculateAllDerivedCounts(syncedDb);
     },

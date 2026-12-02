@@ -47,6 +47,7 @@ export {
   createReplicationManager,
   resetReplicationManager,
   clearReplicationState,
+  clearReplicationCollectionState,
   deepEqual,
   diffNewDocumentState,
   stripNonReplicatedFields,

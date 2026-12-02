@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 import type { HosanaCollection } from "../src/engine/collection.js";
+import { replicateCollection } from "../src/replication/cycle.js";
 import { pullCollection } from "../src/replication/pull.js";
 import { PULL_BATCH } from "../src/replication/pull.js";
 import { pushWithConflictRetry } from "../src/replication/push.js";
@@ -252,5 +253,52 @@ describe("pullCollection", () => {
       false,
     );
     assert.equal(empty.calls.length, 1);
+  });
+});
+
+describe("replicateCollection resource selection", () => {
+  it("keeps configured read-only resources pull-only", async () => {
+    const localDocs = [doc("selected"), doc("stale")];
+    const collection = {
+      getAllRaw: () => localDocs,
+      getLocalFieldNames: () => new Set<string>(),
+      _mergeBatchFromServer: async (docs: Doc[]) => {
+        for (const incoming of docs) {
+          const index = localDocs.findIndex(({ id }) => id === incoming.id);
+          if (index >= 0) localDocs[index] = incoming;
+          else localDocs.push(incoming);
+        }
+      },
+    } as unknown as HosanaCollection<Doc>;
+    const { http, calls } = httpWithResponses([
+      {
+        documents: [doc("selected")],
+        checkpoint: { updatedAt: 100, id: "selected" },
+      },
+    ]);
+
+    await replicateCollection(
+      collection,
+      {
+        name: "songs",
+        wave: 1,
+        push: false,
+      },
+      http,
+      storage(),
+    );
+
+    assert.deepEqual(
+      calls.map(({ path }) => path),
+      ["/replication/songs/pull"],
+    );
+    assert.deepEqual(JSON.parse(calls[0]?.body ?? "{}"), {
+      checkpoint: null,
+      limit: PULL_BATCH,
+    });
+    assert.deepEqual(
+      localDocs.map(({ id }) => id),
+      ["selected", "stale"],
+    );
   });
 });

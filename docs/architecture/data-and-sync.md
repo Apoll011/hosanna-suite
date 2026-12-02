@@ -1,13 +1,13 @@
 # Data model and sync
 
-Hosanna is **local-first** for the core library: clients own a full org copy and reconcile with the server over HTTP replication. Auth, billing, notes, annotations, and AI config use normal REST (plus Firestore for live signals).
+Hosanna is **local-first**: Studio keeps a full local library copy, while Planning replicates its services, events, and song catalog. Clients reconcile with the server over HTTP replication. Auth, billing, notes, annotations, and AI config use normal REST (plus Firestore for live signals).
 
 ## Local stores
 
 | Client   | Engine                                                | Collections                                         |
 | -------- | ----------------------------------------------------- | --------------------------------------------------- |
 | Studio   | `@hosanna/workspace-data` over `@hosanna/replication` | songs, folders, collections, services, agendaEvents |
-| Planning | `@hosanna/workspace-data` over `@hosanna/replication` | songs, folders, collections, services, agendaEvents |
+| Planning | `@hosanna/workspace-data` over `@hosanna/replication` | songs, services, agendaEvents                       |
 | Flutter  | Drift / SQLite                                        | songs, folders, collections, services               |
 
 Studio and Planning both replicate `agendaEvents`. Flutter’s sync adapters today cover the four library/service collections; agenda may follow the same protocol when added on mobile.
@@ -23,6 +23,12 @@ Typical fields on replicated docs:
 - `updatedAt`, `id` — checkpoint / conflict identity
 - Soft-delete: `isDeleted` / `purgeAt` (or server `_deleted` tombstone)
 - Flutter: `dirty` marks rows waiting for push
+
+## Replication resources
+
+Each host passes an explicit collection configuration to the shared replication manager. Omitting the configuration preserves the complete workspace collection set for existing clients. Planning configures services, the full song catalog, and agenda events. Song sync is read-only in Planning, while folders and collections are excluded.
+
+Collections not configured by a host are cleared from that app origin's local database after its organisation scope is verified, along with their local checkpoints. This removes stale local copies left by older configurations; it does not change server data. New apps should declare their required collections and dependency order in their host configuration.
 
 ## Replication protocol
 

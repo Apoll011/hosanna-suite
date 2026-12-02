@@ -38,6 +38,7 @@ export {
   resetReplicationManager,
   clearReplicationState,
 } from "./createManager";
+export { clearReplicationCollectionState } from "./checkpoints";
 
 export { pushWithConflictRetry } from "./push";
 export { pullCollection, PULL_BATCH } from "./pull";
