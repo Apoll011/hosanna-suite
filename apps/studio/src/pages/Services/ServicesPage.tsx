@@ -5,7 +5,6 @@ import {
   Badge,
   EmptyState,
   Modal,
-  activateOnKey,
   useCan,
   usePermissionValue,
   Can,

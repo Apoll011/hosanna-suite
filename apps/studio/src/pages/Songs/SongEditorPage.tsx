@@ -14,7 +14,6 @@ import {
   Can,
   Spinner,
   SpringDropdown,
-  activateOnKey,
   useCan,
   type SpringDropdownOption,
 } from "@hosanna/ui";

@@ -12,7 +12,6 @@ import {
   Can,
   EmptyState,
   MarqueeSelectionBox,
-  activateOnKey,
   useMarqueeSelection,
   usePermissionValue,
 } from "@hosanna/ui";
