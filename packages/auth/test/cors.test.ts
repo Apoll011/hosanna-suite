@@ -5,9 +5,10 @@ import { describe, it } from "node:test";
 import { isTrustedCorsOrigin, withAuthCors } from "../src/http/cors.js";
 
 describe("isTrustedCorsOrigin", () => {
-  it("allows studio and auth hosts", () => {
-    assert.equal(isTrustedCorsOrigin("https://dev-studio.hosanna.live"), true);
+  it("allows studio, planning, and auth hosts", () => {
+    assert.equal(isTrustedCorsOrigin("https://dev.studio.hosanna.live"), true);
     assert.equal(isTrustedCorsOrigin("https://studio.hosanna.live"), true);
+    assert.equal(isTrustedCorsOrigin("https://dev.planning.hosanna.live"), true);
     assert.equal(isTrustedCorsOrigin("https://auth.hosanna.live"), true);
     assert.equal(isTrustedCorsOrigin("http://localhost:5173"), true);
   });
@@ -25,14 +26,14 @@ describe("withAuthCors", () => {
       new Request("https://auth.hosanna.live/api/auth/get-session", {
         method: "OPTIONS",
         headers: {
-          Origin: "https://dev-studio.hosanna.live",
+          Origin: "https://dev.studio.hosanna.live",
           "Access-Control-Request-Method": "GET",
           "Access-Control-Request-Headers": "content-type",
         },
       }),
     );
     assert.equal(res.status, 204);
-    assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://dev-studio.hosanna.live");
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://dev.studio.hosanna.live");
     assert.equal(res.headers.get("Access-Control-Allow-Credentials"), "true");
     assert.equal(res.headers.get("Access-Control-Allow-Headers"), "content-type");
   });
@@ -52,7 +53,7 @@ describe("withAuthCors", () => {
       }),
     );
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://dev-studio.hosanna.live");
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://dev.studio.hosanna.live");
     assert.equal(res.headers.get("Access-Control-Allow-Credentials"), "true");
     assert.equal(await res.text(), "null");
   });

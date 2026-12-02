@@ -60,6 +60,7 @@ export const env = {
 
   authUrl,
   studioUrl: process.env.STUDIO_URL ?? "https://studio.hosanna.live",
+  planningUrl: process.env.PLANNING_URL ?? "https://planning.hosanna.live",
 
   googleClientId: required("GOOGLE_CLIENT_ID"),
   googleClientSecret: required("GOOGLE_CLIENT_SECRET"),

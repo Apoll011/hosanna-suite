@@ -74,6 +74,7 @@ export type {
   SuiteAppDefinition,
   SuiteAppDto,
   SuiteAppLogoHost,
+  SuiteAppPalette,
   SuiteAppStatus,
   SuiteAppUrlEnv,
 } from "./suite/apps.js";

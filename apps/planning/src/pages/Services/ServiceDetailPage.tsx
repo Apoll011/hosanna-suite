@@ -100,8 +100,8 @@ const getElementBadge = (type: string, t: TranslateFn) => {
     case "song":
       return {
         label: t("serviceDetailPage.badgeSong"),
-        bg: "#e0f2fe",
-        color: "#5babdb",
+        bg: "#F3E8CC",
+        color: "#8B6928",
         icon: Music,
       };
     case "welcome":

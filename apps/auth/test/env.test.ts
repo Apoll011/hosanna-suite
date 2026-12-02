@@ -18,6 +18,7 @@ const keys = [
   "AUTH_URL",
   "PUBLIC_APP_URL",
   "STUDIO_URL",
+  "PLANNING_URL",
   "MCP_RESOURCE_URL",
   "MCP_EXTRA_RESOURCE_URLS",
   "EDGE_CONFIG",
@@ -57,6 +58,7 @@ describe("auth app runtime environment", () => {
     assert.equal(env.authUrl, "https://auth.example.test");
     assert.equal(env.publicAppUrl, "https://auth.example.test");
     assert.equal(env.studioUrl, "https://studio.hosanna.live");
+    assert.equal(env.planningUrl, "https://planning.hosanna.live");
     assert.equal(env.dbPoolMax, 5);
     assert.equal(env.mcpResourceUrl, "https://mcp.example.test/mcp");
     assert.deepEqual(env.mcpExtraResourceUrls, [

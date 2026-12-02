@@ -11,12 +11,20 @@ function resolveStudioUrl(): string {
   ).replace(/\/+$/, "");
 }
 
+function resolvePlanningUrl(): string {
+  return (
+    (typeof process !== "undefined" && process.env.NEXT_PUBLIC_PLANNING_URL) ||
+    env.planningUrl ||
+    "https://planning.hosanna.live"
+  ).replace(/\/+$/, "");
+}
+
 /** Build URL env for the suite catalog from auth runtime config. */
 export function getSuiteAppUrlEnv(organizationSlug?: string | null): SuiteAppUrlEnv {
   return {
     authOrigin: env.authUrl.replace(/\/+$/, ""),
     studioUrl: resolveStudioUrl(),
-    planningUrl: process.env.NEXT_PUBLIC_PLANNING_URL ?? process.env.PLANNING_URL,
+    planningUrl: resolvePlanningUrl(),
     financeUrl: process.env.NEXT_PUBLIC_FINANCE_URL ?? process.env.FINANCE_URL,
     presenterUrl: process.env.NEXT_PUBLIC_PRESENTER_URL ?? process.env.PRESENTER_URL,
     communityUrl: process.env.NEXT_PUBLIC_COMMUNITY_URL ?? process.env.COMMUNITY_URL,

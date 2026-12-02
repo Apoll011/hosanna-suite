@@ -46,10 +46,10 @@ const FALLBACK_APPS: AppItem[] = [
     name: "Planning",
     shortName: "Planning",
     description: "Services, events, teams",
-    homeUrl: null,
-    status: "coming_soon",
-    accessible: false,
-    accent: "#d97706",
+    homeUrl: "https://planning.hosanna.live",
+    status: "available",
+    accessible: true,
+    accent: "#C49A3A",
   },
 ];
 

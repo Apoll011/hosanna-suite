@@ -20,8 +20,12 @@ export function apiBaseUrl(): string {
       return "http://localhost:3000/api";
     }
     if (host.endsWith(".hosanna.live") || host === "hosanna.live") {
-      const prefix = host.startsWith("dev-") || host.includes("dev-") ? "dev-" : "";
-      return `https://${prefix}api.hosanna.live/api`;
+      const isDev =
+        host.startsWith("dev.") ||
+        host.includes(".dev.") ||
+        host.startsWith("dev-") ||
+        host.includes(".dev-");
+      return `https://${isDev ? "dev-api" : "api"}.hosanna.live/api`;
     }
   }
   return "https://api.hosanna.live/api";

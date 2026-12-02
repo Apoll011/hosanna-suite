@@ -42,4 +42,12 @@ describe("suite app accent tokens", () => {
     });
     assert.match(suiteAppAccentStyle("music"), /--brand-500:#0369a1/);
   });
+
+  it("uses the registered Planning palette", () => {
+    const tokens = getSuiteAppBrandTokens("planning");
+    assert.equal(tokens.accent, "#c49a3a");
+    assert.equal(tokens.accentDark, "#8b6928");
+    assert.equal(tokens.accentBright, "#d8b76d");
+    assert.equal(tokens.accentSoft, "#f3e8cc");
+  });
 });

@@ -19,7 +19,8 @@ export function dispatchAiOpenApp(detail: AiOpenAppDetail) {
 /**
  * Resolve a Hosanna app id to an origin.
  * - `saas` → apex (`https://hosanna.live`)
- * - anything else → `https://{dev-}{app}.hosanna.live`
+ * - `api` → `https://dev-api.hosanna.live` in dev, `https://api.hosanna.live` in prod
+ * - anything else → `https://[dev.]{app}.hosanna.live`
  *
  * Pass `overrides` for local/dev env URLs (studio, auth, saas, …).
  */
@@ -37,7 +38,11 @@ export function resolveHosannaAppOrigin(
   const host = opts?.currentHost ?? (typeof window !== "undefined" ? window.location.hostname : "");
   const isLocal = host === "localhost" || host === "127.0.0.1" || host.endsWith(".local");
   const isDevHosanna =
-    !isLocal && (host.startsWith("dev-") || host.includes(".dev-") || host.startsWith("dev."));
+    !isLocal &&
+    (host.startsWith("dev.") ||
+      host.includes(".dev.") ||
+      host.startsWith("dev-") ||
+      host.includes(".dev-"));
 
   if (id === "saas" || id === "www") {
     return "https://hosanna.live";
@@ -47,10 +52,15 @@ export function resolveHosannaAppOrigin(
     // Sensible localhost defaults when env overrides are missing.
     if (id === "studio") return "http://localhost:5173";
     if (id === "auth") return "http://localhost:5174";
+    if (id === "planning") return "http://localhost:5175";
     if (id === "api") return "http://localhost:3000";
   }
 
-  const prefix = isDevHosanna ? "dev-" : "";
+  if (id === "api") {
+    return isDevHosanna ? "https://dev-api.hosanna.live" : "https://api.hosanna.live";
+  }
+
+  const prefix = isDevHosanna ? "dev." : "";
   return `https://${prefix}${id}.hosanna.live`;
 }
 

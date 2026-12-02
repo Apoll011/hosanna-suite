@@ -4,3 +4,17 @@
 @source "../../../packages";
 @custom-variant dark (&:where(.dark, .dark *));
 @import "@hosanna/ui/workspace.css";
+
+/* First-paint fallback; runtime tokens come from SUITE_APP_REGISTRY planning. */
+:root {
+  --brand-500: #c49a3a;
+  --brand-600: #8b6928;
+  --brand-400: #d8b76d;
+  --brand-100: #f3e8cc;
+}
+
+.dark {
+  --m3-primary: #d8b76d;
+  --m3-primary-dark: #c49a3a;
+  --m3-primary-light: #372b10;
+}

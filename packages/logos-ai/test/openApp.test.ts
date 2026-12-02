@@ -13,14 +13,33 @@ describe("resolveHosannaAppOrigin", () => {
     assert.equal(resolveHosannaAppOrigin("www"), "https://hosanna.live");
   });
 
-  it("builds subdomain origins with optional dev- prefix", () => {
+  it("builds subdomain origins with the dev host prefix", () => {
     assert.equal(
       resolveHosannaAppOrigin("studio", { currentHost: "studio.hosanna.live" }),
       "https://studio.hosanna.live",
     );
     assert.equal(
-      resolveHosannaAppOrigin("auth", { currentHost: "dev-auth.hosanna.live" }),
-      "https://dev-auth.hosanna.live",
+      resolveHosannaAppOrigin("auth", { currentHost: "dev.auth.hosanna.live" }),
+      "https://dev.auth.hosanna.live",
+    );
+    assert.equal(
+      resolveHosannaAppOrigin("planning", { currentHost: "dev.auth.hosanna.live" }),
+      "https://dev.planning.hosanna.live",
+    );
+    assert.equal(
+      resolveHosannaAppOrigin("planning", { currentHost: "auth.hosanna.live" }),
+      "https://planning.hosanna.live",
+    );
+  });
+
+  it("keeps the API on dev-api", () => {
+    assert.equal(
+      resolveHosannaAppOrigin("api", { currentHost: "dev.planning.hosanna.live" }),
+      "https://dev-api.hosanna.live",
+    );
+    assert.equal(
+      resolveHosannaAppOrigin("api", { currentHost: "planning.hosanna.live" }),
+      "https://api.hosanna.live",
     );
   });
 
