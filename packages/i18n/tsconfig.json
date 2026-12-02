@@ -1,12 +1,7 @@
 {
-  "extends": "@hosanna/config/tsconfig/base.json",
+  "extends": "@hosanna/config/tsconfig/vite.json",
   "compilerOptions": {
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "lib": ["ES2022"],
-    "isolatedModules": true,
-    "strict": true,
-    "noEmit": true
+    "isolatedModules": true
   },
   "include": ["src", "test"]
 }

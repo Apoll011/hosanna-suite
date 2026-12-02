@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { deepMerge } from "../merge";
 import { printPt } from "./print";
+import { workspacePt } from "./workspace";
 
 /** Cross-app UI strings shared by Studio, Planning, and Auth. */
-export const sharedPt = {
+const basePt = {
   brand: {
     name: "Hosanna",
   },
@@ -442,3 +444,7 @@ export const sharedPt = {
     },
   },
 };
+
+export type BaseSharedPt = typeof basePt;
+
+export const sharedPt = deepMerge(basePt, workspacePt);
