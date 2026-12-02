@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import {
   getDatabase,
   recalculateAllDerivedCounts,
   validateBatchSongs,
   type HosanaDatabase,
-} from "@/src/db";
+} from "@hosanna/workspace-data/db";
 import { yieldToUi } from "./readFile";
 
 export interface ImportFolderInput {

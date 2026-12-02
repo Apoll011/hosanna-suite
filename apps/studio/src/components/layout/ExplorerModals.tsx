@@ -5,7 +5,7 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
-import { Collection, Folder, Song } from "@/src/types";
+import { Collection, Folder, Song } from "@hosanna/workspace-data/types";
 import { ConversionResult } from "@hosanna/chordpro";
 import { Button, Input, Modal } from "@hosanna/ui";
 import {

@@ -6,7 +6,7 @@
 import { Button, Can, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 
-import { Service } from "@/src/types";
+import { Service } from "@hosanna/workspace-data/types";
 import {
   Archive,
   ArrowUpDown,

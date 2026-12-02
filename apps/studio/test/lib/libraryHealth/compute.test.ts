@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { computeLibraryHealth } from "../../../src/lib/libraryHealth/compute";
-import type { Song } from "../../../src/types";
+import type { Song } from "@hosanna/workspace-data/types";
 
 const song = (partial: Partial<Song> & Pick<Song, "id" | "title">): Song => ({
   artist: partial.artist ?? "",

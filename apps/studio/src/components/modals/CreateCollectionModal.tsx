@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Collection } from "@/src/types";
+import { Collection } from "@hosanna/workspace-data/types";
 import { compressImage } from "@/src/utils/settingsUtils";
 import { Button, FileDrop, Input, Modal } from "@hosanna/ui";
 import {

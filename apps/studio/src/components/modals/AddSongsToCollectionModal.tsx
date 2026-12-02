@@ -6,7 +6,7 @@
 import { Button, Input, Modal } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 import { activateOnKey } from "@/src/lib/a11y";
-import { Collection, Song } from "@/src/types";
+import { Collection, Song } from "@hosanna/workspace-data/types";
 import { Check, Search } from "lucide-react";
 import React, { useMemo, useState } from "react";
 

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { ResponsibilityCategory } from "@/src/types";
+import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { InvitationStatus } from "better-auth/plugins/organization";
 import React, {
   createContext,
@@ -42,8 +42,12 @@ import {
   getDatabase,
   resetDatabase,
   resetReplication,
-} from "../db";
-import { deleteIndexedDbByName, PROD_CHECKPOINT_DB_NAME, PROD_DB_NAME } from "../db/dbNames";
+} from "@hosanna/workspace-data/db";
+import {
+  deleteIndexedDbByName,
+  PROD_CHECKPOINT_DB_NAME,
+  PROD_DB_NAME,
+} from "@hosanna/workspace-data/db/dbNames";
 
 export { CACHED_USER_KEY } from "../lib/authSessionCache";
 

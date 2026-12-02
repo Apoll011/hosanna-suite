@@ -8,8 +8,8 @@ import {
   type SongImportCancelCode,
   type SongImportJob,
   type SongImportStep,
-} from "@/src/api/songs";
-import { useFolders } from "@/src/hooks/useFolders";
+} from "@hosanna/workspace-data/api/songs";
+import { useFolders } from "@hosanna/workspace-data/react";
 import { useI18n, type TranslationKey } from "@/src/lib/i18n";
 import type {
   SheetMusicImportOptions,

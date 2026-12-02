@@ -7,11 +7,11 @@ import { parseRoles } from "@hosanna/auth";
 import { ChordProPreviewSettings } from "@/src/components/ChordProSettings";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { activateOnKey } from "@/src/lib/a11y";
-import { useFolders } from "@/src/hooks/useFolders";
+import { useFolders } from "@hosanna/workspace-data/react";
 import { usePreviewSettings } from "@/src/hooks/usePreviewSettings";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
-import { ServiceElement } from "@/src/types";
-import { filterSearchableSongsWithLiqe } from "@/src/utils";
+import { ServiceElement } from "@hosanna/workspace-data/types";
+import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
 import {
   attachClosestEdge,
   extractClosestEdge,
@@ -69,11 +69,11 @@ import {
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "../../contexts/PrintContext";
+import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
 import { useOrgSettings } from "../../hooks/useOrgSettings";
 import { useService, useServices } from "../../hooks/useServices";
-import { useSearchableSongs, useSong, useSongs } from "../../hooks/useSongs";
+import { useSearchableSongs, useSong, useSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 import { AnnouncementModal } from "./modals/Announcement";
 import { ScriptureModal } from "./modals/Bible";

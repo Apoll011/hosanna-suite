@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import type { ComponentType } from "react";
 import type { ImportSink } from "./sink";
 import type { SheetMusicImportOptions, SheetMusicImportSession } from "./sheetMusicProvider";
 import type { SongbookBackupDocument, SongbookImportOptions } from "./songbook";
-import type { HosanaDatabase } from "@/src/db";
+import type { HosanaDatabase } from "@hosanna/workspace-data/db";
 import type { ImportPermissions } from "./hosannaExport";
 
 export type ImportProgressPhase = "reading" | "processing" | "writing";

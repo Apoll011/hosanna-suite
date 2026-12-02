@@ -6,8 +6,7 @@
  * billing) lives on auth-app — those APIs are not called from Studio UI.
  */
 
-import { unwrapApiResult } from "./client";
-import { getApiClient } from "./http";
+import { getApiClient, unwrapApiResult } from "@hosanna/workspace-data/api";
 
 export type AiProvider = "openai" | "anthropic" | "google" | "deepseek" | "openai_compatible";
 

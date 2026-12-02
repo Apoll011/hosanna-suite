@@ -316,21 +316,51 @@ importers:
 
   apps/planning:
     dependencies:
+      '@atlaskit/pragmatic-drag-and-drop':
+        specifier: ^3.0.0
+        version: 3.1.0
+      '@atlaskit/pragmatic-drag-and-drop-hitbox':
+        specifier: ^2.1.0
+        version: 2.2.2
       '@hosanna/auth':
         specifier: workspace:*
         version: link:../../packages/auth
       '@hosanna/calendar':
         specifier: workspace:*
         version: link:../../packages/calendar
+      '@hosanna/chordpro':
+        specifier: workspace:*
+        version: link:../../packages/chordpro
+      '@hosanna/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@hosanna/logos-ai':
+        specifier: workspace:*
+        version: link:../../packages/logos-ai
+      '@hosanna/print':
+        specifier: workspace:*
+        version: link:../../packages/print
+      '@hosanna/replication':
+        specifier: workspace:*
+        version: link:../../packages/replication
       '@hosanna/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@hosanna/workspace-data':
+        specifier: workspace:*
+        version: link:../../packages/workspace-data
       '@preact/preset-vite':
         specifier: ^2.10.6
         version: 2.10.6(@babel/core@7.29.13(supports-color@10.2.2))(preact@10.29.8)(rollup@4.67.5)(supports-color@10.2.2)(vite@6.4.5(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       '@tailwindcss/vite':
         specifier: ^4.1.14
         version: 4.3.5(vite@6.4.5(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      better-auth:
+        specifier: ^1.7.18
+        version: 1.7.18(@opentelemetry/api@1.10.0)(@preact/compat@18.3.2(preact@10.29.8))(@preact/compat@18.3.2(preact@10.29.8))(@prisma/client@7.10.1(prisma@7.10.1(@preact/compat@18.3.2(preact@10.29.8))(@preact/compat@18.3.2(preact@10.29.8))(@types/node@22.20.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(typescript@5.9.3))(typescript@5.9.3))(mysql2@3.24.4(@types/node@22.20.5))(next@15.5.29(@babel/core@7.29.13(supports-color@10.2.2))(@opentelemetry/api@1.10.0)(@playwright/test@1.65.0)(@preact/compat@18.3.2(preact@10.29.8))(@preact/compat@18.3.2(preact@10.29.8))(@types/node@22.20.5))(pg@8.23.1)(prisma@7.10.1(@preact/compat@18.3.2(preact@10.29.8))(@preact/compat@18.3.2(preact@10.29.8))(@types/node@22.20.5)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(typescript@5.9.3))
+      liqe:
+        specifier: ^3.8.7
+        version: 3.8.9
       lucide-react:
         specifier: ^0.546.0
         version: 0.546.0(@preact/compat@18.3.2(preact@10.29.8))
@@ -383,6 +413,9 @@ importers:
       tailwindcss:
         specifier: ^4.1.14
         version: 4.3.5
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -618,6 +651,9 @@ importers:
       '@hosanna/logos-ai':
         specifier: workspace:*
         version: link:../../packages/logos-ai
+      '@hosanna/print':
+        specifier: workspace:*
+        version: link:../../packages/print
       '@hosanna/replication':
         specifier: workspace:*
         version: link:../../packages/replication
@@ -627,6 +663,9 @@ importers:
       '@hosanna/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@hosanna/workspace-data':
+        specifier: workspace:*
+        version: link:../../packages/workspace-data
       '@preact/preset-vite':
         specifier: ^2.10.6
         version: 2.10.6(@babel/core@7.29.13(supports-color@10.2.2))(preact@10.29.8)(rollup@4.67.5)(supports-color@10.2.2)(vite@6.4.5(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -1194,6 +1233,46 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
+  packages/print:
+    dependencies:
+      '@hosanna/chordpro':
+        specifier: workspace:*
+        version: link:../chordpro
+      '@hosanna/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@hosanna/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@hosanna/workspace-data':
+        specifier: workspace:*
+        version: link:../workspace-data
+      lucide-react:
+        specifier: ^0.546.0
+        version: 0.546.0(react@19.3.1)
+    devDependencies:
+      '@hosanna/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.5
+      '@types/react':
+        specifier: ^19.2.17
+        version: 19.3.0
+      eslint:
+        specifier: ^9.32.0
+        version: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   packages/replication:
     devDependencies:
       '@hosanna/config':
@@ -1301,6 +1380,52 @@ importers:
       lucide-react:
         specifier: ^0.546.0
         version: 0.546.0(react@19.3.1)
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
+  packages/workspace-data:
+    dependencies:
+      '@hosanna/auth':
+        specifier: workspace:*
+        version: link:../auth
+      '@hosanna/chordpro':
+        specifier: workspace:*
+        version: link:../chordpro
+      '@hosanna/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@hosanna/replication':
+        specifier: workspace:*
+        version: link:../replication
+      '@hosanna/types':
+        specifier: workspace:*
+        version: link:../types
+      liqe:
+        specifier: ^3.8.7
+        version: 3.8.9
+      openapi-fetch:
+        specifier: ^0.17.0
+        version: 0.17.0
+    devDependencies:
+      '@hosanna/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/node':
+        specifier: 'catalog:'
+        version: 22.20.5
+      '@types/react':
+        specifier: ^19.2.17
+        version: 19.3.0
+      eslint:
+        specifier: ^9.32.0
+        version: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
       react:
         specifier: ^19.2.0
         version: 19.3.1

@@ -2,7 +2,7 @@
 import { Button, Badge } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 import { activateOnKey } from "@/src/lib/a11y";
-import { Service } from "@/src/types";
+import { Service } from "@hosanna/workspace-data/types";
 import { Archive, Calendar, Church, MoreVertical } from "lucide-react";
 import React from "react";
 

@@ -12,7 +12,7 @@ import {
   DEMO_CHECKPOINT_LS_PREFIX,
   DEMO_EPOCH_LS_KEY,
   deleteIndexedDbByName,
-} from "../db/dbNames";
+} from "@hosanna/workspace-data/db/dbNames";
 
 export {
   DEMO_ORG_SLUG,
@@ -43,11 +43,11 @@ export async function clearDemoData(): Promise<void> {
   } catch {}
 
   try {
-    const { resetDatabase } = await import("../db/database");
+    const { resetDatabase } = await import("@hosanna/workspace-data/db/database");
     resetDatabase();
   } catch {}
   try {
-    const { resetReplication } = await import("../db/replication");
+    const { resetReplication } = await import("@hosanna/workspace-data/db/replicationConfig");
     resetReplication();
   } catch {}
 

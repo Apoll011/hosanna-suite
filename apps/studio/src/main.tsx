@@ -4,7 +4,7 @@ import "@hosanna/ui/css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
-import { getDatabase } from "./db";
+import { getDatabase } from "@hosanna/workspace-data/db";
 import "./index.css";
 import "./lib/posthog";
 

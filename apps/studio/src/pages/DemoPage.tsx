@@ -6,7 +6,7 @@
 import { Spinner } from "@hosanna/ui";
 import { captureOnboardingQueryParams } from "@/src/lib/tour";
 import React, { useEffect, useRef, useState } from "react";
-import { getDatabase } from "../db";
+import { getDatabase } from "@hosanna/workspace-data/db";
 import { clearDemoData, enableDemoMode, DEMO_ORG_SLUG } from "../demo/index";
 import { seedDemoDatabase } from "../demo/seedDemoDatabase";
 

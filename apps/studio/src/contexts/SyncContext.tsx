@@ -11,9 +11,9 @@ import {
   recoverActiveOrganizationForSync,
   resetReplication,
   setupReplication,
-} from "../db";
-import type { ReplicationManager } from "../db";
-import { SyncStatus } from "../types";
+} from "@hosanna/workspace-data/db";
+import type { ReplicationManager } from "@hosanna/workspace-data/db";
+import { SyncStatus } from "@hosanna/workspace-data/types";
 import { useAuth } from "./AuthContext";
 import { isDemoMode } from "../demo/index";
 import { authClient } from "../lib/authClient";

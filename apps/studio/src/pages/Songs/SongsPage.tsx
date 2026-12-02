@@ -12,15 +12,15 @@ import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
 import { useI18n } from "@/src/lib/i18n";
 import { Badge, Can, EmptyState, usePermissionValue } from "@hosanna/ui";
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import { FileText, FolderInput, Music, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { useFolders } from "../../hooks/useFolders";
+import { useFolders } from "@hosanna/workspace-data/react";
 import { useStudioSettings } from "../../hooks/usePersonalSettings";
-import { useAllSongs, useSearchableSongs } from "../../hooks/useSongs";
-import { filterSearchableSongsWithLiqe } from "../../utils";
+import { useAllSongs, useSearchableSongs } from "@hosanna/workspace-data/react";
+import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
 
 interface SongsPageProps {
   searchQuery?: string;

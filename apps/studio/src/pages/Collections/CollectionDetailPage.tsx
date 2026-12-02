@@ -14,11 +14,11 @@ import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollection, useCollections } from "@/src/hooks/useCollections";
 import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
-import { useAllSongs } from "@/src/hooks/useSongs";
+import { useAllSongs } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { Can, ConfirmDialog, EmptyState, Spinner, useCan } from "@hosanna/ui";
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import { CheckSquare, ExternalLink, FolderKanban, Music2, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";

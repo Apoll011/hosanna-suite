@@ -4,8 +4,8 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { AgendaEvent, Responsibility } from "@/src/types";
-import { ResponsibilityCategory } from "@/src/types";
+import { AgendaEvent, Responsibility } from "@hosanna/workspace-data/types";
+import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { Calendar, Plus } from "lucide-react";
 import React from "react";
 import { ResponsibilityRow } from "./ResponsibilityRow";

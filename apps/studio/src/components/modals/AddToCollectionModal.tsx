@@ -7,7 +7,7 @@ import { Button, Input, Modal } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 import { activateOnKey } from "@/src/lib/a11y";
 import { emitOnboardingEvent } from "@/src/lib/tour";
-import { Collection } from "@/src/types";
+import { Collection } from "@hosanna/workspace-data/types";
 import { getFolderColorStyle, getFolderIconComponent } from "@/src/utils/folderCustomization";
 import { Check, FolderPlus, LibraryBig, Search } from "lucide-react";
 import React, { useMemo, useState } from "react";

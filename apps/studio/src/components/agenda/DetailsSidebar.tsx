@@ -7,7 +7,7 @@ import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useServices } from "@/src/hooks/useServices";
 import { useI18n } from "@/src/lib/i18n";
-import { AgendaEvent } from "@/src/types";
+import { AgendaEvent } from "@hosanna/workspace-data/types";
 import { formatLongDate, formatShortDate } from "@/src/utils/agendaDate";
 import { Bell, ExternalLink, Link2, Pencil, Send } from "lucide-react";
 import React from "react";

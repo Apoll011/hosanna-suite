@@ -1,0 +1,46 @@
+{
+  "name": "@hosanna/print",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Shared print previews, document templates, and print workflows for Hosanna workspaces",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./types": {
+      "types": "./src/types.ts",
+      "default": "./src/types.ts"
+    },
+    "./options": {
+      "types": "./src/options.ts",
+      "default": "./src/options.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"test/**/*.test.ts\"",
+    "lint": "eslint --config ../config/eslint.config.js ."
+  },
+  "dependencies": {
+    "@hosanna/chordpro": "workspace:*",
+    "@hosanna/ui": "workspace:*",
+    "@hosanna/workspace-data": "workspace:*",
+    "lucide-react": "^0.546.0"
+  },
+  "peerDependencies": {
+    "@hosanna/i18n": "workspace:*",
+    "react": "^18.2.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@hosanna/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "^19.2.17",
+    "react": "^19.2.0",
+    "tsx": "^4.23.15",
+    "typescript": "catalog:",
+    "eslint": "^9.32.0"
+  }
+}

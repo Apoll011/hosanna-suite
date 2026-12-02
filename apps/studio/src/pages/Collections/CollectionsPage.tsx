@@ -10,14 +10,14 @@ import { MarqueeSelectionBox } from "@/src/components/explorer/MarqueeSelectionB
 import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
-import { getDatabase } from "@/src/db";
+import { getDatabase } from "@hosanna/workspace-data/db";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollections } from "@/src/hooks/useCollections";
 import { useMarqueeSelection } from "@/src/hooks/useMarqueeSelection";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "@/src/lib/export/hosannaExport";
 import { useI18n } from "@/src/lib/i18n";
 
-import { Collection } from "@/src/types";
+import { Collection } from "@hosanna/workspace-data/types";
 import { getFolderColorStyle, getFolderIconComponent } from "@/src/utils/folderCustomization";
 import {
   CheckSquare,

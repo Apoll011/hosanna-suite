@@ -4,7 +4,7 @@
  */
 
 import type { SongScore } from "@hosanna/chordpro";
-import type { Song } from "../../../types";
+import type { Song } from "@hosanna/workspace-data/types";
 
 export type ScoreMissingCriterion = SongScore["missing"][number];
 

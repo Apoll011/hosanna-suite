@@ -4,19 +4,21 @@
  */
 
 import { Button, Spinner, Surface, useCan } from "@hosanna/ui";
-import { PRINT_BRAND_ACCENT } from "@/src/components/print/brand";
-import { toOrgPrintSettings } from "@/src/components/print/options";
-import { PrintOptionsPanel } from "@/src/components/print/PrintOptionsPanel";
-import { getTemplateFamilyInfo } from "@/src/components/print/templateFamilies";
-import { TemplatePicker } from "@/src/components/print/TemplatePicker";
+import {
+  getTemplateFamilyInfo,
+  PRINT_BRAND_ACCENT,
+  PrintOptionsPanel,
+  TemplatePicker,
+  toOrgPrintSettings,
+} from "@hosanna/print";
 import type {
   OrgPrintSettings,
   PrintBrand,
   PrintOptions,
   PrintTemplateFamily,
-} from "@/src/components/print/types";
+} from "@hosanna/print/types";
 import { useAuth } from "@/src/contexts/AuthContext";
-import { usePrint } from "@/src/contexts/PrintContext";
+import { usePrint } from "@hosanna/print";
 import { useOrgSettings } from "@/src/hooks/useOrgSettings";
 import { useI18n } from "@/src/lib/i18n";
 

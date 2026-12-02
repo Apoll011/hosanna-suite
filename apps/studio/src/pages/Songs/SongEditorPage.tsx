@@ -20,7 +20,7 @@ import {
   type SpringDropdownOption,
 } from "@hosanna/ui";
 
-import { Song } from "@/src/types";
+import { Song } from "@hosanna/workspace-data/types";
 import {
   ChordProRenderer,
   instrumentRegistry,
@@ -53,9 +53,9 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { useParams } from "react-router-dom";
 import { HelpModal } from "../../components/modals/HelpModal";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "../../contexts/PrintContext";
+import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
-import { useSong, useSongs } from "../../hooks/useSongs";
+import { useSong, useSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 
 type LayoutMode = "editor" | "split" | "preview";

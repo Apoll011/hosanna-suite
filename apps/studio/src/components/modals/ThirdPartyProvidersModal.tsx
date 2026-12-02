@@ -12,7 +12,7 @@ import {
   getProviderPlaceholder,
   parseUrlFallback,
 } from "@/src/lib/providers/onlineChordProviders";
-import { CifraResult } from "@/src/types";
+import { CifraResult } from "@hosanna/workspace-data/types";
 import { getCifra } from "@/src/utils";
 import { ConversionResult, convertToChordProDetailed } from "@hosanna/chordpro";
 import { Check, Copy, FileText, Globe, Undo2 } from "lucide-react";

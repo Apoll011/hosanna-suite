@@ -7,9 +7,9 @@ import {
   DEFAULT_PRINT_OPTIONS,
   resolveOrgPrintSettings,
   toOrgPrintSettings,
-} from "@/src/components/print/options";
-import type { OrgPrintSettings } from "@/src/components/print/types";
-import { ResponsibilityCategory } from "@/src/types";
+} from "@hosanna/print/options";
+import type { OrgPrintSettings } from "@hosanna/print/types";
+import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { authClient } from "../lib/authClient";

@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Song } from "@/src/types";
+import { Folder, Song } from "@hosanna/workspace-data/types";
 import { Badge, Can, CanAll, ContextMenuSurface } from "@hosanna/ui";
 import {
   ArrowRightLeft,

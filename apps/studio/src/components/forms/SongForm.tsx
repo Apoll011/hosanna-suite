@@ -5,7 +5,7 @@
 
 import { Button, Input, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import { Folder } from "@/src/types";
+import { Folder } from "@hosanna/workspace-data/types";
 import { useMemo, useState } from "react";
 
 interface SongFormData {

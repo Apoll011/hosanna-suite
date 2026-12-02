@@ -13,7 +13,7 @@ import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { activateOnKey } from "@/src/lib/a11y";
 import { useI18n } from "@/src/lib/i18n";
 
-import { Service } from "@/src/types";
+import { Service } from "@hosanna/workspace-data/types";
 import {
   Archive,
   ArchiveRestore,
@@ -36,10 +36,10 @@ import {
 } from "../../components/explorer";
 import { ServiceForm } from "../../components/forms/ServiceForm";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "../../contexts/PrintContext";
+import { usePrint } from "@hosanna/print";
 import { useMarqueeSelection } from "../../hooks/useMarqueeSelection";
 import { useServices } from "../../hooks/useServices";
-import { useAllSongs } from "../../hooks/useSongs";
+import { useAllSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 
 interface ServicesPageProps {

@@ -7,7 +7,7 @@
  * the `demo_seeded` sessionStorage flag.
  */
 
-import type { HosanaDatabase } from "../db/database";
+import type { HosanaDatabase } from "@hosanna/workspace-data/db/database";
 import { generateDemoData } from "./demoData";
 import { isDemoSeeded, markDemoSeeded } from "./index";
 

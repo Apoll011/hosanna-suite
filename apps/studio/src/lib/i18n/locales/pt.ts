@@ -4,11 +4,6 @@
  */
 
 export const pt = {
-  planningApp: {
-    calendar: "Calendário",
-    events: "Eventos",
-    switchWorkspaceError: "Não foi possível mudar de espaço de trabalho. Tente novamente.",
-  },
   common: {
     library: "Biblioteca",
     services: "Cultos",

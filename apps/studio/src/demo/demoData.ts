@@ -16,8 +16,8 @@ import type {
   FolderDocType,
   ServiceDocType,
   SongDocType,
-} from "../db/schemas";
-import { AgendaEvent, Folder, Service, Song } from "../types";
+} from "@hosanna/workspace-data/db/schemas";
+import { AgendaEvent, Folder, Service, Song } from "@hosanna/workspace-data/types";
 
 function toLocalDate(d: Date): string {
   const y = d.getFullYear();

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
 import { activateOnKey } from "@/src/lib/a11y";
-import { Folder } from "@/src/types";
+import { Folder } from "@hosanna/workspace-data/types";
 import {
   ChevronDown,
   ChevronRight,
