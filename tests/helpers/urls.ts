@@ -5,6 +5,8 @@ export const SAAS_URL = process.env.PLAYWRIGHT_SAAS_URL ?? "http://127.0.0.1:808
 export const AUTH_URL = process.env.PLAYWRIGHT_AUTH_URL ?? "http://127.0.0.1:5174";
 export const STUDIO_URL = process.env.PLAYWRIGHT_STUDIO_URL ?? "http://127.0.0.1:5173";
 export const PLANNING_URL = process.env.PLAYWRIGHT_PLANNING_URL ?? "http://127.0.0.1:5175";
+export const PLANNING_AUTH_URL =
+  process.env.PLAYWRIGHT_PLANNING_AUTH_URL ?? "http://127.0.0.1:5176";
 
 export const DEMO_ORG_SLUG = "hosanna-demo";
 
