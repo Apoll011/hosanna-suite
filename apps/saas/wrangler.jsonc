@@ -14,9 +14,13 @@
   "routes": [
     {
       "pattern": "hosanna.live",
+      "custom_domain": true
+    },
+    {
+      "pattern": "previews.hosanna.live",
       "custom_domain": true,
       "previews_enabled": true,
-      "enabled": true
+      "enabled": false
     }
   ],
   "previews": {}
