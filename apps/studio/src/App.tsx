@@ -19,6 +19,10 @@ import { WorkspaceDataBindingsProvider } from "./contexts/WorkspaceDataBindingsP
 import { I18nProvider } from "./lib/i18n";
 import { trackPageview } from "./lib/posthog";
 import { AppRoutes } from "./routes/AppRoutes";
+import { DemoPage } from "./pages/DemoPage";
+
+const isDemoEntryPath = () =>
+  typeof window !== "undefined" && /^\/demo\/?$/.test(window.location.pathname);
 
 configureApiClient(localStorage.getItem("server_url") || import.meta.env.VITE_API_URL || "/api", {
   identityBaseURL: getAuthAppUrl(),
