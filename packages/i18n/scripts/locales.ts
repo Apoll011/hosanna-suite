@@ -19,6 +19,8 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { deepMerge, lookup } from "../src/index";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../../..");
 
@@ -105,12 +107,18 @@ function setPath(dict: Dict, path: string, value: unknown): void {
 
 function walkFiles(root: string, out: string[] = []): string[] {
   for (const entry of readdirSync(root)) {
-    if (["node_modules", "dist", "coverage", "build", ".turbo"].includes(entry)) continue;
+    if (["node_modules", "dist", "coverage", "build", ".turbo", "test", "tests", "__tests__"].includes(entry)) {
+      continue;
+    }
     const full = join(root, entry);
     const stats = statSync(full);
     if (stats.isDirectory()) {
       walkFiles(full, out);
-    } else if (/\.(ts|tsx)$/.test(entry) && !entry.endsWith(".d.ts")) {
+    } else if (
+      /\.(ts|tsx)$/.test(entry) &&
+      !entry.endsWith(".d.ts") &&
+      !/\.(test|spec)\.tsx?$/.test(entry)
+    ) {
       out.push(full);
     }
   }
@@ -257,6 +265,17 @@ async function loadWorkspace(): Promise<Record<Language, Dict>> {
   }
 }
 
+async function loadLogosAi(): Promise<Record<Language, Dict>> {
+  try {
+    const mod = await loadModule<{ logosAiMessages: Record<Language, Dict> }>(
+      "packages/logos-ai/src/i18n/index.ts",
+    );
+    return mod.logosAiMessages;
+  } catch {
+    return { pt: {}, en: {}, es: {} };
+  }
+}
+
 function scopeFiles(name: ScopeName): string[] {
   const scope = APP_SCOPES[name];
   const files = scope.sources.flatMap((source) => walkFiles(join(ROOT, source)));
@@ -326,7 +345,21 @@ interface Report {
   scope: ScopeName;
   unused: string[];
   redundant: string[];
+  missing: string[];
   total: number;
+}
+
+function isResolvable(dict: unknown, call: CallKey): boolean {
+  if (call.prefix) {
+    const prefix = call.key.replace(/\.$/, "");
+    if (!prefix) return true;
+    return lookup(dict, prefix) !== undefined;
+  }
+
+  const value = lookup(dict, call.key);
+  if (value === undefined) return false;
+  if (call.plural) return isPlural(value);
+  return typeof value === "string" || isPlural(value);
 }
 
 async function analyze(name: ScopeName): Promise<{
@@ -337,8 +370,10 @@ async function analyze(name: ScopeName): Promise<{
 }> {
   const locales = await loadScope(name);
   const shared = await loadSharedBase();
+  const logosAi = await loadLogosAi();
   const workspace = await loadWorkspace();
-  const usage = collectUsage(scopeFiles(name));
+  const files = scopeFiles(name);
+  const usage = collectUsage(files);
   const flat = flatten(locales.pt);
   const pluralKeys = new Set(
     [...flat.entries()].filter(([, value]) => isPlural(value)).map(([key]) => key),
@@ -360,21 +395,31 @@ async function analyze(name: ScopeName): Promise<{
     );
   });
 
+  const merged = { pt: deepMerge(shared.pt, logosAi.pt, locales.pt) };
+  const missing = [
+    ...new Set(
+      collectCallKeys(files)
+        .filter((call) => !isResolvable(merged.pt, call))
+        .map((call) => call.key),
+    ),
+  ].sort();
+
   return {
     locales,
     usage,
     shared,
-    report: { scope: name, unused, redundant, total: flat.size },
+    report: { scope: name, unused, redundant, missing, total: flat.size },
   };
 }
 
 function printReport(reports: Report[]): void {
   for (const report of reports) {
     console.log(
-      `\n${report.scope}: ${report.total} keys, ${report.unused.length} unused, ${report.redundant.length} redundant (defined in shared with the same value)`,
+      `\n${report.scope}: ${report.total} overlay keys, ${report.unused.length} unused, ${report.redundant.length} redundant, ${report.missing.length} missing`,
     );
     for (const key of report.unused) console.log(`  unused     ${key}`);
     for (const key of report.redundant) console.log(`  redundant  ${key}`);
+    for (const key of report.missing) console.log(`  missing    ${key}`);
   }
 }
 
@@ -488,13 +533,15 @@ async function dedupeCommand(): Promise<void> {
 async function checkCommand(): Promise<void> {
   const names = (process.argv[3] ? [process.argv[3]] : ["planning", "studio"]) as ScopeName[];
   const reports = await Promise.all(names.map(async (name) => (await analyze(name)).report));
-  const failing = reports.filter((report) => report.unused.length > 0);
+  const failing = reports.filter(
+    (report) => report.unused.length > 0 || report.missing.length > 0,
+  );
   if (failing.length > 0) {
     printReport(failing);
     process.exitCode = 1;
     return;
   }
-  console.log("All app locale overlay keys are used.");
+  console.log("All app locale overlay keys are used, and every t() key resolves.");
 }
 
 async function formatCommand(): Promise<void> {
