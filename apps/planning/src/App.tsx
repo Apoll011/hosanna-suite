@@ -1,36 +1,39 @@
 import { BrowserRouter } from "react-router-dom";
-import { AuthProvider } from "../../studio/src/contexts/AuthContext";
-import { CacheHydrationProvider } from "../../studio/src/contexts/CacheHydrationProvider";
-import { NavigationTransitionProvider } from "../../studio/src/contexts/NavigationTransitionContext";
-import { PrintProvider } from "../../studio/src/contexts/PrintContext";
-import { StudioPermissionsProvider } from "../../studio/src/contexts/StudioPermissionsProvider";
-import { SyncProvider } from "../../studio/src/contexts/SyncContext";
-import { ThemeProvider } from "../../studio/src/contexts/ThemeContext";
-import { I18nProvider } from "../../studio/src/lib/i18n";
-import { NavigationProgressBar } from "../../studio/src/components/NavigationProgressBar";
+import { AuthProvider } from "./contexts/AuthContext";
+import { CacheHydrationProvider } from "./contexts/CacheHydrationProvider";
+import { NavigationTransitionProvider } from "./contexts/NavigationTransitionContext";
+import { PrintRuntimeProvider } from "./contexts/PrintRuntimeProvider";
+import { PlanningPermissionsProvider } from "./contexts/PlanningPermissionsProvider";
+import { SyncProvider } from "./contexts/SyncContext";
+import { ThemeProvider } from "./contexts/ThemeContext";
+import { WorkspaceDataBindingsProvider } from "./contexts/WorkspaceDataBindingsProvider";
+import { I18nProvider } from "./lib/i18n";
+import { NavigationProgressBar } from "./components/NavigationProgressBar";
 import { PlanningRoutes } from "./routes/PlanningRoutes";
 
 export default function App() {
   return (
     <AuthProvider>
-      <StudioPermissionsProvider>
+      <PlanningPermissionsProvider>
         <I18nProvider>
           <ThemeProvider>
             <SyncProvider>
-              <CacheHydrationProvider>
-                <PrintProvider>
-                  <BrowserRouter>
-                    <NavigationTransitionProvider>
-                      <NavigationProgressBar />
-                      <PlanningRoutes />
-                    </NavigationTransitionProvider>
-                  </BrowserRouter>
-                </PrintProvider>
-              </CacheHydrationProvider>
+              <WorkspaceDataBindingsProvider>
+                <CacheHydrationProvider>
+                  <PrintRuntimeProvider>
+                    <BrowserRouter>
+                      <NavigationTransitionProvider>
+                        <NavigationProgressBar />
+                        <PlanningRoutes />
+                      </NavigationTransitionProvider>
+                    </BrowserRouter>
+                  </PrintRuntimeProvider>
+                </CacheHydrationProvider>
+              </WorkspaceDataBindingsProvider>
             </SyncProvider>
           </ThemeProvider>
         </I18nProvider>
-      </StudioPermissionsProvider>
+      </PlanningPermissionsProvider>
     </AuthProvider>
   );
 }

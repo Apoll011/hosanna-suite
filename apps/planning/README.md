@@ -1,14 +1,16 @@
 # Hosanna Planning
 
-Planning is a separate Vite entry point with Planning-owned navigation and the
-shared `@hosanna/ui` workspace shell. It uses Studio's existing auth, session,
-permissions, local database, API client, and replication providers rather than
-creating parallel implementations.
+Planning is a standalone Vite application with its own routes, locales,
+authentication-aware providers, and page implementations. It uses the shared
+`@hosanna/auth`, `@hosanna/replication`, and `@hosanna/workspace-data` packages
+for the existing session system, local database, API client, and replication
+engine. Its responsive shell uses `@hosanna/ui`.
 
-The default organization route is `/:org/calendar`. Events reuse Studio's
-Agenda page, while Services reuses the existing service list and detail pages.
-These pages keep their Studio hooks and API/data behavior, including the same
-organization-scoped local data and five-collection sync lifecycle.
+The default organization route is `/:org/calendar`. Calendar, Events, and
+Services pages and Planning's locale overlays are maintained in this app. The
+shared workspace-data package keeps both applications on the same IndexedDB
+schema, API conventions, organization scope, and five-collection sync
+protocol.
 
-Run locally with `pnpm --filter @hosanna/planning dev`. The app starts at port
-5175 and uses the same auth and API environment variables as Studio.
+Run locally with `pnpm --filter @hosanna/planning dev`. The app starts at port 5175. Use `pnpm --filter @hosanna/planning typecheck`, `lint`, `test`, and
+`build` for the app's validation commands.

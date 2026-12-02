@@ -1,12 +1,12 @@
 import { AppSwitcher } from "@hosanna/ui";
-import { useAuth } from "../../../studio/src/contexts/AuthContext";
-import { getAuthAppUrl } from "../../../studio/src/lib/authUrl";
-import { useI18n } from "../../../studio/src/lib/i18n";
+import { useAuth } from "../contexts/AuthContext";
+import { useI18n } from "../lib/i18n";
+import { getAuthOrigin } from "../lib/authOrigin";
 
 export function PlanningAppSwitcher() {
   const { language } = useI18n();
   const { user } = useAuth();
-  const authOrigin = getAuthAppUrl();
+  const authOrigin = getAuthOrigin();
 
   return (
     <AppSwitcher

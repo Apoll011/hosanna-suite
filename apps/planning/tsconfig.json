@@ -4,8 +4,8 @@
     "isolatedModules": true,
     "moduleDetection": "force",
     "paths": {
-      "@/*": ["../studio/*"]
+      "@/*": ["./*"]
     }
   },
-  "include": ["src", "../studio/src/types/vite-env.d.ts"]
+  "include": ["src"]
 }

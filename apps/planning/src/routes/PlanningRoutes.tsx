@@ -1,33 +1,14 @@
 import { Spinner, usePreloadPermissions } from "@hosanna/ui";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
-import { useAuth } from "../../../studio/src/contexts/AuthContext";
-import { ExternalAuthRedirect } from "../../../studio/src/components/ExternalAuthRedirect";
-import { ProtectedRoute } from "../../../studio/src/routes/ProtectedRoute";
-import { useI18n } from "../../../studio/src/lib/i18n";
+import { useAuth } from "../contexts/AuthContext";
+import { ExternalAuthRedirect } from "../components/ExternalAuthRedirect";
+import { ProtectedRoute } from "./ProtectedRoute";
+import { useI18n } from "../lib/i18n";
 import { PlanningLayout } from "../layouts/PlanningLayout";
-
-const AgendaPage = lazy(() =>
-  import("../../../studio/src/pages/AgendaPage").then((module) => ({
-    default: module.AgendaPage,
-  })),
-);
-const CalendarPage = lazy(() =>
-  import("../../../studio/src/pages/CalendarPage").then((module) => ({
-    default: module.CalendarPage,
-  })),
-);
-const ServicesPage = lazy(() =>
-  import("../../../studio/src/pages/Services/ServicesPage").then((module) => ({
-    default: module.ServicesPage,
-  })),
-);
-const ServiceDetailPage = lazy(() =>
-  import("../../../studio/src/pages/Services/ServiceDetailPage").then((module) => ({
-    default: module.ServiceDetailPage,
-  })),
-);
+import { planningHomePath } from "./routePaths";
+import { CalendarPage, EventsPage, ServiceDetailPage, ServicesPage } from "./routePreloader";
 
 function PageLoader() {
   const { t } = useI18n();
@@ -58,7 +39,7 @@ function RouteErrorFallback({ resetErrorBoundary }: { resetErrorBoundary: () => 
 function HomeRedirect() {
   const { organization, isLoading } = useAuth();
   if (isLoading || !organization?.slug) return <PageLoader />;
-  return <Navigate to={`/${organization.slug}/calendar`} replace />;
+  return <Navigate to={planningHomePath(organization.slug)} replace />;
 }
 
 function OrganizationGuard() {
@@ -117,7 +98,7 @@ export function PlanningRoutes() {
                   path="events"
                   element={
                     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
-                      <AgendaPage />
+                      <EventsPage />
                     </ErrorBoundary>
                   }
                 />

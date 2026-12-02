@@ -10,17 +10,18 @@ import {
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
 import { Building2, CalendarDays, CalendarRange, Church, UserRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { navigateToAuthAccount } from "../../../studio/src/lib/authUrl";
-import { authClient } from "../../../studio/src/lib/authClient";
-import { useAuth } from "../../../studio/src/contexts/AuthContext";
-import { useTheme } from "../../../studio/src/contexts/ThemeContext";
-import { useSync } from "../../../studio/src/contexts/SyncContext";
-import { ToastContainer } from "../../../studio/src/components/Toast";
-import { SyncStatusBadge } from "../../../studio/src/components/SyncStatusBadge";
-import { useI18n } from "../../../studio/src/lib/i18n";
-import { useService } from "../../../studio/src/hooks/useServices";
+import { useCallback, useMemo, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { authClient } from "../lib/authClient";
+import { getAuthOrigin } from "../lib/authOrigin";
+import { useAuth } from "../contexts/AuthContext";
+import { useTheme } from "../contexts/ThemeContext";
+import { useSync } from "../contexts/SyncContext";
+import { ToastContainer } from "../components/Toast";
+import { SyncStatusBadge } from "../components/SyncStatusBadge";
+import { useService } from "../hooks/useServices";
+import { useI18n } from "../lib/i18n";
+import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
 
 export function PlanningLayout() {
@@ -29,7 +30,7 @@ export function PlanningLayout() {
   const { theme, setTheme } = useTheme();
   const { showToast } = useSync();
   const location = useLocation();
-  const navigate = useNavigate();
+  const { navigate } = useAppNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -38,10 +39,6 @@ export function PlanningLayout() {
   const activePage = page[0] ?? "calendar";
   const serviceDetail = activePage === "services" && page.length > 1;
   const { data: service } = useService(serviceDetail ? page[1] : null);
-
-  useEffect(() => {
-    if (activePage !== "services") setSearchQuery("");
-  }, [activePage]);
 
   const select = useCallback(
     (path: string) => {
@@ -143,6 +140,7 @@ export function PlanningLayout() {
       icon: <Building2 className="h-4 w-4 text-m3-secondary" aria-hidden />,
     },
   ];
+  const authOrigin = getAuthOrigin();
 
   return (
     <>
@@ -151,9 +149,11 @@ export function PlanningLayout() {
           data-testid="planning-sidebar"
           appName="Hosanna Planning"
           logo={
-            <span className="grid h-10 w-10 place-items-center rounded-lg bg-m3-primary/10 text-m3-primary">
-              <CalendarDays className="h-6 w-6" aria-hidden />
-            </span>
+            <img
+              src="/brand/planning-source.jpeg"
+              alt=""
+              className="h-10 w-10 rounded-lg object-cover"
+            />
           }
           logoAlt="Hosanna Planning"
           open={sidebarOpen}
@@ -212,13 +212,13 @@ export function PlanningLayout() {
                       className={`${className} w-full cursor-pointer text-left`}
                       onClick={() => {
                         onNavigate();
-                        navigateToAuthAccount({
-                          path:
-                            link.href === "#organization"
-                              ? "/account/organization/profile"
-                              : undefined,
-                          returnUrl: window.location.href,
-                        });
+                        const destination =
+                          link.href === "#organization"
+                            ? "/account/organization/profile"
+                            : "/account";
+                        const url = new URL(destination, `${authOrigin}/`);
+                        url.searchParams.set("returnUrl", window.location.href);
+                        window.location.assign(url.toString());
                       }}
                     >
                       {link.icon}

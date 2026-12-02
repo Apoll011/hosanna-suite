@@ -20,7 +20,7 @@ export default defineConfig({
   plugins: [preact(), tailwindcss()],
   resolve: {
     alias: [
-      { find: "@", replacement: path.resolve(__dirname, "../studio") },
+      { find: "@", replacement: path.resolve(__dirname) },
       { find: /^react$/, replacement: "preact/compat" },
       { find: /^react-dom$/, replacement: "preact/compat" },
       { find: /^react-dom\/client$/, replacement: "preact/compat" },
