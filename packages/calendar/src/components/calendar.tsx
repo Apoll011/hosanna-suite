@@ -137,22 +137,27 @@ function CalendarContent({
 }) {
   const { view, setView, selectedDate, selectedUserId, events, setSelectedDate } = useCalendar();
 
-  const filteredEvents = useMemo(() => {
+  const userEvents = useMemo(() => {
     return events.filter((event) => {
+      if (selectedUserId === "all") return true;
+      return (
+        event.user?.id === selectedUserId ||
+        (event.responsibilities?.some((r) =>
+          r.assignees.some(
+            (a) =>
+              a.memberId === selectedUserId ||
+              a.name.toLowerCase() === selectedUserId.toLowerCase(),
+          ),
+        ) ??
+          false)
+      );
+    });
+  }, [events, selectedUserId]);
+
+  const filteredEvents = useMemo(() => {
+    return userEvents.filter((event) => {
       const start = getEventStart(event);
       const end = getEventEnd(event);
-      const userMatch =
-        selectedUserId === "all" ||
-        event.user?.id === selectedUserId ||
-        (event.responsibilities &&
-          event.responsibilities.some((r) =>
-            r.assignees.some(
-              (a) =>
-                a.memberId === selectedUserId ||
-                a.name.toLowerCase() === selectedUserId.toLowerCase(),
-            ),
-          ));
-      if (!userMatch) return false;
 
       if (view === "year") {
         return (
@@ -189,7 +194,7 @@ function CalendarContent({
       );
       return start <= dayEnd && end >= dayStart;
     });
-  }, [events, selectedDate, selectedUserId, view, locale]);
+  }, [userEvents, selectedDate, view, locale]);
 
   const singleDayEvents = filteredEvents.filter((event) =>
     isSameDay(getEventStart(event), getEventEnd(event)),
@@ -223,6 +228,7 @@ function CalendarContent({
             <CalendarDayView
               singleDayEvents={singleDayEvents}
               multiDayEvents={multiDayEvents}
+              sideCalendarEvents={userEvents}
               fillAvailableSpace={fillAvailableSpace}
             />
           )}

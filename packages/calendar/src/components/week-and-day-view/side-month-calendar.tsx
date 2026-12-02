@@ -49,14 +49,13 @@ export function SideMonthCalendar({
   const startDayOfWeek = (monthStart.getDay() - calendarWeekStartsOn(locale) + 7) % 7;
   const leadingBlanks = Array.from({ length: startDayOfWeek }, (_, i) => i);
 
-  // Set of dates with events in this month
-  const markedDatesSet = useMemo(() => {
-    const set = new Set<string>();
+  const eventCountByDate = useMemo(() => {
+    const counts = new Map<string, number>();
     for (const ev of events) {
-      const d = getEventStart(ev);
-      set.add(format(d, "yyyy-MM-dd"));
+      const key = format(getEventStart(ev), "yyyy-MM-dd");
+      counts.set(key, (counts.get(key) ?? 0) + 1);
     }
-    return set;
+    return counts;
   }, [events]);
 
   const handlePrevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
@@ -120,13 +119,18 @@ export function SideMonthCalendar({
           const isSelected = isSameDay(day, selectedDate);
           const isCurrentDay = isToday(day);
           const dateStr = format(day, "yyyy-MM-dd");
-          const hasEvent = markedDatesSet.has(dateStr);
+          const eventCount = eventCountByDate.get(dateStr) ?? 0;
 
           return (
             <button
               key={dateStr}
               type="button"
               onClick={() => onSelectDate(day)}
+              aria-label={
+                eventCount > 0
+                  ? `${format(day, "d")}, ${t("calendar.eventsScheduled", { count: eventCount })}`
+                  : undefined
+              }
               className={`aspect-square w-full rounded-full flex flex-col items-center justify-center text-xs font-semibold transition-all cursor-pointer relative ${
                 isSelected
                   ? "bg-m3-primary text-white shadow-xs"
@@ -136,8 +140,15 @@ export function SideMonthCalendar({
               }`}
             >
               <span>{format(day, "d")}</span>
-              {hasEvent && !isSelected && (
-                <span className="absolute bottom-1 size-1 rounded-full bg-m3-primary" />
+              {eventCount > 0 && (
+                <span aria-hidden="true" className="absolute bottom-1 flex items-center gap-0.5">
+                  {Array.from({ length: Math.min(eventCount, 3) }, (_, dotIndex) => (
+                    <span
+                      key={dotIndex}
+                      className={`size-1 rounded-full ${isSelected ? "bg-white/90" : "bg-m3-primary"}`}
+                    />
+                  ))}
+                </span>
               )}
             </button>
           );

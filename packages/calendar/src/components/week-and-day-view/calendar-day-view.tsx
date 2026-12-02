@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { areIntervalsOverlapping, format, isSameDay, parseISO } from "date-fns";
+import { usePresence } from "@hosanna/ui";
 import {
   Calendar as CalendarIcon,
   Clock,
@@ -58,6 +59,7 @@ import type {
 interface IProps {
   singleDayEvents: AgendaEvent[];
   multiDayEvents: AgendaEvent[];
+  sideCalendarEvents?: AgendaEvent[];
   fillAvailableSpace?: boolean;
 }
 
@@ -74,6 +76,7 @@ const COLOR_CLASSES: Record<string, string> = {
 export function CalendarDayView({
   singleDayEvents,
   multiDayEvents,
+  sideCalendarEvents,
   fillAvailableSpace = false,
 }: IProps) {
   const {
@@ -127,8 +130,26 @@ export function CalendarDayView({
 
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
 
-  const currentSelectedEvent =
+  const liveSelectedEvent =
     selectedEvent && isSameDay(getEventStart(selectedEvent), selectedDate) ? selectedEvent : null;
+  const detailsPresent = Boolean(liveSelectedEvent);
+  const detailsMounted = usePresence(detailsPresent, 320);
+  const [pinnedEvent, setPinnedEvent] = useState<AgendaEvent | null>(null);
+  const [detailsVisible, setDetailsVisible] = useState(false);
+  const currentSelectedEvent = liveSelectedEvent ?? pinnedEvent;
+
+  useEffect(() => {
+    if (liveSelectedEvent) setPinnedEvent(liveSelectedEvent);
+  }, [liveSelectedEvent]);
+
+  useEffect(() => {
+    if (!detailsPresent) {
+      setDetailsVisible(false);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setDetailsVisible(true));
+    return () => cancelAnimationFrame(frame);
+  }, [detailsPresent]);
 
   const linkedService =
     currentSelectedEvent?.linkedServiceId && services
@@ -173,9 +194,21 @@ export function CalendarDayView({
       }
     >
       {/* ================= Left Panel: Mini Calendar & Day Events List ================= */}
-      {isLeftPanelCollapsed ? (
-        /* Collapsed Left Rail: never collapses fully */
-        <div className="w-14 shrink-0 border-r border-m3-border bg-m3-sidebar/30 flex flex-col items-center py-3 h-full overflow-hidden transition-[width] duration-300 ease-in-out select-none">
+      <div
+        className={cn(
+          "relative h-full shrink-0 overflow-hidden border-r border-m3-border bg-m3-card transition-[width] duration-300 ease-in-out motion-reduce:transition-none",
+          isLeftPanelCollapsed ? "w-14" : "w-full lg:w-72",
+        )}
+      >
+        {/* Collapsed Left Rail: never collapses fully */}
+        <div
+          aria-hidden={!isLeftPanelCollapsed}
+          inert={!isLeftPanelCollapsed}
+          className={cn(
+            "absolute inset-y-0 left-0 z-10 flex w-14 select-none flex-col items-center overflow-hidden bg-m3-sidebar/30 py-3 transition-opacity duration-200",
+            isLeftPanelCollapsed ? "opacity-100" : "pointer-events-none opacity-0",
+          )}
+        >
           <button
             type="button"
             onClick={() => setIsLeftPanelCollapsed(false)}
@@ -217,9 +250,18 @@ export function CalendarDayView({
             </button>
           )}
         </div>
-      ) : (
-        /* Expanded Left Panel (~280px width: 75% of previous 384px) */
-        <div className="w-full lg:w-72 shrink-0 border-r border-m3-border bg-m3-card flex flex-col h-full overflow-hidden transition-[width] duration-300 ease-in-out">
+
+        {/* Expanded Left Panel (~280px width: 75% of previous 384px) */}
+        <div
+          aria-hidden={isLeftPanelCollapsed}
+          inert={isLeftPanelCollapsed}
+          className={cn(
+            "flex h-full w-full flex-col bg-m3-card transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none lg:w-72",
+            isLeftPanelCollapsed
+              ? "pointer-events-none -translate-x-2 opacity-0"
+              : "translate-x-0 opacity-100",
+          )}
+        >
           {/* Top header with collapse icon */}
           <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-m3-border shrink-0 bg-m3-sidebar/20">
             <span className="text-xs font-bold text-m3-text flex items-center gap-1.5">
@@ -242,7 +284,7 @@ export function CalendarDayView({
             <SideMonthCalendar
               selectedDate={selectedDate}
               onSelectDate={setSelectedDate}
-              events={singleDayEvents}
+              events={sideCalendarEvents ?? singleDayEvents}
               locale={locale}
             />
           </div>
@@ -279,7 +321,7 @@ export function CalendarDayView({
             ) : (
               <div className="space-y-1.5">
                 {dayEvents.map((event) => {
-                  const isSelected = currentSelectedEvent?.id === event.id;
+                  const isSelected = liveSelectedEvent?.id === event.id;
                   const respCount = event.responsibilities?.length ?? 0;
                   return (
                     <button
@@ -322,7 +364,7 @@ export function CalendarDayView({
             )}
           </div>
         </div>
-      )}
+      </div>
 
       {/* ================= Center Panel: Timeline Grid ================= */}
       <div className="flex flex-1 flex-col min-w-0 h-full overflow-hidden">
@@ -474,255 +516,267 @@ export function CalendarDayView({
       </div>
 
       {/* ================= Right Panel: Event Details Card (appears when event is selected) ================= */}
-      {currentSelectedEvent && (
-        <div className="w-full lg:w-84 xl:w-96 divide-y border-l bg-m3-card flex flex-col shrink-0 h-full overflow-hidden transition-[width,opacity] duration-300 ease-in-out">
-          {/* Header */}
-          <div className="p-4 border-b flex items-start justify-between gap-2 shrink-0 bg-m3-sidebar/10">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`size-2.5 rounded-full shrink-0 ${
-                    COLOR_CLASSES[getEventColor(currentSelectedEvent)] ?? "bg-blue-500"
-                  }`}
-                />
-                <h3 className="font-semibold text-base text-m3-text truncate">
-                  {currentSelectedEvent.title}
-                </h3>
-              </div>
-              {currentSelectedEvent.type && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-m3-sidebar text-m3-secondary mt-1">
-                  <Tag className="size-3" />
-                  {currentSelectedEvent.type}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0">
-              {printEvent && (
-                <button
-                  type="button"
-                  onClick={() => printEvent(currentSelectedEvent)}
-                  className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
-                  title={t("calendar.printEvent")}
-                >
-                  <Printer className="size-4" />
-                </button>
-              )}
-
-              {canUpdate && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenEditModal(currentSelectedEvent)}
-                  className="p-1 rounded-md text-m3-secondary hover:text-m3-primary hover:bg-m3-hover cursor-pointer"
-                  title={t("agenda.editEvent")}
-                >
-                  <Pencil className="size-4" />
-                </button>
-              )}
-
-              {canDelete && deleteEvent && (
-                <button
-                  type="button"
-                  onClick={() => deleteEvent(currentSelectedEvent)}
-                  className="p-1 rounded-md text-m3-secondary hover:text-red-600 hover:bg-m3-hover cursor-pointer"
-                  title={t("agenda.deleteEvent")}
-                >
-                  <Trash2 className="size-4" />
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setSelectedEventId(null)}
-                className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer ml-1"
-                title={t("calendar.closeDetails")}
-                aria-label={t("calendar.closeDetails")}
-              >
-                <PanelRightClose className="size-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Details Content (Scrollable) */}
-          <div className="flex-1 min-h-0 p-4 overflow-y-auto space-y-4">
-            {/* Time & Duration */}
-            <div className="flex items-center gap-2 text-xs text-m3-secondary">
-              <Clock className="size-4 shrink-0 text-m3-primary" />
-              <span>
-                {currentSelectedEvent.time || format(getEventStart(currentSelectedEvent), "HH:mm")}
-                {currentSelectedEvent.durationMinutes
-                  ? ` (${t("agenda.minutes", { minutes: currentSelectedEvent.durationMinutes })})`
-                  : ""}
-              </span>
-            </div>
-
-            {/* Location */}
-            {currentSelectedEvent.location && (
-              <div className="flex items-center gap-2 text-xs text-m3-secondary">
-                <MapPin className="size-4 shrink-0 text-m3-primary" />
-                <span className="truncate">{currentSelectedEvent.location}</span>
-              </div>
-            )}
-
-            {/* Linked Service */}
-            {linkedService && (
-              <div className="border-t pt-3 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-secondary">
-                  <Link2 className="size-3.5 text-m3-primary" />
-                  <span>{t("agenda.linkedService")}</span>
+      {detailsMounted && currentSelectedEvent && (
+        <aside
+          aria-hidden={!detailsPresent}
+          inert={!detailsPresent}
+          className={cn(
+            "flex h-full shrink-0 flex-col overflow-hidden border-l bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out motion-reduce:transition-none",
+            detailsVisible
+              ? "w-full translate-x-0 border-m3-border opacity-100 lg:w-84 xl:w-96"
+              : "pointer-events-none w-0 translate-x-4 border-l-transparent opacity-0",
+          )}
+        >
+          <div className="flex h-full w-full flex-col divide-y lg:w-84 xl:w-96">
+            {/* Header */}
+            <div className="p-4 border-b flex items-start justify-between gap-2 shrink-0 bg-m3-sidebar/10">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`size-2.5 rounded-full shrink-0 ${
+                      COLOR_CLASSES[getEventColor(currentSelectedEvent)] ?? "bg-blue-500"
+                    }`}
+                  />
+                  <h3 className="font-semibold text-base text-m3-text truncate">
+                    {currentSelectedEvent.title}
+                  </h3>
                 </div>
-                <div className="bg-m3-sidebar/50 rounded-xl p-3 border border-m3-border/60">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-m3-text truncate min-w-0">
-                      {linkedService.name}
-                    </span>
-                    {onOpenService && (
-                      <button
-                        type="button"
-                        onClick={() => onOpenService(linkedService.id)}
-                        className="text-m3-primary hover:text-m3-primary/80 flex items-center gap-1 text-xs font-semibold cursor-pointer shrink-0"
-                        title={t("agenda.openService")}
-                      >
-                        <span>{t("agenda.openService")}</span>
-                        <ExternalLink className="size-3" />
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-m3-secondary mt-1">
-                    {format(parseISO(linkedService.date), "P", { locale: dateLocale })}
-                    {linkedService.elements?.length
-                      ? ` · ${t("agenda.minutes", {
-                          minutes: serviceTotalMinutes(linkedService),
-                        })}`
-                      : ""}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Notes */}
-            {currentSelectedEvent.notes && (
-              <div className="flex items-start gap-2 text-xs text-m3-secondary bg-m3-sidebar/50 p-2.5 rounded-lg border border-m3-border/40">
-                <FileText className="size-4 shrink-0 text-m3-primary mt-0.5" />
-                <p className="whitespace-pre-line text-m3-text/90 leading-relaxed">
-                  {currentSelectedEvent.notes}
-                </p>
-              </div>
-            )}
-
-            {/* Responsibilities Section */}
-            <div className="space-y-2 pt-2 border-t">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-text">
-                  <Users className="size-4 text-m3-primary" />
-                  <span>{t("agenda.responsibilities")}</span>
-                  <span className="text-[11px] bg-m3-sidebar rounded-full px-2 py-0.5 font-bold">
-                    {currentSelectedEvent.responsibilities?.length ?? 0}
+                {currentSelectedEvent.type && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-m3-sidebar text-m3-secondary mt-1">
+                    <Tag className="size-3" />
+                    {currentSelectedEvent.type}
                   </span>
-                </div>
-
-                {canUpdate && addResponsibility && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs gap-1 text-m3-primary hover:text-m3-primary cursor-pointer"
-                    onClick={() => addResponsibility(currentSelectedEvent.id)}
-                  >
-                    <Plus className="size-3.5" />
-                    {t("agenda.addResponsibility")}
-                  </Button>
                 )}
               </div>
 
-              {!currentSelectedEvent.responsibilities ||
-              currentSelectedEvent.responsibilities.length === 0 ? (
-                <p className="text-xs text-m3-secondary italic py-3 text-center">
-                  {t("agenda.noResponsibilities")}
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {currentSelectedEvent.responsibilities.map((r) => {
-                    const cat = categoriesById.get(r.categoryId);
-                    const iconKey = (cat?.icon ?? "custom") as ResponsibilityIconKey;
-                    const IconComponent = ICON_MAP[iconKey] ?? ICON_MAP.custom;
-                    const colorKey = (cat?.color ?? "slate") as ResponsibilityColor;
-                    const colorScheme = COLOR_MAP[colorKey] ?? COLOR_MAP.slate;
-                    const isMenuOpen = openRespMenuId === r.id;
+              <div className="flex items-center gap-1 shrink-0">
+                {printEvent && (
+                  <button
+                    type="button"
+                    onClick={() => printEvent(currentSelectedEvent)}
+                    className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
+                    title={t("calendar.printEvent")}
+                  >
+                    <Printer className="size-4" />
+                  </button>
+                )}
 
-                    return (
-                      <div
-                        key={r.id}
-                        className="rounded-xl border border-m3-border/80 bg-m3-card p-3 space-y-2 shadow-xs"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <div
-                              className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${colorScheme.bg} ${colorScheme.text}`}
-                            >
-                              <IconComponent className="w-3.5 h-3.5" />
-                            </div>
-                            <span className="text-xs font-bold text-m3-text truncate">
-                              {cat?.label ?? t("agenda.responsibility")}
-                            </span>
-                          </div>
+                {canUpdate && (
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditModal(currentSelectedEvent)}
+                    className="p-1 rounded-md text-m3-secondary hover:text-m3-primary hover:bg-m3-hover cursor-pointer"
+                    title={t("agenda.editEvent")}
+                  >
+                    <Pencil className="size-4" />
+                  </button>
+                )}
 
-                          {canUpdate && (
-                            <div className="relative shrink-0">
-                              <button
-                                type="button"
-                                onClick={() => setOpenRespMenuId(isMenuOpen ? null : r.id)}
-                                className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
-                                title={t("calendar.options")}
-                              >
-                                <MoreVertical className="size-3.5" />
-                              </button>
+                {canDelete && deleteEvent && (
+                  <button
+                    type="button"
+                    onClick={() => deleteEvent(currentSelectedEvent)}
+                    className="p-1 rounded-md text-m3-secondary hover:text-red-600 hover:bg-m3-hover cursor-pointer"
+                    title={t("agenda.deleteEvent")}
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
 
-                              {isMenuOpen && (
-                                <div className="absolute right-0 mt-1 w-44 bg-m3-card border border-m3-border rounded-xl shadow-xl z-30 p-1 space-y-0.5">
-                                  {editAssignees && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenRespMenuId(null);
-                                        editAssignees(currentSelectedEvent.id, r.id);
-                                      }}
-                                      className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold text-m3-text hover:bg-m3-hover rounded-lg transition-colors cursor-pointer text-left"
-                                    >
-                                      <UserPlus className="w-3.5 h-3.5 text-m3-primary" />
-                                      <span>{t("agenda.editAssignments")}</span>
-                                    </button>
-                                  )}
-                                  {removeResponsibility && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setOpenRespMenuId(null);
-                                        removeResponsibility(currentSelectedEvent.id, r.id);
-                                      }}
-                                      className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer text-left"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                      <span>{t("agenda.remove")}</span>
-                                    </button>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEventId(null)}
+                  className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer ml-1"
+                  title={t("calendar.closeDetails")}
+                  aria-label={t("calendar.closeDetails")}
+                >
+                  <PanelRightClose className="size-4" />
+                </button>
+              </div>
+            </div>
 
-                        <div className="pt-1">
-                          <AvatarStack assignees={r.assignees} />
-                        </div>
-                      </div>
-                    );
-                  })}
+            {/* Details Content (Scrollable) */}
+            <div className="flex-1 min-h-0 p-4 overflow-y-auto space-y-4">
+              {/* Time & Duration */}
+              <div className="flex items-center gap-2 text-xs text-m3-secondary">
+                <Clock className="size-4 shrink-0 text-m3-primary" />
+                <span>
+                  {currentSelectedEvent.time ||
+                    format(getEventStart(currentSelectedEvent), "HH:mm")}
+                  {currentSelectedEvent.durationMinutes
+                    ? ` (${t("agenda.minutes", { minutes: currentSelectedEvent.durationMinutes })})`
+                    : ""}
+                </span>
+              </div>
+
+              {/* Location */}
+              {currentSelectedEvent.location && (
+                <div className="flex items-center gap-2 text-xs text-m3-secondary">
+                  <MapPin className="size-4 shrink-0 text-m3-primary" />
+                  <span className="truncate">{currentSelectedEvent.location}</span>
                 </div>
               )}
+
+              {/* Linked Service */}
+              {linkedService && (
+                <div className="border-t pt-3 space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-secondary">
+                    <Link2 className="size-3.5 text-m3-primary" />
+                    <span>{t("agenda.linkedService")}</span>
+                  </div>
+                  <div className="bg-m3-sidebar/50 rounded-xl p-3 border border-m3-border/60">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-m3-text truncate min-w-0">
+                        {linkedService.name}
+                      </span>
+                      {onOpenService && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenService(linkedService.id)}
+                          className="text-m3-primary hover:text-m3-primary/80 flex items-center gap-1 text-xs font-semibold cursor-pointer shrink-0"
+                          title={t("agenda.openService")}
+                        >
+                          <span>{t("agenda.openService")}</span>
+                          <ExternalLink className="size-3" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-m3-secondary mt-1">
+                      {format(parseISO(linkedService.date), "P", { locale: dateLocale })}
+                      {linkedService.elements?.length
+                        ? ` · ${t("agenda.minutes", {
+                            minutes: serviceTotalMinutes(linkedService),
+                          })}`
+                        : ""}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Notes */}
+              {currentSelectedEvent.notes && (
+                <div className="flex items-start gap-2 text-xs text-m3-secondary bg-m3-sidebar/50 p-2.5 rounded-lg border border-m3-border/40">
+                  <FileText className="size-4 shrink-0 text-m3-primary mt-0.5" />
+                  <p className="whitespace-pre-line text-m3-text/90 leading-relaxed">
+                    {currentSelectedEvent.notes}
+                  </p>
+                </div>
+              )}
+
+              {/* Responsibilities Section */}
+              <div className="space-y-2 pt-2 border-t">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-text">
+                    <Users className="size-4 text-m3-primary" />
+                    <span>{t("agenda.responsibilities")}</span>
+                    <span className="text-[11px] bg-m3-sidebar rounded-full px-2 py-0.5 font-bold">
+                      {currentSelectedEvent.responsibilities?.length ?? 0}
+                    </span>
+                  </div>
+
+                  {canUpdate && addResponsibility && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-xs gap-1 text-m3-primary hover:text-m3-primary cursor-pointer"
+                      onClick={() => addResponsibility(currentSelectedEvent.id)}
+                    >
+                      <Plus className="size-3.5" />
+                      {t("agenda.addResponsibility")}
+                    </Button>
+                  )}
+                </div>
+
+                {!currentSelectedEvent.responsibilities ||
+                currentSelectedEvent.responsibilities.length === 0 ? (
+                  <p className="text-xs text-m3-secondary italic py-3 text-center">
+                    {t("agenda.noResponsibilities")}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {currentSelectedEvent.responsibilities.map((r) => {
+                      const cat = categoriesById.get(r.categoryId);
+                      const iconKey = (cat?.icon ?? "custom") as ResponsibilityIconKey;
+                      const IconComponent = ICON_MAP[iconKey] ?? ICON_MAP.custom;
+                      const colorKey = (cat?.color ?? "slate") as ResponsibilityColor;
+                      const colorScheme = COLOR_MAP[colorKey] ?? COLOR_MAP.slate;
+                      const isMenuOpen = openRespMenuId === r.id;
+
+                      return (
+                        <div
+                          key={r.id}
+                          className="rounded-xl border border-m3-border/80 bg-m3-card p-3 space-y-2 shadow-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${colorScheme.bg} ${colorScheme.text}`}
+                              >
+                                <IconComponent className="w-3.5 h-3.5" />
+                              </div>
+                              <span className="text-xs font-bold text-m3-text truncate">
+                                {cat?.label ?? t("agenda.responsibility")}
+                              </span>
+                            </div>
+
+                            {canUpdate && (
+                              <div className="relative shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => setOpenRespMenuId(isMenuOpen ? null : r.id)}
+                                  className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
+                                  title={t("calendar.options")}
+                                >
+                                  <MoreVertical className="size-3.5" />
+                                </button>
+
+                                {isMenuOpen && (
+                                  <div className="absolute right-0 mt-1 w-44 bg-m3-card border border-m3-border rounded-xl shadow-xl z-30 p-1 space-y-0.5">
+                                    {editAssignees && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenRespMenuId(null);
+                                          editAssignees(currentSelectedEvent.id, r.id);
+                                        }}
+                                        className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold text-m3-text hover:bg-m3-hover rounded-lg transition-colors cursor-pointer text-left"
+                                      >
+                                        <UserPlus className="w-3.5 h-3.5 text-m3-primary" />
+                                        <span>{t("agenda.editAssignments")}</span>
+                                      </button>
+                                    )}
+                                    {removeResponsibility && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setOpenRespMenuId(null);
+                                          removeResponsibility(currentSelectedEvent.id, r.id);
+                                        }}
+                                        className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer text-left"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span>{t("agenda.remove")}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="pt-1">
+                            <AvatarStack assignees={r.assignees} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </aside>
       )}
 
       {/* Internal Modals (Fallback if not handled by host) */}
@@ -744,7 +798,7 @@ export function CalendarDayView({
         }}
       />
 
-      {currentSelectedEvent && (
+      {liveSelectedEvent && (
         <EventFormModal
           isOpen={isEditEventOpen}
           onClose={() => setIsEditEventOpen(false)}
@@ -756,14 +810,14 @@ export function CalendarDayView({
           onDelete={
             canDelete && deleteEvent
               ? () => {
-                  deleteEvent(currentSelectedEvent);
+                  deleteEvent(liveSelectedEvent);
                   setIsEditEventOpen(false);
                 }
               : undefined
           }
           onSubmit={(formVal) => {
             updateEvent({
-              ...currentSelectedEvent,
+              ...liveSelectedEvent,
               ...formVal,
             });
             setIsEditEventOpen(false);
