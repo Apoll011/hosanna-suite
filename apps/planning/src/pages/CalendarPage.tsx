@@ -15,7 +15,12 @@ import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentM
 import { useAuth } from "@/src/contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
+import {
+  useAgenda,
+  useAgendaNotifications,
+  useOrgSettings,
+  useServices,
+} from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { assigneeKey, collectEventMembers, groupAssignees } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
@@ -35,6 +40,7 @@ export function CalendarPage() {
   const { organization } = useAuth();
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
+  const { settings: orgSettings } = useOrgSettings();
   const store = useAgenda();
   const { printEvent } = usePrint();
   const { granted: canCreateAgenda } = useCan("agenda.create");
@@ -236,6 +242,7 @@ export function CalendarPage() {
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
           fillAvailableSpace
           locale={locale}
+          weekStartsOn={orgSettings.general.weekStartsOn}
           events={store.events}
           categories={store.categories}
           users={memberUsers}

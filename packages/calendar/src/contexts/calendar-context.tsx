@@ -3,6 +3,7 @@
 
 import { createContext, useContext, useMemo, useState } from "react";
 import { getEventStart } from "../helpers";
+import { resolveWeekStartsOn } from "../utils/locale";
 
 import type { Dispatch, SetStateAction } from "react";
 import type { AgendaEvent, IUser, ResponsibilityCategory, Service } from "../interfaces";
@@ -20,6 +21,7 @@ export interface CalendarProviderProps {
   initialEventId?: string | null;
   view?: TCalendarView;
   locale?: string;
+  weekStartsOn?: number;
   onViewChange?: (view: TCalendarView) => void;
   onDateChange?: (date: Date) => void;
   onEventCreate?: (event: AgendaEvent) => void;
@@ -42,6 +44,7 @@ interface ICalendarContext {
   view: TCalendarView;
   setView: (view: TCalendarView) => void;
   locale?: string;
+  weekStartsOn: number;
   selectedDate: Date;
   setSelectedDate: (date: Date | undefined) => void;
   selectedUserId: IUser["id"] | "all";
@@ -92,6 +95,7 @@ export function CalendarProvider({
   initialEventId = null,
   view: controlledView,
   locale,
+  weekStartsOn: weekStartsOnProp,
   onViewChange,
   onDateChange,
   onEventCreate,
@@ -109,6 +113,7 @@ export function CalendarProvider({
   canUpdate = true,
   canDelete = true,
 }: CalendarProviderProps) {
+  const weekStartsOn = resolveWeekStartsOn(locale, weekStartsOnProp);
   const [badgeVariant, setBadgeVariant] = useState<TBadgeVariant>("colored");
   const [visibleHours, setVisibleHours] = useState<TVisibleHours>(initialVisibleHours);
   const [workingHours, setWorkingHours] = useState<TWorkingHours | null | undefined>(
@@ -181,6 +186,7 @@ export function CalendarProvider({
         view,
         setView,
         locale,
+        weekStartsOn,
         selectedDate,
         setSelectedDate,
         selectedUserId,

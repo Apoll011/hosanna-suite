@@ -21,14 +21,26 @@ export function calendarWeekStartsOn(localeTag?: string): number {
   return calendarDateLocale(localeTag).options?.weekStartsOn ?? 0;
 }
 
+export function resolveWeekStartsOn(localeTag?: string, weekStartsOn?: number): number {
+  return typeof weekStartsOn === "number" && Number.isInteger(weekStartsOn) &&
+    weekStartsOn >= 0 &&
+    weekStartsOn <= 6
+    ? weekStartsOn
+    : calendarWeekStartsOn(localeTag);
+}
+
 const WEEKDAY_SAMPLE = new Date(2026, 0, 4);
 
 export function calendarWeekdayNames(
   localeTag?: string,
   width: "short" | "narrow" = "short",
+  weekStartsOn?: number,
 ): string[] {
   const locale = calendarDateLocale(localeTag);
-  const weekStart = startOfWeek(WEEKDAY_SAMPLE, { locale });
+  const weekStart = startOfWeek(WEEKDAY_SAMPLE, {
+    locale,
+    weekStartsOn: resolveWeekStartsOn(localeTag, weekStartsOn),
+  });
   const pattern = width === "short" ? "EEE" : "EEEEEE";
   return Array.from({ length: 7 }, (_, index) => {
     const label = format(addDays(weekStart, index), pattern, { locale });
@@ -36,8 +48,11 @@ export function calendarWeekdayNames(
   });
 }
 
-export function calendarWeekDays(date: Date, localeTag?: string): Date[] {
+export function calendarWeekDays(date: Date, localeTag?: string, weekStartsOn?: number): Date[] {
   const locale = calendarDateLocale(localeTag);
-  const weekStart = startOfWeek(date, { locale });
+  const weekStart = startOfWeek(date, {
+    locale,
+    weekStartsOn: resolveWeekStartsOn(localeTag, weekStartsOn),
+  });
   return Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 }

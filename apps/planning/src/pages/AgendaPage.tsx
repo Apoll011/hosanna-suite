@@ -15,7 +15,12 @@ import { MiniCalendar, toIso } from "@/src/components/agenda/MiniCalendar";
 import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
 import { ResponsibilitiesPanel } from "@/src/components/agenda/ResponsibilitiesPanel";
 import { useAuth } from "@/src/contexts/AuthContext";
-import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
+import {
+  useAgenda,
+  useAgendaNotifications,
+  useOrgSettings,
+  useServices,
+} from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { EventFormModal } from "@hosanna/calendar";
 import { Button, Can, PageHeader, Spinner, useCan } from "@hosanna/ui";
@@ -48,6 +53,7 @@ export const AgendaPage: React.FC = () => {
   const { organization } = useAuth();
   const store = useAgenda();
   const { servicesQuery } = useServices();
+  const { settings: orgSettings } = useOrgSettings();
   const { printEvent, printEvents } = usePrint();
   const [searchParams, setSearchParams] = useSearchParams();
   const { granted: canCreateAgenda } = useCan("agenda.create");
@@ -374,6 +380,7 @@ export const AgendaPage: React.FC = () => {
                 visibleMonth={visibleMonth}
                 selectedDate={selectedDate}
                 markedDates={markedDates}
+                weekStartsOn={orgSettings.general.weekStartsOn}
                 onSelectDate={handleSelectDate}
                 onChangeMonth={(delta) =>
                   setVisibleMonth(

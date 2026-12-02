@@ -4,6 +4,7 @@
  */
 
 import { TranslationKey, useI18n } from "@/src/lib/i18n";
+import { buildMonthGrid, rotateWeekdays } from "@/src/utils/calendarWeek";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import React from "react";
 
@@ -12,19 +13,20 @@ interface MiniCalendarProps {
   selectedDate: string;
   /** Set of yyyy-mm-dd strings that should render a dot indicator. */
   markedDates: Set<string>;
+  weekStartsOn: number;
   onSelectDate: (date: string) => void;
   onChangeMonth: (delta: number) => void;
   onGoToday: () => void;
 }
 
 const WEEKDAY_KEYS: TranslationKey[] = [
+  "agenda.weekdays.sun",
   "agenda.weekdays.mon",
   "agenda.weekdays.tue",
   "agenda.weekdays.wed",
   "agenda.weekdays.thu",
   "agenda.weekdays.fri",
   "agenda.weekdays.sat",
-  "agenda.weekdays.sun",
 ];
 
 const MONTH_KEYS: TranslationKey[] = [
@@ -48,30 +50,18 @@ function toIso(d: Date): string {
   ).padStart(2, "0")}`;
 }
 
-function buildMonthGrid(visibleMonth: Date): (Date | null)[] {
-  const year = visibleMonth.getFullYear();
-  const month = visibleMonth.getMonth();
-  const firstOfMonth = new Date(year, month, 1);
-  const offset = (firstOfMonth.getDay() + 6) % 7;
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-  const cells: (Date | null)[] = [];
-  for (let i = 0; i < offset; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
-  while (cells.length % 7 !== 0) cells.push(null);
-  return cells;
-}
-
 export const MiniCalendar: React.FC<MiniCalendarProps> = ({
   visibleMonth,
   selectedDate,
   markedDates,
+  weekStartsOn,
   onSelectDate,
   onChangeMonth,
   onGoToday,
 }) => {
   const { t } = useI18n();
-  const cells = buildMonthGrid(visibleMonth);
+  const cells = buildMonthGrid(visibleMonth, weekStartsOn);
+  const weekdayKeys = rotateWeekdays(WEEKDAY_KEYS, weekStartsOn);
   const todayIso = toIso(new Date());
 
   return (
@@ -105,7 +95,7 @@ export const MiniCalendar: React.FC<MiniCalendarProps> = ({
       </div>
 
       <div className="grid grid-cols-7 gap-1 mb-1">
-        {WEEKDAY_KEYS.map((w) => (
+        {weekdayKeys.map((w) => (
           <div key={w} className="text-center text-label py-1">
             {t(w)}
           </div>

@@ -82,6 +82,7 @@ export function CalendarDayView({
   const {
     selectedDate,
     locale,
+    weekStartsOn,
     setSelectedDate,
     visibleHours,
     workingHours,
@@ -286,6 +287,7 @@ export function CalendarDayView({
               onSelectDate={setSelectedDate}
               events={sideCalendarEvents ?? singleDayEvents}
               locale={locale}
+              weekStartsOn={weekStartsOn}
             />
           </div>
 

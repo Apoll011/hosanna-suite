@@ -16,7 +16,7 @@ import {
   calendarDateLocale,
   calendarT,
   calendarWeekdayNames,
-  calendarWeekStartsOn,
+  resolveWeekStartsOn,
 } from "../../utils/locale";
 import { getEventStart } from "../../helpers";
 
@@ -25,6 +25,7 @@ interface SideMonthCalendarProps {
   onSelectDate: (date: Date) => void;
   events?: AgendaEvent[];
   locale?: string;
+  weekStartsOn?: number;
 }
 
 export function SideMonthCalendar({
@@ -32,6 +33,7 @@ export function SideMonthCalendar({
   onSelectDate,
   events = [],
   locale,
+  weekStartsOn,
 }: SideMonthCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(selectedDate));
 
@@ -41,12 +43,13 @@ export function SideMonthCalendar({
 
   const dateLocale = calendarDateLocale(locale);
   const t = calendarT(locale);
-  const weekdays = calendarWeekdayNames(locale, "narrow");
+  const resolvedWeekStartsOn = resolveWeekStartsOn(locale, weekStartsOn);
+  const weekdays = calendarWeekdayNames(locale, "narrow", resolvedWeekStartsOn);
   const monthStart = startOfMonth(currentMonth);
   const monthEnd = endOfMonth(currentMonth);
   const monthDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
-  const startDayOfWeek = (monthStart.getDay() - calendarWeekStartsOn(locale) + 7) % 7;
+  const startDayOfWeek = (monthStart.getDay() - resolvedWeekStartsOn + 7) % 7;
   const leadingBlanks = Array.from({ length: startDayOfWeek }, (_, i) => i);
 
   const eventCountByDate = useMemo(() => {

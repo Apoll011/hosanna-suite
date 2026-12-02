@@ -49,6 +49,7 @@ export interface CalendarProps {
   toolbarTitle?: string;
   fillAvailableSpace?: boolean;
   locale?: string;
+  weekStartsOn?: number;
 }
 
 export function Calendar({
@@ -82,6 +83,7 @@ export function Calendar({
   toolbarTitle,
   fillAvailableSpace = false,
   locale,
+  weekStartsOn,
 }: CalendarProps) {
   return (
     <CalendarProvider
@@ -95,6 +97,7 @@ export function Calendar({
       initialEventId={initialEventId}
       view={view}
       locale={locale}
+      weekStartsOn={weekStartsOn}
       onViewChange={onViewChange}
       onDateChange={onDateChange}
       onEventCreate={onEventCreate}
@@ -135,7 +138,8 @@ function CalendarContent({
   fillAvailableSpace?: boolean;
   locale?: string;
 }) {
-  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate } = useCalendar();
+  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate, weekStartsOn } =
+    useCalendar();
 
   const userEvents = useMemo(() => {
     return events.filter((event) => {
@@ -173,7 +177,7 @@ function CalendarContent({
         );
       }
       if (view === "week") {
-        const weekDays = calendarWeekDays(selectedDate, locale);
+        const weekDays = calendarWeekDays(selectedDate, locale, weekStartsOn);
         const weekStart = weekDays[0]!;
         const weekEnd = new Date(weekDays[6]!);
         weekEnd.setHours(23, 59, 59, 999);
@@ -194,7 +198,7 @@ function CalendarContent({
       );
       return start <= dayEnd && end >= dayStart;
     });
-  }, [userEvents, selectedDate, view, locale]);
+  }, [userEvents, selectedDate, view, locale, weekStartsOn]);
 
   const singleDayEvents = filteredEvents.filter((event) =>
     isSameDay(getEventStart(event), getEventEnd(event)),

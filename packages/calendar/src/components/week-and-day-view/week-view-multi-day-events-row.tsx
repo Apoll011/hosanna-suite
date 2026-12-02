@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo } from "react";
-import { startOfWeek, endOfWeek, differenceInDays, isBefore, isAfter } from "date-fns";
+import { differenceInDays, isBefore, isAfter } from "date-fns";
 
 import { MonthEventBadge } from "../month-view/month-event-badge";
 import { useCalendar } from "../../contexts/calendar-context";
 import { getEventStart, getEventEnd } from "../../helpers";
-import { calendarDateLocale } from "../../utils/locale";
+import { calendarWeekDays } from "../../utils/locale";
 
 import type { AgendaEvent } from "../../interfaces";
 
@@ -15,10 +15,11 @@ interface IProps {
 }
 
 export function WeekViewMultiDayEventsRow({ selectedDate, multiDayEvents }: IProps) {
-  const { locale } = useCalendar();
-  const dateLocale = calendarDateLocale(locale);
-  const weekStart = startOfWeek(selectedDate, { locale: dateLocale });
-  const weekEnd = endOfWeek(selectedDate, { locale: dateLocale });
+  const { locale, weekStartsOn } = useCalendar();
+  const weekDays = calendarWeekDays(selectedDate, locale, weekStartsOn);
+  const weekStart = weekDays[0]!;
+  const weekEnd = new Date(weekDays[6]!);
+  weekEnd.setHours(23, 59, 59, 999);
 
   const processedEvents = useMemo(() => {
     return multiDayEvents

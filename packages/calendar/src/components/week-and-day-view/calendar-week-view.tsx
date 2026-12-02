@@ -36,7 +36,7 @@ export function CalendarWeekView({
   multiDayEvents,
   fillAvailableSpace = false,
 }: IProps) {
-  const { selectedDate, workingHours, visibleHours, locale } = useCalendar();
+  const { selectedDate, workingHours, visibleHours, locale, weekStartsOn } = useCalendar();
   const t = sharedUiT();
   const dateLocale = calendarDateLocale(locale);
 
@@ -45,7 +45,7 @@ export function CalendarWeekView({
     singleDayEvents,
   );
 
-  const weekDays = calendarWeekDays(selectedDate, locale);
+  const weekDays = calendarWeekDays(selectedDate, locale, weekStartsOn);
 
   return (
     <>
