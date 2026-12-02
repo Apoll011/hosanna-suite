@@ -55,10 +55,7 @@ const roleLabelKeys: Readonly<Record<string, OrganizationRoleLabelKey>> = {
   guest: "settings.roles.guest",
 };
 
-export function organizationRoleLabel(
-  role: string | null | undefined,
-  language: Language,
-): string {
+export function organizationRoleLabel(role: string | null | undefined, language: Language): string {
   const tokens = role
     ?.split(",")
     .map((token) => token.trim())

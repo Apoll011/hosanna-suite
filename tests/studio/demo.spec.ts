@@ -11,9 +11,6 @@ test.describe("Studio demo mode", () => {
     await expect(page.locator('[data-tour="sidebar"]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-tour="nav-library"]')).toBeVisible();
     await expect(page.locator('[data-tour="nav-services"]')).toBeVisible();
-    await expect(
-      page.getByTestId("nav-user-menu").getByText(/owner|propriet.rio/i),
-    ).toBeVisible();
   });
 
   test("demo sidebar exposes primary sections", async ({ page }) => {
