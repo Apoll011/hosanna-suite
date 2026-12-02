@@ -23,4 +23,21 @@ test.describe("Studio demo mode", () => {
     await expect(page.locator('[data-tour="nav-agenda"]')).toBeVisible();
     await expect(page.locator('[data-tour="nav-drive"]')).toBeVisible();
   });
+
+  test("demo library and services contain seeded records", async ({ page }) => {
+    await page.goto("/demo");
+    await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/folders`), { timeout: 60_000 });
+
+    await page.locator('[data-tour="nav-library"]').click();
+    await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/songs`));
+    await expect(page.getByText("Worthy is the Lamb").first()).toBeVisible();
+
+    await page.locator('[data-tour="nav-collections"]').click();
+    await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/collections`));
+    await expect(page.getByText("Church Favorites").first()).toBeVisible();
+
+    await page.locator('[data-tour="nav-services"]').click();
+    await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/services`));
+    await expect(page.getByText(/Sunday Service/).first()).toBeVisible();
+  });
 });
