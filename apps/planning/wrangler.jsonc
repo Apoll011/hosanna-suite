@@ -11,24 +11,13 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application"
   },
-  "env": {
-    "preview": {
-      "name": "hosanna-planning-preview",
-      "routes": [
-        {
-          "pattern": "dev-planning.hosanna.live",
-          "custom_domain": true
-        }
-      ]
-    },
-    "production": {
-      "name": "hosanna-planning",
-      "routes": [
-        {
-          "pattern": "planning.hosanna.live",
-          "custom_domain": true
-        }
-      ]
+  "routes": [
+    {
+      "pattern": "planning.hosanna.live",
+      "custom_domain": true,
+      "previews_enabled": true,
+      "enabled": true
     }
-  }
+  ],
+  "previews": {}
 }
