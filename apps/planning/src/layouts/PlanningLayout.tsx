@@ -27,12 +27,13 @@ import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSync } from "../contexts/SyncContext";
 import { useAgendaEvent } from "../hooks/useAgendaEvent";
-import { usePlanningSettings, type ViewMode } from "../hooks/usePersonalSettings";
+import { usePlanningSettings } from "../hooks/usePersonalSettings";
 import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
 import { useI18n } from "../lib/i18n";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
 import { PlanningCommandPalette } from "../components/PlanningCommandPalette";
+import { PlanningCreateMenu } from "../components/PlanningCreateMenu";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
@@ -96,13 +97,6 @@ export function PlanningLayout() {
   const toggleSidebarCollapsed = useCallback(() => {
     updateSetting("sidebarCollapsed", !sidebarCollapsed);
   }, [sidebarCollapsed, updateSetting]);
-  const viewMode = settings.viewMode;
-  const setViewMode = useCallback(
-    (mode: ViewMode) => {
-      updateSetting("viewMode", mode);
-    },
-    [updateSetting],
-  );
   const [searchQuery, setSearchQuery] = useState("");
   const organizationSlug = organization?.slug ?? null;
   const slugPrefix = organizationSlug ? `/${organizationSlug}` : "";
@@ -300,9 +294,7 @@ export function PlanningLayout() {
         sidebarCollapsed={sidebarCollapsed}
         toggleSidebar={toggleSidebarCollapsed}
         toggleTheme={toggleDarkMode}
-        setViewMode={setViewMode}
         printService={printService}
-        showServiceViewActions={activePage === "services" && !serviceDetail}
       >
         <>
           <WorkspaceFrame>
@@ -451,6 +443,7 @@ export function PlanningLayout() {
                       <AiChatToggle />
                       <InboxButton client={authClient} language={language} className="shrink-0" />
                       <PlanningAppSwitcher />
+                      <PlanningCreateMenu slugPrefix={slugPrefix} navigate={navigate} />
                     </div>
                   }
                 />
@@ -460,13 +453,7 @@ export function PlanningLayout() {
                       key={`${activePage}:${serviceId ?? ""}`}
                       className="planning-page-enter flex min-h-0 flex-1 flex-col overflow-hidden"
                     >
-                      <Outlet
-                        context={{
-                          viewMode,
-                          density: "comfortable",
-                          searchQuery,
-                        }}
-                      />
+                      <Outlet context={{ searchQuery, setSearchQuery }} />
                     </div>
                   </Suspense>
                 </div>

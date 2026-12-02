@@ -1,88 +1,133 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  ConfirmDialog,
-  Spinner,
   Badge,
+  Button,
+  ConfirmDialog,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuSurface,
   EmptyState,
+  Input,
   Modal,
+  SpringDropdown,
+  Surface,
+  Tabs,
   useCan,
   usePermissionValue,
-  Can,
 } from "@hosanna/ui";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
-
-import { Service } from "@hosanna/workspace-data/types";
+import { useAuth } from "@/src/contexts/AuthContext";
+import { usePrint } from "@hosanna/print";
+import { useAgenda, useAllSongs, useServices } from "@hosanna/workspace-data/react";
+import type { Service } from "@hosanna/workspace-data/types";
+import { ServiceForm } from "@hosanna/ui";
 import {
+  AlertTriangle,
   Archive,
   ArchiveRestore,
   Calendar,
-  CheckSquare,
+  Clock,
   Copy,
-  Edit2,
-  Plus,
+  Edit3,
+  MapPin,
   Printer,
   Trash2,
   X,
 } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "@hosanna/print";
-import {
-  BatchActionFloatingBar,
-  MarqueeSelectionBox,
-  ServiceForm,
-  ServiceGridCard,
-  ServiceTableRow,
-  useMarqueeSelection,
-} from "@hosanna/ui";
-import { useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
+import { ServiceListItem } from "./ServiceListItem";
+import {
+  buildServiceListEntries,
+  filterServiceEntries,
+  getServiceTypes,
+  groupServiceEntries,
+  summarizeServiceEntries,
+  todayKey,
+  type ServiceListEntry,
+  type ServicePeriod,
+  type ServiceRange,
+  type ServiceStatusFilter,
+  type ServiceTypeFilter,
+} from "../../utils/serviceListModel";
+
+type PlanningOutletContext = {
+  searchQuery?: string;
+  setSearchQuery?: (value: string) => void;
+};
 
 interface ServicesPageProps {
   searchQuery?: string;
 }
 
-type ServiceSortBy = "date" | "name";
-type SortOrder = "asc" | "desc";
+const STATUS_VARIANT: Record<string, "warning" | "success" | "neutral"> = {
+  draft: "warning",
+  attention: "warning",
+  ready: "success",
+  archived: "neutral",
+};
 
 export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externalSearchQuery }) => {
   const { navigate } = useAppNavigate();
-  const { t, locale, language } = useI18n();
+  const { t, tc, locale, language } = useI18n();
   const { organization } = useAuth();
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
-  const context = (useOutletContext<Record<string, unknown>>() || {}) as Record<string, unknown>;
-  const viewMode = context.viewMode ?? "grid";
-  const density = (context.density as "comfortable" | "compact") ?? "comfortable";
-  const contextSortBy = context.sortBy;
-  const contextSortOrder = context.sortOrder;
-  const actualSearchQuery =
-    externalSearchQuery !== undefined ? externalSearchQuery : (context.searchQuery as string) || "";
+  const context = (useOutletContext<PlanningOutletContext>() || {}) as PlanningOutletContext;
+  const searchQuery =
+    externalSearchQuery !== undefined ? externalSearchQuery : (context.searchQuery ?? "");
+  const setSearchQuery = context.setSearchQuery;
 
   const { servicesQuery, createService, updateService, deleteService, isCreating, isUpdating } =
-    useServices();
+    useServices(true);
+  const { events } = useAgenda();
   const { songsQuery } = useAllSongs();
   const { printService, printServices } = usePrint();
   const allSongs = songsQuery.data?.songs ?? [];
 
-  const effectiveSortBy: ServiceSortBy = contextSortBy === "title" ? "name" : "date";
-  const effectiveSortOrder: SortOrder = (contextSortOrder as SortOrder) ?? "desc";
-
-  const showArchived = (context.showArchived as boolean) ?? false;
-
-  const { servicesQuery: localArchivedServicesQuery } = useServices(true);
-
-  const archivedServicesQuery =
-    (context.archivedServicesQuery as typeof localArchivedServicesQuery) ??
-    localArchivedServicesQuery;
-
   const { granted: canCreateService } = useCan("service.create");
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { granted: canUpdateService } = useCan("service.update");
+  const { granted: canDeleteService } = useCan("service.delete");
   const { value: emptyStateAction } = usePermissionValue(
     "service.create",
-    t("servicesPage.createFirstService"),
+    t("servicesList.createFirst"),
     undefined,
+  );
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const periodParam = searchParams.get("period");
+  const period: ServicePeriod =
+    periodParam === "past" || periodParam === "all" ? periodParam : "upcoming";
+  const rangeParam = searchParams.get("range");
+  const range: ServiceRange =
+    rangeParam === "7" || rangeParam === "30" || rangeParam === "90" ? rangeParam : "any";
+  const typeFilter: ServiceTypeFilter = searchParams.get("type") ?? "all";
+  const statusParam = searchParams.get("status");
+  const statusFilter: ServiceStatusFilter =
+    statusParam === "draft" ||
+    statusParam === "attention" ||
+    statusParam === "ready" ||
+    statusParam === "archived"
+      ? statusParam
+      : "all";
+
+  const updateParams = useCallback(
+    (patch: Record<string, string | null>) => {
+      setSearchParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          for (const [key, value] of Object.entries(patch)) {
+            if (value === null) next.delete(key);
+            else next.set(key, value);
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
   );
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -106,217 +151,123 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       { replace: true },
     );
   }, [setSearchParams, wantsCreate]);
-  const [editTarget, setEditTarget] = useState<Service | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Service | null>(null);
-  const [archiveTarget, setArchiveTarget] = useState<Service | null>(null);
-  const [contextMenu, setContextMenu] = useState<{
-    x: number;
-    y: number;
-    service: Service | null;
-    isMulti?: boolean;
-  } | null>(null);
 
-  const [selectedServiceIds, setSelectedServiceIds] = useState<Set<string>>(new Set());
-  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const [editTarget, setEditTarget] = useState<Service | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<ServiceListEntry | null>(null);
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<ServiceListEntry | null>(null);
+  const [archiveTarget, setArchiveTarget] = useState<ServiceListEntry | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number; entry: ServiceListEntry } | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBatchDeleteOpen, setIsBatchDeleteOpen] = useState(false);
   const [isBatchArchiveOpen, setIsBatchArchiveOpen] = useState(false);
 
-  const allServices: Service[] = useMemo(
+  const allEntries = useMemo(
+    () => buildServiceListEntries(servicesQuery.data ?? [], events),
+    [events, servicesQuery.data],
+  );
+  const activeEntries = useMemo(
+    () => allEntries.filter((entry) => !entry.service.archived),
+    [allEntries],
+  );
+  const summary = useMemo(() => summarizeServiceEntries(allEntries), [allEntries]);
+  const serviceTypes = useMemo(() => getServiceTypes(allEntries), [allEntries]);
+  const hasUnlinkedService = useMemo(
+    () => allEntries.some((entry) => !entry.eventType),
+    [allEntries],
+  );
+
+  const filteredEntries = useMemo(
     () =>
-      (servicesQuery.data || []).map((s: Service) => ({
-        ...s,
-        archived: s.archived ?? false,
-      })),
-    [servicesQuery.data],
+      filterServiceEntries(allEntries, {
+        period,
+        range,
+        type: typeFilter,
+        status: statusFilter,
+        search: searchQuery,
+      }),
+    [allEntries, period, range, searchQuery, statusFilter, typeFilter],
+  );
+  const groups = useMemo(() => groupServiceEntries(filteredEntries), [filteredEntries]);
+
+  const today = todayKey();
+  const pastCount = activeEntries.filter((entry) => entry.dateKey < today).length;
+
+  const selectedEntries = useMemo(
+    () => allEntries.filter((entry) => selectedIds.has(entry.service.id)),
+    [allEntries, selectedIds],
+  );
+  const selectable = canUpdateService || canDeleteService;
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    range !== "any" ||
+    typeFilter !== "all" ||
+    statusFilter !== "all";
+
+  const rangeOptions = useMemo(
+    () => [
+      { id: "any" as const, label: t("servicesList.rangeAny") },
+      {
+        id: "7" as const,
+        label: t(period === "past" ? "servicesList.rangeLast" : "servicesList.rangeNext", {
+          days: 7,
+        }),
+      },
+      {
+        id: "30" as const,
+        label: t(period === "past" ? "servicesList.rangeLast" : "servicesList.rangeNext", {
+          days: 30,
+        }),
+      },
+      {
+        id: "90" as const,
+        label: t(period === "past" ? "servicesList.rangeLast" : "servicesList.rangeNext", {
+          days: 90,
+        }),
+      },
+    ],
+    [period, t],
   );
 
-  const activeServices = useMemo(() => allServices.filter((s) => !s.archived), [allServices]);
-
-  const archivedServices = useMemo(
-    () =>
-      showArchived
-        ? (
-            (context.archivedServices as Service[] | null) ??
-            archivedServicesQuery.data ??
-            []
-          ).filter((s) => s.archived)
-        : [],
-    [showArchived, context.archivedServices, archivedServicesQuery.data],
+  const typeOptions = useMemo(
+    () => [
+      { id: "all", label: t("servicesList.typeAll") },
+      ...serviceTypes.map((type) => ({ id: type, label: type })),
+      ...(hasUnlinkedService ? [{ id: "none", label: t("servicesList.typeNone") }] : []),
+    ],
+    [hasUnlinkedService, serviceTypes, t],
   );
 
-  const sortServices = useCallback(
-    (list: Service[]): Service[] => {
-      return [...list].sort((a, b) => {
-        let valA: string;
-        let valB: string;
-        if (effectiveSortBy === "name") {
-          valA = (a.name || "").toLowerCase();
-          valB = (b.name || "").toLowerCase();
-        } else {
-          valA = a.date || a.updatedAt || "";
-          valB = b.date || b.updatedAt || "";
-        }
-        if (valA < valB) return effectiveSortOrder === "asc" ? -1 : 1;
-        if (valA > valB) return effectiveSortOrder === "asc" ? 1 : -1;
-        return 0;
-      });
-    },
-    [effectiveSortBy, effectiveSortOrder],
+  const statusOptions = useMemo(
+    () => [
+      { id: "all" as const, label: t("servicesList.statusAll") },
+      { id: "draft" as const, label: t("servicesList.statusDraft") },
+      { id: "attention" as const, label: t("servicesList.statusAttention") },
+      { id: "ready" as const, label: t("servicesList.statusReady") },
+      { id: "archived" as const, label: t("servicesList.statusArchived") },
+    ],
+    [t],
   );
 
-  const filteredServices = useMemo(() => {
-    let list = activeServices;
-    if (actualSearchQuery.trim()) {
-      const lq = actualSearchQuery.toLowerCase();
-      list = list.filter(
-        (s) => s.name.toLowerCase().includes(lq) || (s.notes && s.notes.toLowerCase().includes(lq)),
-      );
-    }
-    return sortServices(list);
-  }, [activeServices, actualSearchQuery, sortServices]);
+  const clearFilters = useCallback(() => {
+    updateParams({ range: null, type: null, status: null });
+    setSearchQuery?.("");
+  }, [setSearchQuery, updateParams]);
 
-  const filteredArchivedServices = useMemo(() => {
-    let list = archivedServices;
-    if (actualSearchQuery.trim()) {
-      const lq = actualSearchQuery.toLowerCase();
-      list = list.filter(
-        (s) => s.name.toLowerCase().includes(lq) || (s.notes && s.notes.toLowerCase().includes(lq)),
-      );
-    }
-    return sortServices(list);
-  }, [archivedServices, actualSearchQuery, sortServices]);
-
-  const allVisibleServices = useMemo(
-    () => (showArchived ? [...filteredServices, ...filteredArchivedServices] : filteredServices),
-    [showArchived, filteredServices, filteredArchivedServices],
+  const openService = useCallback(
+    (serviceId: string) => navigate(`${slugPrefix}/services/${serviceId}`),
+    [navigate, slugPrefix],
   );
 
-  useEffect(() => {
-    const handleClose = () => setContextMenu(null);
-    window.addEventListener("click", handleClose);
-    window.addEventListener("scroll", handleClose, true);
-    window.addEventListener("resize", handleClose);
-    return () => {
-      window.removeEventListener("click", handleClose);
-      window.removeEventListener("scroll", handleClose, true);
-      window.removeEventListener("resize", handleClose);
-    };
+  const toggleSelection = useCallback((serviceId: string) => {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(serviceId)) next.delete(serviceId);
+      else next.add(serviceId);
+      return next;
+    });
   }, []);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement;
-      const isTyping =
-        target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable;
-      if (isTyping) return;
-
-      if (e.key === "Escape") {
-        setContextMenu(null);
-        setSelectedServiceIds(new Set());
-        setLastClickedId(null);
-        return;
-      }
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
-        e.preventDefault();
-        setSelectedServiceIds(new Set(allVisibleServices.map((s) => s.id)));
-        return;
-      }
-
-      if (e.key === "Delete" || e.key === "Backspace") {
-        if (selectedServiceIds.size === 0) return;
-        e.preventDefault();
-        if (selectedServiceIds.size === 1) {
-          const service = allVisibleServices.find((s) => selectedServiceIds.has(s.id));
-          if (service) setDeleteTarget(service);
-        } else {
-          setIsBatchDeleteOpen(true);
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [allVisibleServices, selectedServiceIds]);
-
-  const { selectionBox, handleMouseDown: handleWorkspaceMouseDown } = useMarqueeSelection({
-    containerRef,
-    enabled: true,
-    selectedIds: selectedServiceIds,
-    onSelectionChange: setSelectedServiceIds,
-    onClearSelection: () => {
-      setSelectedServiceIds(new Set());
-      setLastClickedId(null);
-    },
-  });
-
-  const handleServiceClick = useCallback(
-    (e: React.MouseEvent, service: Service, allDisplayed: Service[]) => {
-      e.stopPropagation();
-
-      if (e.ctrlKey || e.metaKey) {
-        setSelectedServiceIds((prev) => {
-          const next = new Set(prev);
-          if (next.has(service.id)) next.delete(service.id);
-          else next.add(service.id);
-          return next;
-        });
-        setLastClickedId(service.id);
-      } else if (e.shiftKey && lastClickedId) {
-        const allIds = allDisplayed.map((s) => s.id);
-        const idx1 = allIds.indexOf(lastClickedId);
-        const idx2 = allIds.indexOf(service.id);
-        if (idx1 !== -1 && idx2 !== -1) {
-          const start = Math.min(idx1, idx2);
-          const end = Math.max(idx1, idx2);
-          const rangeIds = allIds.slice(start, end + 1);
-          setSelectedServiceIds(new Set(rangeIds));
-        } else {
-          setSelectedServiceIds(new Set([service.id]));
-        }
-        setLastClickedId(service.id);
-      } else {
-        if (selectedServiceIds.size === 1 && selectedServiceIds.has(service.id)) {
-          navigate(`${slugPrefix}/services/${service.id}`);
-          return;
-        }
-        setSelectedServiceIds(new Set([service.id]));
-        setLastClickedId(service.id);
-      }
-    },
-    [navigate, slugPrefix, lastClickedId, selectedServiceIds],
-  );
-
-  const openContextMenu = useCallback(
-    (e: React.MouseEvent, service?: Service) => {
-      e.preventDefault();
-      e.stopPropagation();
-
-      if (service) {
-        if (!selectedServiceIds.has(service.id)) {
-          setSelectedServiceIds(new Set([service.id]));
-          setLastClickedId(service.id);
-        }
-      }
-
-      const x = Math.max(12, Math.min(e.clientX, window.innerWidth - 240));
-      const y = Math.max(12, Math.min(e.clientY, window.innerHeight - 320));
-      const isMulti = service
-        ? selectedServiceIds.size > 1 && selectedServiceIds.has(service.id)
-        : false;
-
-      setContextMenu({ x, y, service: service ?? null, isMulti });
-    },
-    [selectedServiceIds],
-  );
-
-  const handleCanvasContextMenu = useCallback(
-    (e: React.MouseEvent) => {
-      if ((e.target as HTMLElement).closest("[data-item-id]")) return;
-      openContextMenu(e);
-    },
-    [openContextMenu],
-  );
 
   const handleCreateServiceSubmit = async (data: { name: string; date: string; notes: string }) => {
     const newService = await createService({
@@ -345,521 +296,576 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     setEditTarget(null);
   };
 
-  const handleDuplicateService = async (service: Service) => {
-    const fullElements =
-      service.elements ??
-      (servicesQuery.data || []).find((item: Service) => item.id === service.id)?.elements ??
-      [];
+  const handleRescheduleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!rescheduleTarget || !rescheduleDate) return;
+    try {
+      await updateService({
+        id: rescheduleTarget.service.id,
+        data: {
+          date: new Date(`${rescheduleDate}T00:00:00`).toISOString(),
+          updatedAt: rescheduleTarget.service.updatedAt,
+        },
+      });
+      track("service_rescheduled");
+      setRescheduleTarget(null);
+    } catch {
+      return;
+    }
+  };
+
+  const handleDuplicateService = async (entry: ServiceListEntry) => {
     await createService({
-      name: `${service.name}${t("common.copySuffix")}`,
-      date: service.date,
-      notes: service.notes || "",
-      elements: fullElements,
+      name: `${entry.service.name}${t("common.copySuffix")}`,
+      date: entry.service.date,
+      notes: entry.service.notes || "",
+      elements: entry.service.elements ?? [],
     });
-    track("service_duplicated", { element_count: fullElements.length });
+    track("service_duplicated", { element_count: entry.service.elements?.length ?? 0 });
   };
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
-    await deleteService(deleteTarget.id);
+    await deleteService(deleteTarget.service.id);
     track("service_deleted", { count: 1 });
-    setSelectedServiceIds((prev) => {
-      const next = new Set(prev);
-      next.delete(deleteTarget.id);
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      next.delete(deleteTarget.service.id);
       return next;
     });
     setDeleteTarget(null);
   };
 
-  const handleArchiveToggle = async (service: Service) => {
-    const nextArchived = !service.archived;
+  const handleArchiveToggle = async (entry: ServiceListEntry) => {
+    const nextArchived = !entry.service.archived;
     try {
       await updateService({
-        id: service.id,
+        id: entry.service.id,
         data: {
           archived: nextArchived,
-          updatedAt: service.updatedAt,
+          updatedAt: entry.service.updatedAt,
         },
       });
       track("service_archived", { archived: nextArchived });
       setArchiveTarget(null);
-      setContextMenu(null);
+      setIsBatchArchiveOpen(false);
     } catch {
       return;
     }
   };
 
   const handleBatchDelete = async () => {
-    const ids = Array.from(selectedServiceIds);
+    const ids = Array.from(selectedIds);
     await Promise.all(ids.map((id) => deleteService(id)));
     track("service_deleted", { count: ids.length });
-    setSelectedServiceIds(new Set());
+    setSelectedIds(new Set());
     setIsBatchDeleteOpen(false);
   };
 
   const handleBatchArchive = async () => {
-    const ids = Array.from(selectedServiceIds);
-    const updates = ids.map((id) => {
-      const service = allVisibleServices.find((s) => s.id === id);
-      if (service) {
-        return updateService({
-          id,
-          data: {
-            archived: !service.archived,
-            updatedAt: service.updatedAt,
-          },
-        });
-      }
-      return Promise.resolve();
-    });
+    const updates = selectedEntries.map((entry) =>
+      updateService({
+        id: entry.service.id,
+        data: {
+          archived: !entry.service.archived,
+          updatedAt: entry.service.updatedAt,
+        },
+      }),
+    );
     await Promise.all(updates);
-    setSelectedServiceIds(new Set());
+    setSelectedIds(new Set());
     setIsBatchArchiveOpen(false);
   };
 
-  if (servicesQuery.isLoading) {
-    return (
-      <div className="flex-1 flex items-center justify-center p-12">
-        <Spinner label={t("servicesPage.loading")} />
-      </div>
-    );
-  }
+  const handlePrintSelected = () => {
+    if (selectedEntries.length === 0) return;
+    printServices(selectedEntries.map((entry) => ({ service: entry.service, songs: allSongs })));
+  };
 
-  const hasNoItemsToShow =
-    activeServices.length === 0 &&
-    (!showArchived || (archivedServices.length === 0 && !archivedServicesQuery.isLoading));
+  const openReschedule = (entry: ServiceListEntry) => {
+    setRescheduleDate(entry.dateKey);
+    setRescheduleTarget(entry);
+    setMenu(null);
+  };
 
-  if (hasNoItemsToShow && !actualSearchQuery) {
+  const renderActiveFilters = () => {
+    if (!hasActiveFilters) return null;
+    const chips: { key: string; label: string; onRemove: () => void }[] = [];
+    if (searchQuery.trim()) {
+      chips.push({
+        key: "search",
+        label: `"${searchQuery.trim()}"`,
+        onRemove: () => setSearchQuery?.(""),
+      });
+    }
+    if (range !== "any") {
+      const option = rangeOptions.find((item) => item.id === range);
+      if (option) {
+        chips.push({
+          key: "range",
+          label: option.label,
+          onRemove: () => updateParams({ range: null }),
+        });
+      }
+    }
+    if (typeFilter !== "all") {
+      const option = typeOptions.find((item) => item.id === typeFilter);
+      chips.push({
+        key: "type",
+        label: option?.label ?? typeFilter,
+        onRemove: () => updateParams({ type: null }),
+      });
+    }
+    if (statusFilter !== "all") {
+      const option = statusOptions.find((item) => item.id === statusFilter);
+      if (option) {
+        chips.push({
+          key: "status",
+          label: option.label,
+          onRemove: () => updateParams({ status: null }),
+        });
+      }
+    }
+
     return (
       <div
-        className="flex-1 flex flex-col w-full animate-in fade-in duration-500 overflow-y-auto h-full p-6"
-        onContextMenu={handleCanvasContextMenu}
+        className="flex flex-wrap items-center gap-2"
+        aria-label={t("servicesList.activeFilters")}
       >
-        <EmptyState
-          icon={<Calendar className="w-12 h-12 text-m3-primary opacity-40" />}
-          title={t("servicesPage.noServicesTitle")}
-          description={t("servicesPage.noServicesDesc")}
-          actionLabel={emptyStateAction}
-          onAction={canCreateService ? () => setIsCreateModalOpen(true) : undefined}
-        />
-        {contextMenu && contextMenu.service === null && (
-          <div
-            role="menu"
-            tabIndex={-1}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setContextMenu(null);
-            }}
-            style={{ top: contextMenu.y, left: contextMenu.x }}
-            className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
-            onClick={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onContextMenu={(e) => e.preventDefault()}
+        {chips.map((chip) => (
+          <button
+            key={chip.key}
+            type="button"
+            onClick={chip.onRemove}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-m3-border bg-m3-card px-3 text-xs font-medium text-m3-text transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary"
+            aria-label={t("servicesList.removeFilter", { filter: chip.label })}
           >
-            <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border mb-0.5 truncate">
-              {t("common.services")}
-            </div>
-            <Can permission="service.create">
-              <button
-                type="button"
-                onClick={() => {
-                  setContextMenu(null);
-                  setIsCreateModalOpen(true);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <Plus className="w-4 h-4 text-m3-secondary shrink-0" />
-                <span>{t("addressBar.newService")}</span>
-              </button>
-            </Can>
-          </div>
-        )}
-        <Modal
-          isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-          title={t("servicesPage.createServiceTitle")}
+            <span className="max-w-48 truncate">{chip.label}</span>
+            <X className="h-3 w-3 shrink-0 text-m3-secondary" aria-hidden="true" />
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={clearFilters}
+          className="min-h-8 rounded-md px-2 text-xs font-semibold text-m3-primary hover:bg-m3-primary/10 focus-visible:outline-2 focus-visible:outline-m3-primary"
         >
-          <ServiceForm
-            onSubmit={handleCreateServiceSubmit}
-            onCancel={() => setIsCreateModalOpen(false)}
-            isLoading={isCreating}
-          />
-        </Modal>
+          {t("servicesList.clearFilters")}
+        </button>
       </div>
     );
-  }
+  };
+
+  const renderContent = () => {
+    if (servicesQuery.isLoading) {
+      return (
+        <div className="space-y-6" aria-busy="true" aria-label={t("servicesList.loading")}>
+          {[0, 1].map((group) => (
+            <div key={group} className="space-y-2">
+              <div className="h-5 w-32 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+              <div className="divide-y divide-m3-border/50 overflow-hidden rounded-lg border border-m3-border bg-m3-card">
+                {[0, 1, 2].map((row) => (
+                  <div key={row} className="flex items-center gap-3 px-4 py-4">
+                    <div className="h-10 w-12 shrink-0 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-1/2 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+                      <div className="h-3 w-2/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    if (servicesQuery.isError) {
+      return (
+        <EmptyState
+          icon={<AlertTriangle className="h-8 w-8 text-m3-warning" />}
+          title={t("servicesList.errorTitle")}
+          description={t("servicesList.errorDesc")}
+          actionLabel={t("servicesList.retry")}
+          onAction={() => void servicesQuery.refetch()}
+        />
+      );
+    }
+
+    if (allEntries.length === 0 && !hasActiveFilters) {
+      return (
+        <EmptyState
+          icon={<Calendar className="h-8 w-8" />}
+          title={t("servicesList.noServicesTitle")}
+          description={t("servicesList.noServicesDesc")}
+          actionLabel={canCreateService ? emptyStateAction : undefined}
+          onAction={canCreateService ? () => setIsCreateModalOpen(true) : undefined}
+        />
+      );
+    }
+
+    if (filteredEntries.length === 0) {
+      if (statusFilter === "archived") {
+        return (
+          <EmptyState
+            icon={<Archive className="h-8 w-8" />}
+            title={t("servicesList.noArchivedTitle")}
+            description={t("servicesList.noArchivedDesc")}
+          />
+        );
+      }
+      if (hasActiveFilters) {
+        return (
+          <EmptyState
+            icon={<Calendar className="h-8 w-8" />}
+            title={t("servicesList.noMatchTitle")}
+            description={t("servicesList.noMatchDesc")}
+            actionLabel={t("servicesList.clearFilters")}
+            onAction={clearFilters}
+          />
+        );
+      }
+      if (period === "past") {
+        return (
+          <EmptyState
+            icon={<Calendar className="h-8 w-8" />}
+            title={t("servicesList.noPastTitle")}
+            description={t("servicesList.noPastDesc")}
+          />
+        );
+      }
+      return (
+        <EmptyState
+          icon={<Calendar className="h-8 w-8" />}
+          title={t("servicesList.noUpcomingTitle")}
+          description={t("servicesList.noUpcomingDesc")}
+          actionLabel={canCreateService ? t("servicesList.newService") : undefined}
+          onAction={canCreateService ? () => setIsCreateModalOpen(true) : undefined}
+        />
+      );
+    }
+
+    return (
+      <div className="space-y-7 pb-24">
+        {groups.map((group) => {
+          const [year, month] = group.key.split("-").map(Number);
+          const label = new Date(year, month - 1, 1).toLocaleDateString(locale, {
+            month: "long",
+            year: "numeric",
+          });
+          return (
+            <section key={group.key} aria-labelledby={`service-month-${group.key}`}>
+              <div className="sticky top-0 z-10 -mx-1 mb-2 flex items-baseline justify-between gap-3 bg-m3-bg px-1 py-2">
+                <h2
+                  id={`service-month-${group.key}`}
+                  className="text-title capitalize text-m3-text"
+                >
+                  {label}
+                </h2>
+                <span className="text-caption tabular-nums">
+                  {tc("servicesList.monthCount", group.entries.length)}
+                </span>
+              </div>
+              <ul className="divide-y divide-m3-border/50 overflow-hidden rounded-lg border border-m3-border bg-m3-card">
+                {group.entries.map((entry) => (
+                  <ServiceListItem
+                    key={entry.service.id}
+                    entry={entry}
+                    locale={locale}
+                    selected={selectedIds.has(entry.service.id)}
+                    selectable={selectable}
+                    onToggleSelect={() => toggleSelection(entry.service.id)}
+                    onOpen={() => openService(entry.service.id)}
+                    onOpenMenu={({ x, y }) => setMenu({ x, y, entry })}
+                  />
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const next = summary.next;
+  const nextDate = next
+    ? new Date(`${next.dateKey}T00:00:00`).toLocaleDateString(locale, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      })
+    : null;
 
   return (
-    <div
-      role="presentation"
-      className="flex-1 flex flex-col w-full space-y-6 animate-in fade-in duration-300 overflow-y-auto h-full relative select-none p-6"
-      onMouseDown={handleWorkspaceMouseDown}
-      onContextMenu={handleCanvasContextMenu}
-      ref={containerRef}
-    >
-      {viewMode === "grid" ? (
-        <div
-          className={
-            density === "compact"
-              ? "grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3.5"
-              : "grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
-          }
-        >
-          {filteredServices.length === 0 && !showArchived ? (
-            <div className="col-span-full text-center py-20 text-label opacity-80">
-              {t("servicesPage.noMatch")}
-            </div>
-          ) : (
-            filteredServices.map((service) => (
-              <ServiceGridCard
-                key={service.id}
-                service={service}
-                isSelected={selectedServiceIds.has(service.id)}
-                density={density}
-                locale={locale}
-                language={language}
-                onClick={(e) => handleServiceClick(e, service, filteredServices)}
-                onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
-                onContextMenu={(e) => openContextMenu(e, service)}
-              />
-            ))
-          )}
+    <div className="relative flex min-h-0 flex-1 flex-col bg-m3-bg">
+      <div className="shrink-0 border-b border-m3-border/60 px-4 pb-4 pt-5 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
+          <Tabs
+            aria-label={t("servicesList.periodLabel")}
+            items={[
+              {
+                id: "upcoming",
+                label: t("servicesList.tabWithCount", {
+                  label: t("servicesList.tabUpcoming"),
+                  count: summary.upcomingCount,
+                }),
+              },
+              {
+                id: "past",
+                label: t("servicesList.tabWithCount", {
+                  label: t("servicesList.tabPast"),
+                  count: pastCount,
+                }),
+              },
+              {
+                id: "all",
+                label: t("servicesList.tabAll"),
+              },
+            ]}
+            value={period}
+            onChange={(value) => updateParams({ period: value === "upcoming" ? null : value })}
+            className="min-w-0"
+          />
 
-          {showArchived && (
-            <>
-              <div className="col-span-full flex items-center gap-3 mt-4 mb-2">
-                <div className="h-px flex-1 bg-amber-500/20" />
-                <span className="text-label text-amber-600 dark:text-amber-400 flex items-center gap-2">
-                  <Archive className="w-3.5 h-3.5" />
-                  {t("servicesPage.archivedTitle", {
-                    count: filteredArchivedServices.length,
-                  })}
-                  {archivedServicesQuery.isLoading && <Spinner size="sm" />}
-                </span>
-                <div className="h-px flex-1 bg-amber-500/20" />
-              </div>
-              {filteredArchivedServices.length === 0 && !archivedServicesQuery.isLoading ? (
-                <div className="col-span-full text-center py-8 text-m3-secondary text-xs opacity-60">
-                  {t("servicesPage.noArchived")}
-                </div>
-              ) : (
-                filteredArchivedServices.map((service) => (
-                  <ServiceGridCard
-                    key={service.id}
-                    service={service}
-                    isSelected={selectedServiceIds.has(service.id)}
-                    isArchived
-                    density={density}
-                    locale={locale}
-                    language={language}
-                    onClick={(e) => handleServiceClick(e, service, filteredArchivedServices)}
-                    onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
-                    onContextMenu={(e) => openContextMenu(e, service)}
-                  />
-                ))
-              )}
-            </>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <SpringDropdown<ServiceRange>
+              mode="single"
+              ariaLabel={t("servicesList.rangeLabel")}
+              options={rangeOptions}
+              selected={range}
+              onChange={(value) => updateParams({ range: value === "any" ? null : value })}
+              startAdornment={<Calendar className="h-3.5 w-3.5" />}
+            />
+            <SpringDropdown
+              mode="single"
+              ariaLabel={t("servicesList.typeLabel")}
+              options={typeOptions}
+              selected={typeFilter}
+              onChange={(value) => updateParams({ type: value === "all" ? null : value })}
+            />
+            <SpringDropdown<ServiceStatusFilter>
+              mode="single"
+              ariaLabel={t("servicesList.statusLabel")}
+              options={statusOptions}
+              selected={statusFilter}
+              onChange={(value) =>
+                updateParams({
+                  status: value === "all" ? null : value,
+                  ...(value === "archived" ? { period: "all" } : {}),
+                })
+              }
+            />
+          </div>
         </div>
-      ) : (
-        <div className="overflow-x-auto border border-m3-border/40 rounded-3xl bg-m3-card shadow-sm">
-          <table className="w-full text-left border-collapse select-none">
-            <thead>
-              <tr className="bg-m3-sidebar/40 border-b border-m3-border">
-                <th className={`text-label ${density === "compact" ? "py-2.5 px-4" : "py-4 px-6"}`}>
-                  {t("servicesPage.serviceName")}
-                </th>
-                <th className={`text-label ${density === "compact" ? "py-2.5 px-4" : "py-4 px-6"}`}>
-                  {t("common.type")}
-                </th>
-                <th className={`text-label ${density === "compact" ? "py-2.5 px-4" : "py-4 px-6"}`}>
-                  {t("servicesPage.scheduledDate")}
-                </th>
-                <th
-                  className={`text-label ${density === "compact" ? "py-2.5 px-4" : "py-4 px-6"} text-right`}
-                >
-                  {t("servicesPage.actions")}
-                </th>
-              </tr>
-            </thead>
-            <tbody
-              className={`divide-y divide-m3-border/30 ${density === "compact" ? "text-xs" : "text-[13px]"} font-bold`}
-            >
-              {filteredServices.length === 0 && !showArchived ? (
-                <tr>
-                  <td colSpan={4} className="text-center py-12 text-m3-secondary opacity-60">
-                    {t("servicesPage.noMatch")}
-                  </td>
-                </tr>
-              ) : (
-                filteredServices.map((service) => (
-                  <ServiceTableRow
-                    key={service.id}
-                    service={service}
-                    isSelected={selectedServiceIds.has(service.id)}
-                    density={density}
-                    locale={locale}
-                    language={language}
-                    onClick={(e) => handleServiceClick(e, service, filteredServices)}
-                    onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
-                    onContextMenu={(e) => openContextMenu(e, service)}
-                  />
-                ))
-              )}
 
-              {showArchived && (
-                <>
-                  <tr>
-                    <td colSpan={4} className="py-3 px-6 bg-amber-50/50 dark:bg-amber-950/20">
-                      <span className="text-label text-amber-600 dark:text-amber-400 flex items-center gap-2">
-                        <Archive className="w-3.5 h-3.5" />
-                        {t("servicesPage.archivedTitle", {
-                          count: filteredArchivedServices.length,
-                        })}
-                        {archivedServicesQuery.isLoading && <Spinner size="sm" />}
-                      </span>
-                    </td>
-                  </tr>
-                  {filteredArchivedServices.length === 0 && !archivedServicesQuery.isLoading ? (
-                    <tr>
-                      <td
-                        colSpan={4}
-                        className="text-center py-6 text-m3-secondary text-xs opacity-60"
-                      >
-                        {t("servicesPage.noArchived")}
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredArchivedServices.map((service) => (
-                      <ServiceTableRow
-                        key={service.id}
-                        service={service}
-                        isSelected={selectedServiceIds.has(service.id)}
-                        isArchived
-                        density={density}
-                        locale={locale}
-                        language={language}
-                        onClick={(e) => handleServiceClick(e, service, filteredArchivedServices)}
-                        onDoubleClick={() => navigate(`${slugPrefix}/services/${service.id}`)}
-                        onContextMenu={(e) => openContextMenu(e, service)}
-                      />
-                    ))
-                  )}
-                </>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
+        <div className="mt-3">{renderActiveFilters()}</div>
+      </div>
 
-      <BatchActionFloatingBar
-        selectedCount={selectedServiceIds.size}
-        itemLabel={t("common.services")}
-        onPrint={() => {
-          const selected = allServices.filter((s) => selectedServiceIds.has(s.id));
-          if (selected.length > 0) {
-            printServices(selected.map((service) => ({ service, songs: allSongs })));
-          }
-        }}
-        onArchive={() => setIsBatchArchiveOpen(true)}
-        onDelete={() => setIsBatchDeleteOpen(true)}
-        onCancel={() => {
-          setSelectedServiceIds(new Set());
-          setLastClickedId(null);
-        }}
-      />
-
-      {contextMenu && (
-        <div
-          role="menu"
-          tabIndex={-1}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setContextMenu(null);
-          }}
-          style={{ top: contextMenu.y, left: contextMenu.x }}
-          className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
-          onClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          {contextMenu.service === null ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border mb-0.5 truncate">
-                {t("common.services")}
-              </div>
-              <Can permission="service.create">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setContextMenu(null);
-                    setIsCreateModalOpen(true);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-                >
-                  <Plus className="w-4 h-4 text-m3-secondary shrink-0" />
-                  <span>{t("addressBar.newService")}</span>
-                </button>
-              </Can>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedServiceIds(new Set(allVisibleServices.map((s) => s.id)));
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <CheckSquare className="w-4 h-4 text-m3-secondary shrink-0" />
-                <span>{t("explorer.contextMenu.selectAll")}</span>
-              </button>
-            </>
-          ) : contextMenu.isMulti ? (
-            <>
-              <div className="px-3 py-1.5 text-label border-b border-m3-border mb-0.5 flex items-center justify-between">
-                <span>{t("servicesPage.multiSelect")}</span>
-                <Badge variant="sky">{selectedServiceIds.size}</Badge>
-              </div>
-              <button
-                onClick={() => {
-                  const selected = allServices.filter((s) => selectedServiceIds.has(s.id));
-                  if (selected.length > 0) {
-                    printServices(selected.map((service) => ({ service, songs: allSongs })));
-                  }
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <Printer className="w-4 h-4 text-m3-secondary" />
-                <span>
-                  {t("print.buttons.printCount", {
-                    count: selectedServiceIds.size,
-                  })}
-                </span>
-              </button>
-              <button
-                onClick={() => {
-                  setIsBatchArchiveOpen(true);
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <Archive className="w-4 h-4 text-m3-secondary" />
-                <span>
-                  {t("servicesPage.archiveCount", {
-                    count: selectedServiceIds.size,
-                  })}
-                </span>
-              </button>
-              <button
-                onClick={() => {
-                  setIsBatchDeleteOpen(true);
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-danger hover:bg-m3-danger/10 font-semibold transition-colors text-left cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4 text-m3-danger" />
-                <span>
-                  {t("servicesPage.deleteCount", {
-                    count: selectedServiceIds.size,
-                  })}
-                </span>
-              </button>
-              <div className="my-1 border-t border-m3-border" />
-              <button
-                onClick={() => {
-                  setSelectedServiceIds(new Set());
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <X className="w-4 h-4 text-m3-secondary" />
-                <span>{t("servicesPage.deselect")}</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="px-3 py-1.5 text-label border-b border-m3-border mb-0.5 truncate">
-                {contextMenu.service.name}
-              </div>
-
-              <button
-                onClick={() => {
-                  navigate(`${slugPrefix}/services/${contextMenu.service!.id}`);
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <Calendar className="w-4 h-4 text-m3-secondary" />
-                <span>{t("servicesPage.openService")}</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setEditTarget(contextMenu.service);
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <Edit2 className="w-4 h-4 text-m3-secondary" />
-                <span>{t("servicesPage.editNameDate")}</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  handleDuplicateService(contextMenu.service!);
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <Copy className="w-4 h-4 text-m3-secondary" />
-                <span>{t("servicesPage.duplicate")}</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  if (contextMenu.service) {
-                    printService(contextMenu.service, allSongs);
-                  }
-                  setContextMenu(null);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                <Printer className="w-4 h-4 text-m3-secondary" />
-                <span>{t("print.buttons.printServiceShort")}</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  handleArchiveToggle(contextMenu.service!);
-                }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-              >
-                {contextMenu.service.archived ? (
-                  <ArchiveRestore className="w-4 h-4 text-m3-secondary" />
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
+        {allEntries.length > 0 ? (
+          <Surface variant="default" padding="none" className="mb-6 overflow-hidden">
+            <div className="flex flex-col lg:flex-row">
+              <div className="min-w-0 flex-1 border-b border-m3-border/60 p-4 lg:border-b-0 lg:border-r">
+                <p className="text-label">{t("servicesList.nextService")}</p>
+                {next ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openService(next.service.id)}
+                      className="mt-1 block max-w-full truncate rounded-sm text-left text-title text-m3-text hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+                    >
+                      {next.service.name}
+                    </button>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-secondary">
+                      <span>{nextDate}</span>
+                      {next.startTime ? (
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          {next.startTime}
+                        </span>
+                      ) : null}
+                      {next.location ? (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          {next.location}
+                        </span>
+                      ) : null}
+                      <Badge variant={STATUS_VARIANT[next.status]}>
+                        {next.status === "draft"
+                          ? t("servicesList.statusDraft")
+                          : next.status === "attention"
+                            ? t("servicesList.statusAttention")
+                            : t("servicesList.statusReady")}
+                      </Badge>
+                    </div>
+                  </>
                 ) : (
-                  <Archive className="w-4 h-4 text-m3-secondary" />
+                  <p className="mt-1 text-body text-m3-secondary">
+                    {t("servicesList.noUpcomingTitle")}
+                  </p>
                 )}
-                <span>
-                  {contextMenu.service.archived
-                    ? t("servicesPage.activateService")
-                    : t("servicesPage.archiveService")}
-                </span>
-              </button>
+              </div>
 
-              <div className="my-1 border-t border-m3-border" />
+              <div className="grid grid-cols-3 divide-x divide-m3-border/60 lg:w-105">
+                <div className="px-3 py-3 sm:px-4">
+                  <p className="text-caption">{t("servicesList.statsNext30")}</p>
+                  <p className="mt-1 text-title tabular-nums">{summary.windowCount}</p>
+                </div>
+                <div className="px-3 py-3 sm:px-4">
+                  <p className="text-caption">{t("servicesList.statsNeedsPrep")}</p>
+                  <p className="mt-1 text-title tabular-nums">{summary.needsPreparation}</p>
+                </div>
+                <div className="px-3 py-3 sm:px-4">
+                  <p className="text-caption">{t("servicesList.statsAssignments")}</p>
+                  <p className="mt-1 text-title tabular-nums">{summary.assignmentsPending}</p>
+                </div>
+              </div>
+            </div>
+          </Surface>
+        ) : null}
 
-              <button
+        {renderContent()}
+      </div>
+
+      {menu ? (
+        <ContextMenuSurface
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          ariaLabel={t("servicesList.actionsFor", { name: menu.entry.service.name })}
+        >
+          <ContextMenuLabel>{menu.entry.service.name}</ContextMenuLabel>
+          <ContextMenuItem
+            onClick={() => {
+              openService(menu.entry.service.id);
+              setMenu(null);
+            }}
+          >
+            <Calendar className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+            {t("servicesPage.openService")}
+          </ContextMenuItem>
+
+          {canUpdateService ? (
+            <ContextMenuItem
+              onClick={() => {
+                setEditTarget(menu.entry.service);
+                setMenu(null);
+              }}
+            >
+              <Edit3 className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("servicesPage.editNameDate")}
+            </ContextMenuItem>
+          ) : null}
+
+          {canUpdateService ? (
+            <ContextMenuItem onClick={() => openReschedule(menu.entry)}>
+              <Clock className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("servicesList.reschedule")}
+            </ContextMenuItem>
+          ) : null}
+
+          {canCreateService ? (
+            <ContextMenuItem
+              onClick={() => {
+                void handleDuplicateService(menu.entry);
+                setMenu(null);
+              }}
+            >
+              <Copy className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("servicesPage.duplicate")}
+            </ContextMenuItem>
+          ) : null}
+
+          <ContextMenuItem
+            onClick={() => {
+              printService(menu.entry.service, allSongs);
+              setMenu(null);
+            }}
+          >
+            <Printer className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+            {t("print.buttons.printServiceShort")}
+          </ContextMenuItem>
+
+          {canUpdateService ? (
+            <ContextMenuItem
+              onClick={() => {
+                setArchiveTarget(menu.entry);
+                setMenu(null);
+              }}
+            >
+              {menu.entry.service.archived ? (
+                <ArchiveRestore className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              ) : (
+                <Archive className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              )}
+              {menu.entry.service.archived
+                ? t("servicesPage.activateService")
+                : t("servicesPage.archiveService")}
+            </ContextMenuItem>
+          ) : null}
+
+          {canDeleteService ? (
+            <>
+              <ContextMenuSeparator />
+              <ContextMenuItem
                 onClick={() => {
-                  setDeleteTarget(contextMenu.service);
-                  setContextMenu(null);
+                  setDeleteTarget(menu.entry);
+                  setMenu(null);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-danger hover:bg-m3-danger/10 font-semibold transition-colors text-left cursor-pointer"
+                className="text-m3-danger hover:bg-m3-danger/10"
               >
-                <Trash2 className="w-4 h-4 text-m3-danger" />
-                <span>{t("servicesPage.deleteService")}</span>
-              </button>
+                <Trash2 className="h-4 w-4 text-m3-danger" aria-hidden="true" />
+                {t("servicesPage.deleteService")}
+              </ContextMenuItem>
             </>
-          )}
+          ) : null}
+        </ContextMenuSurface>
+      ) : null}
+
+      {selectedIds.size > 0 ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center px-4">
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-xl border border-m3-border bg-m3-card p-2 shadow-lg">
+            <span className="px-2 text-xs font-semibold text-m3-text">
+              {t("servicesList.selectedCount", { count: selectedIds.size })}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Printer className="h-4 w-4" />}
+              onClick={handlePrintSelected}
+            >
+              {t("print.buttons.printServiceShort")}
+            </Button>
+            {canUpdateService ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Archive className="h-4 w-4" />}
+                onClick={() => setIsBatchArchiveOpen(true)}
+              >
+                {t("servicesPage.archive")}
+              </Button>
+            ) : null}
+            {canDeleteService ? (
+              <Button
+                variant="danger"
+                size="sm"
+                icon={<Trash2 className="h-4 w-4" />}
+                onClick={() => setIsBatchDeleteOpen(true)}
+              >
+                {t("servicesPage.deleteService")}
+              </Button>
+            ) : null}
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<X className="h-4 w-4" />}
+              onClick={() => setSelectedIds(new Set())}
+            >
+              {t("servicesPage.deselect")}
+            </Button>
+          </div>
         </div>
-      )}
+      ) : null}
 
       <Modal
         isOpen={isCreateModalOpen}
@@ -870,6 +876,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
           onSubmit={handleCreateServiceSubmit}
           onCancel={() => setIsCreateModalOpen(false)}
           isLoading={isCreating}
+          language={language}
         />
       </Modal>
 
@@ -878,7 +885,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         onClose={() => setEditTarget(null)}
         title={t("servicesPage.editServiceTitle")}
       >
-        {editTarget && (
+        {editTarget ? (
           <ServiceForm
             initialValues={{
               name: editTarget.name,
@@ -888,8 +895,38 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
             onSubmit={handleEditServiceSubmit}
             onCancel={() => setEditTarget(null)}
             isLoading={isUpdating}
+            language={language}
           />
-        )}
+        ) : null}
+      </Modal>
+
+      <Modal
+        isOpen={!!rescheduleTarget}
+        onClose={() => setRescheduleTarget(null)}
+        title={t("servicesList.rescheduleTitle")}
+      >
+        {rescheduleTarget ? (
+          <form onSubmit={handleRescheduleSubmit} className="flex flex-col gap-4">
+            <p className="text-muted">
+              {t("servicesList.rescheduleHint", { name: rescheduleTarget.service.name })}
+            </p>
+            <Input
+              label={t("servicesList.rescheduleDate")}
+              type="date"
+              value={rescheduleDate}
+              onChange={(event) => setRescheduleDate(event.target.value)}
+              required
+            />
+            <div className="mt-2 flex items-center justify-end gap-3 border-t border-m3-border pt-4">
+              <Button type="button" variant="ghost" onClick={() => setRescheduleTarget(null)}>
+                {t("common.cancel")}
+              </Button>
+              <Button type="submit" variant="primary" isLoading={isUpdating}>
+                {t("common.save")}
+              </Button>
+            </div>
+          </form>
+        ) : null}
       </Modal>
 
       <ConfirmDialog
@@ -898,7 +935,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         onConfirm={handleDeleteConfirm}
         title={t("servicesPage.deleteService")}
         message={t("servicesPage.deleteServiceMessage", {
-          name: deleteTarget?.name || "",
+          name: deleteTarget?.service.name || "",
         })}
         confirmText={t("servicesPage.deleteService")}
       />
@@ -909,16 +946,18 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         onClose={() => setArchiveTarget(null)}
         onConfirm={() => archiveTarget && handleArchiveToggle(archiveTarget)}
         title={
-          archiveTarget?.archived
+          archiveTarget?.service.archived
             ? t("servicesPage.activateService")
             : t("servicesPage.archiveService")
         }
         message={t("servicesPage.archiveServiceMessage", {
-          action: archiveTarget?.archived ? t("servicesPage.activate") : t("servicesPage.archive"),
-          name: archiveTarget?.name || "",
+          action: archiveTarget?.service.archived
+            ? t("servicesPage.activate")
+            : t("servicesPage.archive"),
+          name: archiveTarget?.service.name || "",
         })}
         confirmText={
-          archiveTarget?.archived
+          archiveTarget?.service.archived
             ? t("servicesPage.activateService")
             : t("servicesPage.archiveService")
         }
@@ -928,12 +967,8 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         isOpen={isBatchDeleteOpen}
         onClose={() => setIsBatchDeleteOpen(false)}
         onConfirm={handleBatchDelete}
-        title={t("servicesPage.deleteAllTitle", {
-          count: selectedServiceIds.size,
-        })}
-        message={t("servicesPage.deleteAllMessage", {
-          count: selectedServiceIds.size,
-        })}
+        title={t("servicesPage.deleteAllTitle", { count: selectedIds.size })}
+        message={t("servicesPage.deleteAllMessage", { count: selectedIds.size })}
         confirmText={t("servicesPage.deleteAll")}
       />
 
@@ -942,16 +977,10 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         isOpen={isBatchArchiveOpen}
         onClose={() => setIsBatchArchiveOpen(false)}
         onConfirm={handleBatchArchive}
-        title={t("servicesPage.archiveAllTitle", {
-          count: selectedServiceIds.size,
-        })}
-        message={t("servicesPage.archiveAllMessage", {
-          count: selectedServiceIds.size,
-        })}
+        title={t("servicesPage.archiveAllTitle", { count: selectedIds.size })}
+        message={t("servicesPage.archiveAllMessage", { count: selectedIds.size })}
         confirmText={t("servicesPage.archiveAll")}
       />
-
-      <MarqueeSelectionBox box={selectionBox} />
     </div>
   );
 };

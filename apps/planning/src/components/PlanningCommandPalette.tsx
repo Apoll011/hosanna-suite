@@ -20,8 +20,6 @@ import {
   CalendarPlus,
   Church,
   ChevronRight,
-  LayoutGrid,
-  List,
   LogOut,
   Moon,
   Plus,
@@ -41,9 +39,7 @@ type PlanningCommandPaletteProps = {
   sidebarCollapsed: boolean;
   toggleSidebar: () => void;
   toggleTheme: () => void;
-  setViewMode: (mode: "grid" | "list") => void;
   printService: (service: Service, songs?: Song[]) => void;
-  showServiceViewActions: boolean;
 };
 
 function PaletteActions({
@@ -55,9 +51,7 @@ function PaletteActions({
   sidebarCollapsed,
   toggleSidebar,
   toggleTheme,
-  setViewMode,
   printService,
-  showServiceViewActions,
 }: PlanningCommandPaletteProps) {
   const { t, language } = useI18n();
   const { granted: canCreateAgenda } = useCan("agenda.create");
@@ -178,26 +172,6 @@ function PaletteActions({
             } satisfies CommandAction,
           ]
         : []),
-      ...(showServiceViewActions
-        ? [
-            {
-              id: "planning-view-grid",
-              name: t("commandPalette.viewGrid"),
-              keywords: "grid cards view",
-              section: t("commandPalette.sections.visualization"),
-              icon: <LayoutGrid className="h-4 w-4 text-m3-secondary" />,
-              perform: () => setViewMode("grid"),
-            } satisfies CommandAction,
-            {
-              id: "planning-view-list",
-              name: t("commandPalette.viewList"),
-              keywords: "list table view",
-              section: t("commandPalette.sections.visualization"),
-              icon: <List className="h-4 w-4 text-m3-secondary" />,
-              perform: () => setViewMode("list"),
-            } satisfies CommandAction,
-          ]
-        : []),
     ],
     [
       canCreateAgenda,
@@ -209,9 +183,7 @@ function PaletteActions({
       navigate,
       printEvent,
       printService,
-      setViewMode,
       sidebarCollapsed,
-      showServiceViewActions,
       slugPrefix,
       t,
       toggleSidebar,

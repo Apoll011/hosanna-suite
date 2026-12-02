@@ -76,6 +76,22 @@ manual (Share > Add to Home Screen on iOS, File > Add to Dock on macOS). Firefox
 desktop does not offer PWA installation. Installed windows keep Planning's
 standalone display mode; external auth redirects still open the auth app.
 
+## Services list
+
+The Services page is an operational agenda, not a file explorer. It shows a
+single chronological list grouped by month, with the next service and
+preparation counts above it. Each row combines the service record with its
+linked agenda event when one exists: start/end time, location, event type,
+plan-item and song counts, and responsibility completion. Status is derived from
+real data only: **Draft** when the plan has no items, **Needs attention** when a
+linked event still has responsibilities without assignees, **Ready** otherwise,
+and **Archived** when the service is archived.
+
+Upcoming, Past, and All are URL-backed (`period`, `range`, `type`, `status`), so
+a refresh or returning from a service keeps the view. Search comes from the
+workspace address bar. Create services and events from the address bar plus
+menu, which stays available across Planning pages.
+
 ## UI QA checklist
 
 Run `pnpm test:e2e:planning` for the Planning browser suite. For a manual pass,
@@ -84,8 +100,11 @@ open `/demo` at 1440x900, 768x1024, and 390x844:
 1. Start at `/demo`. If no records are present, create a service and an event.
 2. Check sidebar navigation, breadcrumbs, browser back/forward, and the command
    palette.
-3. On Services, test grid and list modes, create and edit a service, and open it
-   with pointer input and Enter.
+3. On Services, switch Upcoming/Past/All and reload: the tab and filters must
+   survive. Change range, type, and status; remove each active filter chip. Search
+   for a missing name, clear it, and create a service from the address bar plus
+   menu. Open a service with pointer input and Enter, then go back to confirm the
+   list state.
 4. In service detail, check the order, library, preview, reading mode, and save
    controls.
 5. On Events and Calendar, check date navigation, event creation and editing,
