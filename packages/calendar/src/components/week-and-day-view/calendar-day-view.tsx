@@ -230,8 +230,8 @@ export function CalendarDayView({
               type="button"
               onClick={() => setIsLeftPanelCollapsed(true)}
               className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer transition-colors"
-              title="{t("calendar.collapseSidebar")}"
-              aria-label="{t("calendar.collapseSidebar")}"
+              title={t("calendar.collapseSidebar")}
+              aria-label={t("calendar.collapseSidebar")}
             >
               <PanelLeftClose className="size-4" />
             </button>
@@ -334,9 +334,9 @@ export function CalendarDayView({
             <div className="flex items-center flex-1 min-w-0">
               <div className="w-18 shrink-0"></div>
               <span className="flex-1 pl-4 text-left text-sm font-semibold text-m3-text">
-                {format(selectedDate, "EEEE")},{" "}
+                {format(selectedDate, "EEEE", { locale: dateLocale })},{" "}
                 <span className="text-m3-secondary font-normal">
-                  {format(selectedDate, "d MMMM yyyy")}
+                  {format(selectedDate, "d MMMM yyyy", { locale: dateLocale })}
                 </span>
               </span>
             </div>
@@ -503,7 +503,7 @@ export function CalendarDayView({
                   type="button"
                   onClick={() => printEvent(currentSelectedEvent)}
                   className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
-                  title="Print Event"
+                  title={t("calendar.printEvent")}
                 >
                   <Printer className="size-4" />
                 </button>
