@@ -147,7 +147,7 @@ export function applySuiteAppAccent(
       style.id = styleId;
       document.head.appendChild(style);
     }
-    style.textContent = `:root{${declarations(light)}}.dark{${declarations(dark)}}`;
+    style.textContent = `:root{${declarations(light)}}:root.dark{${declarations(dark)}}`;
     return;
   }
 
