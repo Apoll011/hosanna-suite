@@ -12,13 +12,13 @@ import type { Language } from "@hosanna/i18n";
 import { Home, LayoutGrid } from "lucide-react";
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
-import { cn } from "./cn";
-import { sharedUiT } from "./sharedT";
+import { cn } from "../utils/cn";
+import { sharedUiT } from "../utils/i18n";
 import { SuiteAppIcon } from "./SuiteAppIcon";
 import { loadSuiteApps, peekSuiteAppsCache, type SuiteCatalogApp } from "./suiteAppsCache";
 import { localizeSuiteApps } from "./suiteLabels";
-import { useFocusTrap } from "./useFocusTrap";
-import { usePresence } from "./usePresence";
+import { useFocusTrap } from "../hooks/useFocusTrap";
+import { usePresence } from "../hooks/usePresence";
 
 export type AppSwitcherApp = SuiteCatalogApp;
 

@@ -6,9 +6,9 @@ import {
   peekSuiteAppsCache,
   resetSuiteAppsCacheForTests,
   type SuiteCatalogApp,
-} from "../src/suiteAppsCache.js";
-import { localizeSuiteApps } from "../src/suiteLabels.js";
-import { prefersReducedMotion, stepSpring, tuneSpring } from "../src/motion.js";
+} from "../src/suite/suiteAppsCache.js";
+import { localizeSuiteApps } from "../src/suite/suiteLabels.js";
+import { prefersReducedMotion, stepSpring, tuneSpring } from "../src/utils/motion.js";
 
 const originalWindow = globalThis.window;
 const originalSessionStorage = globalThis.sessionStorage;

@@ -12,7 +12,7 @@ export interface TabItem {
   disabled?: boolean;
 }
 
-interface TabsProps {
+export interface TabsProps {
   items: TabItem[];
   value: string;
   onChange: (id: string) => void;

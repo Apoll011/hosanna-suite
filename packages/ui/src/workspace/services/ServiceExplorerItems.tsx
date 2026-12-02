@@ -1,9 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Archive, Calendar, Church, MoreVertical } from "lucide-react";
 import React from "react";
-import { Badge } from "./Badge";
-import { Button } from "./Button";
-import { sharedUiT, type Language } from "./sharedT";
+import { Badge } from "../../primitives/Badge";
+import { Button } from "../../primitives/Button";
+import { sharedUiT, type Language } from "../../utils/i18n";
+
+function formatServiceDate(
+  dateStr: string,
+  locale?: string,
+  options: Intl.DateTimeFormatOptions = {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  },
+) {
+  return new Date(dateStr).toLocaleDateString(locale, options);
+}
 
 export interface ServiceExplorerItem {
   id: string;
@@ -37,16 +49,6 @@ export const ServiceGridCard: React.FC<ServiceGridCardProps> = React.memo(
   }) => {
     const t = sharedUiT(language);
     const isCompact = density === "compact";
-
-    const formatDate = (dateStr: string, options?: Intl.DateTimeFormatOptions) =>
-      new Date(dateStr).toLocaleDateString(
-        locale,
-        options ?? {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-        },
-      );
 
     return (
       <div
@@ -95,7 +97,7 @@ export const ServiceGridCard: React.FC<ServiceGridCardProps> = React.memo(
           </span>
 
           <span className="text-[10px] text-m3-secondary font-bold truncate w-full px-1 mt-0.5 opacity-70">
-            {formatDate(service.date, {
+            {formatServiceDate(service.date, locale, {
               day: "numeric",
               month: "long",
               year: "numeric",
@@ -149,16 +151,6 @@ export const ServiceTableRow: React.FC<ServiceTableRowProps> = React.memo(
     const isCompact = density === "compact";
     const cellPadding = isCompact ? "py-2.5 px-4" : "py-4 px-6";
 
-    const formatDate = (dateStr: string, options?: Intl.DateTimeFormatOptions) =>
-      new Date(dateStr).toLocaleDateString(
-        locale,
-        options ?? {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-        },
-      );
-
     return (
       <tr
         data-item-id={service.id}
@@ -187,7 +179,7 @@ export const ServiceTableRow: React.FC<ServiceTableRowProps> = React.memo(
         </td>
         <td className={`${cellPadding} text-m3-secondary opacity-70`}>{t("explorer.service")}</td>
         <td className={`${cellPadding} text-m3-secondary`}>
-          {formatDate(service.date, {
+          {formatServiceDate(service.date, locale, {
             weekday: "short",
             day: "numeric",
             month: "short",

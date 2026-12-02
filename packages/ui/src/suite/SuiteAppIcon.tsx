@@ -8,7 +8,7 @@
 import { Clock3 } from "lucide-react";
 import React from "react";
 
-import { cn } from "./cn";
+import { cn } from "../utils/cn";
 
 export type SuiteAppIconProps = {
   logoUrl?: string | null;

@@ -6,7 +6,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { cn } from "./cn";
+import { cn } from "../utils/cn";
 
 export interface LoadingBarProps {
   /** When true, the bar animates across the top of the viewport. */

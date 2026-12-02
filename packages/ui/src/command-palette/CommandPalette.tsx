@@ -12,11 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { cn } from "./cn";
-import { sharedUiT } from "./sharedT";
+import { cn } from "../utils/cn";
+import { sharedUiT } from "../utils/i18n";
 import { useCommandPalette, type CommandAction } from "./CommandPaletteContext";
-import { useFocusTrap } from "./useFocusTrap";
-import { usePresence } from "./usePresence";
+import { useFocusTrap } from "../hooks/useFocusTrap";
+import { usePresence } from "../hooks/usePresence";
 
 export interface CommandPaletteProps {
   isSearching?: boolean;

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import React, { useEffect, useRef, useState } from "react";
-import { Button } from "./Button";
-import { Input } from "./Input";
-import { sharedUiT, type Language } from "./sharedT";
+import { Button } from "../../primitives/Button";
+import { Input } from "../../primitives/Input";
+import { sharedUiT, type Language } from "../../utils/i18n";
 
 interface ServiceFormData {
   name: string;

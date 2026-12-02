@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { AlertCircle, Cloud, CloudOff, RefreshCw } from "lucide-react";
 import React from "react";
-import { sharedUiT, type Language } from "./sharedT";
+import { sharedUiT, type Language } from "../utils/i18n";
 
 export type WorkspaceSyncStatus =
   "synced" | "syncing" | "offline" | "error" | "org_required" | "local_only" | string;

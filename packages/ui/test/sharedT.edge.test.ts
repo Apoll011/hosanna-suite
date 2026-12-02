@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { detectUiLanguage, sharedUiT } from "../src/sharedT.js";
+import { detectUiLanguage, sharedUiT } from "../src/utils/i18n.js";
 
 const originalDocument = globalThis.document;
 

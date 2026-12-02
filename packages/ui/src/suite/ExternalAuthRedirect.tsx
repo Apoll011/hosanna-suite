@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { redirectToAuthApp } from "@hosanna/auth/client";
 import React, { useEffect } from "react";
-import { Spinner } from "./Spinner";
+import { Spinner } from "../primitives/Spinner";
 
 export const ExternalAuthRedirect: React.FC<{ path: string }> = ({ path }) => {
   useEffect(() => {

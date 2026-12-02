@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Archive, Download, FolderInput, Printer, Trash2, X } from "lucide-react";
 import React from "react";
-import { Button } from "./Button";
-import { sharedUiT, type Language } from "./sharedT";
+import { Button } from "../primitives/Button";
+import { sharedUiT, type Language } from "../utils/i18n";
 
 export interface BatchActionFloatingBarProps {
   selectedCount: number;

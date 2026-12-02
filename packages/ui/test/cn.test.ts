@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { cn } from "../src/cn.js";
+import { cn } from "../src/utils/cn.js";
 
 describe("cn", () => {
   it("joins truthy class names", () => {

@@ -12,10 +12,11 @@ import { organizationRoleLabel, type Language } from "@hosanna/i18n";
 import { Building2, Check, ChevronDown, LogOut, UserRound } from "lucide-react";
 import React, { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { cn } from "./cn";
+import { moveMenuFocus } from "../utils/a11y";
+import { cn } from "../utils/cn";
 import { MenuThemeToggle, type MenuThemeValue } from "./MenuThemeToggle";
-import { detectUiLanguage, sharedUiT } from "./sharedT";
-import { usePresence } from "./usePresence";
+import { detectUiLanguage, sharedUiT } from "../utils/i18n";
+import { usePresence } from "../hooks/usePresence";
 
 export type AccountMenuUser = {
   name?: string | null;
@@ -235,29 +236,14 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
       setOpen(false);
       return;
     }
-    if (
-      event.key !== "ArrowDown" &&
-      event.key !== "ArrowUp" &&
-      event.key !== "Home" &&
-      event.key !== "End"
-    ) {
-      return;
-    }
     const items = Array.from(
       panel.querySelectorAll<HTMLElement>(
         '[role="menuitem"]:not([disabled]), [role="menuitemradio"]:not([disabled]), a[href]',
       ),
     );
-    if (items.length === 0) return;
-    event.preventDefault();
-    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
-    const nextIndex =
-      event.key === "Home"
-        ? 0
-        : event.key === "End"
-          ? items.length - 1
-          : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-    items[nextIndex]?.focus();
+    if (moveMenuFocus(items, event.key)) {
+      event.preventDefault();
+    }
   };
 
   const canSwitchOrg = organizations.length > 1 && Boolean(onSwitchOrganization);

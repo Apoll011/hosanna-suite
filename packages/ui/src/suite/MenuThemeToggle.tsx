@@ -7,8 +7,8 @@ import type { Language } from "@hosanna/i18n";
 import { Monitor, MoonStar, Sun } from "lucide-react";
 import React, { useMemo, useRef } from "react";
 
-import { cn } from "./cn";
-import { sharedUiT } from "./sharedT";
+import { cn } from "../utils/cn";
+import { sharedUiT } from "../utils/i18n";
 
 export type MenuThemeValue = "system" | "light" | "dark";
 

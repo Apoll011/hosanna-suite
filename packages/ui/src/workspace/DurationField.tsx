@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import React from "react";
-import { sharedUiT, type Interpolation, type Language } from "./sharedT";
+import { sharedUiT, type Interpolation, type Language } from "../utils/i18n";
 
 export function secondsToDurationInput(seconds?: number): string {
   const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds || 0)) : 0;

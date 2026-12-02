@@ -11,7 +11,7 @@ import React, {
   useState,
 } from "react";
 
-import { createSpring, prefersReducedMotion, stepSpring } from "./motion";
+import { createSpring, prefersReducedMotion, stepSpring } from "../utils/motion";
 
 export interface SpringInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;

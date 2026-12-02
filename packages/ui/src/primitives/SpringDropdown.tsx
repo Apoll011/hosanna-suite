@@ -11,7 +11,7 @@ import {
   stepSpring,
   tuneSpring,
   type SpringValue,
-} from "./motion";
+} from "../utils/motion";
 
 export type SpringDropdownOption<T extends string> = {
   id: T;

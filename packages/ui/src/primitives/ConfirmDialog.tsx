@@ -7,7 +7,7 @@ import { AlertTriangle } from "lucide-react";
 import React, { useEffect, useId, useRef } from "react";
 
 import { Button } from "./Button";
-import { useFocusTrap } from "./useFocusTrap";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 export interface ConfirmDialogProps {
   isOpen: boolean;

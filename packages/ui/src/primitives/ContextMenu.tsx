@@ -2,7 +2,8 @@
 
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { cn } from "./cn";
+import { moveMenuFocus } from "../utils/a11y";
+import { cn } from "../utils/cn";
 
 export interface ContextMenuSurfaceProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
   x: number;
@@ -64,7 +65,6 @@ export function ContextMenuSurface({
         '[role="menuitem"]:not([aria-disabled="true"]), button:not(:disabled)',
       ),
     );
-    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
     if (event.key === "Escape") {
       event.preventDefault();
       onClose();
@@ -74,20 +74,8 @@ export function ContextMenuSurface({
       onClose();
       return;
     }
-    if (
-      event.key === "ArrowDown" ||
-      event.key === "ArrowUp" ||
-      event.key === "Home" ||
-      event.key === "End"
-    ) {
+    if (moveMenuFocus(items, event.key)) {
       event.preventDefault();
-      const nextIndex =
-        event.key === "Home"
-          ? 0
-          : event.key === "End"
-            ? items.length - 1
-            : (currentIndex + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-      items[nextIndex]?.focus();
     }
   };
 

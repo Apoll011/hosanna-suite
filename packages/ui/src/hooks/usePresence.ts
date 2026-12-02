@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { prefersReducedMotion } from "./motion";
+import { prefersReducedMotion } from "../utils/motion";
 
 export function usePresence(present: boolean, exitDuration = 180) {
   const [mounted, setMounted] = useState(present);

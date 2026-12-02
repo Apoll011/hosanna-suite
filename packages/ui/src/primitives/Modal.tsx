@@ -6,7 +6,7 @@
 import { X } from "lucide-react";
 import React, { useEffect, useId, useRef, useState } from "react";
 
-import { useFocusTrap } from "./useFocusTrap";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 export interface ModalProps {
   isOpen: boolean;
