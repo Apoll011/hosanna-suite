@@ -14,7 +14,11 @@
  * deliberately NOT handled here.
  */
 
-import { notificationsApi, type NotificationType, type SendNotificationsResult } from "@hosanna/workspace-data/api";
+import {
+  notificationsApi,
+  type NotificationType,
+  type SendNotificationsResult,
+} from "@hosanna/workspace-data/api";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
 import { useI18n } from "@/src/lib/i18n";

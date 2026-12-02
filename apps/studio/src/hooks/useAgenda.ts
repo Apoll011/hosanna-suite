@@ -4,12 +4,22 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { AgendaEvent, Assignee, ReminderSettings, Responsibility } from "@hosanna/workspace-data/types";
+import {
+  AgendaEvent,
+  Assignee,
+  ReminderSettings,
+  Responsibility,
+} from "@hosanna/workspace-data/types";
 import { mergeAssigneeNotificationState } from "@/src/utils/agendaNotify";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useSync } from "../contexts/SyncContext";
-import { AgendaEventDocType, getDatabase, getPurgeAt, validateAgendaEventRules } from "@hosanna/workspace-data/db";
+import {
+  AgendaEventDocType,
+  getDatabase,
+  getPurgeAt,
+  validateAgendaEventRules,
+} from "@hosanna/workspace-data/db";
 import { track } from "../lib/posthog";
 import { useOrgSettings } from "./useOrgSettings";
 

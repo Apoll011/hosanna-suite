@@ -12,7 +12,12 @@
  * API only delivers through FCM.
  */
 
-import type { AgendaEvent, Assignee, Responsibility, ResponsibilityCategory } from "@hosanna/workspace-data/types";
+import type {
+  AgendaEvent,
+  Assignee,
+  Responsibility,
+  ResponsibilityCategory,
+} from "@hosanna/workspace-data/types";
 
 /** One user's set of responsibilities inside an event (one push each). */
 export type AssignmentGroup = {
