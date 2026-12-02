@@ -4,10 +4,8 @@
  */
 
 import { useEffect, useState } from "react";
-import { useFolders, useSongs } from "@hosanna/workspace-data/react";
+import { useAgenda, useFolders, useServices, useSongs } from "@hosanna/workspace-data/react";
 import { getDatabase } from "@hosanna/workspace-data/db";
-import { useAgenda } from "./useAgenda";
-import { useServices } from "./useServices";
 
 export interface TrashItem {
   id: string;

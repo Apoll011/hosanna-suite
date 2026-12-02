@@ -71,9 +71,14 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
-import { useOrgSettings } from "../../hooks/useOrgSettings";
-import { useService, useServices } from "../../hooks/useServices";
-import { useSearchableSongs, useSong, useSongs } from "@hosanna/workspace-data/react";
+import {
+  useOrgSettings,
+  useSearchableSongs,
+  useService,
+  useServices,
+  useSong,
+  useSongs,
+} from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 import { AnnouncementModal } from "./modals/Announcement";
 import { ScriptureModal } from "./modals/Bible";

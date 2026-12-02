@@ -5,7 +5,7 @@
 
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useServices } from "@/src/hooks/useServices";
+import { useServices } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { formatLongDate, formatShortDate } from "@hosanna/workspace-data";
 import { AgendaEvent } from "@hosanna/workspace-data/types";

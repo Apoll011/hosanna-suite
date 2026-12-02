@@ -38,8 +38,7 @@ import { ServiceForm } from "../../components/forms/ServiceForm";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useMarqueeSelection } from "@hosanna/ui";
-import { useServices } from "../../hooks/useServices";
-import { useAllSongs } from "@hosanna/workspace-data/react";
+import { useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 
 interface ServicesPageProps {

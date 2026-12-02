@@ -410,7 +410,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                         : "border-m3-border text-m3-secondary hover:border-m3-primary/40 hover:text-m3-primary"
                     }`}
                   >
-                    {mins}m
+                    {t("agenda.minutes", { minutes: mins })}
                   </button>
                 );
               })}
@@ -420,9 +420,12 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
         {/* Location & Notes */}
         <section className="space-y-2.5">
-          <SectionHeader icon={<MapPin className="w-3.5 h-3.5" />} title="Location & Notes" />
+          <SectionHeader
+            icon={<MapPin className="w-3.5 h-3.5" />}
+            title={t("calendar.locationAndNotes")}
+          />
           <div>
-            <FieldLabel htmlFor="event-location">Location</FieldLabel>
+            <FieldLabel htmlFor="event-location">{t("agenda.location")}</FieldLabel>
             <div className="relative">
               <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
               <input

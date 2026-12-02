@@ -15,8 +15,11 @@ import { MiniCalendar, toIso } from "@/src/components/agenda/MiniCalendar";
 import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
 import { ResponsibilitiesPanel } from "@/src/components/agenda/ResponsibilitiesPanel";
 import { useAuth } from "@/src/contexts/AuthContext";
-import { useAgendaNotifications } from "@/src/hooks/useAgendaNotifications";
-import { useServices } from "@/src/hooks/useServices";
+import {
+  useAgenda,
+  useAgendaNotifications,
+  useServices,
+} from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { EventFormModal } from "@hosanna/calendar";
 import { Button, Can, PageHeader, Spinner, useCan } from "@hosanna/ui";
@@ -32,7 +35,6 @@ import { CalendarPlus, Printer, Trash2 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { usePrint } from "@hosanna/print";
-import { useAgenda } from "../hooks/useAgenda";
 
 /** A removal waiting for the confirm-with-notify-toggle dialog. */
 type PendingRemoval =

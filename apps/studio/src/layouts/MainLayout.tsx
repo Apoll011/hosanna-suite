@@ -50,14 +50,18 @@ import { useAuth } from "../contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useSync } from "../contexts/SyncContext";
 import { getDatabase, purgeExpiredTrash } from "@hosanna/workspace-data/db";
-import { useAgenda } from "../hooks/useAgenda";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { invalidateCollectionsCache, useCollections } from "../hooks/useCollections";
-import { useFolders } from "@hosanna/workspace-data/react";
 import { useStudioSettings } from "../hooks/usePersonalSettings";
-import { useServices } from "../hooks/useServices";
 import { useSongImportController } from "../hooks/useSongImportController";
-import { invalidateSongsCache, useSearchableSongs, useSongs } from "@hosanna/workspace-data/react";
+import {
+  invalidateSongsCache,
+  useAgenda,
+  useFolders,
+  useSearchableSongs,
+  useServices,
+  useSongs,
+} from "@hosanna/workspace-data/react";
 import { useTrash } from "../hooks/useTrash";
 import { writeThemeCookie } from "@hosanna/auth";
 import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";

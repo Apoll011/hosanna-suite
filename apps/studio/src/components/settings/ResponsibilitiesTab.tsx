@@ -5,7 +5,7 @@
 
 import { Button, Input, Spinner, Surface, useCan } from "@hosanna/ui";
 import { useAuth } from "@/src/contexts/AuthContext";
-import { useOrgSettings } from "@/src/hooks/useOrgSettings";
+import { useOrgSettings } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 
 import { ResponsibilityColor, ResponsibilityIconKey } from "@hosanna/workspace-data/types";

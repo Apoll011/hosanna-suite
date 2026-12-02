@@ -13,8 +13,8 @@ import { useI18n } from "@/src/lib/i18n";
 
 import { Clock, Loader2, Lock, Mic2, Music, RotateCcw, Save, Shield } from "lucide-react";
 import React from "react";
+import { useOrgSettings } from "@hosanna/workspace-data/react";
 import { useAuth } from "../../contexts/AuthContext";
-import { useOrgSettings } from "../../hooks/useOrgSettings";
 
 export interface ServiceBehaviorTabProps {
   active: boolean;
