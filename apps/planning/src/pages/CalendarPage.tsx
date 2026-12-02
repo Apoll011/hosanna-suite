@@ -7,6 +7,7 @@ import { Calendar, EventFormModal, type EventFormValue, type IUser } from "@hosa
 import "@hosanna/calendar/styles.css";
 import { Spinner, useCan } from "@hosanna/ui";
 import { useCallback, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import { DeleteEventModal } from "@/src/components/agenda/DeleteEventModal";
 import { AddResponsibilityModal, EditAssigneesModal } from "@/src/components/agenda/EventModals";
@@ -43,7 +44,15 @@ export function CalendarPage() {
   const { granted: canDeleteAgenda } = useCan("agenda.delete");
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
 
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedEventId = searchParams.get("event");
+  const routeSelectionKey = requestedEventId ?? "";
+  const [previousRouteSelectionKey, setPreviousRouteSelectionKey] = useState(routeSelectionKey);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(() => requestedEventId);
+  if (routeSelectionKey !== previousRouteSelectionKey) {
+    setPreviousRouteSelectionKey(routeSelectionKey);
+    setSelectedEventId(requestedEventId);
+  }
   const [isNewEventOpen, setIsNewEventOpen] = useState(false);
   const [isEditEventOpen, setIsEditEventOpen] = useState(false);
   const [eventFormInitial, setEventFormInitial] = useState<Partial<EventFormValue>>({});
@@ -56,6 +65,21 @@ export function CalendarPage() {
   const selectedEvent = useMemo(
     () => store.events.find((ev) => ev.id === selectedEventId) ?? null,
     [store.events, selectedEventId],
+  );
+
+  const selectEvent = useCallback(
+    (eventId: string | null) => {
+      setSelectedEventId(eventId);
+      if (searchParams.get("event") === eventId) return;
+      setSearchParams((previous) => {
+        if (previous.get("event") === eventId) return previous;
+        const next = new URLSearchParams(previous);
+        if (eventId) next.set("event", eventId);
+        else next.delete("event");
+        return next;
+      });
+    },
+    [searchParams, setSearchParams],
   );
 
   const categoriesById = useMemo(() => {
@@ -160,7 +184,7 @@ export function CalendarPage() {
     }));
 
     await store.deleteEvent(snapshot.id);
-    setSelectedEventId(null);
+    selectEvent(null);
     setPendingDeleteEvent(null);
     if (notifyUsers && groups.length > 0) {
       await notifications.notifyEventCancelled(snapshot, groups).catch(() => undefined);
@@ -186,7 +210,7 @@ export function CalendarPage() {
 
   const handleCreateEvent = async (value: EventFormValue) => {
     const id = await store.addEvent(value);
-    setSelectedEventId(id);
+    selectEvent(id);
     setIsNewEventOpen(false);
   };
 
@@ -225,22 +249,22 @@ export function CalendarPage() {
               onEventCreate={(ev) => store.addEvent(ev as unknown as EventFormValue)}
               onEventUpdate={handleUpdateEvent}
               onEventDelete={handleDeleteEvent}
-              onEventSelect={(ev) => setSelectedEventId(ev?.id ?? null)}
+              onEventSelect={(ev) => selectEvent(ev?.id ?? null)}
               onOpenService={(serviceId) => navigate(`${slugPrefix}/services/${serviceId}`)}
               onRequestCreateEvent={(init) => {
                 setEventFormInitial(init ?? {});
                 setIsNewEventOpen(true);
               }}
               onRequestEditEvent={(event) => {
-                setSelectedEventId(event.id);
+                selectEvent(event.id);
                 setIsEditEventOpen(true);
               }}
               onAddResponsibility={(eventId) => {
-                setSelectedEventId(eventId);
+                selectEvent(eventId);
                 setIsAddResponsibilityOpen(true);
               }}
               onEditAssignees={(eventId, respId) => {
-                setSelectedEventId(eventId);
+                selectEvent(eventId);
                 setEditingAssigneesFor(respId);
               }}
               onRemoveResponsibility={(eventId, respId) => {

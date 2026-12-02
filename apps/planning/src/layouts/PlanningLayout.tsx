@@ -10,7 +10,6 @@ import {
   WorkspaceSidebar,
   WorkspaceSurface,
   useCanAny,
-  type WorkspaceBreadcrumbItem,
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
 import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
@@ -24,14 +23,14 @@ import { useSync } from "../contexts/SyncContext";
 import { ToastContainer } from "../components/Toast";
 import { SyncStatusBadge } from "../components/SyncStatusBadge";
 import { useService } from "../hooks/useServices";
+import { useAgendaEvent } from "../hooks/useAgendaEvent";
 import { useI18n } from "../lib/i18n";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
-import {
-  PlanningCommandPalette,
-  PlanningCommandPaletteTrigger,
-} from "../components/PlanningCommandPalette";
+import { PlanningCommandPalette } from "../components/PlanningCommandPalette";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
+import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
+import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
 
 export function PlanningLayout() {
   const { t, language } = useI18n();
@@ -48,19 +47,30 @@ export function PlanningLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
-  const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
+  const organizationSlug = organization?.slug ?? null;
+  const slugPrefix = organizationSlug ? `/${organizationSlug}` : "";
   const page = location.pathname.slice(slugPrefix.length).split("/").filter(Boolean);
   const activePage = page[0] ?? "calendar";
-  const serviceDetail = activePage === "services" && page.length > 1;
-  const { data: service } = useService(serviceDetail ? page[1] : null);
+  const serviceId = activePage === "services" ? (page[1] ?? null) : null;
+  const serviceDetail = serviceId !== null;
+  const { data: service, isLoading: isServiceLoading } = useService(serviceId);
+  const eventId =
+    activePage === "events" || activePage === "calendar"
+      ? new URLSearchParams(location.search).get("event")
+      : null;
+  const { data: event, isLoading: isEventLoading } = useAgendaEvent(
+    eventId,
+    organization?.id ?? null,
+  );
   const { printService } = usePrint();
 
   const select = useCallback(
-    (path: string) => {
-      navigate(`${slugPrefix}/${path}`);
+    (path: PlanningPagePath) => {
+      if (!organizationSlug) return;
+      navigate(planningPagePath(organizationSlug, path));
       if (window.innerWidth < 768) setSidebarOpen(false);
     },
-    [navigate, slugPrefix],
+    [navigate, organizationSlug],
   );
 
   const navItems = useMemo<WorkspaceSidebarItem[]>(
@@ -90,47 +100,64 @@ export function PlanningLayout() {
     [activePage, select, t],
   );
 
-  const breadcrumbs = useMemo<WorkspaceBreadcrumbItem[]>(() => {
-    if (serviceDetail) {
-      return [
-        {
-          id: "services",
-          label: t("common.services"),
-          icon: <Church className="h-4 w-4" />,
-          onSelect: () => select("services"),
-        },
-        {
-          id: "service",
-          label: service?.name ?? t("common.services"),
-          icon: <Church className="h-4 w-4" />,
-          current: true,
-        },
-      ];
+  const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {
+    if (serviceId) {
+      return {
+        kind: "service",
+        id: serviceId,
+        label:
+          service?.name ??
+          (isServiceLoading ? t("common.loading") : t("serviceDetailPage.serviceNotFound")),
+      };
     }
-
-    const id = activePage === "agenda" ? "events" : activePage;
-    const labels: Record<string, string> = {
-      calendar: t("planningApp.calendar"),
-      events: t("planningApp.events"),
-      services: t("common.services"),
-      trash: t("common.trash"),
-    };
-    const icons = {
-      calendar: <CalendarDays className="h-4 w-4" />,
-      events: <CalendarRange className="h-4 w-4" />,
-      services: <Church className="h-4 w-4" />,
-      trash: <Trash2 className="h-4 w-4" />,
-    };
-
-    return [
-      {
-        id,
-        label: labels[id] ?? t("planningApp.calendar"),
-        icon: icons[id as keyof typeof icons] ?? icons.calendar,
-        current: true,
-      },
-    ];
-  }, [activePage, select, service?.name, serviceDetail, t]);
+    if (eventId) {
+      return {
+        kind: "event",
+        id: eventId,
+        parent: activePage === "calendar" ? "calendar" : "events",
+        label: event?.title ?? (isEventLoading ? t("common.loading") : t("routes.notFound.title")),
+      };
+    }
+    const pageName = activePage === "agenda" ? "events" : activePage;
+    const pagePath: PlanningPagePath =
+      pageName === "events" || pageName === "services" || pageName === "trash"
+        ? pageName
+        : "calendar";
+    return { kind: "page", page: pagePath };
+  }, [
+    activePage,
+    event?.title,
+    eventId,
+    isEventLoading,
+    isServiceLoading,
+    service?.name,
+    serviceId,
+    t,
+  ]);
+  const breadcrumbs = useMemo(
+    () =>
+      resolvePlanningBreadcrumbs({
+        route: breadcrumbRoute,
+        labels: {
+          home: t("common.home"),
+          calendar: t("planningApp.calendar"),
+          events: t("planningApp.events"),
+          services: t("common.services"),
+          trash: t("common.trash"),
+          missingService: t("serviceDetailPage.serviceNotFound"),
+          missingEvent: t("routes.notFound.title"),
+        },
+        paths: {
+          calendar: organizationSlug ? planningPagePath(organizationSlug, "calendar") : "/calendar",
+          events: organizationSlug ? planningPagePath(organizationSlug, "events") : "/events",
+          services: organizationSlug ? planningPagePath(organizationSlug, "services") : "/services",
+          trash: organizationSlug ? planningPagePath(organizationSlug, "trash") : "/trash",
+        },
+        homePath: organizationSlug ? planningHomePath(organizationSlug) : "/",
+        navigate,
+      }),
+    [breadcrumbRoute, navigate, organizationSlug, t],
+  );
 
   const handleSwitchOrganization = useCallback(
     async (org: { id: string }) => {
@@ -279,7 +306,7 @@ export function PlanningLayout() {
                   mobileMenuLabel={t("sidebar.mainMenu")}
                   onToggleSidebar={() => setSidebarOpen((value) => !value)}
                   backLabel={t("addressBar.back")}
-                  backDisabled={activePage === "calendar" && page.length < 2}
+                  backDisabled={activePage === "calendar" && page.length < 2 && !eventId}
                   onBack={() => navigate(-1)}
                   search={
                     activePage === "services" && !serviceDetail
@@ -294,7 +321,6 @@ export function PlanningLayout() {
                   }
                   actions={
                     <div className="flex w-full items-center justify-end gap-2 md:w-auto">
-                      <PlanningCommandPaletteTrigger />
                       <SyncStatusBadge showText={false} />
                       <AiChatToggle />
                       <InboxButton client={authClient} language={language} className="shrink-0" />

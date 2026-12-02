@@ -17,7 +17,13 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
     .click();
   await page.waitForURL("**/hosanna-demo/events");
 
-  await page.getByRole("button", { name: /paleta de comandos|command palette/i }).click();
+  await expect(page.getByRole("button", { name: /home|início/i })).toBeVisible();
+  await page.getByRole("button", { name: /home|início/i }).click();
+  await page.waitForURL("**/hosanna-demo/calendar");
+  await page.goBack();
+  await page.waitForURL("**/hosanna-demo/events");
+
+  await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("dialog").getByRole("combobox").fill("new event");
   await page

@@ -6,7 +6,6 @@
 import {
   CommandPalette,
   CommandPaletteProvider,
-  CommandPaletteTrigger,
   useCan,
   useCommandPalette,
   type CommandAction,
@@ -279,11 +278,6 @@ function PaletteActions({
       {children}
     </>
   );
-}
-
-export function PlanningCommandPaletteTrigger({ className }: { className?: string }) {
-  const { language } = useI18n();
-  return <CommandPaletteTrigger language={language} className={className} />;
 }
 
 export function PlanningCommandPalette(props: PlanningCommandPaletteProps) {

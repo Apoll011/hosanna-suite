@@ -225,6 +225,21 @@ export const AgendaPage: React.FC = () => {
     }
   };
 
+  const selectEvent = useCallback(
+    (eventId: string | null) => {
+      setSelectedEventId(eventId);
+      if (searchParams.get("event") === eventId) return;
+      setSearchParams((previous) => {
+        if (previous.get("event") === eventId) return previous;
+        const next = new URLSearchParams(previous);
+        if (eventId) next.set("event", eventId);
+        else next.delete("event");
+        return next;
+      });
+    },
+    [searchParams, setSearchParams],
+  );
+
   const handleConfirmDeleteEvent = async (notifyUsers: boolean) => {
     if (!pendingDeleteEvent) return;
     const snapshot = pendingDeleteEvent;
@@ -234,7 +249,7 @@ export const AgendaPage: React.FC = () => {
     }));
 
     await store.deleteEvent(snapshot.id);
-    setSelectedEventId(null);
+    selectEvent(null);
     setPendingDeleteEvent(null);
     if (notifyUsers && groups.length > 0) {
       await notifications.notifyEventCancelled(snapshot, groups).catch(() => undefined);
@@ -260,13 +275,13 @@ export const AgendaPage: React.FC = () => {
 
   const handleSelectDate = (date: string) => {
     setSelectedDate(date);
-    setSelectedEventId(null);
+    selectEvent(null);
   };
 
   const handleCreateEvent = async (value: EventFormValue) => {
     const id = await store.addEvent(value);
     setSelectedDate(value.date);
-    setSelectedEventId(id);
+    selectEvent(id);
     setIsNewEventOpen(false);
   };
 
@@ -373,7 +388,7 @@ export const AgendaPage: React.FC = () => {
                 events={eventsForSelectedDate}
                 selectedEventId={effectiveEventId}
                 responsibilityCounts={responsibilityCounts}
-                onSelectEvent={setSelectedEventId}
+                onSelectEvent={selectEvent}
               />
             </div>
 
