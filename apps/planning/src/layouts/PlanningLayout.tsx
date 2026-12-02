@@ -14,8 +14,9 @@ import {
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
 import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { useRegisterSW } from "virtual:pwa-register/react";
 import { authClient } from "../lib/authClient";
 import { getAuthOrigin } from "../lib/authOrigin";
 import { useAuth } from "../contexts/AuthContext";
@@ -68,6 +69,10 @@ export function PlanningLayout() {
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
   const { theme, setTheme, toggleDarkMode } = useTheme();
   const { showToast } = useSync();
+  const {
+    needRefresh: [needRefresh],
+    updateServiceWorker,
+  } = useRegisterSW();
   const location = useLocation();
   const { navigate } = useAppNavigate();
   const { granted: canManageTrash, loading: isTrashPermissionLoading } = useCanAny([
@@ -95,6 +100,22 @@ export function PlanningLayout() {
   );
   const { printService } = usePrint();
   const { counts, isLoading: isCountsLoading } = usePlanningNavCounts();
+
+  useEffect(() => {
+    if (!needRefresh) return;
+    showToast({
+      type: "info",
+      title: t("layout.newVersionTitle"),
+      description: t("layout.newVersionDesc"),
+      duration: 0,
+      action: {
+        label: t("layout.reload"),
+        onClick: () => {
+          void updateServiceWorker(true);
+        },
+      },
+    });
+  }, [needRefresh, showToast, updateServiceWorker, t]);
 
   const select = useCallback(
     (path: PlanningPagePath) => {

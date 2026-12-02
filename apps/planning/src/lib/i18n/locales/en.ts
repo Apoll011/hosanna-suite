@@ -926,7 +926,7 @@ export const en: typeof pt = {
   },
   layout: {
     newVersionTitle: "New version available",
-    newVersionDesc: "A new version of Hosanna Studio is available.",
+    newVersionDesc: "A new version of Hosanna Planning is available.",
     reload: "Reload",
     statusFolders: "{count} Folders",
     statusFiles: "{count} Files",

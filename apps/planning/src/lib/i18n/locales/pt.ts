@@ -933,7 +933,7 @@ export const pt = {
   },
   layout: {
     newVersionTitle: "Nova versão disponível",
-    newVersionDesc: "Uma nova versão do Hosanna Studio está disponível.",
+    newVersionDesc: "Uma nova versão do Hosanna Planning está disponível.",
     reload: "Recarregar",
     statusFolders: "{count} Pastas",
     statusFiles: "{count} Ficheiros",
