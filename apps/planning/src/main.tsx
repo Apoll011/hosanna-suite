@@ -14,9 +14,11 @@ configureApiClient(localStorage.getItem("server_url") || import.meta.env.VITE_AP
 });
 configureWorkspaceDatabaseMode({ isDemoMode });
 applySuiteAppAccent("planning");
-void getDatabase().catch((error: unknown) => {
-  console.warn("[planning] initial database open failed:", error);
-});
+if (!/^\/demo\/?$/.test(window.location.pathname)) {
+  void getDatabase().catch((error: unknown) => {
+    console.warn("[planning] initial database open failed:", error);
+  });
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

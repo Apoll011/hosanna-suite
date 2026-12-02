@@ -61,6 +61,10 @@ export default function App() {
     return () => window.clearTimeout(id);
   }, []);
 
+  if (isDemoEntryPath()) {
+    return <DemoPage />;
+  }
+
   return (
     <AuthProvider>
       <StudioPermissionsProvider>

@@ -11,9 +11,11 @@ import { isDemoMode } from "@hosanna/demo";
 
 configureWorkspaceDatabaseMode({ isDemoMode });
 applySuiteAppAccent("music");
-void getDatabase().catch((err: unknown) => {
-  console.warn("[main] initial getDatabase failed:", err);
-});
+if (!/^\/demo\/?$/.test(window.location.pathname)) {
+  void getDatabase().catch((err: unknown) => {
+    console.warn("[main] initial getDatabase failed:", err);
+  });
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
