@@ -49,7 +49,7 @@ describe("withAuthCors", () => {
     const res = await wrapped(
       new Request("https://auth.hosanna.live/api/auth/get-session", {
         method: "GET",
-        headers: { Origin: "https://dev-studio.hosanna.live" },
+        headers: { Origin: "https://dev.studio.hosanna.live" },
       }),
     );
     assert.equal(res.status, 200);

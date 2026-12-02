@@ -88,8 +88,8 @@ describe("getStudioUrl", () => {
   });
 
   it("uses NEXT_PUBLIC_STUDIO_URL and strips trailing slashes", () => {
-    process.env.NEXT_PUBLIC_STUDIO_URL = "https://dev-studio.hosanna.live///";
-    assert.equal(getStudioUrl(), "https://dev-studio.hosanna.live");
+    process.env.NEXT_PUBLIC_STUDIO_URL = "https://dev.studio.hosanna.live///";
+    assert.equal(getStudioUrl(), "https://dev.studio.hosanna.live");
   });
 });
 
