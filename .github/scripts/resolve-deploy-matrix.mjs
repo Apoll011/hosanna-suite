@@ -174,7 +174,6 @@ for (const app of config.apps) {
     dir: app.dir,
     target: stage,
     url: target.url,
-    wranglerEnv: target.wranglerEnv || "",
     githubEnvironment,
   });
 }
