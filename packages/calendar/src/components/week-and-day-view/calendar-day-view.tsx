@@ -514,7 +514,7 @@ export function CalendarDayView({
                   type="button"
                   onClick={() => handleOpenEditModal(currentSelectedEvent)}
                   className="p-1 rounded-md text-m3-secondary hover:text-m3-primary hover:bg-m3-hover cursor-pointer"
-                  title="Edit Event"
+                  title={t("agenda.editEvent")}
                 >
                   <Pencil className="size-4" />
                 </button>
@@ -525,7 +525,7 @@ export function CalendarDayView({
                   type="button"
                   onClick={() => deleteEvent(currentSelectedEvent)}
                   className="p-1 rounded-md text-m3-secondary hover:text-red-600 hover:bg-m3-hover cursor-pointer"
-                  title="Delete Event"
+                  title={t("agenda.deleteEvent")}
                 >
                   <Trash2 className="size-4" />
                 </button>
@@ -535,8 +535,8 @@ export function CalendarDayView({
                 type="button"
                 onClick={() => setSelectedEventId(null)}
                 className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer ml-1"
-                title="Close Details"
-                aria-label="Close Details"
+                title={t("calendar.closeDetails")}
+                aria-label={t("calendar.closeDetails")}
               >
                 <PanelRightClose className="size-4" />
               </button>
@@ -746,7 +746,7 @@ export function CalendarDayView({
           isOpen={isEditEventOpen}
           onClose={() => setIsEditEventOpen(false)}
           initial={modalInitial}
-          title="Edit Event"
+          title={t("agenda.editEvent")}
           submitLabel="Save Changes"
           services={services}
           onDelete={
