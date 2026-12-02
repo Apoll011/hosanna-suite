@@ -1,8 +1,8 @@
-# Cloudflare Workers deploy: one Worker per app, with preview and production environments.
+# Cloudflare Workers deploy: one Worker per app, with branch Previews.
 #
-# develop -> Workers environment "preview" (dev hostname)
-# main/master -> Workers environment "production" (production hostname)
-# Both environments are configured as named environments in each app's wrangler.jsonc.
+# develop -> Worker Preview named "dev" (dev hostname)
+# main/master -> production deployment (production hostname)
+# GitHub Environments (Preview/Production) provide stage-specific build vars/secrets.
 
 name: Deploy (Cloudflare)
 
@@ -107,18 +107,26 @@ jobs:
           release-version: ${{ github.sha }}
           delete-after-upload: "true"
 
-      # Run Wrangler from the repository root so pnpm resolves the root Wrangler
-      # dependency. Supplying --config prevents Wrangler's interactive Vite
-      # auto-configuration (which invokes npm and cannot install workspace:* deps).
+      # Run Wrangler from the repository root to use the root Wrangler dependency.
+      # Explicit --config avoids Wrangler's interactive Vite auto-configuration,
+      # which would invoke npm and fail on this pnpm workspace's workspace:* deps.
       - name: Deploy Worker (${{ matrix.id }})
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_CONFIG: ${{ matrix.dir }}/wrangler.jsonc
-          WRANGLER_ENV: ${{ matrix.wranglerEnv }}
+          DEPLOY_STAGE: ${{ matrix.target }}
         run: |
           test -f "$WRANGLER_CONFIG" || {
             echo "::error::Missing Wrangler config: $WRANGLER_CONFIG"
             exit 1
           }
-          pnpm exec wrangler deploy --config "$WRANGLER_CONFIG" --env "$WRANGLER_ENV"
+
+          if [ "$DEPLOY_STAGE" = "dev" ]; then
+            pnpm exec wrangler preview --config "$WRANGLER_CONFIG" --name dev
+          elif [ "$DEPLOY_STAGE" = "prod" ]; then
+            pnpm exec wrangler deploy --config "$WRANGLER_CONFIG"
+          else
+            echo "::error::Unsupported deployment stage: $DEPLOY_STAGE"
+            exit 1
+          fi
