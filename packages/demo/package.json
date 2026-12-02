@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/demo",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Shared demo sessions, organization, fixtures, and database seeding for Hosanna apps",
