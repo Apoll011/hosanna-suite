@@ -174,7 +174,7 @@ export const SUITE_APP_REGISTRY: readonly SuiteAppDefinition[] = [
     logoUrl: "brand/planning-source.jpeg",
     logoHost: "auth",
     sortOrder: 30,
-    accent: "#059669",
+    accent: "#C49A3A",
     categories: ["operations"],
   },
   {
