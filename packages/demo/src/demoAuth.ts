@@ -1,4 +1,13 @@
 import { getInteractiveOnboardingRole } from "./interactiveSession";
+import {
+  DEMO_ORGANIZATION_ID,
+  DEMO_ORGANIZATION_SLUG,
+  DEMO_PEOPLE,
+  DEMO_PRIMARY_MEMBER_ID,
+  DEMO_PRIMARY_USER_ID,
+  DEMO_TEAMS,
+  type DemoTeam,
+} from "./people";
 
 export interface DemoSessionUser {
   id: string;
@@ -17,6 +26,7 @@ export interface DemoOrganizationMember {
   role: string;
   createdAt: Date;
   userId: string;
+  teamId?: string;
   user: {
     id: string;
     email: string;
@@ -32,16 +42,18 @@ export interface DemoOrganization {
   createdAt: Date;
   logo: string | null;
   metadata: Record<string, unknown>;
+  teams: DemoTeam[];
   members: DemoOrganizationMember[];
 }
 
 const demoDate = new Date("2024-01-01T00:00:00.000Z");
 
 export function getDemoUser(role = getInteractiveOnboardingRole()): DemoSessionUser {
+  const primary = DEMO_PEOPLE[0]!;
   return {
-    id: "demo-user-id",
-    name: "Demo User",
-    email: "demo@hosana.app",
+    id: DEMO_PRIMARY_USER_ID,
+    name: primary.name,
+    email: primary.email,
     emailVerified: true,
     createdAt: demoDate,
     updatedAt: demoDate,
@@ -51,14 +63,14 @@ export function getDemoUser(role = getInteractiveOnboardingRole()): DemoSessionU
 
 export function getDemoOrganization(role = getInteractiveOnboardingRole()): DemoOrganization {
   return {
-    id: "demo-org-id",
-    name: "Igreja Demo",
-    slug: "hosanna-demo",
+    id: DEMO_ORGANIZATION_ID,
+    name: "Igreja Demonstração",
+    slug: DEMO_ORGANIZATION_SLUG,
     createdAt: demoDate,
     logo: null,
     metadata: {
-      description: "Demo Organization",
-      shortName: "Demo",
+      description: "Ambiente de demonstração do Hosanna",
+      shortName: "Demonstração",
       settings: {
         general: {
           locale: "pt",
@@ -66,7 +78,7 @@ export function getDemoOrganization(role = getInteractiveOnboardingRole()): Demo
           weekStartsOn: 0,
         },
         services: {
-          defaultDurations: { sermon: 45, song: 5 },
+          defaultDurations: { sermon: 40, song: 5 },
           usualStartTime: "10:00",
           showNotes: true,
           showServiceDuration: true,
@@ -74,11 +86,13 @@ export function getDemoOrganization(role = getInteractiveOnboardingRole()): Demo
         },
         agenda: {
           responsibilityCategories: [
-            { id: "leader", label: "Louvor", icon: "music", color: "violet" },
+            { id: "leader", label: "Liderança de Louvor", icon: "music", color: "violet" },
             { id: "preacher", label: "Pregação", icon: "mic", color: "amber" },
             { id: "sound", label: "Som", icon: "volume", color: "sky" },
             { id: "projection", label: "Projeção", icon: "monitor", color: "emerald" },
             { id: "welcome", label: "Recepção", icon: "heart", color: "rose" },
+            { id: "lighting", label: "Iluminação", icon: "light", color: "indigo" },
+            { id: "media", label: "Transmissão", icon: "camera", color: "cyan" },
           ],
         },
         appearance: {
@@ -87,43 +101,23 @@ export function getDemoOrganization(role = getInteractiveOnboardingRole()): Demo
         },
       },
     },
-    members: [
-      {
-        id: "demo-member-id",
-        organizationId: "demo-org-id",
-        role,
+    teams: DEMO_TEAMS,
+    members: DEMO_PEOPLE.map((person) => {
+      const isPrimary = person.memberId === DEMO_PRIMARY_MEMBER_ID;
+      return {
+        id: person.memberId,
+        organizationId: DEMO_ORGANIZATION_ID,
+        role: isPrimary ? role : person.role,
         createdAt: demoDate,
-        userId: "demo-user-id",
+        userId: person.userId,
+        teamId: person.teamId,
         user: {
-          id: "demo-user-id",
-          email: "demo@hosana.app",
-          name: "Demo User",
+          id: person.userId,
+          email: person.email,
+          name: person.name,
+          ...(person.image ? { image: person.image } : {}),
         },
-      },
-      {
-        id: "demo-member-2",
-        organizationId: "demo-org-id",
-        role: "org.member,music.editor",
-        createdAt: demoDate,
-        userId: "demo-user-2",
-        user: {
-          id: "demo-user-2",
-          email: "worship@hosana.app",
-          name: "Maria Santos",
-        },
-      },
-      {
-        id: "demo-member-3",
-        organizationId: "demo-org-id",
-        role: "org.member,music.contributor",
-        createdAt: demoDate,
-        userId: "demo-user-3",
-        user: {
-          id: "demo-user-3",
-          email: "musician@hosana.app",
-          name: "João Silva",
-        },
-      },
-    ],
+      };
+    }),
   };
 }
