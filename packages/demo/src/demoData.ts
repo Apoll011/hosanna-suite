@@ -815,6 +815,16 @@ interface ServiceBlueprint {
 
 const SERVICE_BLUEPRINTS: ServiceBlueprint[] = [
   {
+    offsetDays: -35,
+    nameIndex: 3,
+    archived: false,
+    notesIndex: 3,
+    songIndexes: [1, 5, 11],
+    passageIndex: 4,
+    sermonIndex: 2,
+    hasCustom: true,
+  },
+  {
     offsetDays: -28,
     nameIndex: 3,
     archived: true,
