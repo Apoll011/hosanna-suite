@@ -52,9 +52,31 @@ export const AgendaPage: React.FC = () => {
   const { granted: canUpdateAgenda } = useCan("agenda.update");
   const { granted: canDeleteAgenda } = useCan("agenda.delete");
 
-  const [visibleMonth, setVisibleMonth] = useState(() => new Date());
-  const [selectedDate, setSelectedDate] = useState(() => toIso(new Date()));
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const requestedDate = searchParams.get("date");
+  const requestedEventId = searchParams.get("event");
+  const requestedDateValue =
+    requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+      ? new Date(`${requestedDate}T00:00:00`)
+      : null;
+  const validRequestedDate =
+    requestedDateValue && !Number.isNaN(requestedDateValue.getTime()) ? requestedDateValue : null;
+  const routeSelectionKey = `${requestedDate ?? ""}:${requestedEventId ?? ""}`;
+  const [previousRouteSelectionKey, setPreviousRouteSelectionKey] = useState(routeSelectionKey);
+  const [visibleMonth, setVisibleMonth] = useState(() => validRequestedDate ?? new Date());
+  const [selectedDate, setSelectedDate] = useState(() =>
+    validRequestedDate ? requestedDate! : toIso(new Date()),
+  );
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(
+    () => requestedEventId ?? null,
+  );
+  if (routeSelectionKey !== previousRouteSelectionKey) {
+    setPreviousRouteSelectionKey(routeSelectionKey);
+    if (validRequestedDate && requestedDate) {
+      setSelectedDate(requestedDate);
+      setVisibleMonth(validRequestedDate);
+    }
+    setSelectedEventId(requestedEventId ?? null);
+  }
 
   const [isNewEventOpen, setIsNewEventOpen] = useState(false);
   const [isEditEventOpen, setIsEditEventOpen] = useState(false);

@@ -2,7 +2,7 @@
 import { useI18n } from "@/src/lib/i18n";
 import { instrumentRegistry } from "@hosanna/chordpro";
 import { Eye, EyeOff, Minus, Plus, RotateCcw } from "lucide-react";
-import { usePreviewSettings } from "../hooks/usePreviewSettings";
+import { usePreviewSettings } from "@hosanna/print";
 import { SpringDropdown, usePresence, type SpringDropdownOption } from "@hosanna/ui";
 import { useMemo } from "react";
 

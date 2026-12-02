@@ -11,7 +11,7 @@ Hosanna is **local-first** for the core library: clients own a full org copy and
 | Flutter  | Drift / SQLite                                        | songs, folders, collections, services               |
 
 Studio and Planning both replicate `agendaEvents`. Flutter’s sync adapters today cover the four library/service collections; agenda may follow the same protocol when added on mobile.
-The browser apps import one workspace-data package, so they share the same local schema, organization-scope stamp, and replication checkpoints rather than opening parallel databases.
+The browser apps import one workspace-data package, so they share the local schema, organization-scope rules, and replication protocol. Browser origin isolation gives each app its own IndexedDB database and replication checkpoints.
 
 Demo sessions use the shared `@hosanna/demo` fixtures with deterministic document IDs. Each app seeds its own isolated demo IndexedDB because browser storage is scoped to the app origin. Demo mode does not start remote replication.
 

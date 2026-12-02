@@ -15,7 +15,7 @@
 
 **Local data**
 
-- Custom IndexedDB engine under `src/db/` (ex-RxDB)
+- `@hosanna/workspace-data` over `@hosanna/replication`
 - Collections: `songs`, `folders`, `collections`, `services`, `agendaEvents`
 - Replication: push then pull on a ~15s interval, on `online`, and on local change bus / AI `studio_sync`
 
@@ -47,14 +47,21 @@ agenda/events view, and `/:org/services` plus `/:org/services/:id` provide the
 service list and editor. Legacy `/:org/agenda` redirects to Events. `/demo`
 starts the shared local demo fixture and lands on the Planning Calendar.
 
-Studio and Planning use the same organization-scoped IndexedDB database,
-replication collections/checkpoints, and API infrastructure. Planning owns its
-page components and locale overlays; common shell components and tokens stay
-in `@hosanna/ui`.
+Studio and Planning share the workspace schema, organization-scope rules,
+replication protocol, and API infrastructure. Browser origin isolation gives
+each app its own local database and checkpoints. Planning owns its page
+components and locale overlays; common shell components and tokens stay in
+`@hosanna/ui`.
 
 Studio and Planning use `@hosanna/demo` for the same local demo organization,
 deterministic fixtures, storage flags, and seeding flow. Browser storage is
 origin-scoped, so edits remain local to each app's demo database.
+
+Shared personal settings and marquee selection hooks live in `@hosanna/ui`;
+ChordPro preview settings and pitch overlays live in `@hosanna/print`. Planning
+also mounts Logos AI with the shared `/api/ai` client and service catalog. Its
+host profile supports standard chat and service proposals, without custom tools
+or song editing.
 
 ---
 
@@ -129,4 +136,4 @@ ChordPro tools can work without org context; library/service tools need session 
 | Sync           | Full 5 collections        | Shared Studio replication   | songs/folders/collections/services | N/A                 |
 | Auth transport | Cookies                   | Shared Studio Better Auth   | Cookies + Bearer                   | OAuth / Bearer      |
 | ChordPro       | `@hosanna/chordpro`       | Shared service/song data    | Dart port                          | Server-side package |
-| AI             | Logos UI → `/api/ai/chat` | —                           | —                                  | MCP tools           |
+| AI             | Logos UI → `/api/ai/chat` | Logos UI → `/api/ai/chat`   | —                                  | MCP tools           |

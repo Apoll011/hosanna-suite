@@ -26,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import {
   BatchActionFloatingBar,
   MarqueeSelectionBox,
@@ -36,7 +36,7 @@ import {
 import { ServiceForm } from "../../components/forms/ServiceForm";
 import { useAuth } from "../../contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
-import { useMarqueeSelection } from "../../hooks/useMarqueeSelection";
+import { useMarqueeSelection } from "@hosanna/ui";
 import { useServices } from "../../hooks/useServices";
 import { useAllSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
@@ -78,6 +78,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     localArchivedServicesQuery;
 
   const { granted: canCreateService } = useCan("service.create");
+  const [searchParams, setSearchParams] = useSearchParams();
   const { value: emptyStateAction } = usePermissionValue(
     "service.create",
     t("servicesPage.createFirstService"),
@@ -85,6 +86,26 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
   );
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const wantsCreate = searchParams.get("create") === "1" && canCreateService;
+  const [previousWantsCreate, setPreviousWantsCreate] = useState(false);
+  if (wantsCreate && !previousWantsCreate) {
+    setPreviousWantsCreate(true);
+    setIsCreateModalOpen(true);
+  } else if (!wantsCreate && previousWantsCreate) {
+    setPreviousWantsCreate(false);
+  }
+
+  useEffect(() => {
+    if (!wantsCreate) return;
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete("create");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [setSearchParams, wantsCreate]);
   const [editTarget, setEditTarget] = useState<Service | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Service | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<Service | null>(null);
