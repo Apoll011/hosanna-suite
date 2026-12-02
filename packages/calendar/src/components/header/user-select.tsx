@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCalendar } from "../../contexts/calendar-context";
-import { sharedUiT } from "@hosanna/ui";
+import { calendarT } from "../../utils/locale";
 
 import { AvatarGroup } from "../../ui/avatar-group";
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
@@ -8,13 +8,13 @@ import { SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
 import { useMemo } from "react";
 
 export function UserSelect() {
-  const { users, selectedUserId, setSelectedUserId } = useCalendar();
-  const t = sharedUiT();
+  const { users, selectedUserId, setSelectedUserId, locale } = useCalendar();
+  const t = calendarT(locale);
   const options = useMemo<SpringDropdownOption<string>[]>(
     () => [
       {
         id: "all",
-        label: "All people",
+        label: t("calendar.allPeople"),
         icon: (
           <AvatarGroup max={2}>
             {users.map((user) => (
@@ -40,7 +40,7 @@ export function UserSelect() {
         ),
       })),
     ],
-    [users],
+    [users, t],
   );
 
   if (!users || users.length === 0) return null;

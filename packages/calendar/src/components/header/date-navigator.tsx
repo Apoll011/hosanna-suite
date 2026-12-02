@@ -2,15 +2,7 @@
 import { formatDate } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
-import { sharedUiT } from "@hosanna/ui";
-
-import { useCalendar } from "../../contexts/calendar-context";
-
-import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
-
-import { getEventsCount, navigateDate, rangeText } from "../../helpers";
-import { calendarDateLocale } from "../../utils/locale";
+import { calendarT, calendarDateLocale } from "../../utils/locale";
 
 import type { AgendaEvent } from "../../interfaces";
 import type { TCalendarView } from "../../types";

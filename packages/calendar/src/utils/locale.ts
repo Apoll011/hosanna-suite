@@ -1,6 +1,14 @@
+import { sharedUiT, type Language } from "@hosanna/ui";
 import { addDays, format, startOfWeek } from "date-fns";
 import { enUS, es, pt } from "date-fns/locale";
 import type { Locale } from "date-fns";
+
+export function calendarT(localeTag?: string) {
+  const language = localeTag?.toLowerCase().split(/[-_]/)[0];
+  const supportedLanguage: Language | undefined =
+    language === "pt" || language === "en" || language === "es" ? language : undefined;
+  return sharedUiT(supportedLanguage);
+}
 
 export function calendarDateLocale(localeTag?: string): Locale {
   const language = localeTag?.toLowerCase().split(/[-_]/)[0];
