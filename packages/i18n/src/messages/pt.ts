@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-/** Cross-app UI strings shared by Studio and Auth. */
+/** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedPt = {
   brand: {
     name: "Hosanna",
@@ -19,6 +19,10 @@ export const sharedPt = {
     expand: "Expandir",
     collapse: "Fechar",
     closeNavigation: "Fechar navegação",
+    trash: "Lixeira",
+  },
+  sidebar: {
+    trash: "Lixo",
   },
   workspaceData: {
     hooks: {
@@ -63,6 +67,17 @@ export const sharedPt = {
         songsRemoveError: "Não foi possível remover os cânticos da coleção.",
       },
     },
+  },
+  trashPage: {
+    loading: "A carregar lixo...",
+    emptyTitle: "O lixo está vazio",
+    emptyDesc:
+      "Os itens apagados aparecem aqui durante 30 dias antes de serem removidos definitivamente.",
+    errorTitle: "Não foi possível carregar o lixo",
+    loadError: "Verifique a ligação e tente novamente.",
+    deletedAt: "Apagado em",
+    permanentDeletion: "Remoção definitiva",
+    restore: "Restaurar",
   },
   print: {
     titles: {

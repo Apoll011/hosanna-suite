@@ -13,7 +13,6 @@ export const pt = {
     analytics: "Análises",
     teams: "Equipas",
     agenda: "Agenda",
-    trash: "Lixeira",
     home: "Início",
     folders: "Pastas",
     files: "Ficheiros",
@@ -59,7 +58,6 @@ export const pt = {
   sidebar: {
     mainMenu: "Menu Principal",
     drive: "Drive da {name}",
-    trash: "Lixo",
     foldersCount: "Pastas ({count})",
     collapse: "Recolher menu",
     expand: "Expandir menu",
@@ -970,15 +968,6 @@ export const pt = {
     dragOrClick: "Arraste e solte ficheiros aqui ou clique para carregar",
     uploading: "A preparar ficheiros…",
     uploadError: "Não foi possível preparar os ficheiros",
-  },
-  trashPage: {
-    loading: "A carregar lixo...",
-    emptyTitle: "O lixo está vazio",
-    emptyDesc:
-      "Os itens apagados aparecem aqui durante 30 dias antes de serem removidos definitivamente.",
-    deletedAt: "Apagado em",
-    permanentDeletion: "Remoção definitiva",
-    restore: "Restaurar",
   },
   songEditor: {
     loading: "A carregar a pauta...",

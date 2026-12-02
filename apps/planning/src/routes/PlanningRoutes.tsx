@@ -8,7 +8,13 @@ import { ProtectedRoute } from "./ProtectedRoute";
 import { useI18n } from "../lib/i18n";
 import { PlanningLayout } from "../layouts/PlanningLayout";
 import { planningHomePath } from "./routePaths";
-import { CalendarPage, EventsPage, ServiceDetailPage, ServicesPage } from "./routePreloader";
+import {
+  CalendarPage,
+  EventsPage,
+  ServiceDetailPage,
+  ServicesPage,
+  TrashPage,
+} from "./routePreloader";
 import { DemoPage } from "../pages/DemoPage";
 
 function PageLoader() {
@@ -114,6 +120,7 @@ export function PlanningRoutes() {
                   }
                 />
                 <Route path="services/:id" element={<ServiceDetailPage />} />
+                <Route path="trash" element={<TrashPage />} />
                 <Route path="*" element={<Navigate to="calendar" replace />} />
               </Route>
             </Route>

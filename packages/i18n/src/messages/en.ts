@@ -5,7 +5,7 @@
 
 import type { sharedPt } from "./pt";
 
-/** Cross-app UI strings shared by Studio and Auth. */
+/** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedEn: typeof sharedPt = {
   brand: {
     name: "Hosanna",
@@ -21,6 +21,10 @@ export const sharedEn: typeof sharedPt = {
     expand: "Expand",
     collapse: "Collapse",
     closeNavigation: "Close navigation",
+    trash: "Trash",
+  },
+  sidebar: {
+    trash: "Trash",
   },
   workspaceData: {
     hooks: {
@@ -65,6 +69,16 @@ export const sharedEn: typeof sharedPt = {
         songsRemoveError: "Couldn't remove songs from the collection.",
       },
     },
+  },
+  trashPage: {
+    loading: "Loading trash...",
+    emptyTitle: "Trash is empty",
+    emptyDesc: "Deleted items appear here for 30 days before being permanently removed.",
+    errorTitle: "Couldn't load Trash",
+    loadError: "Check your connection and try again.",
+    deletedAt: "Deleted on",
+    permanentDeletion: "Permanent deletion",
+    restore: "Restore",
   },
   print: {
     titles: {

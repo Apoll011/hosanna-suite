@@ -6,12 +6,14 @@ import {
   WorkspaceAddressBar,
   WorkspaceFrame,
   WorkspaceMain,
+  WorkspaceNavItem,
   WorkspaceSidebar,
   WorkspaceSurface,
+  useCanAny,
   type WorkspaceBreadcrumbItem,
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
-import { Building2, CalendarDays, CalendarRange, Church, UserRound } from "lucide-react";
+import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { authClient } from "../lib/authClient";
@@ -38,6 +40,10 @@ export function PlanningLayout() {
   const { showToast } = useSync();
   const location = useLocation();
   const { navigate } = useAppNavigate();
+  const { granted: canManageTrash, loading: isTrashPermissionLoading } = useCanAny([
+    "service.create",
+    "agenda.create",
+  ]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -107,11 +113,13 @@ export function PlanningLayout() {
       calendar: t("planningApp.calendar"),
       events: t("planningApp.events"),
       services: t("common.services"),
+      trash: t("common.trash"),
     };
     const icons = {
       calendar: <CalendarDays className="h-4 w-4" />,
       events: <CalendarRange className="h-4 w-4" />,
       services: <Church className="h-4 w-4" />,
+      trash: <Trash2 className="h-4 w-4" />,
     };
 
     return [
@@ -194,62 +202,73 @@ export function PlanningLayout() {
                 ) : null
               }
               footerContent={
-                user ? (
-                  <div className="mt-auto border-t border-m3-border pt-2">
-                    <AccountMenu
-                      variant="extended"
+                <div className="mt-auto shrink-0">
+                  {!isTrashPermissionLoading && canManageTrash ? (
+                    <WorkspaceNavItem
+                      icon={<Trash2 className="h-4 w-4" />}
+                      label={t("sidebar.trash")}
+                      active={activePage === "trash"}
                       collapsed={sidebarCollapsed}
-                      user={{
-                        name: user.name,
-                        email: user.email,
-                        image: typeof user.image === "string" ? user.image : null,
-                      }}
-                      organization={
-                        organization
-                          ? {
-                              id: organization.id,
-                              name: organization.name,
-                              slug: organization.slug,
-                              logo: organization.logo ?? null,
-                            }
-                          : null
-                      }
-                      organizations={organizations.map((org) => ({
-                        id: org.id,
-                        name: org.name,
-                        slug: org.slug,
-                        logo: org.logo ?? null,
-                      }))}
-                      onSwitchOrganization={(org) => handleSwitchOrganization(org)}
-                      onSignOut={logout}
-                      language={language}
-                      theme={{ value: theme, onChange: setTheme }}
-                      hide={{ language: true }}
-                      links={accountLinks}
-                      renderLink={(link, className, onNavigate) => (
-                        <button
-                          key={link.href}
-                          type="button"
-                          role="menuitem"
-                          className={`${className} w-full cursor-pointer text-left`}
-                          onClick={() => {
-                            onNavigate();
-                            const destination =
-                              link.href === "#organization"
-                                ? "/account/organization/profile"
-                                : "/account";
-                            const url = new URL(destination, `${authOrigin}/`);
-                            url.searchParams.set("returnUrl", window.location.href);
-                            window.location.assign(url.toString());
-                          }}
-                        >
-                          {link.icon}
-                          {link.label}
-                        </button>
-                      )}
+                      onClick={() => select("trash")}
                     />
-                  </div>
-                ) : null
+                  ) : null}
+                  {user ? (
+                    <div className="mt-2 border-t border-m3-border pt-2">
+                      <AccountMenu
+                        variant="extended"
+                        collapsed={sidebarCollapsed}
+                        user={{
+                          name: user.name,
+                          email: user.email,
+                          image: typeof user.image === "string" ? user.image : null,
+                        }}
+                        organization={
+                          organization
+                            ? {
+                                id: organization.id,
+                                name: organization.name,
+                                slug: organization.slug,
+                                logo: organization.logo ?? null,
+                              }
+                            : null
+                        }
+                        organizations={organizations.map((org) => ({
+                          id: org.id,
+                          name: org.name,
+                          slug: org.slug,
+                          logo: org.logo ?? null,
+                        }))}
+                        onSwitchOrganization={(org) => handleSwitchOrganization(org)}
+                        onSignOut={logout}
+                        language={language}
+                        theme={{ value: theme, onChange: setTheme }}
+                        hide={{ language: true }}
+                        links={accountLinks}
+                        renderLink={(link, className, onNavigate) => (
+                          <button
+                            key={link.href}
+                            type="button"
+                            role="menuitem"
+                            className={`${className} w-full cursor-pointer text-left`}
+                            onClick={() => {
+                              onNavigate();
+                              const destination =
+                                link.href === "#organization"
+                                  ? "/account/organization/profile"
+                                  : "/account";
+                              const url = new URL(destination, `${authOrigin}/`);
+                              url.searchParams.set("returnUrl", window.location.href);
+                              window.location.assign(url.toString());
+                            }}
+                          >
+                            {link.icon}
+                            {link.label}
+                          </button>
+                        )}
+                      />
+                    </div>
+                  ) : null}
+                </div>
               }
             />
             <WorkspaceMain>

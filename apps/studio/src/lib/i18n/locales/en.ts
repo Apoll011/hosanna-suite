@@ -15,7 +15,6 @@ export const en: typeof pt = {
     analytics: "Analytics",
     teams: "Teams",
     agenda: "Agenda",
-    trash: "Trash",
     home: "Home",
     folders: "Folders",
     files: "Files",
@@ -61,7 +60,6 @@ export const en: typeof pt = {
   sidebar: {
     mainMenu: "Main Menu",
     drive: "{name} Drive",
-    trash: "Trash",
     foldersCount: "Folders ({count})",
     collapse: "Collapse menu",
     expand: "Expand menu",
@@ -962,14 +960,6 @@ export const en: typeof pt = {
     dragOrClick: "Drag and drop files here or click to upload",
     uploading: "Preparing files…",
     uploadError: "Could not prepare these files",
-  },
-  trashPage: {
-    loading: "Loading trash...",
-    emptyTitle: "Trash is empty",
-    emptyDesc: "Deleted items appear here for 30 days before being permanently removed.",
-    deletedAt: "Deleted on",
-    permanentDeletion: "Permanent deletion",
-    restore: "Restore",
   },
   songEditor: {
     loading: "Loading score...",

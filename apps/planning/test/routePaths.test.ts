@@ -13,5 +13,6 @@ test("Planning route preloader recognizes its main page destinations", () => {
   assert.equal(planningPreloadRoute("/org/services"), "services");
   assert.equal(planningPreloadRoute("/org/services/service-1"), "service-detail");
   assert.equal(planningPreloadRoute("/org/services/service-1?edit=true"), "service-detail");
+  assert.equal(planningPreloadRoute("/org/trash?from=services"), "trash");
   assert.equal(planningPreloadRoute("/org/folders"), null);
 });

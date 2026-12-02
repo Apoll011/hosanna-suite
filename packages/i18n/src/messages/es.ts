@@ -5,7 +5,7 @@
 
 import type { sharedPt } from "./pt";
 
-/** Cross-app UI strings shared by Studio and Auth. */
+/** Cross-app UI strings shared by Studio, Planning, and Auth. */
 export const sharedEs: typeof sharedPt = {
   brand: {
     name: "Hosanna",
@@ -21,6 +21,10 @@ export const sharedEs: typeof sharedPt = {
     expand: "Expandir",
     collapse: "Cerrar",
     closeNavigation: "Cerrar navegación",
+    trash: "Papelera",
+  },
+  sidebar: {
+    trash: "Papelera",
   },
   workspaceData: {
     hooks: {
@@ -65,6 +69,17 @@ export const sharedEs: typeof sharedPt = {
         songsRemoveError: "No se pudieron eliminar canciones de la colección.",
       },
     },
+  },
+  trashPage: {
+    loading: "Cargando papelera...",
+    emptyTitle: "La papelera está vacía",
+    emptyDesc:
+      "Los elementos eliminados aparecen aquí durante 30 días antes de ser removidos definitivamente.",
+    errorTitle: "No se pudo cargar la papelera",
+    loadError: "Comprueba la conexión e inténtalo de nuevo.",
+    deletedAt: "Eliminado el",
+    permanentDeletion: "Eliminación definitiva",
+    restore: "Restaurar",
   },
   print: {
     titles: {

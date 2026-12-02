@@ -20,7 +20,6 @@ export const es: typeof pt = {
     analytics: "Analíticas",
     teams: "Equipos",
     agenda: "Agenda",
-    trash: "Papelera",
     home: "Inicio",
     folders: "Carpetas",
     files: "Archivos",
@@ -66,7 +65,6 @@ export const es: typeof pt = {
   sidebar: {
     mainMenu: "Menú Principal",
     drive: "Drive de {name}",
-    trash: "Papelera",
     foldersCount: "Carpetas ({count})",
     collapse: "Contraer menú",
     expand: "Expandir menú",
@@ -982,15 +980,6 @@ export const es: typeof pt = {
     dragOrClick: "Arrastre y suelte archivos aquí o haga clic para subir",
     uploading: "Preparando archivos…",
     uploadError: "No se pudieron preparar los archivos",
-  },
-  trashPage: {
-    loading: "Cargando papelera...",
-    emptyTitle: "La papelera está vacía",
-    emptyDesc:
-      "Los elementos eliminados aparecen aquí durante 30 días antes de ser removidos definitivamente.",
-    deletedAt: "Eliminado el",
-    permanentDeletion: "Eliminación definitiva",
-    restore: "Restaurar",
   },
   songEditor: {
     loading: "Cargando partitura...",

@@ -11,12 +11,33 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("dialog").getByRole("combobox").fill("agenda");
-  await page.getByRole("option", { name: /eventos|events/i }).first().click();
+  await page
+    .getByRole("option", { name: /eventos|events/i })
+    .first()
+    .click();
   await page.waitForURL("**/hosanna-demo/events");
 
   await page.getByRole("button", { name: /paleta de comandos|command palette/i }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("dialog").getByRole("combobox").fill("new event");
-  await page.getByRole("option", { name: /evento|event/i }).first().click();
+  await page
+    .getByRole("option", { name: /evento|event/i })
+    .first()
+    .click();
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("Planning Trash is available from the sidebar and shows its empty state", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "language", { get: () => "pt-PT" });
+    Object.defineProperty(navigator, "languages", { get: () => ["pt-PT"] });
+  });
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await expect(page.getByRole("button", { name: "Lixo" })).toBeVisible();
+  await page.getByRole("button", { name: "Lixo" }).click();
+  await page.waitForURL("**/hosanna-demo/trash");
+  await expect(page.getByRole("heading", { name: "Lixeira" })).toBeVisible();
+  await expect(page.getByText("O lixo está vazio")).toBeVisible();
 });
