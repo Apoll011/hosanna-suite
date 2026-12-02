@@ -72,7 +72,7 @@ export function SideMonthCalendar({
             type="button"
             onClick={handlePrevMonth}
             className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer transition-colors"
-            title="Previous month"
+            title={t("calendar.previousMonth")}
           >
             <ChevronLeft className="size-4" />
           </button>
@@ -80,7 +80,7 @@ export function SideMonthCalendar({
             type="button"
             onClick={handleNextMonth}
             className="p-1 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer transition-colors"
-            title="Next month"
+            title={t("calendar.nextMonth")}
           >
             <ChevronRight className="size-4" />
           </button>
@@ -89,7 +89,7 @@ export function SideMonthCalendar({
             onClick={handleGoToday}
             className="ml-1 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-m3-border text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer transition-colors"
           >
-            Today
+            {t("calendar.goToToday")}
           </button>
         </div>
       </div>
