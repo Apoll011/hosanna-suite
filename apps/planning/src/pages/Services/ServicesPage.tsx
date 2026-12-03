@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useAuth } from "@/src/contexts/AuthContext";
+import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { useI18n } from "@/src/lib/i18n";
+import { usePrint } from "@hosanna/print";
 import {
   Badge,
+  BatchActionFloatingBar,
   Button,
   ConfirmDialog,
   ContextMenuItem,
@@ -10,19 +15,15 @@ import {
   EmptyState,
   Input,
   Modal,
+  ServiceForm,
   SpringDropdown,
   Surface,
   Tabs,
   useCan,
   usePermissionValue,
 } from "@hosanna/ui";
-import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useI18n } from "@/src/lib/i18n";
-import { useAuth } from "@/src/contexts/AuthContext";
-import { usePrint } from "@hosanna/print";
 import { useAgenda, useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import type { Service } from "@hosanna/workspace-data/types";
-import { ServiceForm } from "@hosanna/ui";
 import {
   AlertTriangle,
   Archive,
@@ -39,7 +40,6 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { track } from "../../lib/posthog";
-import { ServiceListItem } from "./ServiceListItem";
 import {
   buildServiceListEntries,
   filterServiceEntries,
@@ -53,6 +53,7 @@ import {
   type ServiceStatusFilter,
   type ServiceTypeFilter,
 } from "../../utils/serviceListModel";
+import { ServiceListItem } from "./ServiceListItem";
 
 type PlanningOutletContext = {
   searchQuery?: string;
@@ -482,6 +483,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     if (servicesQuery.isError) {
       return (
         <EmptyState
+          className="my-0 min-h-0 flex-1"
           icon={<AlertTriangle className="h-8 w-8 text-m3-warning" />}
           title={t("servicesList.errorTitle")}
           description={t("servicesList.errorDesc")}
@@ -494,6 +496,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     if (allEntries.length === 0 && !hasActiveFilters) {
       return (
         <EmptyState
+          className="my-0 min-h-0 flex-1"
           icon={<Calendar className="h-8 w-8" />}
           title={t("servicesList.noServicesTitle")}
           description={t("servicesList.noServicesDesc")}
@@ -507,6 +510,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       if (statusFilter === "archived") {
         return (
           <EmptyState
+            className="my-0 min-h-0 flex-1"
             icon={<Archive className="h-8 w-8" />}
             title={t("servicesList.noArchivedTitle")}
             description={t("servicesList.noArchivedDesc")}
@@ -516,6 +520,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       if (hasActiveFilters) {
         return (
           <EmptyState
+            className="my-0 min-h-0 flex-1"
             icon={<Calendar className="h-8 w-8" />}
             title={t("servicesList.noMatchTitle")}
             description={t("servicesList.noMatchDesc")}
@@ -527,6 +532,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       if (period === "past") {
         return (
           <EmptyState
+            className="my-0 min-h-0 flex-1"
             icon={<Calendar className="h-8 w-8" />}
             title={t("servicesList.noPastTitle")}
             description={t("servicesList.noPastDesc")}
@@ -535,6 +541,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       }
       return (
         <EmptyState
+          className="my-0 min-h-0 flex-1"
           icon={<Calendar className="h-8 w-8" />}
           title={t("servicesList.noUpcomingTitle")}
           description={t("servicesList.noUpcomingDesc")}
@@ -597,8 +604,8 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-m3-bg">
-      <div className="shrink-0 border-b border-m3-border/60 px-4 pb-4 pt-5 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
+      <div className="shrink-0 border-b border-m3-border/60 px-4 pb-2 pt-2 sm:px-6 lg:px-8">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <Tabs
             aria-label={t("servicesList.periodLabel")}
             items={[
@@ -657,10 +664,10 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
           </div>
         </div>
 
-        <div className="mt-3">{renderActiveFilters()}</div>
+        <div className="mt-2">{renderActiveFilters()}</div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:px-8">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
         {allEntries.length > 0 ? (
           <Surface variant="default" padding="none" className="mb-6 overflow-hidden">
             <div className="flex flex-col lg:flex-row">
@@ -705,7 +712,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                 )}
               </div>
 
-              <div className="grid grid-cols-3 divide-x divide-m3-border/60 lg:w-105">
+              <div className="grid grid-cols-3 divide-x divide-m3-border/60 lg:w-120">
                 <div className="px-3 py-3 sm:px-4">
                   <p className="text-caption">{t("servicesList.statsNext30")}</p>
                   <p className="mt-1 text-title tabular-nums">{summary.windowCount}</p>
@@ -821,51 +828,15 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         </ContextMenuSurface>
       ) : null}
 
-      {selectedIds.size > 0 ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center px-4">
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-xl border border-m3-border bg-m3-card p-2 shadow-lg">
-            <span className="px-2 text-xs font-semibold text-m3-text">
-              {t("servicesList.selectedCount", { count: selectedIds.size })}
-            </span>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Printer className="h-4 w-4" />}
-              onClick={handlePrintSelected}
-            >
-              {t("print.buttons.printServiceShort")}
-            </Button>
-            {canUpdateService ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Archive className="h-4 w-4" />}
-                onClick={() => setIsBatchArchiveOpen(true)}
-              >
-                {t("servicesPage.archive")}
-              </Button>
-            ) : null}
-            {canDeleteService ? (
-              <Button
-                variant="danger"
-                size="sm"
-                icon={<Trash2 className="h-4 w-4" />}
-                onClick={() => setIsBatchDeleteOpen(true)}
-              >
-                {t("servicesPage.deleteService")}
-              </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<X className="h-4 w-4" />}
-              onClick={() => setSelectedIds(new Set())}
-            >
-              {t("servicesPage.deselect")}
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <BatchActionFloatingBar
+        selectedCount={selectedIds.size}
+        itemLabel={t("common.services")}
+        onPrint={handlePrintSelected}
+        onArchive={canUpdateService ? () => setIsBatchArchiveOpen(true) : undefined}
+        onDelete={canDeleteService ? () => setIsBatchDeleteOpen(true) : undefined}
+        onCancel={() => setSelectedIds(new Set())}
+        language={language}
+      />
 
       <Modal
         isOpen={isCreateModalOpen}

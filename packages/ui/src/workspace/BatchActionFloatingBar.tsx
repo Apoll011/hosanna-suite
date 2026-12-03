@@ -11,7 +11,7 @@ export interface BatchActionFloatingBarProps {
   onPrint?: () => void;
   onExport?: () => void;
   onMove?: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   onCancel: () => void;
   deleteLabel?: string;
   language?: Language;
@@ -81,15 +81,17 @@ export const BatchActionFloatingBar: React.FC<BatchActionFloatingBarProps> = ({
           {t("common.archive")}
         </Button>
       )}
-      <Button
-        size="sm"
-        variant="ghost"
-        icon={<Trash2 className="w-4 h-4" />}
-        onClick={onDelete}
-        className="text-m3-danger hover:bg-m3-danger/10"
-      >
-        {deleteLabel ?? t("common.delete")}
-      </Button>
+      {onDelete && (
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<Trash2 className="w-4 h-4" />}
+          onClick={onDelete}
+          className="text-m3-danger hover:bg-m3-danger/10"
+        >
+          {deleteLabel ?? t("common.delete")}
+        </Button>
+      )}
       <Button
         size="sm"
         variant="ghost"

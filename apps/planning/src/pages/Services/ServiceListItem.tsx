@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Badge, Button } from "@hosanna/ui";
+import { Badge } from "@hosanna/ui";
 import type { ServiceListEntry, ServiceStatus } from "@/src/utils/serviceListModel";
 import { useI18n } from "@/src/lib/i18n";
 import {
@@ -69,6 +69,14 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
 }) => {
   const { t, tc } = useI18n();
   const { service } = entry;
+
+  const openMenuAt = (x: number, y: number) => {
+    const menuWidth = 240;
+    const menuHeight = 300;
+    const left = Math.min(Math.max(8, x), window.innerWidth - menuWidth - 8);
+    const top = y + menuHeight > window.innerHeight - 8 ? Math.max(8, y - menuHeight - 8) : y;
+    onOpenMenu({ x: left, y: top });
+  };
   const statusMeta = STATUS_META[entry.status];
   const StatusIcon = statusMeta.icon;
   const date = new Date(`${entry.dateKey}T00:00:00`);
@@ -109,12 +117,20 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
     <li
       data-item-type="service"
       data-service-id={service.id}
-      className={`group flex gap-2.5 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 ${
+      onClick={onOpen}
+      onContextMenu={(event) => {
+        event.preventDefault();
+        openMenuAt(event.clientX, event.clientY);
+      }}
+      className={`group flex cursor-pointer gap-2.5 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 ${
         selected ? "bg-m3-primary/5" : "hover:bg-m3-hover/40"
       }`}
     >
       {selectable ? (
-        <label className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center self-start">
+        <label
+          onClick={(event) => event.stopPropagation()}
+          className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center self-start"
+        >
           <input
             type="checkbox"
             checked={selected}
@@ -126,7 +142,7 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
       ) : null}
 
       <div
-        className="hidden w-12 shrink-0 flex-col items-center self-start pt-0.5 sm:flex"
+        className="hidden w-18 shrink-0 flex-col items-center self-start border-r border-m3-border/50 pt-0.5 pr-2.5 sm:flex"
         aria-hidden="true"
       >
         <span className="text-caption uppercase">{weekday}</span>
@@ -138,7 +154,10 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <button
             type="button"
-            onClick={onOpen}
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpen();
+            }}
             aria-label={t("servicesList.openServiceNamed", { name: service.name })}
             className="min-w-0 max-w-full truncate rounded-sm text-left text-sm font-semibold text-m3-text hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
           >
@@ -231,16 +250,16 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
         </div>
       </div>
 
-      <div className="flex shrink-0 items-start gap-1">
-        <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={onOpen}>
-          {t("servicesList.open")}
-        </Button>
+      <div className="flex shrink-0 items-start">
         <button
           type="button"
           onClick={(event) => {
             event.stopPropagation();
             const rect = event.currentTarget.getBoundingClientRect();
-            onOpenMenu({ x: rect.right - 4, y: rect.bottom + 4 });
+            const below = rect.bottom + 6;
+            const above = rect.top - 306;
+            const y = below + 300 > window.innerHeight - 8 ? Math.max(8, above) : below;
+            openMenuAt(rect.right - 240, y);
           }}
           aria-label={t("servicesList.moreActions", { name: service.name })}
           aria-haspopup="menu"
