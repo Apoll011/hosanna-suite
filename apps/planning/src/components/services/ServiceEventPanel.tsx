@@ -108,7 +108,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
       await saveRef.current({ ...pending, title: pending.title.trim() });
       setError(null);
     } catch {
-      setError(t("serviceDetailV2.eventSaveError"));
+      setError(t("serviceDetail.eventSaveError"));
     }
   }, [t]);
 
@@ -136,11 +136,11 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10 lg:p-8">
           <div className="max-w-xl">
-            <Badge variant="neutral">{t("serviceDetailV2.noLinkedEvent")}</Badge>
+            <Badge variant="neutral">{t("serviceDetail.noLinkedEvent")}</Badge>
             <h2 className="mt-2 text-display text-m3-text">
-              {t("serviceDetailV2.eventMissingTitle")}
+              {t("serviceDetail.eventMissingTitle")}
             </h2>
-            <p className="mt-2 text-muted">{t("serviceDetailV2.eventMissingDesc")}</p>
+            <p className="mt-2 text-muted">{t("serviceDetail.eventMissingDesc")}</p>
             <Button
               variant="primary"
               className="mt-5"
@@ -148,35 +148,35 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
               isLoading={isCreating}
               onClick={() => void onCreate()}
             >
-              {isCreating ? t("serviceDetailV2.eventCreating") : t("serviceDetailV2.eventCreate")}
+              {isCreating ? t("serviceDetail.eventCreating") : t("serviceDetail.eventCreate")}
             </Button>
-            <p className="mt-3 text-caption">{t("serviceDetailV2.eventCreateHint")}</p>
+            <p className="mt-3 text-caption">{t("serviceDetail.eventCreateHint")}</p>
             {!canCreateEvent && (
               <p className="mt-2 text-xs font-medium text-m3-warning">
-                {t("serviceDetailV2.eventCreateBlocked")}
+                {t("serviceDetail.eventCreateBlocked")}
               </p>
             )}
           </div>
 
           <div className="rounded-lg border border-m3-border bg-m3-card">
             <div className="border-b border-m3-border px-4 py-3">
-              <p className="text-label">{t("serviceDetailV2.eventCreatePreview")}</p>
+              <p className="text-label">{t("serviceDetail.eventCreatePreview")}</p>
             </div>
             <dl className="divide-y divide-m3-border/60 px-4 text-sm">
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-m3-secondary">{t("serviceDetailV2.eventTitleLabel")}</dt>
+                <dt className="text-m3-secondary">{t("serviceDetail.eventTitleLabel")}</dt>
                 <dd className="truncate font-medium text-m3-text">{service.name}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-m3-secondary">{t("serviceDetailV2.eventDateLabel")}</dt>
+                <dt className="text-m3-secondary">{t("serviceDetail.eventDateLabel")}</dt>
                 <dd className="font-medium tabular-nums text-m3-text">{toDateKey(service.date)}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-m3-secondary">{t("serviceDetailV2.eventTimeLabel")}</dt>
+                <dt className="text-m3-secondary">{t("serviceDetail.eventTimeLabel")}</dt>
                 <dd className="font-medium tabular-nums text-m3-text">{defaultStartTime}</dd>
               </div>
               <div className="flex items-center justify-between gap-3 py-2.5">
-                <dt className="text-m3-secondary">{t("serviceDetailV2.eventDurationLabel")}</dt>
+                <dt className="text-m3-secondary">{t("serviceDetail.eventDurationLabel")}</dt>
                 <dd className="font-medium tabular-nums text-m3-text">
                   {timing.plannedMinutes > 0
                     ? t("agenda.minutes", { minutes: timing.plannedMinutes })
@@ -186,7 +186,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
               <div className="flex items-center justify-between gap-3 py-2.5">
                 <dt className="text-m3-secondary">{t("agenda.responsibilities")}</dt>
                 <dd className="font-medium text-m3-text">
-                  {t("serviceDetailV2.eventCreatePreviewEmpty")}
+                  {t("serviceDetail.eventCreatePreviewEmpty")}
                 </dd>
               </div>
             </dl>
@@ -231,37 +231,37 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
         <div className="min-w-0 px-4 py-5 sm:px-6 lg:px-8">
           {!canEditEvent && (
             <p className="mb-4 rounded-md border border-m3-warning/30 bg-m3-warning/10 px-3 py-2 text-xs font-medium text-m3-warning">
-              {t("serviceDetailV2.eventReadOnly")}
+              {t("serviceDetail.eventReadOnly")}
             </p>
           )}
 
           <section>
-            <SectionLabel>{t("serviceDetailV2.eventSectionIdentity")}</SectionLabel>
+            <SectionLabel>{t("serviceDetail.eventSectionIdentity")}</SectionLabel>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Input
-                  label={t("serviceDetailV2.eventTitleLabel")}
+                  label={t("serviceDetail.eventTitleLabel")}
                   value={draft.title}
                   onChange={(event_) => update({ title: event_.target.value })}
                   disabled={!canEditEvent}
-                  error={titleMissing ? t("serviceDetailV2.eventTitleRequired") : undefined}
+                  error={titleMissing ? t("serviceDetail.eventTitleRequired") : undefined}
                 />
               </div>
               <Input
-                label={t("serviceDetailV2.eventTypeLabel")}
+                label={t("serviceDetail.eventTypeLabel")}
                 value={draft.type}
                 onChange={(event_) => update({ type: event_.target.value })}
                 disabled={!canEditEvent}
               />
               <div className="flex flex-col gap-1.5">
-                <span className="text-label ml-0.5">{t("serviceDetailV2.eventColorLabel")}</span>
+                <span className="text-label ml-0.5">{t("serviceDetail.eventColorLabel")}</span>
                 <div className="flex min-h-10 items-center gap-1.5">
                   {(Object.keys(EVENT_COLOR_CLASSES) as TEventColor[]).map((color) => (
                     <button
                       key={color}
                       type="button"
                       disabled={!canEditEvent}
-                      aria-label={t("serviceDetailV2.eventColorOption", { color })}
+                      aria-label={t("serviceDetail.eventColorOption", { color })}
                       aria-pressed={draft.color === color}
                       onClick={() => update({ color })}
                       className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
@@ -277,58 +277,58 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
           </section>
 
           <section className="mt-6 border-t border-m3-border pt-5">
-            <SectionLabel>{t("serviceDetailV2.eventSectionSchedule")}</SectionLabel>
+            <SectionLabel>{t("serviceDetail.eventSectionSchedule")}</SectionLabel>
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
               <Input
-                label={t("serviceDetailV2.eventDateLabel")}
+                label={t("serviceDetail.eventDateLabel")}
                 type="date"
                 value={draft.date}
                 onChange={(event_) => update({ date: event_.target.value })}
                 disabled={!canEditEvent}
               />
               <Input
-                label={t("serviceDetailV2.eventTimeLabel")}
+                label={t("serviceDetail.eventTimeLabel")}
                 type="time"
                 value={draft.time}
                 onChange={(event_) => update({ time: event_.target.value })}
                 disabled={!canEditEvent}
               />
               <Input
-                label={t("serviceDetailV2.eventDurationLabel")}
+                label={t("serviceDetail.eventDurationLabel")}
                 type="number"
                 min={5}
                 step={5}
                 value={draft.durationMinutes}
                 onChange={(event_) => update({ durationMinutes: event_.target.value })}
                 disabled={!canEditEvent}
-                error={durationInvalid ? t("serviceDetailV2.eventDurationInvalid") : undefined}
+                error={durationInvalid ? t("serviceDetail.eventDurationInvalid") : undefined}
               />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
               <span className="inline-flex items-center gap-1.5 tabular-nums">
                 <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                 {draft.time && endTime
-                  ? t("serviceDetailV2.eventWindow", { start: draft.time, end: endTime })
-                  : t("serviceDetailV2.notScheduled")}
+                  ? t("serviceDetail.eventWindow", { start: draft.time, end: endTime })
+                  : t("serviceDetail.notScheduled")}
               </span>
               <span className="tabular-nums">
-                {t("serviceDetailV2.eventPlanDuration", {
+                {t("serviceDetail.eventPlanDuration", {
                   duration: formatClockDuration(timing.totalSeconds),
                 })}
               </span>
               {overrun > 0 && (
                 <Badge variant="warning">
-                  {t("serviceDetailV2.overrun", { minutes: overrun })}
+                  {t("serviceDetail.overrun", { minutes: overrun })}
                 </Badge>
               )}
             </div>
           </section>
 
           <section className="mt-6 border-t border-m3-border pt-5">
-            <SectionLabel>{t("serviceDetailV2.eventSectionPlace")}</SectionLabel>
+            <SectionLabel>{t("serviceDetail.eventSectionPlace")}</SectionLabel>
             <div className="grid gap-3">
               <Input
-                label={t("serviceDetailV2.eventLocationLabel")}
+                label={t("serviceDetail.eventLocationLabel")}
                 value={draft.location}
                 onChange={(event_) => update({ location: event_.target.value })}
                 disabled={!canEditEvent}
@@ -336,7 +336,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
               />
               <div className="flex flex-col gap-1.5">
                 <label className="text-label ml-0.5" htmlFor="service-event-notes">
-                  {t("serviceDetailV2.eventNotesLabel")}
+                  {t("serviceDetail.eventNotesLabel")}
                 </label>
                 <textarea
                   id="service-event-notes"
@@ -351,7 +351,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
           </section>
 
           <p className="mt-5 border-t border-m3-border pt-3 text-caption">
-            {t("serviceDetailV2.eventAutosaveHint")}
+            {t("serviceDetail.eventAutosaveHint")}
           </p>
 
           {error && (
@@ -363,10 +363,10 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
 
         <aside className="border-t border-m3-border bg-m3-sidebar/20 px-4 py-5 sm:px-6 lg:border-l lg:border-t-0">
           <div>
-            <SectionLabel>{t("serviceDetailV2.eventSectionLinked")}</SectionLabel>
+            <SectionLabel>{t("serviceDetail.eventSectionLinked")}</SectionLabel>
             <p className="truncate text-sm font-medium text-m3-text">{service.name}</p>
             <p className="mt-0.5 text-caption tabular-nums">
-              {t("serviceDetailV2.planSummary", {
+              {t("serviceDetail.planSummary", {
                 count: service.elements?.length ?? 0,
                 duration: formatClockDuration(timing.totalSeconds),
               })}
@@ -378,7 +378,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
               onClick={onOpenInEvents}
               icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
             >
-              {t("serviceDetailV2.eventOpenInEvents")}
+              {t("serviceDetail.eventOpenInEvents")}
             </Button>
           </div>
 
@@ -389,8 +389,8 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
             </div>
             <p className="text-sm font-medium text-m3-text">
               {responsibilities.length === 0
-                ? t("serviceDetailV2.noResponsibilitiesYet")
-                : t("serviceDetailV2.responsibilitiesCoverage", {
+                ? t("serviceDetail.noResponsibilitiesYet")
+                : t("serviceDetail.responsibilitiesCoverage", {
                     assigned,
                     total: responsibilities.length,
                   })}
@@ -399,7 +399,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
               <div
                 className="mt-2"
                 role="group"
-                aria-label={t("serviceDetailV2.responsibilityPeople")}
+                aria-label={t("serviceDetail.responsibilityPeople")}
               >
                 <AvatarStack assignees={assigneeList} max={5} />
               </div>
@@ -411,7 +411,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
               onClick={onOpenResponsibilities}
               icon={<Users className="h-3.5 w-3.5" aria-hidden="true" />}
             >
-              {t("serviceDetailV2.tabs.responsibilities")}
+              {t("serviceDetail.tabs.responsibilities")}
             </Button>
           </div>
         </aside>

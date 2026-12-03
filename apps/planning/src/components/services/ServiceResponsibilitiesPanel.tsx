@@ -67,12 +67,12 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
       <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <div className="mx-auto grid w-full max-w-5xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div>
-            <Badge variant="neutral">{t("serviceDetailV2.noLinkedEvent")}</Badge>
+            <Badge variant="neutral">{t("serviceDetail.noLinkedEvent")}</Badge>
             <h2 className="mt-2 text-display text-m3-text">
-              {t("serviceDetailV2.responsibilitiesNeedsEventTitle")}
+              {t("serviceDetail.responsibilitiesNeedsEventTitle")}
             </h2>
             <p className="mt-2 max-w-lg text-muted">
-              {t("serviceDetailV2.responsibilitiesNeedsEventDesc")}
+              {t("serviceDetail.responsibilitiesNeedsEventDesc")}
             </p>
             <Button
               variant="primary"
@@ -81,20 +81,20 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
               isLoading={isCreating}
               onClick={() => void onCreateEvent()}
             >
-              {isCreating ? t("serviceDetailV2.eventCreating") : t("serviceDetailV2.eventCreate")}
+              {isCreating ? t("serviceDetail.eventCreating") : t("serviceDetail.eventCreate")}
             </Button>
             {!canCreateEvent && (
               <p className="mt-2 text-xs font-medium text-m3-warning">
-                {t("serviceDetailV2.eventCreateBlocked")}
+                {t("serviceDetail.eventCreateBlocked")}
               </p>
             )}
           </div>
           <div className="rounded-lg border border-m3-border bg-m3-card p-4">
-            <p className="text-label">{t("serviceDetailV2.eventCreatePreview")}</p>
+            <p className="text-label">{t("serviceDetail.eventCreatePreview")}</p>
             <p className="mt-2 text-sm font-medium text-m3-text">{serviceName}</p>
             <p className="mt-0.5 text-caption tabular-nums">{planDurationLabel}</p>
             <p className="mt-3 border-t border-m3-border pt-3 text-caption">
-              {t("serviceDetailV2.responsibilitiesNeedsEventPreview")}
+              {t("serviceDetail.responsibilitiesNeedsEventPreview")}
             </p>
           </div>
         </div>
@@ -125,19 +125,19 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
           <div className="min-w-0 px-4 py-4 sm:px-6 lg:px-8">
             <dl className="grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
               <div>
-                <dt className="text-label">{t("serviceDetailV2.responsibilityAreas")}</dt>
+                <dt className="text-label">{t("serviceDetail.responsibilityAreas")}</dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">
                   {responsibilities.length}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">{t("serviceDetailV2.responsibilityAssigned")}</dt>
+                <dt className="text-label">{t("serviceDetail.responsibilityAssigned")}</dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">
                   {assignedCount}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">{t("serviceDetailV2.responsibilityPeople")}</dt>
+                <dt className="text-label">{t("serviceDetail.responsibilityPeople")}</dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">{people}</dd>
               </div>
             </dl>
@@ -147,7 +147,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 <div className="flex flex-col items-start gap-2 py-8">
                   <Users className="h-6 w-6 text-m3-secondary" aria-hidden="true" />
                   <p className="text-sm font-medium text-m3-text">
-                    {t("serviceDetailV2.noResponsibilitiesYet")}
+                    {t("serviceDetail.noResponsibilitiesYet")}
                   </p>
                   <p className="max-w-md text-xs text-m3-secondary">
                     {t("agenda.noResponsibilities")}
@@ -198,7 +198,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
             </div>
 
             <div className="mt-5 border-t border-m3-border pt-4">
-              <p className="text-label mb-2">{t("serviceDetailV2.eventSectionLinked")}</p>
+              <p className="text-label mb-2">{t("serviceDetail.eventSectionLinked")}</p>
               <p className="truncate text-sm font-medium text-m3-text">{event.title}</p>
               <p className="mt-1 flex items-center gap-1.5 text-caption tabular-nums">
                 <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
@@ -209,7 +209,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
 
             <div className="mt-5 border-t border-m3-border pt-4">
               <div className="flex items-center justify-between">
-                <p className="text-label">{t("serviceDetailV2.responsibilityCoverage")}</p>
+                <p className="text-label">{t("serviceDetail.responsibilityCoverage")}</p>
                 <span className="text-caption tabular-nums">{coverage}%</span>
               </div>
               <div
@@ -218,7 +218,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={coverage}
-                aria-label={t("serviceDetailV2.responsibilityCoverage")}
+                aria-label={t("serviceDetail.responsibilityCoverage")}
               >
                 <span
                   className="block h-full rounded-full bg-m3-primary transition-[width] duration-300"
@@ -226,7 +226,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 />
               </div>
               <p className="mt-2 text-caption">
-                {t("serviceDetailV2.responsibilitiesCoverage", {
+                {t("serviceDetail.responsibilitiesCoverage", {
                   assigned: assignedCount,
                   total: responsibilities.length,
                 })}
@@ -241,10 +241,10 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 onClick={onOpenEvents}
                 icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
               >
-                {t("serviceDetailV2.openInEvents")}
+                {t("serviceDetail.openInEvents")}
               </Button>
               <Button variant="ghost" size="sm" className="w-full" onClick={onOpenEventTab}>
-                {t("serviceDetailV2.openEventTab")}
+                {t("serviceDetail.openEventTab")}
               </Button>
             </div>
           </aside>

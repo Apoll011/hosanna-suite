@@ -119,7 +119,7 @@ export const es: typeof pt = {
     rescheduleDate: "Nueva fecha",
     selectedCount: "{count} seleccionados",
   },
-  serviceDetailV2: {
+  serviceDetail: {
     backToServices: "Volver a los cultos",
     tabsLabel: "Secciones del culto",
     tabs: {

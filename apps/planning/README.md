@@ -92,11 +92,10 @@ a refresh or returning from a service keeps the view. Search comes from the
 workspace address bar. Create services and events from the address bar plus
 menu, which stays available across Planning pages.
 
-## Service planner (new)
+## Service planner
 
-The redesigned service workspace lives in `src/pages/Services/ServiceDetailPageV2.tsx`
-and is reachable at `/…/services/:id?new=true`. The existing planner stays at the
-same URL without the flag until the redesign is promoted.
+The service workspace lives in `src/pages/Services/ServiceDetailPage.tsx` and is
+reachable at `/…/services/:id`.
 
 - **Tabs**: Service (planner), Event, Responsibilities. The tab is URL-backed with
 the `tab` query parameter, so deep links survive a reload.
@@ -126,8 +125,9 @@ the `tab` query parameter, so deep links survive a reload.
   events. The tab has no header bar, **Open in Events** sits in the side column,
   and the responsibilities summary shows an avatar stack of everyone assigned.
 - **Responsibilities**: reads the linked event's responsibilities, coverage and
-  assignees, with add, edit-assignee and removal flows reused from Planning's
-  agenda. Changes save immediately and report through the same header sync badge
+  assignees. **Add** sits in the right panel and opens a right-side drawer that
+  combines area selection and assignees; editing assignments and removal stay in
+  the tab. Changes save immediately and report through the same header sync badge
   as the service autosave.
 
 ## UI QA checklist
@@ -144,10 +144,10 @@ open `/demo` at 1440x900, 768x1024, and 390x844:
    menu. Open a service with pointer input and Enter, then go back to confirm the
    list state.
 4. In service detail, check the order, library, preview, reading mode, and save
-   controls. Repeat at `/…/services/:id?new=true`: collapse and expand both panes,
-   select and re-select an item, scroll a long order, enter and cancel inspector
-   edit mode, and visit the Event and Responsibilities tabs with and without a
-   linked event.
+   controls: collapse and expand both panes, select and re-select an item, scroll a
+   long order, enter and cancel inspector edit mode, and visit the Event and
+   Responsibilities tabs with and without a linked event. Open the add
+   responsibility drawer, pick an area, close it with Escape, and reopen it.
 5. On Events and Calendar, check date navigation, event creation and editing,
    event selection, and linked-service navigation.
 6. Check Trash navigation and its empty state.

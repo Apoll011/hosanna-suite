@@ -1,5 +1,5 @@
 import { ExternalAuthRedirect, Spinner, usePreloadPermissions } from "@hosanna/ui";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
 import {
   Navigate,
@@ -8,7 +8,6 @@ import {
   Routes,
   useLocation,
   useParams,
-  useSearchParams,
 } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import { ProtectedRoute } from "./ProtectedRoute";
@@ -107,17 +106,6 @@ function RouteErrorFallback({ resetErrorBoundary }: { resetErrorBoundary: () => 
   );
 }
 
-const ServiceDetailPageV2 = lazy(() =>
-  import("../pages/Services/ServiceDetailPageV2").then((module) => ({
-    default: module.ServiceDetailPageV2,
-  })),
-);
-
-function ServiceDetailRoute() {
-  const [searchParams] = useSearchParams();
-  return searchParams.get("new") === "true" ? <ServiceDetailPageV2 /> : <ServiceDetailPage />;
-}
-
 function HomeRedirect() {
   const { organization, isLoading } = useAuth();
   if (isLoading || !organization?.slug) return <PageLoader />;
@@ -200,7 +188,7 @@ export function PlanningRoutes() {
                   path="services/:id"
                   element={
                     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
-                      <ServiceDetailRoute />
+                      <ServiceDetailPage />
                     </ErrorBoundary>
                   }
                 />

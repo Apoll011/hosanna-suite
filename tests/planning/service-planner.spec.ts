@@ -7,9 +7,6 @@ async function openDemoService(page: import("@playwright/test").Page) {
   await page.waitForURL("**/hosanna-demo/services");
   await page.locator('[data-item-type="service"]').first().getByRole("button").first().click();
   await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
-  const url = new URL(page.url());
-  url.searchParams.set("new", "true");
-  await page.goto(url.toString());
   await expect(page.getByRole("tab", { name: /^(culto|service)$/i })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -47,7 +44,7 @@ test("New planner keeps service, event and responsibilities in one workspace", a
   ).toBeVisible();
 
   await page.getByRole("tab", { name: /^(culto|service)$/i }).click();
-  await expect(page).toHaveURL(/\/services\/[^/?]+(\?new=true)?$/);
+  await expect(page).toHaveURL(/\/services\/[^/?]+$/);
   await expect(page.getByRole("heading", { name: /ordem do culto|service order/i })).toBeVisible();
 });
 

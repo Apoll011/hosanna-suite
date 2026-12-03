@@ -117,7 +117,7 @@ export const pt = {
     rescheduleDate: "Nova data",
     selectedCount: "{count} selecionados",
   },
-  serviceDetailV2: {
+  serviceDetail: {
     backToServices: "Voltar aos cultos",
     tabsLabel: "Secções do culto",
     tabs: {

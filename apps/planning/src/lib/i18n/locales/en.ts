@@ -119,7 +119,7 @@ export const en: typeof pt = {
     rescheduleDate: "New date",
     selectedCount: "{count} selected",
   },
-  serviceDetailV2: {
+  serviceDetail: {
     backToServices: "Back to services",
     tabsLabel: "Service sections",
     tabs: {

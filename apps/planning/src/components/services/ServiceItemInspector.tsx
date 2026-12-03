@@ -195,10 +195,10 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
           <FileText className="h-4 w-4" aria-hidden="true" />
         </div>
         <p className="text-sm font-medium text-m3-text">
-          {t("serviceDetailV2.selectionEmptyTitle")}
+          {t("serviceDetail.selectionEmptyTitle")}
         </p>
         <p className="max-w-56 text-xs text-m3-secondary">
-          {t("serviceDetailV2.selectionEmptyDesc")}
+          {t("serviceDetail.selectionEmptyDesc")}
         </p>
       </div>
     );
@@ -252,11 +252,11 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
 
   const scriptureError =
     scripture.error === "invalid"
-      ? t("serviceDetailV2.scriptureErrorInvalid")
+      ? t("serviceDetail.scriptureErrorInvalid")
       : scripture.error === "notFound"
-        ? t("serviceDetailV2.scriptureErrorNotFound")
+        ? t("serviceDetail.scriptureErrorNotFound")
         : scripture.error === "network"
-          ? t("serviceDetailV2.scriptureErrorNetwork")
+          ? t("serviceDetail.scriptureErrorNetwork")
           : null;
 
   return (
@@ -274,7 +274,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               <span className="text-caption">{typeLabel(element.type, t)}</span>
               {index !== null && (
                 <span className="text-caption tabular-nums">
-                  {t("serviceDetailV2.itemPosition", { position: index + 1 })}
+                  {t("serviceDetail.itemPosition", { position: index + 1 })}
                 </span>
               )}
             </div>
@@ -296,14 +296,14 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   )
                 }
               >
-                {editing ? t("serviceDetailV2.doneEditing") : t("serviceDetailV2.editItem")}
+                {editing ? t("serviceDetail.doneEditing") : t("serviceDetail.editItem")}
               </Button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label={t("serviceDetailV2.closeInspector")}
-              title={t("serviceDetailV2.closeInspector")}
+              aria-label={t("serviceDetail.closeInspector")}
+              title={t("serviceDetail.closeInspector")}
               className="cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -317,7 +317,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
           <div className="flex flex-col gap-5 p-4">
             {isSong ? (
               <section>
-                <SectionTitle>{t("serviceDetailV2.songSource")}</SectionTitle>
+                <SectionTitle>{t("serviceDetail.songSource")}</SectionTitle>
                 <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
                   <p className="truncate text-sm font-medium text-m3-text">
                     {element.title || t("serviceDetailPage.untitledElement")}
@@ -328,15 +328,15 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
                     {songMeta?.key && (
                       <div>
-                        <dt className="text-caption">{t("serviceDetailV2.songKey")}</dt>
+                        <dt className="text-caption">{t("serviceDetail.songKey")}</dt>
                         <dd className="text-xs font-semibold text-m3-text">{songMeta.key}</dd>
                       </div>
                     )}
                     {songMeta?.tempo && (
                       <div>
-                        <dt className="text-caption">{t("serviceDetailV2.songTempo")}</dt>
+                        <dt className="text-caption">{t("serviceDetail.songTempo")}</dt>
                         <dd className="text-xs font-semibold tabular-nums text-m3-text">
-                          {t("serviceDetailV2.libraryTempo", { tempo: songMeta.tempo })}
+                          {t("serviceDetail.libraryTempo", { tempo: songMeta.tempo })}
                         </dd>
                       </div>
                     )}
@@ -346,7 +346,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
             ) : (
               <section>
                 <Input
-                  label={t("serviceDetailV2.itemTitle")}
+                  label={t("serviceDetail.itemTitle")}
                   value={draft.title}
                   onChange={(changeEvent) => updateTitle(changeEvent.target.value)}
                   disabled={!canEdit}
@@ -355,7 +355,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
             )}
 
             <section>
-              <SectionTitle>{t("serviceDetailV2.itemDuration")}</SectionTitle>
+              <SectionTitle>{t("serviceDetail.itemDuration")}</SectionTitle>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
@@ -368,7 +368,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                       duration: formatClockDuration(parseDurationInput(current.duration)),
                     }))
                   }
-                  aria-label={t("serviceDetailV2.itemDurationHint")}
+                  aria-label={t("serviceDetail.itemDurationHint")}
                   disabled={!canEdit}
                   className="h-10 w-24 rounded-md border border-m3-border bg-m3-card px-2.5 text-center font-mono text-sm tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
                 />
@@ -396,11 +396,11 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
 
             {isScripture && (
               <section>
-                <SectionTitle>{t("serviceDetailV2.itemPassage")}</SectionTitle>
+                <SectionTitle>{t("serviceDetail.itemPassage")}</SectionTitle>
                 <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
                   <div className="flex flex-col gap-1.5">
                     <span className="text-caption">
-                      {t("serviceDetailV2.scriptureTranslation")}
+                      {t("serviceDetail.scriptureTranslation")}
                     </span>
                     <SpringDropdown
                       mode="single"
@@ -412,7 +412,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                         scripture.reset();
                       }}
                       disabled={!canEdit || scripture.isLoadingTranslations}
-                      ariaLabel={t("serviceDetailV2.scriptureTranslation")}
+                      ariaLabel={t("serviceDetail.scriptureTranslation")}
                       className="h-10 w-full justify-between"
                     />
                   </div>
@@ -430,7 +430,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                         keyEvent.preventDefault();
                         void handleSearch();
                       }}
-                      placeholder={t("serviceDetailV2.scripturePassagePlaceholder")}
+                      placeholder={t("serviceDetail.scripturePassagePlaceholder")}
                       disabled={!canEdit}
                       className={`${fieldClass} min-w-0 flex-1`}
                     />
@@ -449,8 +449,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                       }
                     >
                       {scripture.isSearching
-                        ? t("serviceDetailV2.scriptureSearching")
-                        : t("serviceDetailV2.scriptureSearch")}
+                        ? t("serviceDetail.scriptureSearching")
+                        : t("serviceDetail.scriptureSearch")}
                     </Button>
                   </div>
 
@@ -465,13 +465,13 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                       <p className="min-w-0 truncate text-[11px] font-semibold text-m3-text">
                         {scripture.result?.label ||
                           draft.passage ||
-                          t("serviceDetailV2.itemPassage")}
+                          t("serviceDetail.itemPassage")}
                       </p>
                       {scripture.result &&
                         (acceptedPassage ? (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-m3-success/10 px-2 py-1 text-[11px] font-semibold text-m3-success">
                             <Check className="h-3 w-3" aria-hidden="true" />
-                            {t("serviceDetailV2.scriptureAccepted")}
+                            {t("serviceDetail.scriptureAccepted")}
                           </span>
                         ) : (
                           <Button
@@ -482,7 +482,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                             onClick={acceptPassage}
                             icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
                           >
-                            {t("serviceDetailV2.scriptureUsePassage")}
+                            {t("serviceDetail.scriptureUsePassage")}
                           </Button>
                         ))}
                     </div>
@@ -491,24 +491,24 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                         <div className="whitespace-pre-wrap">{scripture.result.text}</div>
                       ) : (
                         <p className="text-m3-secondary">
-                          {t("serviceDetailV2.scriptureEmptyResult")}
+                          {t("serviceDetail.scriptureEmptyResult")}
                         </p>
                       )}
                     </div>
                   </div>
-                  <p className="mt-2 text-caption">{t("serviceDetailV2.scriptureReplaceHint")}</p>
+                  <p className="mt-2 text-caption">{t("serviceDetail.scriptureReplaceHint")}</p>
                 </div>
               </section>
             )}
 
             {!isSong && (
               <section>
-                <SectionTitle>{t("serviceDetailV2.itemContent")}</SectionTitle>
+                <SectionTitle>{t("serviceDetail.itemContent")}</SectionTitle>
                 <textarea
                   rows={isScripture ? 8 : 7}
                   value={draft.content}
                   onChange={(changeEvent) => updateContent(changeEvent.target.value)}
-                  placeholder={t("serviceDetailV2.itemContentPlaceholder")}
+                  placeholder={t("serviceDetail.itemContentPlaceholder")}
                   disabled={!canEdit}
                   className={`${fieldClass} resize-y leading-relaxed`}
                 />
@@ -517,12 +517,12 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
 
             {isScripture && (
               <section>
-                <SectionTitle>{t("serviceDetailV2.itemPassageLabel")}</SectionTitle>
+                <SectionTitle>{t("serviceDetail.itemPassageLabel")}</SectionTitle>
                 <input
                   type="text"
                   value={draft.passage}
                   onChange={(changeEvent) => updatePassage(changeEvent.target.value)}
-                  placeholder={t("serviceDetailV2.itemPassageLabelPlaceholder")}
+                  placeholder={t("serviceDetail.itemPassageLabelPlaceholder")}
                   disabled={!canEdit}
                   className={fieldClass}
                 />
@@ -543,7 +543,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
 
             {saveError && (
               <p role="alert" className="text-xs font-semibold text-m3-danger">
-                {t("serviceDetailV2.itemSaveError")}
+                {t("serviceDetail.itemSaveError")}
               </p>
             )}
 
@@ -560,15 +560,15 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
           <div className="flex flex-col gap-5 p-4">
             <dl className="grid grid-cols-2 gap-x-3 gap-y-3">
               <div>
-                <dt className="text-label">{t("serviceDetailV2.itemDuration")}</dt>
+                <dt className="text-label">{t("serviceDetail.itemDuration")}</dt>
                 <dd className="mt-0.5 text-sm font-semibold tabular-nums text-m3-text">
                   {durationSeconds > 0
                     ? formatClockDuration(durationSeconds)
-                    : t("serviceDetailV2.noDuration")}
+                    : t("serviceDetail.noDuration")}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">{t("serviceDetailV2.itemTypeLabel")}</dt>
+                <dt className="text-label">{t("serviceDetail.itemTypeLabel")}</dt>
                 <dd className="mt-0.5">
                   <span
                     className={`inline-flex rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${tone.chip}`}
@@ -579,21 +579,21 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               </div>
               {isSong && songMeta?.key && (
                 <div>
-                  <dt className="text-label">{t("serviceDetailV2.songKey")}</dt>
+                  <dt className="text-label">{t("serviceDetail.songKey")}</dt>
                   <dd className="mt-0.5 text-sm font-semibold text-m3-text">{songMeta.key}</dd>
                 </div>
               )}
               {isSong && songMeta?.tempo && (
                 <div>
-                  <dt className="text-label">{t("serviceDetailV2.songTempo")}</dt>
+                  <dt className="text-label">{t("serviceDetail.songTempo")}</dt>
                   <dd className="mt-0.5 text-sm font-semibold tabular-nums text-m3-text">
-                    {t("serviceDetailV2.libraryTempo", { tempo: songMeta.tempo })}
+                    {t("serviceDetail.libraryTempo", { tempo: songMeta.tempo })}
                   </dd>
                 </div>
               )}
               {draft.passage && (
                 <div className="col-span-2">
-                  <dt className="text-label">{t("serviceDetailV2.itemPassage")}</dt>
+                  <dt className="text-label">{t("serviceDetail.itemPassage")}</dt>
                   <dd className="mt-0.5 text-sm font-medium text-m3-text">{draft.passage}</dd>
                 </div>
               )}
@@ -607,13 +607,13 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                 </p>
               ) : (
                 <p className="text-xs italic text-m3-secondary">
-                  {t("serviceDetailV2.noItemNotes")}
+                  {t("serviceDetail.noItemNotes")}
                 </p>
               )}
             </div>
 
             <section>
-              <SectionTitle>{t("serviceDetailV2.itemContent")}</SectionTitle>
+              <SectionTitle>{t("serviceDetail.itemContent")}</SectionTitle>
               {isSong ? (
                 <div className="h-[52vh] min-h-64 overflow-hidden rounded-lg border border-m3-border">
                   <ServiceItemPreview element={element} />
