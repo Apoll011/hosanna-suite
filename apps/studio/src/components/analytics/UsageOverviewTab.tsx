@@ -3,19 +3,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Spinner, Surface } from "@hosanna/ui";
 import { organizationRoleLabel } from "@hosanna/i18n";
-import { useAuth } from "@/src/contexts/AuthContext";
+import { Spinner, Surface } from "@hosanna/ui";
 import { getDatabase } from "@hosanna/workspace-data/db";
-import { useCollections } from "@/src/hooks/useCollections";
-import { useAgenda, useAllSongs, useFolders, useServices } from "@hosanna/workspace-data/react";import { useSubscription } from "@/src/hooks/useSubscription";
-import { useI18n, type TranslationKey } from "@/src/lib/i18n";
-import {
-  computeUsageOverview,
-  formatBytes,
-  type UsageOverviewSummary,
-  type UsageResourceId,
-} from "@/src/lib/usageOverview";
+import { useAgenda, useAllSongs, useFolders, useServices } from "@hosanna/workspace-data/react";
 import {
   Cloud,
   FolderTree,
@@ -28,16 +19,24 @@ import {
 } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 
+import { useAuth } from "@/src/contexts/AuthContext";
+import { useCollections } from "@/src/hooks/useCollections";
+import { useSubscription } from "@/src/hooks/useSubscription";
+import { useI18n, type TranslationKey } from "@/src/lib/i18n";
+import {
+  computeUsageOverview,
+  formatBytes,
+  type UsageOverviewSummary,
+  type UsageResourceId,
+} from "@/src/lib/usageOverview";
+
+import { AnalyticsCard, DataRow, StatCard } from "./AnalyticsCards";
+
 export interface UsageOverviewTabProps {
   active: boolean;
 }
 
-const COUNT_RESOURCES: UsageResourceId[] = [
-  "songs",
-  "members",
-  "collections",
-  "folders",
-];
+const COUNT_RESOURCES: UsageResourceId[] = ["songs", "members", "collections", "folders"];
 
 const RESOURCE_ICONS: Record<UsageResourceId, React.ComponentType<{ className?: string }>> = {
   songs: Music2,
@@ -159,14 +158,7 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
     return () => {
       cancelled = true;
     };
-  }, [
-    active,
-    songs.length,
-    servicesCount,
-    eventsCount,
-    collections.length,
-    folders.length,
-  ]);
+  }, [active, songs.length, servicesCount, eventsCount, collections.length, folders.length]);
 
   const summary: UsageOverviewSummary = useMemo(
     () =>
@@ -222,11 +214,7 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
 
   return (
     <div className="space-y-6 w-full animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div
-        className={
-          storage ? "grid grid-cols-1 lg:grid-cols-2 gap-6 lg:items-stretch" : "grid grid-cols-1"
-        }
-      >
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:items-stretch">
         <Surface className="h-full">
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
@@ -259,7 +247,7 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
 
         {storage ? (
           <Surface padding="none" className="overflow-hidden h-full flex flex-col">
-            <div className="p-5 space-y-3 flex-1 flex flex-col justify-center">
+            <div className="p-5 sm:p-6 space-y-3 flex-1 flex flex-col justify-center">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-9 h-9 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
@@ -291,130 +279,82 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
         ) : null}
       </div>
 
-      <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         {countCards.map((item) => {
           const Icon = RESOURCE_ICONS[item.id];
           return (
-            <div key={item.id} className="p-4 rounded-md border border-m3-border bg-m3-card">
-              <div className="flex items-center gap-2 text-m3-secondary mb-3">
-                <Icon className="w-4 h-4 text-m3-primary" />
-                <span className="text-xs font-medium truncate">
-                  {t(RESOURCE_LABEL_KEYS[item.id])}
-                </span>
-              </div>
-              <p className="text-2xl font-semibold tabular-nums text-m3-text tracking-tight">
-                {formatCount(item.used)}
-              </p>
-            </div>
+            <StatCard
+              key={item.id}
+              icon={<Icon className="w-4 h-4" />}
+              label={t(RESOURCE_LABEL_KEYS[item.id])}
+              value={formatCount(item.used)}
+            />
           );
         })}
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 *:min-w-0 *:h-full">
-        <BreakdownCard
+      <div className="grid gap-6 grid-cols-1 lg:grid-cols-2 items-start">
+        <AnalyticsCard
           title={t("analytics.usage.sections.library")}
           icon={<Music2 className="w-4 h-4 text-m3-primary" />}
         >
-          <DetailRow
-            label={t("analytics.usage.details.songs")}
-            value={formatCount(summary.songs)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.folders")}
-            value={formatCount(summary.folders)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.collections")}
-            value={formatCount(summary.collections)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.uniqueTags")}
-            value={formatCount(summary.uniqueTags)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.estimatedData")}
-            value={formatBytes(summary.estimatedDataBytes, locale)}
-            hint={t("analytics.usage.details.estimatedDataHint")}
-          />
-        </BreakdownCard>
+          <div className="divide-y divide-m3-border">
+            <DataRow
+              label={t("analytics.usage.details.songs")}
+              value={formatCount(summary.songs)}
+            />
+            <DataRow
+              label={t("analytics.usage.details.folders")}
+              value={formatCount(summary.folders)}
+            />
+            <DataRow
+              label={t("analytics.usage.details.collections")}
+              value={formatCount(summary.collections)}
+            />
+            <DataRow
+              label={t("analytics.usage.details.uniqueTags")}
+              value={formatCount(summary.uniqueTags)}
+            />
+            <DataRow
+              label={t("analytics.usage.details.estimatedData")}
+              value={formatBytes(summary.estimatedDataBytes, locale)}
+              hint={t("analytics.usage.details.estimatedDataHint")}
+            />
+          </div>
+        </AnalyticsCard>
 
-        <BreakdownCard
+        <AnalyticsCard
           title={t("analytics.usage.sections.workspace")}
           icon={<Users className="w-4 h-4 text-m3-primary" />}
         >
-          <DetailRow
-            label={t("analytics.usage.details.members")}
-            value={formatCount(summary.members)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.pendingInvites")}
-            value={formatCount(summary.pendingInvitations)}
-          />
-          {Object.entries(summary.memberRoles)
-            .sort((a, b) => b[1] - a[1])
-            .map(([role, count]) => (
-              <DetailRow
-                key={role}
-                label={t("analytics.usage.details.roleCount", {
-                  role: organizationRoleLabel(role, language),
-                })}
-                value={formatCount(count)}
-              />
-            ))}
-          <DetailRow
-            label={t("analytics.usage.details.trash")}
-            value={formatCount(summary.trashItems)}
-            icon={<Trash2 className="w-3.5 h-3.5 text-m3-secondary" />}
-          />
-        </BreakdownCard>
+          <div className="divide-y divide-m3-border">
+            <DataRow
+              label={t("analytics.usage.details.members")}
+              value={formatCount(summary.members)}
+            />
+            <DataRow
+              label={t("analytics.usage.details.pendingInvites")}
+              value={formatCount(summary.pendingInvitations)}
+            />
+            {Object.entries(summary.memberRoles)
+              .sort((a, b) => b[1] - a[1])
+              .map(([role, count]) => (
+                <DataRow
+                  key={role}
+                  label={t("analytics.usage.details.roleCount", {
+                    role: organizationRoleLabel(role, language),
+                  })}
+                  value={formatCount(count)}
+                />
+              ))}
+            <DataRow
+              label={t("analytics.usage.details.trash")}
+              value={formatCount(summary.trashItems)}
+              icon={<Trash2 className="w-3.5 h-3.5 text-m3-secondary" />}
+            />
+          </div>
+        </AnalyticsCard>
       </div>
     </div>
   );
 };
-
-function BreakdownCard({
-  title,
-  icon,
-  children,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <Surface padding="none" className="overflow-hidden h-full">
-      <div className="px-5 py-4 border-b border-m3-border">
-        <h3 className="text-sm font-semibold text-m3-text flex items-center gap-2">
-          {icon}
-          {title}
-        </h3>
-      </div>
-      <dl className="divide-y divide-m3-border">{children}</dl>
-    </Surface>
-  );
-}
-
-function DetailRow({
-  label,
-  value,
-  hint,
-  icon,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  icon?: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 px-5 py-3">
-      <dt className="text-sm text-m3-secondary flex items-center gap-2 min-w-0">
-        {icon}
-        <span className="truncate">
-          {label}
-          {hint ? <span className="block text-caption font-normal">{hint}</span> : null}
-        </span>
-      </dt>
-      <dd className="text-sm font-semibold tabular-nums text-m3-text shrink-0">{value}</dd>
-    </div>
-  );
-}
