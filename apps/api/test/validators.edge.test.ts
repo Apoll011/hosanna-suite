@@ -144,6 +144,7 @@ describe("folder, service, agenda, and note validators", () => {
     assert.deepEqual(createServiceSchema.parse({ name: " Sunday ", date: "2026-12-01" }), {
       name: "Sunday",
       date: "2026-12-01",
+      draft: true,
     });
     assert.equal(createServiceSchema.safeParse({ name: " ", date: "today" }).success, false);
     assert.equal(updateServiceSchema.safeParse({ archived: true }).success, false);
