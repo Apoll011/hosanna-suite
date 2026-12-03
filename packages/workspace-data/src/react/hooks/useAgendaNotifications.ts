@@ -72,7 +72,7 @@ export function useAgendaNotifications(options: {
   );
 
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
-  const agendaHref = `${slugPrefix}/agenda`;
+  const agendaHref = `${slugPrefix}/events`;
 
   const pendingAssignments = useMemo(
     () =>

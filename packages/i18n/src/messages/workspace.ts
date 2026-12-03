@@ -31,6 +31,7 @@ export const workspacePt = {
   addressBar: {
     back: "Voltar",
     searchServices: "Pesquisar cultos...",
+    searchEvents: "Pesquisar eventos...",
     clearSearch: "Limpar pesquisa",
     newService: "Novo Plano de Culto",
   },
@@ -584,6 +585,7 @@ export const workspaceEn: typeof workspacePt = {
   addressBar: {
     back: "Back",
     searchServices: "Search services...",
+    searchEvents: "Search events...",
     clearSearch: "Clear search",
     newService: "New Service Plan",
   },
@@ -1137,6 +1139,7 @@ export const workspaceEs: typeof workspacePt = {
   addressBar: {
     back: "Volver",
     searchServices: "Buscar cultos...",
+    searchEvents: "Buscar eventos...",
     clearSearch: "Limpiar búsqueda",
     newService: "Nuevo Plan de Culto",
   },

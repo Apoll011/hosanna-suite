@@ -7,6 +7,17 @@ import {
   prefetchQueue,
 } from "../src/routes/routePreloader";
 import { DEFAULT_PLANNING_SETTINGS, planningSettings } from "../src/lib/planningSettings";
+import {
+  defineAppSettingsScope,
+  getAppSettings,
+  getPersonalSettings,
+  registerAppSettingsScope,
+} from "@hosanna/auth";
+import {
+  canEditPlanningSettingsTab,
+  isPlanningSettingsTabDisabled,
+  resolvePlanningSettingsTab,
+} from "../src/utils/settingsAccess";
 import { planningEventPath, planningHomePath } from "../src/routes/routePaths";
 
 test("Planning home resolves to the organization calendar", () => {
@@ -155,8 +166,38 @@ test("Planning settings scope defaults and updates local preferences", () => {
 });
 
 test("Planning settings scope does not leak into other apps", () => {
+  const other = defineAppSettingsScope({
+    id: "planning.test.other",
+    defaults: { sidebarCollapsed: false },
+  });
+  registerAppSettingsScope(other);
+
   planningSettings.setKey("sidebarCollapsed", true);
-  const stored = planningSettings.get();
-  assert.equal(stored.sidebarCollapsed, true);
+  assert.equal(getAppSettings(other).sidebarCollapsed, false);
+  assert.equal(getPersonalSettings().apps?.planning?.sidebarCollapsed, true);
   planningSettings.setKey("sidebarCollapsed", false);
+});
+
+test("Planning settings tabs enforce role and connection scope", () => {
+  assert.equal(canEditPlanningSettingsTab("services", { canManage: false }), false);
+  assert.equal(canEditPlanningSettingsTab("responsibilities", { canManage: false }), false);
+  assert.equal(canEditPlanningSettingsTab("services", { canManage: true }), true);
+  assert.equal(canEditPlanningSettingsTab("app", { canManage: false }), true);
+  assert.equal(canEditPlanningSettingsTab("features", { canManage: false }), true);
+  assert.equal(canEditPlanningSettingsTab("about", { canManage: false }), true);
+
+  assert.equal(isPlanningSettingsTabDisabled("services", { online: false }), true);
+  assert.equal(isPlanningSettingsTabDisabled("app", { online: false }), false);
+  assert.equal(isPlanningSettingsTabDisabled("services", { online: true }), false);
+});
+
+test("Planning settings resolves unknown or unavailable tabs to the app tab", () => {
+  assert.equal(resolvePlanningSettingsTab(null, { canManage: true, online: true }), "app");
+  assert.equal(resolvePlanningSettingsTab("nope", { canManage: true, online: true }), "app");
+  assert.equal(resolvePlanningSettingsTab("services", { canManage: true, online: true }), "services");
+  assert.equal(resolvePlanningSettingsTab("services", { canManage: true, online: false }), "app");
+  assert.equal(
+    resolvePlanningSettingsTab("responsibilities", { canManage: false, online: true }),
+    "responsibilities",
+  );
 });

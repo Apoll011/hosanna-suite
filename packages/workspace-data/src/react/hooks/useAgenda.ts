@@ -32,6 +32,8 @@ export function useAgenda() {
     return [];
   });
   const [isLoading, setIsLoading] = useState(() => cachedEvents === null);
+  const [isError, setIsError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -65,10 +67,13 @@ export function useAgenda() {
             const data = docs.map((d) => d.toJSON() as AgendaEvent).sort(byDateThenTime);
             cachedEvents = data;
             setEvents(data);
+            setIsError(false);
             setIsLoading(false);
           });
       } catch (err) {
         console.error("Failed to query agenda events from RxDB", err);
+        if (!isSubscribed) return;
+        setIsError(true);
         setIsLoading(false);
       }
     }
@@ -79,6 +84,12 @@ export function useAgenda() {
       isSubscribed = false;
       if (rxSub) rxSub.unsubscribe();
     };
+  }, [reloadKey]);
+
+  const reload = useCallback(() => {
+    setIsError(false);
+    setIsLoading(true);
+    setReloadKey((value) => value + 1);
   }, []);
 
   const categories = settings.agenda.responsibilityCategories;
@@ -441,6 +452,8 @@ export function useAgenda() {
     events,
     upcomingEventCount,
     isLoading,
+    isError,
+    reload,
     categories,
     manualAssignees,
     getEventsForDate,

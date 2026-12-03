@@ -481,7 +481,15 @@ export function PlanningLayout() {
                           clearLabel: t("addressBar.clearSearch"),
                           onChange: setSearchQuery,
                         }
-                      : undefined
+                      : activePage === "events" && !eventRouteId
+                        ? {
+                            value: searchQuery,
+                            placeholder: t("addressBar.searchEvents"),
+                            label: t("addressBar.searchEvents"),
+                            clearLabel: t("addressBar.clearSearch"),
+                            onChange: setSearchQuery,
+                          }
+                        : undefined
                   }
                   actions={
                     <div className="flex w-full items-center justify-end gap-2 md:w-auto">

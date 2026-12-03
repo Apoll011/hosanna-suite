@@ -4,8 +4,11 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { DEFAULT_PLANNING_SETTINGS, usePlanningSettings } from "@/hooks/usePersonalSettings";
-import type { CalendarView } from "@/lib/planningSettings";
+import {
+  DEFAULT_PLANNING_SETTINGS,
+  usePlanningSettings,
+} from "@/src/lib/planningSettings";
+import type { CalendarView } from "@/src/lib/planningSettings";
 import { Surface } from "@hosanna/ui";
 import { CalendarDays, LayoutPanelLeft, RotateCcw, Smartphone } from "lucide-react";
 import React from "react";
@@ -16,6 +19,14 @@ export interface ApplicationTabProps {
 }
 
 const CALENDAR_VIEWS: CalendarView[] = ["month", "week", "day", "agenda", "year"];
+
+const CALENDAR_VIEW_LABEL_KEYS = {
+  month: "settings.app.calendarViews.month",
+  week: "settings.app.calendarViews.week",
+  day: "settings.app.calendarViews.day",
+  agenda: "settings.app.calendarViews.agenda",
+  year: "settings.app.calendarViews.year",
+} as const;
 
 const inputClass =
   "w-full rounded-md border border-m3-border bg-m3-card text-m3-text text-sm px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-m3-primary/25 focus:border-m3-primary disabled:opacity-60 disabled:bg-m3-sidebar transition-colors";
@@ -99,7 +110,7 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
           >
             {CALENDAR_VIEWS.map((view) => (
               <option key={view} value={view}>
-                {t(`settings.app.calendarViews.${view}`)}
+                {t(CALENDAR_VIEW_LABEL_KEYS[view])}
               </option>
             ))}
           </select>

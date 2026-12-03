@@ -68,7 +68,7 @@ export const CalendarPage = lazyImport(() =>
   import("../pages/CalendarPage").then((m) => ({ default: m.CalendarPage })),
 );
 export const EventsPage = lazyImport(() =>
-  import("../pages/AgendaPage").then((m) => ({ default: m.AgendaPage })),
+  import("../pages/Events/EventsPage").then((m) => ({ default: m.EventsPage })),
 );
 export const EventDetailPage = lazyImport(() =>
   import("../pages/Events/EventDetailPage").then((m) => ({ default: m.EventDetailPage })),
