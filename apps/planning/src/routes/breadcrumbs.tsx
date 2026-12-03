@@ -4,7 +4,7 @@
  */
 
 import type { WorkspaceBreadcrumbItem } from "@hosanna/ui";
-import { BarChart3, CalendarDays, CalendarRange, Church, Home, Trash2 } from "lucide-react";
+import { AppWindow, BarChart3, CalendarDays, CalendarRange, Church, Home, Trash2 } from "lucide-react";
 import type { PlanningPagePath } from "./routePaths";
 
 export type PlanningBreadcrumbRoute =
@@ -48,6 +48,8 @@ export function resolvePlanningBreadcrumbs({
         <Church className="h-4 w-4" />
       ) : page === "analytics" ? (
         <BarChart3 className="h-4 w-4" />
+      ) : page === "settings" ? (
+        <AppWindow className="h-4 w-4" />
       ) : (
         <Trash2 className="h-4 w-4" />
       ),

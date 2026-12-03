@@ -85,9 +85,19 @@ export const TrashPage = lazyImport(() =>
 export const AnalyticsPage = lazyImport(() =>
   import("../pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })),
 );
+export const SettingsPage = lazyImport(() =>
+  import("../pages/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
 
 export type PlanningPreloadRoute =
-  "calendar" | "events" | "event-detail" | "services" | "service-detail" | "analytics" | "trash";
+  | "calendar"
+  | "events"
+  | "event-detail"
+  | "services"
+  | "service-detail"
+  | "analytics"
+  | "trash"
+  | "settings";
 
 const routePreloaders: Array<{
   id: PlanningPreloadRoute;
@@ -136,6 +146,12 @@ const routePreloaders: Array<{
     pattern: /\/trash(\/|\?|#|$)/,
     preload: () => TrashPage.preload(),
     isPreloaded: () => TrashPage.isPreloaded(),
+  },
+  {
+    id: "settings",
+    pattern: /\/settings(\/|\?|#|$)/,
+    preload: () => SettingsPage.preload(),
+    isPreloaded: () => SettingsPage.isPreloaded(),
   },
 ];
 

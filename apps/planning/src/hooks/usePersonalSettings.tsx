@@ -23,8 +23,8 @@ export {
 export {
   DEFAULT_PLANNING_SETTINGS,
   usePlanningSettings,
+  type CalendarView,
   type PlanningSettings,
-  type ViewMode,
 } from "../lib/planningSettings";
 
 let configured = false;

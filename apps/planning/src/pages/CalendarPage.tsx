@@ -22,6 +22,7 @@ import {
   useServices,
 } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
+import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { assigneeKey, collectEventMembers, groupAssignees } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 
@@ -41,6 +42,7 @@ export function CalendarPage() {
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
   const { settings: orgSettings } = useOrgSettings();
+  const { settings: planningSettings } = usePlanningSettings();
   const store = useAgenda();
   const { printEvent } = usePrint();
   const { granted: canCreateAgenda } = useCan("agenda.create");
@@ -247,7 +249,7 @@ export function CalendarPage() {
           categories={store.categories}
           users={memberUsers}
           services={servicesQuery.data ?? []}
-          defaultView="month"
+          defaultView={planningSettings.calendarView}
           workingHours={null}
           canCreate={canCreateAgenda}
           canUpdate={canUpdateAgenda}

@@ -4,6 +4,7 @@ export const PLANNING_PAGE_PATHS = {
   services: "services",
   analytics: "analytics",
   trash: "trash",
+  settings: "settings",
 } as const;
 
 export type PlanningPagePath = keyof typeof PLANNING_PAGE_PATHS;

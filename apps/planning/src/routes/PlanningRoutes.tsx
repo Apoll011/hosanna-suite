@@ -14,6 +14,7 @@ import {
   EventsPage,
   ServiceDetailPage,
   ServicesPage,
+  SettingsPage,
   TrashPage,
   prefetchQueue,
 } from "./routePreloader";
@@ -213,6 +214,14 @@ export function PlanningRoutes() {
                   element={
                     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
                       <TrashPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="settings"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <SettingsPage />
                     </ErrorBoundary>
                   }
                 />

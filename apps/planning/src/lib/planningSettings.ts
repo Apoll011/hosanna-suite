@@ -4,18 +4,19 @@ import {
   defineAppSettingsScope,
   registerAppSettingsScope,
 } from "@hosanna/auth";
+import type { TCalendarView } from "@hosanna/calendar";
 import { useCallback, useSyncExternalStore } from "react";
 
-export type ViewMode = "grid" | "list";
+export type CalendarView = TCalendarView;
 
 export type PlanningSettings = {
   sidebarCollapsed: boolean;
-  viewMode: ViewMode;
+  calendarView: CalendarView;
 };
 
 export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
   sidebarCollapsed: false,
-  viewMode: "grid",
+  calendarView: "month",
 };
 
 export const planningSettingsScope = defineAppSettingsScope<PlanningSettings>({
