@@ -6,8 +6,15 @@
 import { useI18n } from "@/src/lib/i18n";
 import { DEFAULT_PLANNING_SETTINGS, usePlanningSettings } from "@/src/lib/planningSettings";
 import type { CalendarView } from "@/src/lib/planningSettings";
-import { SpringDropdown, Surface, type SpringDropdownOption } from "@hosanna/ui";
-import { CalendarDays, CalendarRange, LayoutPanelLeft, RotateCcw, Smartphone } from "lucide-react";
+import { SpringDropdown, Surface, useCan, type SpringDropdownOption } from "@hosanna/ui";
+import {
+  CalendarDays,
+  CalendarPlus,
+  CalendarRange,
+  LayoutPanelLeft,
+  RotateCcw,
+  Smartphone,
+} from "lucide-react";
 import React from "react";
 import { useSync } from "../../contexts/SyncContext";
 
@@ -31,6 +38,9 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
   const { t } = useI18n();
   const { showToast } = useSync();
   const { settings, updateSetting, updateSettings } = usePlanningSettings();
+  const { granted: canCreateService } = useCan("service.create");
+  const { granted: canCreateEvent } = useCan("agenda.create");
+  const canAutomateServiceCreation = canCreateService && canCreateEvent;
 
   if (!active) return null;
 
@@ -140,6 +150,44 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
             </div>
           </div>
         </Surface>
+
+        {canAutomateServiceCreation ? (
+          <Surface>
+            <div className="flex items-start justify-between gap-4 mb-6">
+              <div>
+                <h2 className="text-title text-m3-text flex items-center gap-2">
+                  <CalendarPlus className="w-5 h-5 text-m3-primary" />
+                  {t("settings.app.serviceCreationTitle")}
+                </h2>
+                <p className="mt-1 text-muted">{t("settings.app.serviceCreationDesc")}</p>
+              </div>
+              <span className="text-caption bg-m3-sidebar text-m3-secondary px-3 py-1.5 rounded-md flex items-center gap-1.5 shrink-0">
+                <Smartphone className="w-3.5 h-3.5" />
+                {t("settings.app.onDevice")}
+              </span>
+            </div>
+
+            <label className="flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
+              <div className="flex items-center h-5 mt-0.5">
+                <input
+                  type="checkbox"
+                  checked={settings.autoCreateEventOnServiceCreate}
+                  onChange={(e) => {
+                    updateSetting("autoCreateEventOnServiceCreate", e.target.checked);
+                    save();
+                  }}
+                  className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-m3-text">
+                  {t("settings.app.autoCreateEvent")}
+                </span>
+                <p className="text-caption mt-1">{t("settings.app.autoCreateEventDesc")}</p>
+              </div>
+            </label>
+          </Surface>
+        ) : null}
       </div>
 
       <div className="flex justify-end">

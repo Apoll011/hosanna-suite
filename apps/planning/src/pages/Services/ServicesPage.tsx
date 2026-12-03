@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { useI18n } from "@/src/lib/i18n";
 import { usePrint } from "@hosanna/print";
 import {
@@ -22,7 +23,7 @@ import {
   useCan,
   usePermissionValue,
 } from "@hosanna/ui";
-import { useAgenda, useAllSongs, useServices } from "@hosanna/workspace-data/react";
+import { useAgenda, useAllSongs, useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import type { Service } from "@hosanna/workspace-data/types";
 import {
   AlertTriangle,
@@ -53,6 +54,7 @@ import {
   type ServiceStatusFilter,
   type ServiceTypeFilter,
 } from "../../utils/serviceListModel";
+import { eventDefaultsForService } from "../../utils/servicePlannerModel";
 import { ServiceListItem } from "./ServiceListItem";
 
 type PlanningOutletContext = {
@@ -82,12 +84,15 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
 
   const { servicesQuery, createService, updateService, deleteService, isCreating, isUpdating } =
     useServices(true);
-  const { events } = useAgenda();
+  const { events, addEvent } = useAgenda();
+  const { settings: orgSettings } = useOrgSettings();
+  const { settings: planningSettings } = usePlanningSettings();
   const { songsQuery } = useAllSongs();
   const { printService, printServices } = usePrint();
   const allSongs = songsQuery.data?.songs ?? [];
 
   const { granted: canCreateService } = useCan("service.create");
+  const { granted: canCreateEvent } = useCan("agenda.create");
   const { granted: canUpdateService } = useCan("service.update");
   const { granted: canDeleteService } = useCan("service.delete");
   const { value: emptyStateAction } = usePermissionValue(
@@ -273,6 +278,14 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       elements: [],
     });
     track("service_created", { has_notes: !!data.notes });
+    if (planningSettings.autoCreateEventOnServiceCreate && canCreateEvent) {
+      await addEvent(
+        eventDefaultsForService(newService, {
+          usualStartTime: orgSettings.services.usualStartTime,
+          defaultType: t("agenda.eventTypes.sundayService"),
+        }),
+      ).catch(() => undefined);
+    }
     setIsCreateModalOpen(false);
     navigate(`${slugPrefix}/services/${newService.id}`);
   };

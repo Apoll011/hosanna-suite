@@ -62,6 +62,11 @@ export const es: typeof pt = {
       weekStartMonday: "Lunes",
       weekStartSunday: "Domingo",
       weekStartSaturday: "Sábado",
+      serviceCreationTitle: "Creación de cultos",
+      serviceCreationDesc: "Cómo se comportan los cultos justo después de crearlos.",
+      autoCreateEvent: "Crear automáticamente un evento al crear un culto",
+      autoCreateEventDesc:
+        "Crea un evento de agenda vinculado con el mismo nombre, fecha y hora de inicio del nuevo culto.",
       reset: "Restablecer valores predeterminados",
       calendarViews: {
         month: "Mes",

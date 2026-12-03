@@ -13,12 +13,14 @@ export type PlanningSettings = {
   sidebarCollapsed: boolean;
   calendarView: CalendarView;
   weekStartsOn: number;
+  autoCreateEventOnServiceCreate: boolean;
 };
 
 export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
   sidebarCollapsed: false,
   calendarView: "month",
   weekStartsOn: 1,
+  autoCreateEventOnServiceCreate: false,
 };
 
 export const planningSettingsScope = defineAppSettingsScope<PlanningSettings>({

@@ -157,6 +157,7 @@ test("Planning settings scope defaults and updates local preferences", () => {
     sidebarCollapsed: false,
     calendarView: "month",
     weekStartsOn: 1,
+    autoCreateEventOnServiceCreate: false,
   });
   planningSettings.setKey("sidebarCollapsed", true);
   assert.equal(planningSettings.get().sidebarCollapsed, true);

@@ -57,6 +57,11 @@ export const pt = {
       weekStartMonday: "Segunda-feira",
       weekStartSunday: "Domingo",
       weekStartSaturday: "Sábado",
+      serviceCreationTitle: "Criação de Cultos",
+      serviceCreationDesc: "Como os cultos se comportam logo após serem criados.",
+      autoCreateEvent: "Criar automaticamente um evento ao criar um culto",
+      autoCreateEventDesc:
+        "Cria um evento de agenda ligado, com o mesmo nome, data e hora de início do novo culto.",
       reset: "Repor predefinições",
       calendarViews: {
         month: "Mês",

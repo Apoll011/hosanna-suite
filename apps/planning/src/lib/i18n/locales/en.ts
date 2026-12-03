@@ -59,6 +59,11 @@ export const en: typeof pt = {
       weekStartMonday: "Monday",
       weekStartSunday: "Sunday",
       weekStartSaturday: "Saturday",
+      serviceCreationTitle: "Service Creation",
+      serviceCreationDesc: "How services behave right after you create them.",
+      autoCreateEvent: "Automatically create an event on service creation",
+      autoCreateEventDesc:
+        "Creates a linked calendar event with the same name, date and start time as the new service.",
       reset: "Reset to defaults",
       calendarViews: {
         month: "Month",
