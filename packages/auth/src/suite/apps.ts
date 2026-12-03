@@ -115,10 +115,10 @@ function stripTrailingSlash(url: string): string {
  *      Container:     -
  *
  * Planning
- *      Primary:       #C49A3A  (Golden Amber)
- *      Dark:          #8B6928
- *      Bright:        #D8B76D
- *      Container:     #F3E8CC
+ *      Primary:       #167C62  (Rich Emerald)
+ *      Dark:          #104638
+ *      Bright:        #39A889
+ *      Container:     #D9EEE6
  *
  * Presenter
  *      Primary:       #244A78  (Midnight Navy)
@@ -133,10 +133,10 @@ function stripTrailingSlash(url: string): string {
  *      Container:     #F3D0C5
  *
  * Finance
- *      Primary:       #167C62  (Rich Emerald)
- *      Dark:          #104638
- *      Bright:        #39A889
- *      Container:     #D9EEE6
+ *      Primary:       #C49A3A  (Golden Amber)
+ *      Dark:          #8B6928
+ *      Bright:        #D8B76D
+ *      Container:     #F3E8CC
  *
  * Note:
  * These are application-specific brand accents, not global
@@ -185,11 +185,11 @@ export const SUITE_APP_REGISTRY: readonly SuiteAppDefinition[] = [
     logoUrl: "brand/planning-source.jpeg",
     logoHost: "auth",
     sortOrder: 30,
-    accent: "#C49A3A",
+    accent: "#167C62",
     palette: {
-      dark: "#8B6928",
-      bright: "#D8B76D",
-      container: "#F3E8CC",
+      dark: "#104638",
+      bright: "#39A889",
+      container: "#D9EEE6",
     },
     categories: ["operations"],
   },
@@ -229,7 +229,12 @@ export const SUITE_APP_REGISTRY: readonly SuiteAppDefinition[] = [
     logoUrl: "brand/finance-source.jpeg",
     logoHost: "auth",
     sortOrder: 60,
-    accent: "#167C62",
+    accent: "#C49A3A",
+    palette: {
+      dark: "#8B6928",
+      bright: "#D8B76D",
+      container: "#F3E8CC",
+    },
     categories: ["stewardship"],
   },
 ] as const;

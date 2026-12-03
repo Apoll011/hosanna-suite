@@ -44,28 +44,37 @@ describe("suite app accent tokens", () => {
   });
 
   it("uses the registered Planning palette", () => {
-    assert.equal(getSuiteAppAccent("planning").toLowerCase(), "#c49a3a");
+    assert.equal(getSuiteAppAccent("planning").toLowerCase(), "#167c62");
     const tokens = getSuiteAppBrandTokens("planning");
-    assert.equal(tokens.accent, "#c49a3a");
-    assert.equal(tokens.accentDark, "#8b6928");
-    assert.equal(tokens.accentBright, "#d8b76d");
-    assert.equal(tokens.accentSoft, "#f3e8cc");
+    assert.equal(tokens.accent, "#167c62");
+    assert.equal(tokens.accentDark, "#104638");
+    assert.equal(tokens.accentBright, "#39a889");
+    assert.equal(tokens.accentSoft, "#d9eee6");
   });
 
   it("seeds Planning light and dark CSS variables from the palette", () => {
     assert.deepEqual(suiteAppAccentCssVars("planning"), {
-      "--brand-500": "#c49a3a",
-      "--brand-600": "#8b6928",
-      "--brand-400": "#d8b76d",
-      "--brand-100": "#f3e8cc",
-      "--m3-primary": "#c49a3a",
-      "--m3-primary-dark": "#8b6928",
-      "--m3-primary-light": "#f3e8cc",
+      "--brand-500": "#167c62",
+      "--brand-600": "#104638",
+      "--brand-400": "#39a889",
+      "--brand-100": "#d9eee6",
+      "--m3-primary": "#167c62",
+      "--m3-primary-dark": "#104638",
+      "--m3-primary-light": "#d9eee6",
     });
     assert.deepEqual(suiteAppAccentDarkCssVars("planning"), {
-      "--m3-primary": "#d9bd7f",
-      "--m3-primary-dark": "#cfac5d",
-      "--m3-primary-light": "#372b10",
+      "--m3-primary": "#68aa99",
+      "--m3-primary-dark": "#40947e",
+      "--m3-primary-light": "#06231b",
     });
+  });
+
+  it("uses the registered Finance palette", () => {
+    assert.equal(getSuiteAppAccent("finance").toLowerCase(), "#c49a3a");
+    const tokens = getSuiteAppBrandTokens("finance");
+    assert.equal(tokens.accent, "#c49a3a");
+    assert.equal(tokens.accentDark, "#8b6928");
+    assert.equal(tokens.accentBright, "#d8b76d");
+    assert.equal(tokens.accentSoft, "#f3e8cc");
   });
 });

@@ -7,19 +7,19 @@
 
 /* First-paint fallback; runtime tokens come from SUITE_APP_REGISTRY planning. */
 :root {
-  --brand-500: #c49a3a;
-  --brand-600: #8b6928;
-  --brand-400: #d8b76d;
-  --brand-100: #f3e8cc;
-  --m3-primary: #c49a3a;
-  --m3-primary-dark: #8b6928;
-  --m3-primary-light: #f3e8cc;
+  --brand-500: #167c62;
+  --brand-600: #104638;
+  --brand-400: #39a889;
+  --brand-100: #d9eee6;
+  --m3-primary: #167c62;
+  --m3-primary-dark: #104638;
+  --m3-primary-light: #d9eee6;
 }
 
 :root.dark {
-  --m3-primary: #d9bd7f;
-  --m3-primary-dark: #cfac5d;
-  --m3-primary-light: #372b10;
+  --m3-primary: #68aa99;
+  --m3-primary-dark: #40947e;
+  --m3-primary-light: #06231b;
 }
 
 @keyframes planning-page-enter {
