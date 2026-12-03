@@ -65,7 +65,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   if (!event) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-        <div className="mx-auto grid w-full max-w-5xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="mx-auto grid min-h-full w-full max-w-5xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div>
             <Badge variant="neutral">{t("serviceDetail.noLinkedEvent")}</Badge>
             <h2 className="mt-2 text-display text-m3-text">
@@ -119,9 +119,9 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
     : 0;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="min-w-0 px-4 py-4 sm:px-6 lg:px-8">
             <dl className="grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
               <div>
