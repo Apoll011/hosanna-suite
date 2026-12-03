@@ -3,17 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { ApplicationTab } from "@/src/components/settings/ApplicationTab";
+import { ResponsibilitiesTab } from "@/src/components/settings/ResponsibilitiesTab";
+import { ServiceBehaviorTab } from "@/src/components/settings/ServiceBehaviorTab";
+import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n } from "@/src/lib/i18n";
-import { ApplicationTab } from "@/components/settings/ApplicationTab";
-import { ResponsibilitiesTab } from "@/components/settings/ResponsibilitiesTab";
-import { ServiceBehaviorTab } from "@/components/settings/ServiceBehaviorTab";
-import { useAuth } from "@/contexts/AuthContext";
 import {
-  canEditPlanningSettingsTab,
   isPlanningSettingsTabDisabled,
   resolvePlanningSettingsTab,
   type PlanningSettingsTabId,
-} from "@/utils/settingsAccess";
+} from "@/src/utils/settingsAccess";
 import {
   PageHeader,
   SettingsAboutTab,

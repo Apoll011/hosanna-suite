@@ -105,6 +105,9 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
   },
+  define: {
+    APP_VERSION: JSON.stringify(process.env.npm_package_version),
+  },
   server: {
     port: 5175,
   },
