@@ -14,17 +14,7 @@ import {
   useCan,
 } from "@hosanna/ui";
 import { useOrgSettings } from "@hosanna/workspace-data/react";
-import {
-  Clock,
-  Loader2,
-  Lock,
-  Mic2,
-  Music,
-  RotateCcw,
-  Save,
-  Shield,
-  Timer,
-} from "lucide-react";
+import { Clock, Loader2, Lock, Mic2, Music, RotateCcw, Save, Shield, Timer } from "lucide-react";
 import React from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
