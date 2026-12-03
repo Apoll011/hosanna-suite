@@ -38,7 +38,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Search services",
       description:
-        "List/search services (metadata only: id, name, date YYYY-MM-DD, notes, elementCount, hasSongs, archived, updatedAt). Use services_get for elements. archived=true → archived only; includeArchived=true → active+archived; default active only.",
+        "List/search services (metadata only: id, name, date YYYY-MM-DD, notes, elementCount, hasSongs, archived, draft, updatedAt). Use services_get for elements. archived=true → archived only; includeArchived=true → active+archived; default active only.",
       inputSchema: z.object({
         archived: z.boolean().optional().default(false),
         includeArchived: z.boolean().optional().default(false),
@@ -105,6 +105,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           notes: raw.notes ?? "",
           elements: raw.elements ?? [],
           archived: Boolean(raw.archived),
+          draft: Boolean(raw.draft),
           deleted: Boolean(raw.deleted),
           purgeAt: raw.purgeAt?.toISOString() ?? null,
           elementCount: Array.isArray(raw.elements) ? raw.elements.length : 0,
@@ -210,6 +211,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               notes: raw.notes ?? "",
               elements: raw.elements ?? [],
               archived: Boolean(raw.archived),
+              draft: Boolean(raw.draft),
               deleted: Boolean(raw.deleted),
               purgeAt: raw.purgeAt?.toISOString() ?? null,
               elementCount: Array.isArray(raw.elements) ? raw.elements.length : 0,
@@ -333,6 +335,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         notes: z.string().optional(),
         elements: serviceElementsSchema.optional(),
         archived: z.boolean().optional(),
+        draft: z.boolean().optional(),
       }),
     },
     async (args) => {
@@ -356,6 +359,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
             notes: args.notes ?? current.notes ?? "",
             elements,
             archived: args.archived,
+            draft: args.draft,
             updatedAt:
               current.updatedAt instanceof Date
                 ? current.updatedAt.toISOString()
@@ -414,6 +418,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         notes: z.string().optional(),
         elements: serviceElementsSchema.optional(),
         archived: z.boolean().optional(),
+        draft: z.boolean().optional(),
         allowInvalid: z.boolean().optional().default(false),
         clientRequestId: z
           .string()
@@ -451,6 +456,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                 date: new Date(`${args.date}T12:00:00.000Z`),
                 notes: args.notes,
                 elements,
+                draft: args.draft,
               });
               const service = await serviceService(ctx).getByIdForMcp(created.id);
               return jsonResult({
@@ -477,6 +483,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                 notes: args.notes,
                 elements,
                 archived: args.archived,
+                draft: args.draft,
               },
             );
             const service = await serviceService(ctx).getByIdForMcp(updated.id);
@@ -599,6 +606,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               date: new Date(`${args.date}T12:00:00.000Z`),
               notes: args.notes,
               elements,
+              draft: false,
             });
             const service = await serviceService(ctx).getByIdForMcp(created.id);
             progress = {

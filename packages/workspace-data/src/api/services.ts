@@ -29,6 +29,7 @@ export const servicesApi = {
           name: string;
           date: string;
           notes?: string | null;
+          draft?: boolean;
           elements?: { [key: string]: unknown }[];
         },
       }),
@@ -45,6 +46,7 @@ export const servicesApi = {
           name?: string;
           date?: string;
           archived?: boolean;
+          draft?: boolean;
           notes?: string | null;
         },
       }),

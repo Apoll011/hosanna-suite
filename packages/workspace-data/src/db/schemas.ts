@@ -66,6 +66,7 @@ export interface ServiceDocType {
   notes?: string | null;
   elements?: ServiceElement[];
   archived: boolean;
+  draft?: boolean;
   createdAt?: string;
   updatedAt?: string;
   _deleted?: boolean;

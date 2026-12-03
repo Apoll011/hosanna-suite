@@ -95,6 +95,7 @@ export const ServiceSchema = z
       .default([])
       .describe("Ordered list of service elements"),
     archived: z.boolean().default(false).describe("Archived service flag"),
+    draft: z.boolean().default(true).describe("Draft flag; published when false and not archived"),
     createdAt: z.string().datetime().describe("Creation timestamp (ISO 8601)"),
     updatedAt: z.string().datetime().describe("Last updated timestamp (ISO 8601)"),
     isDeleted: z.boolean().default(false).describe("Replication sync tombstone alias"),

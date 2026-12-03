@@ -43,7 +43,8 @@ export function getServicePaths(): Record<string, Record<string, OpenApiOperatio
         tags: ["Services"],
         operationId: "createService",
         security: sessionAuth,
-        description: "Create an order of service with service date and optional element sequence.",
+        description:
+          "Create an order of service with service date and optional element sequence. New services start as drafts unless draft=false.",
         requestBody: jsonBody({
           type: "object",
           required: ["name", "date"],
@@ -51,6 +52,7 @@ export function getServicePaths(): Record<string, Record<string, OpenApiOperatio
             name: { type: "string" },
             date: { type: "string" },
             notes: { type: "string" },
+            draft: { type: "boolean", default: true },
             elements: {
               type: "array",
               items: { $ref: "#/components/schemas/ServiceElement" },
@@ -73,7 +75,8 @@ export function getServicePaths(): Record<string, Record<string, OpenApiOperatio
         tags: ["Services"],
         operationId: "updateService",
         security: sessionAuth,
-        description: "Update service details, notes, or archived status with concurrency check.",
+        description:
+          "Update service details, notes, draft state, or archived status with concurrency check.",
         parameters: serviceIdParam,
         requestBody: jsonBody(updateServiceSchema),
         responses: jsonResp(200, { $ref: "#/components/schemas/Service" }),

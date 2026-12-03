@@ -184,6 +184,7 @@ function toWireService(doc: any): any {
     notes: doc.notes ?? "",
     elements: doc.elements ?? [],
     archived: Boolean(doc.archived),
+    draft: Boolean(doc.draft),
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
     updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
     purgeAt: doc.purgeAt instanceof Date ? doc.purgeAt.toISOString() : (doc.purgeAt ?? null),
@@ -1044,6 +1045,7 @@ async function pushServices(
         if (doc.elements !== undefined && Array.isArray(doc.elements))
           serviceData.elements = doc.elements;
         if (doc.archived !== undefined) serviceData.archived = Boolean(doc.archived);
+        if (doc.draft !== undefined) serviceData.draft = Boolean(doc.draft);
         applyTrashFields(serviceData, doc);
         assignClientTimestamps(serviceData, doc);
 
@@ -1064,6 +1066,7 @@ async function pushServices(
         notes: doc.notes ?? "",
         elements: Array.isArray(doc.elements) ? doc.elements : [],
         archived: Boolean(doc.archived),
+        draft: doc.draft === undefined ? true : Boolean(doc.draft),
         deleted: Boolean(doc.isDeleted),
         purgeAt: doc.isDeleted
           ? (parseDate(doc.purgeAt) ?? defaultPurgeAt())

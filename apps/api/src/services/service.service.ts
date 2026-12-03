@@ -28,6 +28,7 @@ function serialize(service: NonNullable<ServiceWithSongs>) {
     notes: service.notes ?? "",
     elements: service.elements ?? [],
     archived: Boolean(service.archived),
+    draft: Boolean(service.draft),
     createdAt: service.createdAt,
     updatedAt: service.updatedAt,
   };
@@ -58,6 +59,7 @@ function serializeListRow(service: NonNullable<ServiceWithSongs>) {
     date: toDateOnly(service.date),
     notes: service.notes ?? "",
     archived: Boolean(service.archived),
+    draft: Boolean(service.draft),
     elementCount: elements.length,
     hasSongs,
     updatedAt: service.updatedAt,
@@ -129,13 +131,20 @@ export class ServiceService {
     return serializeForMcp(await this.getById(id));
   }
 
-  async create(input: { name: string; date: Date; notes?: string; elements?: any }) {
+  async create(input: {
+    name: string;
+    date: Date;
+    notes?: string;
+    elements?: any;
+    draft?: boolean;
+  }) {
     const created = await this.serviceRepo.create({
       id: uuid(),
       name: input.name,
       date: input.date,
       notes: input.notes ?? "",
       elements: input.elements ?? [],
+      draft: input.draft ?? true,
     });
     await this.invalidateCache();
     return serialize(created!);
@@ -150,6 +159,7 @@ export class ServiceService {
       notes?: string;
       elements?: any;
       archived?: boolean;
+      draft?: boolean;
     },
   ) {
     const current = await this.getById(id);
@@ -160,6 +170,7 @@ export class ServiceService {
       date: patch.date ?? undefined,
       notes: patch.notes ?? undefined,
       archived: patch.archived ?? undefined,
+      draft: patch.draft ?? undefined,
       elements: patch.elements !== undefined ? patch.elements : undefined,
     });
 

@@ -135,6 +135,8 @@ export interface Service {
   name: string;
   date: string;
   archived: boolean;
+  /** New services start as drafts; publishing sets this to false. */
+  draft?: boolean;
   notes?: string | null; // Service-wide planning notes
   elements?: ServiceElement[];
   createdAt?: string;
