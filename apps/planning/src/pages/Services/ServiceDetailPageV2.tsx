@@ -6,21 +6,14 @@
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
 import { parseRoles } from "@hosanna/auth";
-import {
-  ChordProRenderer,
-  instrumentRegistry,
-  parseCapoValue,
-  parseChordPro,
-  parseKeyShiftValue,
-  resolveChords,
-} from "@hosanna/chordpro";
+import { parseChordPro } from "@hosanna/chordpro";
 import {
   AiProposalBanner,
   aiContextBridge,
   aiProposals,
   useServiceProposal,
 } from "@hosanna/logos-ai";
-import { ChordProPreviewSettings, usePreviewSettings, usePrint } from "@hosanna/print";
+import { usePrint } from "@hosanna/print";
 import {
   Badge,
   Button,
@@ -46,12 +39,9 @@ import {
 import { formatLongDate, groupAssignees } from "@hosanna/workspace-data";
 import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
 import type {
-  AgendaEvent,
   Assignee,
   ResponsibilityCategory,
-  Service,
   ServiceElement,
-  TEventColor,
 } from "@hosanna/workspace-data/types";
 import {
   useAgenda,
@@ -61,12 +51,14 @@ import {
   useSearchableSongs,
   useService,
   useServices,
-  useSong,
   useSongs,
 } from "@hosanna/workspace-data/react";
 import { AddResponsibilityModal, EditAssigneesModal } from "@/src/components/agenda/EventModals";
 import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
-import { ResponsibilitiesPanel } from "@/src/components/agenda/ResponsibilitiesPanel";
+import { ServiceEventPanel, type EventDraft } from "@/src/components/services/ServiceEventPanel";
+import { ServiceItemInspector } from "@/src/components/services/ServiceItemInspector";
+import { ServiceItemPreview } from "@/src/components/services/ServiceItemPreview";
+import { ServiceResponsibilitiesPanel } from "@/src/components/services/ServiceResponsibilitiesPanel";
 import {
   ArrowDown,
   ArrowLeft,
@@ -76,10 +68,8 @@ import {
   ChevronDown,
   Clock,
   Edit3,
-  ExternalLink,
   FileText,
   GripVertical,
-  LayoutTemplate,
   Loader2,
   Megaphone,
   MessageSquare,
@@ -87,7 +77,6 @@ import {
   Music,
   PanelLeft,
   PanelRight,
-  Pencil,
   Plus,
   Users,
   Printer,
@@ -95,12 +84,11 @@ import {
   Save,
   Search,
   Send,
-  Settings2,
   StickyNote,
   Trash2,
   X,
 } from "lucide-react";
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
@@ -119,7 +107,6 @@ import {
   formatClockDuration,
   insertServiceElement,
   moveServiceElement,
-  parseDurationInput,
   patchServiceElement,
   removeServiceElement,
   reorderServiceElements,
@@ -195,126 +182,6 @@ function menuPosition(element: HTMLElement | null) {
   if (!rect) return { x: 16, y: 16 };
   return { x: rect.right - 240, y: rect.bottom + 4 };
 }
-
-const SongPreview: React.FC<{ element: ServiceElement; chrome?: boolean }> = ({
-  element,
-  chrome = true,
-}) => {
-  const { t } = useI18n();
-  const { data: selectedSong, isLoading } = useSong(element.songId ?? null);
-  const [showSettings, setShowSettings] = useState(false);
-  const deferredContent = useDeferredValue(selectedSong?.content || "");
-
-  const parsed = useMemo(
-    () => parseChordPro(deferredContent || selectedSong?.content || ""),
-    [deferredContent, selectedSong?.content],
-  );
-
-  const directiveDefaults = useMemo(
-    () => ({
-      transposeVal: parseKeyShiftValue(parsed.metadata.keyShift),
-      capoVal: parseCapoValue(parsed.metadata.capo),
-    }),
-    [parsed.metadata.keyShift, parsed.metadata.capo],
-  );
-
-  const { settings, updateSetting, resetSettings } = usePreviewSettings(
-    element.songId,
-    directiveDefaults,
-  );
-
-  const supportsCapo = instrumentRegistry.get(settings.instrument)?.supportsCapo ?? false;
-
-  const { capoLabel } = useMemo(
-    () =>
-      resolveChords({
-        chords: [],
-        key: parsed.metadata.key,
-        keyShift: settings.transposeVal,
-        capo: settings.capoVal,
-        instrument: settings.instrument,
-      }),
-    [parsed.metadata.key, settings.transposeVal, settings.capoVal, settings.instrument],
-  );
-
-  const transformedSong = useMemo(() => {
-    const delta = settings.transposeVal - (supportsCapo ? settings.capoVal : 0);
-    let transformed = parsed.transpose(delta).instrument(settings.instrument);
-    if (!settings.showChords) transformed = transformed.removeChords(true);
-    return transformed;
-  }, [
-    parsed,
-    settings.instrument,
-    settings.showChords,
-    settings.transposeVal,
-    settings.capoVal,
-    supportsCapo,
-  ]);
-
-  if (isLoading) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <Spinner size="md" />
-      </div>
-    );
-  }
-
-  if (!selectedSong) {
-    return (
-      <div className="flex h-full items-center justify-center px-6 text-center text-sm font-medium text-m3-danger">
-        {t("serviceDetailPage.songNotFound")}
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      {chrome && (
-        <>
-          <div className="flex h-10 shrink-0 items-center justify-between border-b border-m3-border bg-m3-sidebar/50 px-3">
-            <span className="text-label flex items-center gap-1.5">
-              <LayoutTemplate className="h-3 w-3" aria-hidden="true" />
-              {t("serviceDetailPage.previewTitle")}
-            </span>
-            <button
-              type="button"
-              aria-pressed={showSettings}
-              aria-label={t("serviceDetailPage.readingSettings")}
-              onClick={() => setShowSettings((current) => !current)}
-              className={`cursor-pointer rounded-md p-1.5 transition-colors ${
-                showSettings
-                  ? "bg-m3-primary/10 text-m3-primary"
-                  : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-              }`}
-            >
-              <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-          <ChordProPreviewSettings
-            isOpen={showSettings}
-            settings={settings}
-            updateSetting={updateSetting}
-            resetSettings={resetSettings}
-            supportsCapo={supportsCapo}
-          />
-        </>
-      )}
-
-      <div
-        role="presentation"
-        className="hosanna-sheet custom-scrollbar relative min-h-0 flex-1 overflow-y-auto overscroll-contain bg-m3-card p-2"
-        onClick={() => showSettings && setShowSettings(false)}
-      >
-        <ChordProRenderer
-          song={transformedSong}
-          fontSize={settings.fontSize}
-          showDiagrams={settings.showDiagrams}
-          capoLabel={capoLabel}
-        />
-      </div>
-    </div>
-  );
-};
 
 interface LibraryRowProps {
   song: { id: string; title: string; artist?: string; song_number?: number | null };
@@ -864,7 +731,7 @@ const ReadingStage: React.FC<{
         )}
         <div className="min-h-0 flex-1 overflow-hidden overscroll-contain">
           {current.type === "song" ? (
-            <SongPreview element={current} chrome={false} />
+            <ServiceItemPreview element={current} chrome={false} />
           ) : (
             <div className="custom-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain px-5 py-8 sm:px-10">
               {current.passage && (
@@ -875,278 +742,6 @@ const ReadingStage: React.FC<{
               </div>
             </div>
           )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-interface EventDraft {
-  title: string;
-  type: string;
-  date: string;
-  time: string;
-  durationMinutes: string;
-  location: string;
-  notes: string;
-  color: TEventColor;
-}
-
-function eventToDraft(event: AgendaEvent): EventDraft {
-  return {
-    title: event.title,
-    type: event.type,
-    date: toDateKey(event.date),
-    time: event.time,
-    durationMinutes: String(event.durationMinutes),
-    location: event.location ?? "",
-    notes: event.notes ?? "",
-    color: event.color ?? "blue",
-  };
-}
-
-const EVENT_COLOR_CLASSES: Record<TEventColor, string> = {
-  blue: "bg-blue-500",
-  green: "bg-emerald-500",
-  red: "bg-red-500",
-  yellow: "bg-amber-400",
-  purple: "bg-purple-500",
-  orange: "bg-orange-500",
-  gray: "bg-neutral-500",
-};
-
-interface EventTabProps {
-  service: Service;
-  event: AgendaEvent | null;
-  canEditEvent: boolean;
-  canCreateEvent: boolean;
-  isCreating: boolean;
-  creatingEventLabel: string;
-  onCreate: () => Promise<void>;
-  onSave: (draft: EventDraft) => Promise<void>;
-  onOpenInEvents: () => void;
-}
-
-const EventTab: React.FC<EventTabProps> = ({
-  service,
-  event,
-  canEditEvent,
-  canCreateEvent,
-  isCreating,
-  creatingEventLabel,
-  onCreate,
-  onSave,
-  onOpenInEvents,
-}) => {
-  const { t } = useI18n();
-  const eventKey = event ? `${event.id}:${event.updatedAt ?? ""}` : null;
-  const [syncedKey, setSyncedKey] = useState(eventKey);
-  const [draft, setDraft] = useState<EventDraft | null>(() => (event ? eventToDraft(event) : null));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  if (eventKey !== syncedKey) {
-    setSyncedKey(eventKey);
-    setDraft(event ? eventToDraft(event) : null);
-    setError(null);
-  }
-
-  if (!event || !draft) {
-    return (
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-        <div className="mx-auto w-full max-w-3xl">
-          <EmptyState
-            icon={<CalendarDays className="h-6 w-6" aria-hidden="true" />}
-            title={t("serviceDetailV2.eventMissingTitle")}
-            description={t("serviceDetailV2.eventMissingDesc")}
-            actionLabel={
-              isCreating
-                ? creatingEventLabel
-                : canCreateEvent
-                  ? t("serviceDetailV2.eventCreate")
-                  : undefined
-            }
-            onAction={
-              canCreateEvent && !isCreating
-                ? () => {
-                    void onCreate();
-                  }
-                : undefined
-            }
-          >
-            <p className="max-w-md text-xs text-m3-secondary">
-              {t("serviceDetailV2.eventCreateHint")}
-            </p>
-            {!canCreateEvent && (
-              <p className="mt-3 max-w-md text-xs font-medium text-m3-warning">
-                {t("serviceDetailV2.eventCreateBlocked")}
-              </p>
-            )}
-          </EmptyState>
-        </div>
-      </div>
-    );
-  }
-
-  const update = (patch: Partial<EventDraft>) =>
-    setDraft((current) => (current ? { ...current, ...patch } : current));
-
-  const handleSave = async () => {
-    if (!draft) return;
-    if (!draft.title.trim()) {
-      setError(t("serviceDetailV2.eventTitleRequired"));
-      return;
-    }
-    const minutes = Number(draft.durationMinutes);
-    if (!Number.isFinite(minutes) || minutes <= 0) {
-      setError(t("serviceDetailV2.eventDurationInvalid"));
-      return;
-    }
-    setError(null);
-    setSaving(true);
-    try {
-      await onSave({ ...draft, title: draft.title.trim() });
-    } catch {
-      setError(t("serviceDetailV2.eventSaveError"));
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-      <div className="mx-auto w-full max-w-3xl space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-title">{t("serviceDetailV2.eventTitle")}</h2>
-            <p className="text-muted mt-0.5">{t("serviceDetailV2.eventDesc")}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onOpenInEvents}
-              icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
-            >
-              {t("serviceDetailV2.eventOpenInEvents")}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!canEditEvent || saving}
-              onClick={() => void handleSave()}
-              icon={
-                saving ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                )
-              }
-            >
-              {saving ? t("serviceDetailV2.eventSaving") : t("common.save")}
-            </Button>
-          </div>
-        </div>
-
-        <div className="surface p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-2 border-b border-m3-border pb-3">
-            <Badge variant="accent">{t("serviceDetailV2.eventLinked")}</Badge>
-            <p className="text-caption">{service.name}</p>
-          </div>
-
-          {!canEditEvent && (
-            <p className="mt-3 text-xs font-medium text-m3-warning">
-              {t("serviceDetailV2.eventReadOnly")}
-            </p>
-          )}
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Input
-                label={t("serviceDetailV2.eventTitleLabel")}
-                value={draft.title}
-                onChange={(changeEvent) => update({ title: changeEvent.target.value })}
-                disabled={!canEditEvent}
-              />
-            </div>
-            <Input
-              label={t("serviceDetailV2.eventTypeLabel")}
-              value={draft.type}
-              onChange={(changeEvent) => update({ type: changeEvent.target.value })}
-              disabled={!canEditEvent}
-            />
-            <Input
-              label={t("serviceDetailV2.eventDateLabel")}
-              type="date"
-              value={draft.date}
-              onChange={(changeEvent) => update({ date: changeEvent.target.value })}
-              disabled={!canEditEvent}
-            />
-            <Input
-              label={t("serviceDetailV2.eventTimeLabel")}
-              type="time"
-              value={draft.time}
-              onChange={(changeEvent) => update({ time: changeEvent.target.value })}
-              disabled={!canEditEvent}
-            />
-            <Input
-              label={t("serviceDetailV2.eventDurationLabel")}
-              type="number"
-              min={5}
-              step={5}
-              value={draft.durationMinutes}
-              onChange={(changeEvent) => update({ durationMinutes: changeEvent.target.value })}
-              disabled={!canEditEvent}
-            />
-            <div className="sm:col-span-2">
-              <Input
-                label={t("serviceDetailV2.eventLocationLabel")}
-                value={draft.location}
-                onChange={(changeEvent) => update({ location: changeEvent.target.value })}
-                disabled={!canEditEvent}
-              />
-            </div>
-            <div className="sm:col-span-2 flex flex-col gap-1.5">
-              <label className="text-label ml-0.5" htmlFor="service-event-notes">
-                {t("serviceDetailV2.eventNotesLabel")}
-              </label>
-              <textarea
-                id="service-event-notes"
-                rows={4}
-                value={draft.notes}
-                onChange={(changeEvent) => update({ notes: changeEvent.target.value })}
-                disabled={!canEditEvent}
-                className="min-h-24 w-full resize-y rounded-md border border-m3-border bg-m3-card px-3 py-2 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
-              />
-            </div>
-            <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
-              <span className="text-label">{t("serviceDetailV2.eventColorLabel")}</span>
-              {(Object.keys(EVENT_COLOR_CLASSES) as TEventColor[]).map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  disabled={!canEditEvent}
-                  aria-label={t("serviceDetailV2.eventColorOption", { color })}
-                  aria-pressed={draft.color === color}
-                  onClick={() => update({ color })}
-                  className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                    draft.color === color ? "border-m3-text" : "border-transparent"
-                  }`}
-                >
-                  <span className={`h-5 w-5 rounded-full ${EVENT_COLOR_CLASSES[color]}`} />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {error && (
-            <p role="alert" className="mt-3 text-xs font-semibold text-m3-danger">
-              {error}
-            </p>
-          )}
-          <p className="mt-4 border-t border-m3-border pt-3 text-caption">
-            {t("serviceDetailV2.eventDateSyncHint")}
-          </p>
         </div>
       </div>
     </div>
@@ -1212,9 +807,7 @@ export const ServiceDetailPageV2: React.FC = () => {
   const [libraryOpen, setLibraryOpen] = useState(() =>
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 1280px)").matches,
   );
-  const [inspectorOpen, setInspectorOpen] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia("(min-width: 1280px)").matches,
-  );
+  const [inspectorOpen, setInspectorOpen] = useState(false);
   const [readingMode, setReadingMode] = useState(false);
   const [readingRoleApplied, setReadingRoleApplied] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -1745,8 +1338,9 @@ export const ServiceDetailPageV2: React.FC = () => {
     track("service_element_reordered");
   };
 
-  const handlePatchElement = async (elementId: string, patch: Partial<ServiceElement>) => {
-    await commitElements(patchServiceElement(elementsRef.current, elementId, patch));
+  const handlePatchSelected = async (patch: Partial<ServiceElement>): Promise<boolean> => {
+    if (!selectedId) return false;
+    return commitElements(patchServiceElement(elementsRef.current, selectedId, patch));
   };
 
   const openAddModal = (type: ModalType, afterId: string | null = null) => {
@@ -1979,151 +1573,6 @@ export const ServiceDetailPageV2: React.FC = () => {
     </div>
   );
 
-  const inspectorContent = (() => {
-    if (!selectedElement) {
-      return (
-        <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-          <PanelRight className="h-8 w-8 text-m3-secondary" aria-hidden="true" />
-          <p className="text-sm font-medium text-m3-text">
-            {t("serviceDetailV2.selectionEmptyTitle")}
-          </p>
-          <p className="max-w-56 text-xs text-m3-secondary">
-            {t("serviceDetailV2.selectionEmptyDesc")}
-          </p>
-        </div>
-      );
-    }
-
-    const tone = ELEMENT_TONE[selectedElement.type] ?? ELEMENT_TONE.custom;
-    const Icon = tone.icon;
-    const isSong = selectedElement.type === "song";
-
-    return (
-      <div className="flex h-full min-h-0 flex-col bg-m3-card">
-        <div className="shrink-0 border-b border-m3-border p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-caption">{elementLabel(selectedElement.type, t)}</p>
-              <h2 className="flex items-center gap-2 text-title">
-                <span
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${tone.chip}`}
-                  aria-hidden="true"
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <span className="truncate">
-                  {selectedElement.title || t("serviceDetailPage.untitledElement")}
-                </span>
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setInspectorOpen(false)}
-              aria-label={t("serviceDetailV2.closeInspector")}
-              title={t("serviceDetailV2.closeInspector")}
-              className="cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <label className="flex flex-col gap-1">
-              <span className="text-label">{t("serviceDetailV2.itemDuration")}</span>
-              <input
-                key={`${selectedElement.id}-duration`}
-                type="text"
-                inputMode="numeric"
-                defaultValue={formatClockDuration(Number(selectedElement.duration || 0))}
-                disabled={!canUpdateService}
-                onBlur={(event) =>
-                  void handlePatchElement(selectedElement.id, {
-                    duration: parseDurationInput(event.target.value),
-                  })
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") event.currentTarget.blur();
-                }}
-                aria-label={t("serviceDetailV2.itemDurationHint")}
-                className="h-10 w-full rounded-md border border-m3-border bg-m3-card px-2.5 font-mono text-sm tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
-              />
-            </label>
-            {!isSong && (
-              <label className="flex flex-col gap-1">
-                <span className="text-label">{t("serviceDetailV2.itemTitle")}</span>
-                <input
-                  key={`${selectedElement.id}-title`}
-                  type="text"
-                  defaultValue={selectedElement.title}
-                  disabled={!canUpdateService}
-                  onBlur={(event) => {
-                    const title = event.target.value.trim();
-                    if (title && title !== selectedElement.title) {
-                      void handlePatchElement(selectedElement.id, { title });
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                  }}
-                  className="h-10 w-full rounded-md border border-m3-border bg-m3-card px-2.5 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
-                />
-              </label>
-            )}
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {!isSong && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => openEditModal(selectedElement)}
-                disabled={!canUpdateService}
-                icon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                {t("serviceDetailV2.editItemDetails")}
-              </Button>
-            )}
-            {selectedElement.passage && <Badge variant="neutral">{selectedElement.passage}</Badge>}
-          </div>
-
-          <label className="mt-3 flex flex-col gap-1">
-            <span className="text-label">{t("serviceDetailPage.elementNotes")}</span>
-            <textarea
-              key={`${selectedElement.id}-notes`}
-              rows={2}
-              defaultValue={selectedElement.notes || ""}
-              disabled={!canUpdateService}
-              placeholder={t("serviceDetailPage.elementNotesPlaceholder")}
-              onBlur={(event) => {
-                if (event.target.value !== (selectedElement.notes || "")) {
-                  void handlePatchElement(selectedElement.id, { notes: event.target.value });
-                }
-              }}
-              className="w-full resize-y rounded-md border border-m3-border bg-m3-card px-2.5 py-2 text-xs text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
-            />
-          </label>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-hidden">
-          {isSong ? (
-            <SongPreview element={selectedElement} />
-          ) : (
-            <div className="custom-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
-              {selectedElement.notes && (
-                <p className="mb-3 rounded-md border border-m3-warning/30 bg-m3-warning/10 px-2.5 py-2 text-xs italic text-m3-text">
-                  {selectedElement.notes}
-                </p>
-              )}
-              <div className="whitespace-pre-wrap text-sm leading-relaxed text-m3-text">
-                {selectedElement.content || t("serviceDetailPage.noContent")}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  })();
-
   return (
     <div
       data-tour="service-builder"
@@ -2296,14 +1745,14 @@ export const ServiceDetailPageV2: React.FC = () => {
               icon: <Music className="h-3.5 w-3.5" aria-hidden="true" />,
             },
             {
-              id: "responsibilities",
-              label: t("serviceDetailV2.tabs.responsibilities"),
-              icon: <Users className="h-3.5 w-3.5" aria-hidden="true" />,
-            },
-            {
               id: "event",
               label: t("serviceDetailV2.tabs.event"),
               icon: <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />,
+            },
+            {
+              id: "responsibilities",
+              label: t("serviceDetailV2.tabs.responsibilities"),
+              icon: <Users className="h-3.5 w-3.5" aria-hidden="true" />,
             },
           ]}
           value={tab}
@@ -2330,16 +1779,24 @@ export const ServiceDetailPageV2: React.FC = () => {
           <div className="relative flex min-h-0 flex-1 overflow-hidden">
             <aside
               aria-label={t("serviceDetailPage.songsLibrary")}
-              className={`${libraryOpen ? "flex" : "hidden"} ${
+              aria-hidden={!libraryOpen}
+              inert={!libraryOpen}
+              className={`shrink-0 overflow-hidden bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out ${
                 isWide
-                  ? "relative w-72 shrink-0 flex-col border-r border-m3-border 2xl:w-80"
-                  : "absolute inset-0 z-30 flex-col shadow-lg"
+                  ? libraryOpen
+                    ? "relative w-72 border-r border-m3-border opacity-100 2xl:w-80"
+                    : "pointer-events-none relative w-0 border-r-0 opacity-0"
+                  : `absolute inset-0 z-30 shadow-lg ${
+                      libraryOpen
+                        ? "translate-x-0 opacity-100"
+                        : "pointer-events-none -translate-x-full opacity-0"
+                    }`
               }`}
             >
-              {libraryPanel}
+              <div className="flex h-full w-full flex-col xl:w-72 2xl:w-80">{libraryPanel}</div>
             </aside>
 
-            <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-m3-border bg-m3-sidebar/30 px-3 py-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <button
@@ -2408,7 +1865,13 @@ export const ServiceDetailPageV2: React.FC = () => {
                   </Button>
                   <button
                     type="button"
-                    onClick={() => setInspectorOpen((current) => !current)}
+                    onClick={() => {
+                      setInspectorOpen((current) => {
+                        const next = !current;
+                        if (next && !isWide) setLibraryOpen(false);
+                        return next;
+                      });
+                    }}
                     aria-pressed={inspectorOpen}
                     aria-label={
                       inspectorOpen
@@ -2481,7 +1944,7 @@ export const ServiceDetailPageV2: React.FC = () => {
 
               <div
                 ref={dropContainerRef}
-                className={`custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-2 transition-colors sm:p-3 ${
+                className={`custom-scrollbar flex min-h-0 flex-1 basis-0 flex-col gap-2 overflow-y-auto overscroll-contain p-2 transition-colors sm:p-3 ${
                   isDropTargetActive ? "bg-m3-primary/5 ring-2 ring-inset ring-m3-primary/20" : ""
                 }`}
               >
@@ -2518,6 +1981,10 @@ export const ServiceDetailPageV2: React.FC = () => {
                           }
                           canEdit={canUpdateService}
                           onSelect={() => {
+                            if (selectedId === element.id && inspectorOpen) {
+                              setInspectorOpen(false);
+                              return;
+                            }
                             setSelectedId(element.id);
                             setInspectorOpen(true);
                             if (!isWide) setLibraryOpen(false);
@@ -2547,98 +2014,83 @@ export const ServiceDetailPageV2: React.FC = () => {
 
             <aside
               aria-label={t("serviceDetailV2.inspector")}
-              className={`${inspectorOpen ? "flex" : "hidden"} ${
+              aria-hidden={!inspectorOpen}
+              inert={!inspectorOpen}
+              className={`shrink-0 overflow-hidden bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out ${
                 isWide
-                  ? "relative w-96 shrink-0 flex-col border-l border-m3-border 2xl:w-[27rem]"
-                  : "absolute inset-0 z-30 flex-col shadow-lg"
+                  ? inspectorOpen
+                    ? "relative w-96 border-l border-m3-border opacity-100 2xl:w-[27rem]"
+                    : "pointer-events-none relative w-0 border-l-0 opacity-0"
+                  : `absolute inset-0 z-30 shadow-lg ${
+                      inspectorOpen
+                        ? "translate-x-0 opacity-100"
+                        : "pointer-events-none translate-x-full opacity-0"
+                    }`
               }`}
             >
-              {inspectorContent}
+              <div className="flex h-full w-full flex-col xl:w-96 2xl:w-[27rem]">
+                <ServiceItemInspector
+                  element={selectedElement}
+                  index={
+                    selectedId ? elements.findIndex((element) => element.id === selectedId) : null
+                  }
+                  canEdit={canUpdateService}
+                  songMeta={
+                    selectedElement?.type === "song" && selectedElement.songId
+                      ? {
+                          artist: selectedElement.content,
+                          ...songMetaById.get(selectedElement.songId),
+                        }
+                      : undefined
+                  }
+                  onClose={() => setInspectorOpen(false)}
+                  onSave={handlePatchSelected}
+                  onEditDetails={() => {
+                    if (selectedElement) openEditModal(selectedElement);
+                  }}
+                />
+              </div>
             </aside>
           </div>
         ))}
 
       {tab === "responsibilities" && (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="mx-auto w-full max-w-3xl space-y-4">
-            <div>
-              <h2 className="text-title">{t("agenda.responsibilities")}</h2>
-              <p className="text-muted mt-0.5">{t("serviceDetailV2.responsibilitiesHint")}</p>
-            </div>
-
-            {linkedEvent ? (
-              <>
-                <div className="surface flex flex-wrap items-center gap-x-3 gap-y-1 p-3">
-                  <CalendarDays className="h-4 w-4 text-m3-primary" aria-hidden="true" />
-                  <p className="min-w-0 flex-1 truncate text-sm font-medium text-m3-text">
-                    {linkedEvent.title}
-                  </p>
-                  <p className="text-caption tabular-nums">
-                    {formatLongDate(linkedEvent.date, t)} · {linkedEvent.time}
-                  </p>
-                  {linkedEvent.location && (
-                    <p className="text-caption truncate">{linkedEvent.location}</p>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      navigate(
-                        `${slugPrefix}/events?date=${toDateKey(linkedEvent.date)}&event=${linkedEvent.id}`,
-                      )
-                    }
-                    icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
-                  >
-                    {t("serviceDetailV2.openInEvents")}
-                  </Button>
-                </div>
-
-                <ResponsibilitiesPanel
-                  event={linkedEvent}
-                  responsibilities={linkedEvent.responsibilities}
-                  categories={categoriesById}
-                  canUpdate={canUpdateEvent}
-                  onAddResponsibility={() => setIsAddingResponsibility(true)}
-                  onEditAssignees={(responsibilityId) => setEditingAssigneesFor(responsibilityId)}
-                  onRemoveResponsibility={(responsibilityId) =>
-                    setPendingResponsibilityRemoval({
-                      kind: "responsibility",
-                      respId: responsibilityId,
-                    })
-                  }
-                />
-              </>
-            ) : (
-              <EmptyState
-                icon={<CalendarDays className="h-6 w-6" aria-hidden="true" />}
-                title={t("serviceDetailV2.responsibilitiesNeedsEventTitle")}
-                description={t("serviceDetailV2.responsibilitiesNeedsEventDesc")}
-                actionLabel={
-                  canCreateEvent
-                    ? isCreatingEvent
-                      ? t("serviceDetailV2.eventCreating")
-                      : t("serviceDetailV2.eventCreate")
-                    : undefined
-                }
-                onAction={
-                  canCreateEvent && !isCreatingEvent
-                    ? () => void handleCreateLinkedEvent()
-                    : undefined
-                }
-              />
-            )}
-          </div>
-        </div>
+        <ServiceResponsibilitiesPanel
+          event={linkedEvent}
+          categories={categoriesById}
+          canUpdate={canUpdateEvent}
+          canCreateEvent={canCreateEvent}
+          isCreating={isCreatingEvent}
+          serviceName={service.name}
+          planDurationLabel={t("serviceDetailV2.planSummary", {
+            count: elements.length,
+            duration: formatClockDuration(timing.totalSeconds),
+          })}
+          onCreateEvent={handleCreateLinkedEvent}
+          onAddResponsibility={() => setIsAddingResponsibility(true)}
+          onEditAssignees={(responsibilityId) => setEditingAssigneesFor(responsibilityId)}
+          onRemoveResponsibility={(responsibilityId) =>
+            setPendingResponsibilityRemoval({ kind: "responsibility", respId: responsibilityId })
+          }
+          onOpenEvents={() => {
+            if (!linkedEvent) return;
+            navigate(
+              `${slugPrefix}/events?date=${toDateKey(linkedEvent.date)}&event=${linkedEvent.id}`,
+            );
+          }}
+          onOpenEventTab={() => setTab("event")}
+        />
       )}
 
       {tab === "event" && (
-        <EventTab
+        <ServiceEventPanel
           service={service}
           event={linkedEvent}
+          timing={timing}
+          defaultStartTime={orgSettings.services.usualStartTime}
           canEditEvent={canUpdateEvent}
           canCreateEvent={canCreateEvent}
           isCreating={isCreatingEvent}
-          creatingEventLabel={t("serviceDetailV2.eventCreating")}
           onCreate={handleCreateLinkedEvent}
           onSave={handleSaveEvent}
           onOpenInEvents={() => {
@@ -2647,6 +2099,7 @@ export const ServiceDetailPageV2: React.FC = () => {
               `${slugPrefix}/events?date=${toDateKey(linkedEvent.date)}&event=${linkedEvent.id}`,
             );
           }}
+          onOpenResponsibilities={() => setTab("responsibilities")}
         />
       )}
 

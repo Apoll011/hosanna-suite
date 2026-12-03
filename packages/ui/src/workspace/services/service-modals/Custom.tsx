@@ -11,23 +11,18 @@ export type CustomModalProps = ServiceTextItemModalProps;
 
 const CUSTOM_CONFIG: ServiceTextItemModalConfig = {
   modalTitleKey: "serviceModals.custom.modalTitle",
-  badgeBackgroundColor: "#F1F5F9",
-  badgeAccentColor: "#475569",
-  badgeIcon: <Plus className="w-5 h-5" />,
+  toneChipClass: "bg-m3-hover text-m3-secondary",
+  icon: <Plus className="h-5 w-5" />,
   badgeTitleKey: "serviceModals.custom.badgeTitle",
   badgeDescKey: "serviceModals.custom.badgeDesc",
   titleLabelKey: "serviceModals.custom.titleLabel",
   titlePlaceholderKey: "serviceModals.custom.titlePlaceholder",
   contentLabelKey: "serviceModals.custom.contentLabel",
   contentPlaceholderKey: "serviceModals.custom.contentPlaceholder",
-  contentRows: 3,
+  contentRows: 4,
+  contentShowDetailsHint: true,
   notesLabelKey: "serviceModals.custom.notesLabel",
   notesPlaceholderKey: "serviceModals.custom.notesPlaceholder",
-  notesShowDetailsHint: true,
-  inputFocusRingClass: "focus:ring-slate-500",
-  durationAccentRingClass: "focus:ring-slate-500/40",
-  durationBadgeClass:
-    "text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700",
   durationPresets: [
     { label: "2:00", sec: 120 },
     { label: "5:00", sec: 300 },

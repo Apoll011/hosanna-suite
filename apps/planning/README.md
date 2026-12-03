@@ -92,6 +92,29 @@ a refresh or returning from a service keeps the view. Search comes from the
 workspace address bar. Create services and events from the address bar plus
 menu, which stays available across Planning pages.
 
+## Service planner (new)
+
+The redesigned service workspace lives in `src/pages/Services/ServiceDetailPageV2.tsx`
+and is reachable at `/…/services/:id?new=true`. The existing planner stays at the
+same URL without the flag until the redesign is promoted.
+
+- **Tabs**: Service (planner), Event, Responsibilities. The tab is URL-backed with
+the `tab` query parameter, so deep links survive a reload.
+- **Service**: the order is the primary surface. The song library and the item
+inspector are collapsible panes that animate their width on wide viewports and
+slide over the order below `xl`. The inspector starts closed and opens when an
+item is selected; selecting the same item again closes it.
+- **Inspector**: item metadata is read-only until **Edit** is pressed. Duration,
+title and notes are saved through the service autosave path, and item-specific
+fields still use the shared service item dialogs.
+- **Timing**: the order toolbar shows elapsed plan duration, the linked event's
+clock window, items without a duration, and overrun against the event length.
+- **Event**: edits the linked agenda event inline. A service without an event can
+create one from the Event tab; creation is guarded so reopening the service never
+duplicates events. Changing the event date also moves the service date.
+- **Responsibilities**: reads the linked event's responsibilities, coverage and
+assignees, with add, edit-assignee and removal flows reused from Planning's agenda.
+
 ## UI QA checklist
 
 Run `pnpm test:e2e:planning` for the Planning browser suite. For a manual pass,
@@ -106,7 +129,10 @@ open `/demo` at 1440x900, 768x1024, and 390x844:
    menu. Open a service with pointer input and Enter, then go back to confirm the
    list state.
 4. In service detail, check the order, library, preview, reading mode, and save
-   controls.
+   controls. Repeat at `/…/services/:id?new=true`: collapse and expand both panes,
+   select and re-select an item, scroll a long order, enter and cancel inspector
+   edit mode, and visit the Event and Responsibilities tabs with and without a
+   linked event.
 5. On Events and Calendar, check date navigation, event creation and editing,
    event selection, and linked-service navigation.
 6. Check Trash navigation and its empty state.

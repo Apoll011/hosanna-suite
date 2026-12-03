@@ -5,7 +5,11 @@ import { Button } from "../../../primitives/Button";
 import { Modal } from "../../../primitives/Modal";
 import { SpringDropdown, type SpringDropdownOption } from "../../../primitives/SpringDropdown";
 import { sharedUiT, type Language } from "../../../utils/i18n";
-import { DurationField, durationInputToSeconds, secondsToDurationInput } from "../../DurationField";
+import {
+  durationInputToSeconds,
+  formatHumanDuration,
+  secondsToDurationInput,
+} from "../../DurationField";
 import {
   FALLBACK_TRANSLATIONS,
   PRETTY_BOOK_NAMES,
@@ -17,6 +21,9 @@ import {
 } from "./bibleLookup";
 
 let cachedTranslations: BibleTranslation[] | null = null;
+
+const fieldClass =
+  "w-full rounded-md border border-m3-border bg-m3-card px-3 py-2 text-sm text-m3-text placeholder:text-m3-secondary/70 focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60";
 
 export interface ScriptureModalProps {
   isOpen: boolean;
@@ -71,6 +78,7 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
   const [prevOpen, setPrevOpen] = useState(isOpen);
+
   if (isOpen !== prevOpen) {
     setPrevOpen(isOpen);
     if (isOpen) {
@@ -168,201 +176,244 @@ export const ScriptureModal: React.FC<ScriptureModalProps> = ({
     }
   }, [passageInput, selectedTranslation, t]);
 
-  const handleAcceptPassage = () => {
-    setAccepted(true);
-  };
+  const seconds = durationInputToSeconds(duration);
 
-  const handleSave = () => {
-    if (!title.trim()) return;
-    onSave({
-      title,
-      content: accepted ? fetchedText || "" : "",
-      passage: accepted ? fetchedPassageLabel || passageInput : passageInput,
-      notes,
-      duration: durationInputToSeconds(duration),
-    });
-  };
+  const footer = (
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+        {t("common.cancel")}
+      </Button>
+      <Button
+        type="button"
+        variant="primary"
+        size="sm"
+        disabled={!title.trim()}
+        onClick={() =>
+          onSave({
+            title,
+            content: accepted ? fetchedText || "" : "",
+            passage: accepted ? fetchedPassageLabel || passageInput : passageInput,
+            notes,
+            duration: seconds,
+          })
+        }
+      >
+        {t("common.save")}
+      </Button>
+    </>
+  );
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={t("serviceModals.bible.modalTitle")}
-      maxWidth="lg"
+      maxWidth="2xl"
+      footer={footer}
     >
-      <div className="space-y-4 py-2">
-        <div
-          className="flex items-center gap-3 p-3 rounded-xl"
-          style={{ backgroundColor: "#FDF4FF" }}
-        >
-          <div
-            className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-            style={{ backgroundColor: "#C026D3", color: "white" }}
+      <div className="flex flex-col gap-5">
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-400"
           >
-            <BookOpen className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs font-bold" style={{ color: "#C026D3" }}>
+            <BookOpen className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-m3-text">
               {t("serviceModals.bible.badgeTitle")}
             </p>
-            <p className="text-[11px] text-slate-500">{t("serviceModals.bible.badgeDesc")}</p>
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            {t("serviceModals.bible.titleLabel")}
-          </label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t("serviceModals.bible.titlePlaceholder")}
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            {t("serviceModals.bible.translationLabel")}
-          </label>
-          <div>
-            <SpringDropdown
-              mode="single"
-              options={translationOptions}
-              selected={selectedTranslation}
-              onChange={(translation) => {
-                setSelectedTranslation(translation);
-                setFetchedText(null);
-                setAccepted(false);
-              }}
-              disabled={translationsLoading}
-              ariaLabel={t("serviceModals.bible.translationLabel")}
-              className="h-10 w-full justify-between"
-            />
-          </div>
-          {translationsLoading && (
-            <p className="text-[11px] text-slate-400 flex items-center gap-1">
-              <Loader2 className="w-3 h-3 animate-spin" />
-              {t("serviceModals.bible.loadingTranslations")}
+            <p className="text-xs leading-relaxed text-m3-secondary">
+              {t("serviceModals.bible.badgeDesc")}
             </p>
-          )}
+          </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            {t("serviceModals.bible.passageLabel")}
-          </label>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={passageInput}
-              onChange={(e) => {
-                setPassageInput(e.target.value);
-                setFetchedText(null);
-                setFetchError(null);
-                setAccepted(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleSearch();
-                }
-              }}
-              placeholder={t("serviceModals.bible.passagePlaceholder")}
-              className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
-            />
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={handleSearch}
-              disabled={isFetching || !passageInput.trim()}
-            >
-              {isFetching ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Search className="w-3.5 h-3.5" />
-              )}
-              {isFetching
-                ? t("serviceModals.bible.searchingBtn")
-                : t("serviceModals.bible.searchBtn")}
-            </Button>
-          </div>
-          <p className="text-[10px] text-slate-400">{t("serviceModals.bible.acceptedFormats")}</p>
-        </div>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="flex min-w-0 flex-col gap-4">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-label">{t("serviceModals.bible.titleLabel")}</span>
+              <input
+                type="text"
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder={t("serviceModals.bible.titlePlaceholder")}
+                className={fieldClass}
+              />
+            </label>
 
-        {fetchError && (
-          <div className="p-3 text-xs font-semibold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-800/80">
-            {fetchError}
-          </div>
-        )}
+            <div className="grid gap-3 sm:grid-cols-[13rem_minmax(0,1fr)]">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-label">{t("serviceModals.bible.translationLabel")}</span>
+                <SpringDropdown
+                  mode="single"
+                  options={translationOptions}
+                  selected={selectedTranslation}
+                  onChange={(translation) => {
+                    setSelectedTranslation(translation);
+                    setFetchedText(null);
+                    setAccepted(false);
+                  }}
+                  disabled={translationsLoading}
+                  ariaLabel={t("serviceModals.bible.translationLabel")}
+                  className="h-10 w-full justify-between"
+                />
+                {translationsLoading && (
+                  <p className="flex items-center gap-1 text-[11px] text-m3-secondary">
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    {t("serviceModals.bible.loadingTranslations")}
+                  </p>
+                )}
+              </div>
 
-        {fetchedText && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                {fetchedPassageLabel}
+              <div className="flex flex-col gap-1.5">
+                <span className="text-label">{t("serviceModals.bible.passageLabel")}</span>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={passageInput}
+                    onChange={(event) => {
+                      setPassageInput(event.target.value);
+                      setFetchedText(null);
+                      setFetchError(null);
+                      setAccepted(false);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        void handleSearch();
+                      }
+                    }}
+                    placeholder={t("serviceModals.bible.passagePlaceholder")}
+                    className={`${fieldClass} min-w-0 flex-1`}
+                  />
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void handleSearch()}
+                    disabled={isFetching || !passageInput.trim()}
+                    icon={
+                      isFetching ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                      )
+                    }
+                  >
+                    <span className="hidden sm:inline">
+                      {isFetching
+                        ? t("serviceModals.bible.searchingBtn")
+                        : t("serviceModals.bible.searchBtn")}
+                    </span>
+                  </Button>
+                </div>
+                <p className="text-[11px] text-m3-secondary">
+                  {t("serviceModals.bible.acceptedFormats")}
+                </p>
+              </div>
+            </div>
+
+            {fetchError && (
+              <p
+                role="alert"
+                className="rounded-md border border-m3-danger/30 bg-m3-danger/10 px-3 py-2 text-xs font-semibold text-m3-danger"
+              >
+                {fetchError}
               </p>
-              {!accepted ? (
-                <Button type="button" variant="primary" size="sm" onClick={handleAcceptPassage}>
-                  <Check className="w-3.5 h-3.5" />
-                  {t("serviceModals.bible.usePassageBtn")}
-                </Button>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
-                  <Check className="w-3 h-3" />
-                  {t("serviceModals.bible.acceptedBadge")}
-                </span>
-              )}
-            </div>
-            <div
-              className="max-h-60 overflow-y-auto rounded-xl border p-3 text-xs leading-relaxed whitespace-pre-wrap"
-              style={{
-                backgroundColor: accepted ? "#F0FDF4" : "#FAFAFA",
-                borderColor: accepted ? "#BBF7D0" : "#cbd5e1",
-                color: "#374151",
-              }}
-            >
-              {fetchedText}
+            )}
+
+            <div className="flex min-h-32 flex-col rounded-md border border-m3-border bg-m3-sidebar/30">
+              <div className="flex items-center justify-between gap-2 border-b border-m3-border px-3 py-2">
+                <p className="min-w-0 truncate text-xs font-semibold text-m3-text">
+                  {fetchedText && fetchedPassageLabel
+                    ? fetchedPassageLabel
+                    : t("serviceModals.bible.passageLabel")}
+                </p>
+                {fetchedText && !accepted && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => setAccepted(true)}
+                    icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                  >
+                    {t("serviceModals.bible.usePassageBtn")}
+                  </Button>
+                )}
+                {fetchedText && accepted && (
+                  <span className="inline-flex items-center gap-1 rounded-sm bg-m3-success/10 px-2 py-1 text-[11px] font-semibold text-m3-success">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                    {t("serviceModals.bible.acceptedBadge")}
+                  </span>
+                )}
+              </div>
+              <div className="max-h-64 flex-1 overflow-y-auto px-3 py-3 text-sm leading-relaxed text-m3-text">
+                {fetchedText ? (
+                  <div className="whitespace-pre-wrap">{fetchedText}</div>
+                ) : (
+                  <p className="text-xs text-m3-secondary">
+                    {t("serviceModals.bible.passagePlaceholder")}
+                  </p>
+                )}
+              </div>
             </div>
           </div>
-        )}
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-            {t("serviceModals.bible.notesLabel")}
-            <span className="font-normal text-slate-400 ml-1">({t("common.details")})</span>
-          </label>
-          <textarea
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder={t("serviceModals.bible.notesPlaceholder")}
-            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-fuchsia-500"
-          />
-        </div>
+          <div className="flex min-w-0 flex-col gap-4 lg:border-l lg:border-m3-border lg:pl-5">
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-label">{t("serviceModals.duration.label")}</span>
+                <span className="rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary">
+                  {formatHumanDuration(seconds, t)}
+                </span>
+              </div>
+              <input
+                type="text"
+                value={duration}
+                inputMode="numeric"
+                onChange={(event) => setDuration(event.target.value)}
+                onBlur={() => setDuration(secondsToDurationInput(durationInputToSeconds(duration)))}
+                className={`${fieldClass} text-center font-mono tracking-widest tabular-nums`}
+              />
+              <div className="flex flex-wrap gap-1">
+                {[
+                  { label: "2:00", sec: 120 },
+                  { label: "3:00", sec: 180 },
+                  { label: "5:00", sec: 300 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setDuration(secondsToDurationInput(preset.sec))}
+                    className="cursor-pointer rounded-sm border border-m3-border bg-m3-sidebar/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-m3-secondary transition-colors hover:border-m3-primary/40 hover:text-m3-text"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-        <DurationField
-          value={duration}
-          onChange={setDuration}
-          language={language}
-          accentRingClass="focus:ring-fuchsia-500/40"
-          badgeClass="text-fuchsia-600 dark:text-fuchsia-400 bg-fuchsia-50 dark:bg-fuchsia-950/50 border-fuchsia-200/50 dark:border-fuchsia-800/50"
-          presets={[
-            { label: "2:00", sec: 120 },
-            { label: "3:00", sec: 180 },
-            { label: "5:00", sec: 300 },
-          ]}
-        />
+            <label className="flex flex-col gap-1.5">
+              <span className="text-label">
+                {t("serviceModals.bible.notesLabel")}
+                <span className="ml-1 font-normal normal-case text-m3-secondary/70">
+                  ({t("common.details")})
+                </span>
+              </span>
+              <textarea
+                rows={5}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                placeholder={t("serviceModals.bible.notesPlaceholder")}
+                className={`${fieldClass} min-h-24 resize-y text-xs leading-relaxed`}
+              />
+            </label>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button type="button" variant="primary" size="sm" onClick={handleSave}>
-            {t("common.save")}
-          </Button>
+            <p className="text-[11px] leading-relaxed text-m3-secondary">
+              {t("serviceModals.bible.badgeDesc")}
+            </p>
+          </div>
         </div>
       </div>
     </Modal>
