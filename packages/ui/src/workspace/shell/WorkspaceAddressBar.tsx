@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { HTMLAttributes, ReactNode } from "react";
 import { ChevronRight, CornerLeftUp, Menu, Search, X } from "lucide-react";
+import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "../../utils/cn";
 import { WorkspaceHeader } from "./WorkspaceFrame";
 
@@ -82,7 +82,7 @@ export function WorkspaceAddressBar({
                 <span
                   aria-current={item.current ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2",
+                    "flex cursor-pointer items-center gap-2",
                     item.current
                       ? "font-semibold text-m3-primary"
                       : "font-medium text-m3-secondary",
@@ -95,7 +95,7 @@ export function WorkspaceAddressBar({
                 <button
                   type="button"
                   onClick={item.onSelect}
-                  className="flex items-center gap-2 rounded-md font-medium text-m3-secondary transition-colors hover:text-m3-text focus-visible:outline-2 focus-visible:outline-m3-primary"
+                  className="flex cursor-pointer items-center gap-2 rounded-md font-medium text-m3-secondary transition-colors hover:text-m3-text focus-visible:outline-2 focus-visible:outline-m3-primary"
                 >
                   {item.icon}
                   {item.label}
