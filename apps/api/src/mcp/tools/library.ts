@@ -2,6 +2,7 @@
 import type { AuthInfo } from "@modelcontextprotocol/server";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import { toServiceDateKey } from "../../utils/serviceDate.js";
 import {
   errorResult,
   folders as folderService,
@@ -529,7 +530,7 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
             service: {
               id: service.id,
               name: service.name,
-              date: service.date,
+              date: toServiceDateKey(service.date),
               notes: service.notes,
               elements: service.elements,
               updatedAt: service.updatedAt.toISOString(),

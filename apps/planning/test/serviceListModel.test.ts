@@ -50,6 +50,21 @@ test("normalizes plain dates and local date-times", () => {
   assert.equal(toDateKey("not a date"), "not a date");
 });
 
+test("keeps ISO service dates on the same calendar day across timezones", () => {
+  const previous = process.env.TZ;
+  try {
+    for (const timezone of ["Europe/Lisbon", "America/New_York", "Pacific/Auckland"]) {
+      process.env.TZ = timezone;
+      assert.equal(toDateKey("2026-11-29T12:00:00.000Z"), "2026-11-29");
+      assert.equal(toDateKey("2026-11-29T00:00:00.000Z"), "2026-11-29");
+      assert.equal(toDateKey("2026-03-29T00:00:00.000Z"), "2026-03-29");
+      assert.equal(toDateKey("2026-10-25T00:00:00.000Z"), "2026-10-25");
+    }
+  } finally {
+    process.env.TZ = previous;
+  }
+});
+
 test("derives draft and published status from real records", () => {
   const entries = buildServiceListEntries(
     [

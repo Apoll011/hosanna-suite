@@ -133,6 +133,7 @@ export interface Service {
   id: string;
   orgId?: string;
   name: string;
+  /** Local calendar date "yyyy-mm-dd" — never timezone-shifted. */
   date: string;
   archived: boolean;
   /** New services start as drafts; publishing sets this to false. */

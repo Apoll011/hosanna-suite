@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE, t } from "../lib/i18n.js";
 import { ServiceRepository, ServiceWithSongs } from "../repositories/service.repository.js";
 import { SongRepository } from "../repositories/song.repository.js";
 import { AppError } from "../utils/errors.js";
+import { parseServiceDate, toServiceDateKey } from "../utils/serviceDate.js";
 import { syncCache } from "./syncCache.service.js";
 
 function assertUnchanged(current: { updatedAt: Date }, clientUpdatedAt: Date, locale: string) {
@@ -13,18 +14,11 @@ function assertUnchanged(current: { updatedAt: Date }, clientUpdatedAt: Date, lo
   }
 }
 
-function toDateOnly(value: Date | string): string {
-  if (typeof value === "string") {
-    return value.slice(0, 10);
-  }
-  return value.toISOString().slice(0, 10);
-}
-
 function serialize(service: NonNullable<ServiceWithSongs>) {
   return {
     id: service.id,
     name: service.name,
-    date: service.date,
+    date: toServiceDateKey(service.date),
     notes: service.notes ?? "",
     elements: service.elements ?? [],
     archived: Boolean(service.archived),
@@ -34,11 +28,10 @@ function serialize(service: NonNullable<ServiceWithSongs>) {
   };
 }
 
-/** MCP/get: same as serialize but date as YYYY-MM-DD. */
+/** MCP/get: same as serialize plus element count. */
 function serializeForMcp(service: NonNullable<ServiceWithSongs>) {
   return {
     ...serialize(service),
-    date: toDateOnly(service.date),
     elementCount: Array.isArray(service.elements) ? service.elements.length : 0,
   };
 }
@@ -56,7 +49,7 @@ function serializeListRow(service: NonNullable<ServiceWithSongs>) {
   return {
     id: service.id,
     name: service.name,
-    date: toDateOnly(service.date),
+    date: toServiceDateKey(service.date),
     notes: service.notes ?? "",
     archived: Boolean(service.archived),
     draft: Boolean(service.draft),
@@ -133,15 +126,22 @@ export class ServiceService {
 
   async create(input: {
     name: string;
-    date: Date;
+    date: Date | string;
     notes?: string;
     elements?: any;
     draft?: boolean;
   }) {
+    let date: Date;
+    try {
+      date = parseServiceDate(input.date);
+    } catch {
+      throw AppError.badRequest("Invalid service date. Expected YYYY-MM-DD.");
+    }
+
     const created = await this.serviceRepo.create({
       id: uuid(),
       name: input.name,
-      date: input.date,
+      date,
       notes: input.notes ?? "",
       elements: input.elements ?? [],
       draft: input.draft ?? true,
@@ -155,7 +155,7 @@ export class ServiceService {
     updatedAt: Date,
     patch: {
       name?: string;
-      date?: Date;
+      date?: Date | string;
       notes?: string;
       elements?: any;
       archived?: boolean;
@@ -165,9 +165,18 @@ export class ServiceService {
     const current = await this.getById(id);
     assertUnchanged(current, updatedAt, this.locale);
 
+    let date: Date | undefined;
+    if (patch.date !== undefined) {
+      try {
+        date = parseServiceDate(patch.date);
+      } catch {
+        throw AppError.badRequest("Invalid service date. Expected YYYY-MM-DD.");
+      }
+    }
+
     await this.serviceRepo.update(id, {
       name: patch.name ?? undefined,
-      date: patch.date ?? undefined,
+      date,
       notes: patch.notes ?? undefined,
       archived: patch.archived ?? undefined,
       draft: patch.draft ?? undefined,

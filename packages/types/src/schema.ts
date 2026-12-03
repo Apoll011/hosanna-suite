@@ -1163,10 +1163,7 @@ export interface components {
       id: string;
       /** @description Service name or theme */
       name: string;
-      /**
-       * Format: date-time
-       * @description Scheduled service date and time
-       */
+      /** @description Service date (YYYY-MM-DD) */
       date: string;
       /** @description General notes for musicians and tech team */
       notes?: string | null;

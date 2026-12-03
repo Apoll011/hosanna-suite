@@ -299,7 +299,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       await updateService({
         id: rescheduleTarget.service.id,
         data: {
-          date: new Date(`${rescheduleDate}T00:00:00`).toISOString(),
+          date: rescheduleDate,
           updatedAt: rescheduleTarget.service.updatedAt,
         },
       });

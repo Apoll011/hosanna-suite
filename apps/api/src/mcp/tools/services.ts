@@ -352,11 +352,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         const current = await serviceService(ctx).getByIdSerialized(args.serviceId);
         const elements = args.elements ?? (Array.isArray(current.elements) ? current.elements : []);
         const validation = await validateServicePlan(elements, songService(ctx));
-        const dateOnly =
-          args.date ??
-          (current.date instanceof Date
-            ? current.date.toISOString().slice(0, 10)
-            : String(current.date).slice(0, 10));
+        const dateOnly = args.date ?? current.date;
         return jsonResult({
           status: "draft",
           proposal: {
@@ -461,7 +457,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               requirePermission(ctx, "service.create");
               const created = await serviceService(ctx).create({
                 name: args.name,
-                date: new Date(`${args.date}T12:00:00.000Z`),
+                date: args.date,
                 notes: args.notes,
                 elements,
                 draft: args.draft,
@@ -474,7 +470,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                 validation,
                 dateFormat: "YYYY-MM-DD",
                 dateStorageNote:
-                  "Calendar date YYYY-MM-DD; stored at noon UTC to avoid timezone day-shifts.",
+                  "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
               });
             }
 
@@ -487,7 +483,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               new Date(args.updatedAt),
               {
                 name: args.name,
-                date: new Date(`${args.date}T12:00:00.000Z`),
+                date: args.date,
                 notes: args.notes,
                 elements,
                 archived: args.archived,
@@ -502,7 +498,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               validation,
               dateFormat: "YYYY-MM-DD",
               dateStorageNote:
-                "Calendar date YYYY-MM-DD; stored at noon UTC to avoid timezone day-shifts.",
+                "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
             });
           },
           payload,
@@ -611,7 +607,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           if (!progress?.serviceId) {
             const created = await serviceService(ctx).create({
               name: args.name,
-              date: new Date(`${args.date}T12:00:00.000Z`),
+              date: args.date,
               notes: args.notes,
               elements,
               draft: false,
@@ -746,7 +742,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
             validation: verifiedValidation,
             dateFormat: "YYYY-MM-DD",
             dateStorageNote:
-              "Calendar date YYYY-MM-DD; stored at noon UTC to avoid timezone day-shifts.",
+              "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
             studioNote:
               "studio_sync is Studio-only — open Studio to refresh UI, or wait for replication poll.",
           };

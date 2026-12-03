@@ -88,7 +88,7 @@ export const ServiceSchema = z
   .object({
     id: z.string().uuid().describe("Unique service UUID"),
     name: z.string().describe("Service name or theme"),
-    date: z.string().datetime().describe("Scheduled service date and time"),
+    date: z.string().describe("Service date (YYYY-MM-DD)"),
     notes: z.string().nullable().optional().describe("General notes for musicians and tech team"),
     elements: z
       .array(ServiceElementSchema)

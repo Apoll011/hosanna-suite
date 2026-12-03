@@ -202,7 +202,7 @@ function PaletteActions({
       .map<CommandAction>((service) => ({
         id: `planning-search-service-${service.id}`,
         name: service.name,
-        subtitle: service.date,
+        subtitle: service.date.slice(0, 10),
         keywords: `${service.name} ${service.date} service plan`,
         section: t("common.services"),
         icon: <Church className="h-4 w-4 text-m3-secondary" />,

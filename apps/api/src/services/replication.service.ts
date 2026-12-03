@@ -22,6 +22,7 @@
 import { Prisma } from "@hosanna/db";
 import { v4 as uuid } from "uuid";
 import { prisma, type OrgScopedPrisma, type OrgScopedTx } from "../database/prisma.js";
+import { parseServiceDate, toServiceDateKey } from "../utils/serviceDate.js";
 import { syncCache } from "./syncCache.service.js";
 
 const MAX_LIMIT = 2000;
@@ -89,6 +90,15 @@ function parseDate(value: unknown): Date | null {
   if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
   const d = new Date(value as string | number);
   return isNaN(d.getTime()) ? null : d;
+}
+
+function parseServiceDateOrNull(value: unknown): Date | null {
+  if (!value) return null;
+  try {
+    return parseServiceDate(value as Date | string);
+  } catch {
+    return null;
+  }
 }
 
 function defaultPurgeAt(): Date {
@@ -180,7 +190,7 @@ function toWireService(doc: any): any {
   return {
     id: doc.id,
     name: doc.name,
-    date: doc.date instanceof Date ? doc.date.toISOString() : doc.date,
+    date: toServiceDateKey(doc.date),
     notes: doc.notes ?? "",
     elements: doc.elements ?? [],
     archived: Boolean(doc.archived),
@@ -1040,7 +1050,10 @@ async function pushServices(
       } else {
         const serviceData: Record<string, unknown> = {};
         if (doc.name !== undefined) serviceData.name = doc.name;
-        if (doc.date !== undefined) serviceData.date = parseDate(doc.date);
+        if (doc.date !== undefined) {
+          const date = parseServiceDateOrNull(doc.date);
+          if (date) serviceData.date = date;
+        }
         if (doc.notes !== undefined) serviceData.notes = doc.notes;
         if (doc.elements !== undefined && Array.isArray(doc.elements))
           serviceData.elements = doc.elements;
@@ -1062,7 +1075,7 @@ async function pushServices(
       const createData: Record<string, unknown> = {
         id: newId,
         name: doc.name,
-        date: parseDate(doc.date) ?? new Date(),
+        date: parseServiceDateOrNull(doc.date) ?? new Date(),
         notes: doc.notes ?? "",
         elements: Array.isArray(doc.elements) ? doc.elements : [],
         archived: Boolean(doc.archived),

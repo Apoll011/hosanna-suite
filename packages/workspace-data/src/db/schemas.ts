@@ -62,6 +62,7 @@ export interface FolderDocType {
 export interface ServiceDocType {
   id: string;
   name: string;
+  /** Local calendar date "yyyy-mm-dd" — never timezone-shifted. */
   date: string;
   notes?: string | null;
   elements?: ServiceElement[];

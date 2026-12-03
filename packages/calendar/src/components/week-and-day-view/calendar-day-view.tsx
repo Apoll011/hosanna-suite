@@ -674,7 +674,9 @@ export function CalendarDayView({
                       )}
                     </div>
                     <p className="text-[11px] text-m3-secondary mt-1">
-                      {format(parseISO(linkedService.date), "P", { locale: dateLocale })}
+                      {format(parseISO(linkedService.date.slice(0, 10)), "P", {
+                        locale: dateLocale,
+                      })}
                       {linkedService.elements?.length
                         ? ` · ${t("agenda.minutes", {
                             minutes: serviceTotalMinutes(linkedService),

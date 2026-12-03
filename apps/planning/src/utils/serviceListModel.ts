@@ -53,7 +53,10 @@ export interface ServiceSummary {
 const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function toDateKey(value: string | Date): string {
-  if (typeof value === "string" && PLAIN_DATE.test(value)) return value;
+  if (typeof value === "string") {
+    const key = value.slice(0, 10);
+    if (PLAIN_DATE.test(key)) return key;
+  }
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return typeof value === "string" ? value.slice(0, 10) : "";
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(

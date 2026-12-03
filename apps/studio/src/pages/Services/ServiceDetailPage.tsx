@@ -961,12 +961,7 @@ export const ServiceDetailPage: React.FC = () => {
       elements,
       updatedAt: service.updatedAt,
       notes: generalNotes,
-      date:
-        typeof service.date === "string"
-          ? service.date
-          : service.date
-            ? new Date(service.date).toISOString()
-            : undefined,
+      date: service.date ? service.date.slice(0, 10) : undefined,
     });
     return () => {
       aiContextBridge.setService(null);
