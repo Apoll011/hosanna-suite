@@ -229,6 +229,7 @@ model Service {
   updatedAt DateTime @updatedAt
 
   archived               Boolean                 @default(false)
+  draft                  Boolean                 @default(true)
   deleted                Boolean                 @default(false) @map("_deleted")
   purgeAt                DateTime?               @map("purge_at")
   serviceSongAnnotations ServiceSongAnnotation[]
