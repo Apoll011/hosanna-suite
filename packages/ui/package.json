@@ -45,6 +45,10 @@
       "types": "./src/suite/index.ts",
       "default": "./src/suite/index.ts"
     },
+    "./settings": {
+      "types": "./src/settings/index.ts",
+      "default": "./src/settings/index.ts"
+    },
     "./workspace": {
       "types": "./src/workspace/index.ts",
       "default": "./src/workspace/index.ts"

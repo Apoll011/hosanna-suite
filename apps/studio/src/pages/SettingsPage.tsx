@@ -5,29 +5,27 @@
 
 import { navigateToAuthAccount } from "@/src/lib/authAccountHandoff";
 import { useI18n } from "@/src/lib/i18n";
-import { PageHeader, Tabs, useCan, useOnline } from "@hosanna/ui";
+import { PageHeader, Tabs, useOnline } from "@hosanna/ui";
 
 import { isDemoMode } from "@hosanna/demo";
-import { AppWindow, Church, CloudOff, Info, Users, Zap } from "lucide-react";
+import { AppWindow, CloudOff, Info, Zap } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AboutTab } from "../components/settings/AboutTab";
 import { AppearanceTab } from "../components/settings/AppearanceTab";
 import { FeaturesTab } from "../components/settings/FeaturesTab";
-import { ResponsibilitiesTab } from "../components/settings/ResponsibilitiesTab";
-import { ServiceBehaviorTab } from "../components/settings/ServiceBehaviorTab";
-import { useSync } from "../contexts/SyncContext";
 
-type TabType = "app" | "services" | "responsibilities" | "features" | "about";
+type TabType = "app" | "features" | "about";
 
-const VALID_TABS: TabType[] = ["app", "services", "responsibilities", "features", "about"];
+const VALID_TABS: TabType[] = ["app", "features", "about"];
 
-const NETWORK_TABS: TabType[] = ["services", "responsibilities"];
-
-/** Old bookmarks that now live under another Settings tab. */
+/** Old bookmarks whose tabs now live under Hosanna Planning or another Settings tab. */
 const SETTINGS_TAB_ALIASES: Record<string, TabType> = {
-  durations: "services",
+  durations: "app",
+  services: "app",
+  responsibilities: "app",
 };
+
 
 /** Legacy Settings bookmarks that now live on auth. */
 const MOVED_TO_AUTH: Record<string, string> = {
@@ -45,10 +43,7 @@ const MOVED_TO_AUTH: Record<string, string> = {
 export const SettingsPage: React.FC = () => {
   const { t } = useI18n();
   const isOnline = useOnline();
-  const { showToast } = useSync();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const { granted: canUpdate } = useCan("organization.update");
 
   const initialTab = searchParams.get("tab");
   const [activeTab, setActiveTab] = useState<TabType>(() => {
@@ -97,20 +92,6 @@ export const SettingsPage: React.FC = () => {
     }
   }
 
-  const [prevActiveTabForOrg, setPrevActiveTabForOrg] = useState(activeTab);
-  const [prevCanUpdate, setPrevCanUpdate] = useState(canUpdate);
-  if (activeTab !== prevActiveTabForOrg || canUpdate !== prevCanUpdate) {
-    setPrevActiveTabForOrg(activeTab);
-    setPrevCanUpdate(canUpdate);
-    const orgTabs: TabType[] = ["services", "responsibilities"];
-    if (orgTabs.includes(activeTab) && !canUpdate) {
-      setActiveTab("app");
-      const next = new URLSearchParams(searchParams);
-      next.set("tab", "app");
-      setSearchParams(next, { replace: true });
-    }
-  }
-
   const tabs = [
     {
       id: "app" as const,
@@ -118,20 +99,6 @@ export const SettingsPage: React.FC = () => {
       icon: <AppWindow className="w-4 h-4" />,
       requiresNetwork: false,
       show: true,
-    },
-    {
-      id: "services" as const,
-      label: t("settings.tabs.services"),
-      icon: <Church className="w-4 h-4" />,
-      requiresNetwork: true,
-      show: canUpdate,
-    },
-    {
-      id: "responsibilities" as const,
-      label: t("settings.tabs.responsibilities"),
-      icon: <Users className="w-4 h-4" />,
-      requiresNetwork: true,
-      show: canUpdate,
     },
     {
       id: "features" as const,
@@ -186,16 +153,8 @@ export const SettingsPage: React.FC = () => {
           aria-label={t("common.settings")}
         />
 
-        <div
-          className={`pt-2 pb-12 ${
-            !isOnline && NETWORK_TABS.includes(activeTab)
-              ? "opacity-40 pointer-events-none select-none filter grayscale"
-              : ""
-          }`}
-        >
+        <div className="pt-2 pb-12">
           <AppearanceTab active={activeTab === "app"} />
-          <ServiceBehaviorTab active={activeTab === "services"} showToast={showToast} />
-          <ResponsibilitiesTab active={activeTab === "responsibilities"} showToast={showToast} />
           <FeaturesTab active={activeTab === "features"} />
           <AboutTab active={activeTab === "about"} />
         </div>

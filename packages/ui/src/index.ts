@@ -13,6 +13,7 @@ export * from "./hooks";
 export * from "./icons";
 export * from "./permissions";
 export * from "./primitives";
+export * from "./settings";
 export * from "./suite";
 export * from "./utils";
 export * from "./workspace";

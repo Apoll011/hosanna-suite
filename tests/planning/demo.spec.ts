@@ -94,3 +94,17 @@ test("Planning keeps collapsed sidebar state and mounted layout across page tran
   await page.waitForURL("**/hosanna-demo/services", { timeout: 30_000 });
   await expect(page.getByTestId("planning-sidebar")).toHaveAttribute("data-collapsed", "true");
 });
+
+test("unknown Planning routes redirect to the calendar without appending the path", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await page.goto("/hosanna-demo/not-a-real-route");
+  await expect(page).toHaveURL(/\/hosanna-demo\/calendar$/, { timeout: 30_000 });
+
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname).toBe("/hosanna-demo/calendar");
+  await expect(page.getByTestId("planning-sidebar")).toBeVisible();
+});
