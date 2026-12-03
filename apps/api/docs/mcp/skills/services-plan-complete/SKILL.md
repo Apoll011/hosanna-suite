@@ -31,7 +31,7 @@ Propose a coherent service plan grounded in the **organization’s real songs**,
    - Do **not** fabricate songs
 5. Optionally refine elements (order, scripture/message titles the user supplied).
 6. `services_validate` on the final draft.
-7. Present plan + reasoning; save only with `services_save` after approval.
+7. Present plan + reasoning; save only with `services_save` after approval. Saved plans start as drafts, so publish with `draft=false` when the user approves the plan for the team.
 
 ## Completing a partial service
 
@@ -50,7 +50,7 @@ Propose a coherent service plan grounded in the **organization’s real songs**,
 
 - Use only songs returned by search/get for this org
 - Do not pull scripture text from the web unless the product exposes a tool for it (currently it does not on MCP)
-- Do not auto-archive or delete services while planning
+- Do not auto-archive, publish, or delete services while planning unless the user asks
 - Keep durations realistic if present; don’t invent exact timings without user input
 
 ## Example presentation

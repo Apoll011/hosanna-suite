@@ -38,14 +38,18 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Search services",
       description:
-        "List/search services (metadata only: id, name, date YYYY-MM-DD, notes, elementCount, hasSongs, archived, draft, updatedAt). Use services_get for elements. archived=true → archived only; includeArchived=true → active+archived; default active only.",
+        "List/search services (metadata only: id, name, date YYYY-MM-DD, notes, elementCount, hasSongs, archived, draft, updatedAt). A draft stays unpublished until draft=false; published means neither draft nor archived. Use services_get for elements. archived=true → archived only; includeArchived=true → active+archived; default active only. draft filter: true → drafts only, false → published only.",
       inputSchema: z.object({
         archived: z.boolean().optional().default(false),
         includeArchived: z.boolean().optional().default(false),
+        draft: z
+          .boolean()
+          .optional()
+          .describe("true → drafts only; false → published only; omit for any"),
         search: z.string().optional(),
       }),
     },
-    async ({ archived, includeArchived, search }) => {
+    async ({ archived, includeArchived, draft, search }) => {
       try {
         const ctx = requireMcpContext(authInfo);
         requirePermission(ctx, "service.access");
@@ -54,6 +58,9 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           includeArchived,
           metadataOnly: true,
         });
+        if (draft !== undefined) {
+          list = list.filter((s) => Boolean(s.draft) === draft);
+        }
         if (search?.trim()) {
           const q = search.toLowerCase();
           list = list.filter(
@@ -327,7 +334,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Propose service edit",
       description:
-        "Load a service, apply changes, validate references, return proposal (not saved).",
+        "Load a service, apply changes, validate references, return proposal (not saved). Pass draft to preview publishing (draft=false) or reverting to a draft.",
       inputSchema: z.object({
         serviceId: z.string().uuid(),
         name: z.string().optional(),
@@ -408,7 +415,8 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     "services_save",
     {
       title: "Save service",
-      description: "Persist a validated service create or update after user approval.",
+      description:
+        "Persist a validated service create or update after user approval. New services save as drafts unless draft=false; pass draft=false to publish an existing draft.",
       inputSchema: z.object({
         mode: z.enum(["create", "update"]),
         serviceId: z.string().uuid().optional(),
