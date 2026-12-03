@@ -22,16 +22,6 @@ test.describe("Studio demo navigation", () => {
     await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/collections`));
   });
 
-  test("opens services", async ({ page }) => {
-    await page.locator('[data-tour="nav-services"], [data-testid="nav-services"]').click();
-    await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/services`));
-  });
-
-  test("opens agenda", async ({ page }) => {
-    await page.locator('[data-tour="nav-agenda"], [data-testid="nav-agenda"]').click();
-    await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/agenda`));
-  });
-
   test("drive nav returns to folders", async ({ page }) => {
     await page.locator('[data-tour="nav-library"], [data-testid="nav-library"]').click();
     await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/songs`));

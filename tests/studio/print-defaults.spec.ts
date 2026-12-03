@@ -1,26 +1,20 @@
 import { expect, test } from "@playwright/test";
 
-test("Studio opens the shared print preview for a service", async ({ page }) => {
+test("Studio opens the shared print preview for a song", async ({ page }) => {
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/folders", { timeout: 60_000 });
-  await page.locator('[data-tour="nav-services"]').click();
-  await page.waitForURL("**/hosanna-demo/services");
+  await page.locator('[data-tour="nav-library"]').click();
+  await page.waitForURL("**/hosanna-demo/songs");
 
-  const serviceCards = page.locator('[data-item-type="service"]');
-  if ((await serviceCards.count()) === 0) {
-    await page
-      .getByRole("button", { name: /create your first service|criar o primeiro culto/i })
-      .click();
-    const serviceForm = page.getByRole("dialog");
-    await serviceForm.locator('input[name="name"]').fill("Print preview service");
-    await serviceForm.getByRole("button", { name: /save|guardar|salvar/i }).click();
-    await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
-  } else {
-    await serviceCards.first().dblclick();
-    await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
-  }
+  const songCards = page.locator('[data-item-type="song"]');
+  await expect(songCards.first()).toBeVisible({ timeout: 30_000 });
+  await songCards.first().dblclick();
+  await page.waitForURL(/\/hosanna-demo\/songs\/[^/]+$/);
 
-  await page.getByRole("button", { name: /^(print|imprimir)$/i }).click();
+  await page
+    .getByRole("button", { name: /print|imprimir/i })
+    .first()
+    .click();
   const printDialog = page.getByRole("dialog");
   await expect(printDialog).toBeVisible();
   await expect(

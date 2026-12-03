@@ -28,7 +28,7 @@ export interface DemoAppConfig {
 export const DEMO_APP_CONFIGS = {
   studio: {
     label: "Studio",
-    resources: ["folders", "songs", "collections", "services", "agendaEvents"],
+    resources: ["folders", "songs", "collections"],
     landingPath: "folders",
   },
   planning: {

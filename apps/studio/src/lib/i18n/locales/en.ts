@@ -15,6 +15,7 @@ export const en: typeof pt = {
     root: "Root",
     song: "Song",
     songs: "Songs",
+    collection: "Collection",
     folder: "Folder",
     score: "Score",
     location: "Location",
@@ -54,10 +55,6 @@ export const en: typeof pt = {
   toolbar: {
     filters: "Filters",
     openFilters: "Open Advanced Filters",
-    archived: "Archived",
-    showArchived: "Show archived",
-    hideArchived: "Hide archived",
-    sortServices: "Sort services",
     sortFiles: "Sort files",
     dateDesc: "Date: Newest",
     dateAsc: "Date: Oldest",
@@ -82,11 +79,9 @@ export const en: typeof pt = {
     },
     navDrive: "Go to Drive (Home)",
     navSongs: "Go to Song Library",
-    navServices: "Go to Services / Plans",
     navSettings: "Go to System Settings",
     navOrganization: "Go to Printing settings",
     navAnalytics: "Go to Analytics",
-    navAgenda: "Go to Agenda",
     createSong: "Create New Song",
     importCifra: "Import Song from CifraClub",
     createFolder: "Create New Folder",
@@ -95,28 +90,16 @@ export const en: typeof pt = {
     printSong: 'Print Song: "{title}"',
     moveSong: 'Move Song: "{title}"',
     deleteSong: 'Delete Song: "{title}"',
-    deleteService: 'Delete Service: "{name}"',
   },
   palette: {
     searchPlaceholder: "Type a command or search Hosanna Studio...",
   },
   settings: {
-    pageDesc: "Appearance, durations, responsibilities, and studio features.",
+    pageDesc: "Appearance and studio features.",
     tabs: {
       app: "Application",
       features: "Features & Support",
       about: "About",
-      services: "Services",
-      responsibilities: "Responsibilities",
-    },
-    services: {
-      pageDesc: "Usual start time and how services behave while editing.",
-    },
-    durations: {
-      pageDesc: "Default song and sermon lengths when building a service.",
-    },
-    responsibilities: {
-      pageDesc: "Agenda roles you can assign when planning services.",
     },
     billing: {
       planName: "Hosanna Cloud",
@@ -206,45 +189,6 @@ export const en: typeof pt = {
       orgSaved: "Organization settings saved successfully!",
       orgSaveError: "Error saving settings: {error}",
     },
-    general: {
-      readOnly: "Read Only",
-      durationsDesc: "Enter average times in minutes and seconds to estimate service duration.",
-      songLabel: "Song / Music",
-      sermonLabel: "Preaching / Sermon",
-      usualStartTime: "Usual service start time",
-      usualStartTimeDesc:
-        "Proposed start for Sunday Service events, and used when printing a service with no linked agenda event.",
-      behaviorTitle: "Service & Order of Service Behavior",
-      showDuration: "Show Estimated Total Duration",
-      showDurationDesc:
-        "Sums up minutes of songs and speaking moments to calculate total service time.",
-      showNotes: "Enable Technical & Dynamic Notes",
-      showNotesDesc:
-        "Allows leaders and team to add key, dynamic, and observation notes to each item.",
-      autoSave: "Save Drafts Automatically (Autosave)",
-      autoSaveDesc: "Continuously saves changes while preparing and reordering the musical lineup.",
-      reset: "Reset Values",
-      saving: "Saving preferences...",
-      save: "Save Preferences",
-      loading: "Loading organization preferences...",
-      commError: "Communication error",
-      responsibilities: {
-        title: "Agenda Responsibilities",
-        count: {
-          one: "{count} responsibility",
-          other: "{count} responsibilities",
-        },
-        empty: "No responsibilities created yet.",
-        hint: "Changes are applied when you save the settings.",
-        newLabel: "New responsibility",
-        nameLabel: "Name",
-        namePlaceholder: "e.g. Video, Livestream...",
-        iconLabel: "Icon",
-        colorLabel: "Color",
-        add: "Add",
-        remove: "Remove responsibility",
-      },
-    },
     workspace: {
       switchOrgError: "Could not switch workspace: {error}",
     },
@@ -298,23 +242,14 @@ export const en: typeof pt = {
         title: "Collections",
         description: "Group songs into reusable lists for rehearsals or themes.",
       },
-      services: {
-        title: "Services",
-        description: "Build your order of worship with songs, notes, and service moments.",
-      },
-      agenda: {
-        title: "Agenda",
-        description: "Plan events and link them to services when you need to.",
-      },
       search: {
         title: "Search",
-        description:
-          "Quickly find folders, songs, and services. Advanced syntax is in the help icon.",
+        description: "Quickly find folders and songs. Advanced syntax is in the help icon.",
       },
       create: {
         title: "Create",
         description:
-          "Use the + button to create songs, folders, services, and more, based on your permissions.",
+          "Use the + button to create songs, folders, collections, and more, based on your permissions.",
       },
       settings: {
         title: "Account & settings",
@@ -434,37 +369,6 @@ export const en: typeof pt = {
           title: "Add to collection",
           description:
             "In the menu, choose “Add to Collection” and pick the collection you created.",
-        },
-      },
-      services: {
-        nav: {
-          title: "Services",
-          description: "Open Services in the sidebar.",
-        },
-        create: {
-          title: "Create a service",
-          description:
-            "Create a new service. Next the tour will ask you to open it and build the order of worship.",
-        },
-        builder: {
-          title: "Service builder",
-          description:
-            "Open the service (double-click) to see the builder, songs, announcements, scripture, and more.",
-        },
-        elements: {
-          title: "Service elements",
-          description:
-            "Add songs and reorder elements. This is the main tool for the worship team.",
-        },
-      },
-      agenda: {
-        nav: {
-          title: "Agenda",
-          description: "Open Agenda in the sidebar.",
-        },
-        create: {
-          title: "Create an event",
-          description: "Create an event and optionally link it to a service.",
         },
       },
       finish: {
@@ -761,7 +665,6 @@ export const en: typeof pt = {
     modals: {
       createSongInFolder: 'Create New Song in "{folder}"',
       createSongInRoot: "Create New Song at Root",
-      createServiceTitle: "Create Service Plan",
       createFolderInFolder: 'Create Folder inside "{folder}"',
       createFolderInRoot: "Create New Folder at Root",
       renameFolderTitle: 'Rename Folder "{folder}"',
@@ -785,8 +688,7 @@ export const en: typeof pt = {
       emptyFolderDelete: "Delete folder",
       emptyFolderDeleteDesc: "The folder is empty and will be deleted",
       deleteSongTitle: 'Delete Song "{title}"',
-      deleteSongWarning:
-        'Are you sure you want to permanently delete "{title}"? This will also remove it from any scheduled services.',
+      deleteSongWarning: 'Are you sure you want to permanently delete "{title}"?',
       deleteSongBtn: "Delete Song",
       filterTitle: "Advanced Search Filters",
       searchScope: "Search scope:",

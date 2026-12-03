@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Service, Song } from "@hosanna/workspace-data/types";
+import { Folder, Song } from "@hosanna/workspace-data/types";
 import { getPersonalSettings } from "@hosanna/auth";
 import { WorkspaceFrame, WorkspaceMain, WorkspaceSurface } from "@hosanna/ui";
 import { ConversionResult } from "@hosanna/chordpro";
@@ -26,7 +26,6 @@ import { AlertCircle } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import type { EventFormValue } from "@hosanna/calendar";
 import { BatchActionFloatingBar, ToastContainer } from "@hosanna/ui";
 import {
   buildFolderTree,
@@ -55,10 +54,8 @@ import { useStudioSettings } from "../hooks/usePersonalSettings";
 import { useSongImportController } from "../hooks/useSongImportController";
 import {
   invalidateSongsCache,
-  useAgenda,
   useFolders,
   useSearchableSongs,
-  useServices,
   useSongs,
 } from "@hosanna/workspace-data/react";
 import { useTrash } from "../hooks/useTrash";
@@ -93,23 +90,8 @@ export const MainLayout: React.FC = () => {
     [updateSetting],
   );
 
-  const {
-    events: agendaEvents,
-    categories: agendaCategories,
-    upcomingEventCount,
-    addEvent,
-  } = useAgenda();
-  const {
-    printSong,
-    printSongs,
-    printFolder,
-    printFolders,
-    printBatch,
-    printService,
-    printServices,
-    printCollection,
-    printEvent,
-  } = usePrint();
+  const { printSong, printSongs, printFolder, printFolders, printBatch, printCollection } =
+    usePrint();
 
   const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck } = useSync();
 
@@ -170,15 +152,6 @@ export const MainLayout: React.FC = () => {
     }, 60000);
     return () => clearInterval(interval);
   }, [triggerSyncCheck]);
-
-  const { servicesQuery, createService, deleteService } = useServices(true);
-  const allServices = useMemo(() => servicesQuery.data || [], [servicesQuery.data]);
-
-  const [showArchived, setShowArchived] = useState(false);
-  const archivedServices = useMemo(
-    () => (showArchived ? allServices.filter((s) => s.archived) : []),
-    [showArchived, allServices],
-  );
 
   const { foldersQuery, createFolder, renameFolder, customizeFolder, moveFolder, deleteFolder } =
     useFolders();
@@ -282,7 +255,6 @@ export const MainLayout: React.FC = () => {
     if (prevPath !== currPath) {
       const getDomain = (path: string) => {
         if (path === "/songs" || path.startsWith("/songs/")) return "songs";
-        if (path === "/services" || path.startsWith("/services/")) return "services";
         if (path === "/folders" || path.startsWith("/folders/")) return "explorer";
         if (path.startsWith("/settings")) return "settings";
         if (path.startsWith("/analytics")) return "analytics";
@@ -296,9 +268,7 @@ export const MainLayout: React.FC = () => {
         (prevDomain === "songs" || prevDomain === "explorer") &&
         (currDomain === "songs" || currDomain === "explorer");
 
-      const isServiceDomain = prevDomain === "services" && currDomain === "services";
-
-      const keepSearch = isSongDomain || isServiceDomain;
+      const keepSearch = isSongDomain;
 
       if (!keepSearch) {
         setSearchQuery("");
@@ -316,7 +286,6 @@ export const MainLayout: React.FC = () => {
   const { searchableSongs } = useSearchableSongs(allFolders);
 
   const totalSongs = songsQuery.data?.total || 0;
-  const totalServices = servicesQuery.data?.filter((s) => !s.archived).length || 0;
   const rootSongsCount = foldersQuery.data?.rootSongsCount || 0;
   const rootFoldersCount = foldersQuery.data?.folders?.length || 0;
 
@@ -383,12 +352,6 @@ export const MainLayout: React.FC = () => {
     }
     return `${title}${ext}`;
   }, [currentSong]);
-
-  const currentServiceId = view === "service-editor" ? location.pathname.split("/").pop() : null;
-  const currentService = useMemo(
-    () => allServices.find((s) => s.id === currentServiceId),
-    [allServices, currentServiceId],
-  );
 
   const isSearchingOrFiltering = Boolean(searchQuery.trim());
   const activeFiltersCount =
@@ -821,9 +784,6 @@ export const MainLayout: React.FC = () => {
         case "song":
           if (id) navigate(`${slugPrefix}/songs/${id}`);
           break;
-        case "service":
-          if (id) navigate(`${slugPrefix}/services/${id}`);
-          break;
         case "collection":
           if (id) navigate(`${slugPrefix}/collections/${id}`);
           break;
@@ -831,14 +791,8 @@ export const MainLayout: React.FC = () => {
           setCurrentFolderId(id ?? null);
           navigate(`${slugPrefix}/folders`);
           break;
-        case "agenda":
-          navigate(`${slugPrefix}/agenda`);
-          break;
         case "songs":
           navigate(`${slugPrefix}/songs`);
-          break;
-        case "services":
-          navigate(`${slugPrefix}/services`);
           break;
         case "folders":
           navigate(`${slugPrefix}/folders`);
@@ -869,7 +823,6 @@ export const MainLayout: React.FC = () => {
       const options = detail.options as Parameters<typeof printSong>[1];
       const songs = songsQuery.data?.songs ?? [];
       const folders = foldersQuery.data?.folders ?? [];
-      const services = allServices;
 
       void (async () => {
         try {
@@ -889,33 +842,12 @@ export const MainLayout: React.FC = () => {
             printFolder(folder, folderSongs, options);
             return;
           }
-          if (detail.kind === "service") {
-            const matched = detail.ids
-              .map((sid) => services.find((s) => s.id === sid))
-              .filter(Boolean) as Service[];
-            if (!matched.length) return;
-            if (matched.length === 1) {
-              printService(matched[0], songs, options);
-            } else {
-              printServices(
-                matched.map((service) => ({ service, songs })),
-                detail.title,
-                options,
-              );
-            }
-            return;
-          }
           if (detail.kind === "collection") {
             const collection = collections.find((c) => c.id === detail.ids[0]);
             if (!collection) return;
             const collectionSongs = await getCollectionSongs(collection.id);
             printCollection(collection, collectionSongs, options);
             return;
-          }
-          if (detail.kind === "event") {
-            const event = agendaEvents.find((e) => e.id === detail.ids[0]);
-            if (!event) return;
-            printEvent(event, agendaCategories, options);
           }
         } catch (err) {
           console.warn("[MainLayout] AI print failed:", err);
@@ -968,18 +900,12 @@ export const MainLayout: React.FC = () => {
       window.removeEventListener(AI_OPEN_APP_EVENT, onOpenApp);
     };
   }, [
-    agendaCategories,
-    agendaEvents,
-    allServices,
     collections,
     foldersQuery.data?.folders,
     getCollectionSongs,
     navigate,
     printCollection,
-    printEvent,
     printFolder,
-    printService,
-    printServices,
     printSong,
     printSongs,
     showToast,
@@ -1033,15 +959,6 @@ export const MainLayout: React.FC = () => {
       emitOnboardingEvent("collection-created");
     },
     [createCollection, closeModal],
-  );
-
-  const handleCreateEventSubmit = useCallback(
-    async (value: EventFormValue) => {
-      await addEvent(value);
-      closeModal();
-      emitOnboardingEvent("event-created");
-    },
-    [addEvent, closeModal],
   );
 
   const handleAddToCollectionConfirm = useCallback(
@@ -1316,18 +1233,6 @@ export const MainLayout: React.FC = () => {
     }
   };
 
-  const handleCreateServiceSubmit = async (data: { name: string; date: string; notes: string }) => {
-    const newService = await createService({
-      name: data.name,
-      date: data.date,
-      notes: data.notes,
-      elements: [],
-    });
-    closeModal();
-    emitOnboardingEvent("service-created");
-    navigate(`${slugPrefix}/services/${newService.id}`);
-  };
-
   const handleDeleteSongSubmit = async () => {
     if (!deleteSongTarget) return;
     await deleteSong(deleteSongTarget.id);
@@ -1594,10 +1499,8 @@ export const MainLayout: React.FC = () => {
           rootSongsCount={rootSongsCount}
           rootFoldersCount={rootFoldersCount}
           totalSongs={totalSongs}
-          totalServices={totalServices}
           totalCollections={collections.length}
           trashCount={trashItems.length}
-          eventCount={upcomingEventCount}
           allFolders={allFolders}
           folderTree={folderTree}
           expandedFolderIds={expandedFolderIds}
@@ -1632,7 +1535,6 @@ export const MainLayout: React.FC = () => {
               songBreadcrumbs={songBreadcrumbs}
               currentSong={currentSong}
               currentSongFileName={currentSongFileName}
-              currentService={currentService}
               currentCollectionName={currentCollectionName}
               searchQuery={searchQuery}
               onSearchChange={handleSearchChange}
@@ -1648,24 +1550,19 @@ export const MainLayout: React.FC = () => {
               onOpenModal={openModal}
             />
 
-            {view !== "calendar" && (
-              <ExplorerToolbar
-                view={view}
-                activeFiltersCount={activeFiltersCount}
-                showArchived={showArchived}
-                setShowArchived={setShowArchived}
-                archivedServices={archivedServices}
-                sortBy={sortBy}
-                sortOrder={sortOrder}
-                onSortChange={handleSortChange}
-                viewMode={viewMode}
-                onViewModeChange={handleViewModeChange}
-                density={density}
-                onDensityChange={handleDensityChange}
-                onOpenFilterPanel={() => openModal("filter")}
-                collectionActions={collectionToolbarActions}
-              />
-            )}
+            <ExplorerToolbar
+              view={view}
+              activeFiltersCount={activeFiltersCount}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
+              viewMode={viewMode}
+              onViewModeChange={handleViewModeChange}
+              density={density}
+              onDensityChange={handleDensityChange}
+              onOpenFilterPanel={() => openModal("filter")}
+              collectionActions={collectionToolbarActions}
+            />
 
             {syncStatus === "org_required" && (
               <div
@@ -1757,9 +1654,6 @@ export const MainLayout: React.FC = () => {
                   handleFolderDragOver,
                   handleFolderDragLeave,
                   handleFolderDrop,
-                  showArchived,
-                  setShowArchived,
-                  archivedServices,
                 }}
               />
             </div>
@@ -1927,8 +1821,6 @@ export const MainLayout: React.FC = () => {
         currentFolderId={currentFolderId}
         allFolders={allFolders}
         onCreateSongSubmit={handleCreateSongSubmit}
-        onCreateServiceSubmit={handleCreateServiceSubmit}
-        onCreateEventSubmit={handleCreateEventSubmit}
         onCreateFolderSubmit={handleCreateFolderSubmit}
         renameTarget={renameTarget}
         setRenameTarget={setRenameTarget}
@@ -2004,7 +1896,7 @@ export const MainLayout: React.FC = () => {
     <StudioLogosProvider>
       <HosannaCommandPalette
         slugPrefix={organization?.slug || ""}
-        isDataLoading={songsQuery.isLoading || foldersQuery.isLoading || servicesQuery.isLoading}
+        isDataLoading={songsQuery.isLoading || foldersQuery.isLoading}
         searchSongsDb={async (query) => {
           if (songsQuery.isLoading || !songsQuery.data?.songs) return [];
           const lowerQuery = query.toLowerCase().trim();
@@ -2035,28 +1927,11 @@ export const MainLayout: React.FC = () => {
           }
           return matches;
         }}
-        searchServicesDb={async (query) => {
-          const rawServices = servicesQuery.data;
-          if (servicesQuery.isLoading || !Array.isArray(rawServices)) return [];
-          const lowerQuery = query.toLowerCase().trim();
-          const matches: Service[] = [];
-          for (const service of rawServices) {
-            const matchName = service.name?.toLowerCase().includes(lowerQuery);
-            const matchNotes = service.notes?.toLowerCase().includes(lowerQuery);
-
-            if (matchName || matchNotes) {
-              matches.push(service);
-              if (matches.length >= 5) break;
-            }
-          }
-          return matches;
-        }}
         getFolderPathString={getFolderPathString}
         navigate={navigate}
         logout={logout}
         currentFolderId={currentFolderId}
         currentSong={currentSong}
-        currentService={currentService}
         view={view}
         isSidebarCollapsed={isSidebarCollapsed}
         setIsSidebarCollapsed={setIsSidebarCollapsed}
@@ -2067,7 +1942,6 @@ export const MainLayout: React.FC = () => {
         setMoveSongTarget={setMoveSongTarget}
         setTargetSongFolderId={setTargetSongFolderId}
         setDeleteSongTarget={setDeleteSongTarget}
-        deleteService={deleteService}
         fileInputRef={fileInputRef}
       >
         {layoutContent}

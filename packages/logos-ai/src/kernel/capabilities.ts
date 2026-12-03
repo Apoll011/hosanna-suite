@@ -46,17 +46,9 @@ export function planningAppId(profile: LogosHostProfile | null | undefined): Log
 
 export const STUDIO_HOST_PROFILE: LogosHostProfile = {
   appId: "studio",
-  capabilities: [
-    "catalog.songs",
-    "catalog.services",
-    "editor.songs",
-    "editor.services",
-    "navigate.local",
-    "print",
-    "library.sync",
-  ],
+  capabilities: ["catalog.songs", "editor.songs", "navigate.local", "print", "library.sync"],
   musicAppId: "studio",
-  planningAppId: "studio",
+  planningAppId: "planning",
 };
 
 export const PLANNING_HOST_PROFILE: LogosHostProfile = {

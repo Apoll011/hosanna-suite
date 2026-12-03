@@ -13,6 +13,7 @@ export const pt = {
     root: "Raiz",
     song: "Cântico",
     songs: "Cânticos",
+    collection: "Coleção",
     folder: "Pasta",
     score: "Pontuação",
     location: "Localização",
@@ -52,10 +53,6 @@ export const pt = {
   toolbar: {
     filters: "Filtros",
     openFilters: "Abrir Filtros Avançados",
-    archived: "Arquivados",
-    showArchived: "Mostrar arquivados",
-    hideArchived: "Ocultar arquivados",
-    sortServices: "Organizar cultos",
     sortFiles: "Organizar ficheiros",
     dateDesc: "Data: Recente",
     dateAsc: "Data: Antiga",
@@ -80,11 +77,9 @@ export const pt = {
     },
     navDrive: "Ir para Drive (Início)",
     navSongs: "Ir para Biblioteca de Cânticos",
-    navServices: "Ir para Cultos / Planos",
     navSettings: "Ir para Definições do Sistema",
     navOrganization: "Ir para definições de impressão",
     navAnalytics: "Ir para Análises",
-    navAgenda: "Ir para Agenda",
     createSong: "Criar Novo Cântico",
     importCifra: "Importar Cântico do CifraClub",
     createFolder: "Criar Nova Pasta",
@@ -93,28 +88,16 @@ export const pt = {
     printSong: 'Imprimir Cântico: "{title}"',
     moveSong: 'Mover Cântico: "{title}"',
     deleteSong: 'Eliminar Cântico: "{title}"',
-    deleteService: 'Eliminar Culto: "{name}"',
   },
   palette: {
     searchPlaceholder: "Digite um comando ou pesquise no Hosanna Studio...",
   },
   settings: {
-    pageDesc: "Aparência, durações, responsabilidades e funcionalidades do Studio.",
+    pageDesc: "Aparência e funcionalidades do Studio.",
     tabs: {
       app: "Aplicação",
       features: "Funcionalidades & Suporte",
       about: "Sobre",
-      services: "Cultos",
-      responsibilities: "Responsabilidades",
-    },
-    services: {
-      pageDesc: "Hora habitual de início e comportamento ao editar cultos.",
-    },
-    durations: {
-      pageDesc: "Duração predefinida de músicas e sermões ao montar um culto.",
-    },
-    responsibilities: {
-      pageDesc: "Funções da agenda que pode atribuir ao planear cultos.",
     },
     billing: {
       planName: "Hosanna Cloud",
@@ -205,47 +188,6 @@ export const pt = {
       orgSaved: "Definições da organização guardadas com sucesso!",
       orgSaveError: "Erro ao guardar definições: {error}",
     },
-    general: {
-      readOnly: "Apenas Leitura",
-      durationsDesc:
-        "Introduza os tempos médios em minutos e segundos para estimar a duração dos cultos.",
-      songLabel: "Cântico / Música",
-      sermonLabel: "Pregação / Sermão",
-      usualStartTime: "Hora habitual de início do culto",
-      usualStartTimeDesc:
-        "Hora proposta para eventos do tipo Culto Dominical e usada na impressão quando não há evento de agenda ligado.",
-      behaviorTitle: "Comportamento do Alinhamento e Culto",
-      showDuration: "Apresentar Duração Total Estimada",
-      showDurationDesc:
-        "Soma os minutos das músicas e momentos de palavra para calcular o tempo total do culto.",
-      showNotes: "Ativar Notas e Indicações Técnicas",
-      showNotesDesc:
-        "Permite que os líderes e a equipa adicionem notas de dinâmica, tom e observações em cada item.",
-      autoSave: "Guardar Rascunhos Automaticamente (Autosave)",
-      autoSaveDesc:
-        "Guarda alterações contínuas enquanto prepara e reorganiza o alinhamento musical.",
-      reset: "Repor Valores",
-      saving: "A guardar preferências...",
-      save: "Guardar Preferências",
-      loading: "A carregar preferências da organização...",
-      commError: "Erro de comunicação",
-      responsibilities: {
-        title: "Responsabilidades da Agenda",
-        count: {
-          one: "{count} responsabilidade",
-          other: "{count} responsabilidades",
-        },
-        empty: "Nenhuma responsabilidade criada ainda.",
-        hint: "As alterações são aplicadas ao guardar as definições.",
-        newLabel: "Nova responsabilidade",
-        nameLabel: "Nome",
-        namePlaceholder: "Ex: Vídeo, Transmissão...",
-        iconLabel: "Ícone",
-        colorLabel: "Cor",
-        add: "Adicionar",
-        remove: "Remover responsabilidade",
-      },
-    },
     workspace: {
       switchOrgError: "Não foi possível mudar de organização: {error}",
     },
@@ -299,23 +241,15 @@ export const pt = {
         title: "Coleções",
         description: "Agrupe cânticos em listas reutilizáveis para ensaios ou temas.",
       },
-      services: {
-        title: "Cultos / Serviços",
-        description: "Monte a ordem de louvor com cânticos, notas e momentos do culto.",
-      },
-      agenda: {
-        title: "Agenda",
-        description: "Planeie eventos e ligue-os a serviços quando precisar.",
-      },
       search: {
         title: "Pesquisa",
         description:
-          "Encontre rapidamente pastas, cânticos e serviços. Há sintaxe avançada no ícone de ajuda.",
+          "Encontre rapidamente pastas e cânticos. Há sintaxe avançada no ícone de ajuda.",
       },
       create: {
         title: "Criar",
         description:
-          "Use o botão + para criar cânticos, pastas, serviços e mais, conforme as suas permissões.",
+          "Use o botão + para criar cânticos, pastas, coleções e mais, conforme as suas permissões.",
       },
       settings: {
         title: "Conta e definições",
@@ -437,37 +371,6 @@ export const pt = {
         addSongs: {
           title: "Adicionar à coleção",
           description: "No menu, escolha “Adicionar à coleção” e confirme a coleção que criou.",
-        },
-      },
-      services: {
-        nav: {
-          title: "Cultos / Serviços",
-          description: "Abra Serviços na barra lateral.",
-        },
-        create: {
-          title: "Criar um serviço",
-          description:
-            "Crie um serviço novo. Depois o tour pede-lhe para o abrir e montar a ordem de louvor.",
-        },
-        builder: {
-          title: "Construtor do culto",
-          description:
-            "Abra o serviço (duplo clique) para ver o construtor, canções, anúncios, escrituras e mais.",
-        },
-        elements: {
-          title: "Elementos do culto",
-          description:
-            "Adicione cânticos e reordene elementos. Esta é a ferramenta principal para a equipa de louvor.",
-        },
-      },
-      agenda: {
-        nav: {
-          title: "Agenda",
-          description: "Abra a Agenda na barra lateral.",
-        },
-        create: {
-          title: "Criar um evento",
-          description: "Crie um evento e, se quiser, ligue-o a um serviço.",
         },
       },
       finish: {
@@ -765,7 +668,6 @@ export const pt = {
     modals: {
       createSongInFolder: 'Criar Novo Cântico em "{folder}"',
       createSongInRoot: "Criar Novo Cântico na Raiz",
-      createServiceTitle: "Criar Plano de Culto",
       createFolderInFolder: 'Criar Pasta dentro de "{folder}"',
       createFolderInRoot: "Criar Nova Pasta na Raiz",
       renameFolderTitle: 'Mudar Nome da Pasta "{folder}"',
@@ -789,8 +691,7 @@ export const pt = {
       emptyFolderDelete: "Apagar pasta",
       emptyFolderDeleteDesc: "A pasta está vazia e será eliminada",
       deleteSongTitle: 'Apagar Cântico "{title}"',
-      deleteSongWarning:
-        'Tem a certeza que deseja apagar permanentemente "{title}"? Isto também irá removê-lo de quaisquer cultos agendados.',
+      deleteSongWarning: 'Tem a certeza que deseja apagar permanentemente "{title}"?',
       deleteSongBtn: "Apagar Cântico",
       filterTitle: "Filtros Avançados de Pesquisa",
       searchScope: "Âmbito de pesquisa:",

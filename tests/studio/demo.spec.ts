@@ -10,7 +10,7 @@ test.describe("Studio demo mode", () => {
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/folders`), { timeout: 60_000 });
     await expect(page.locator('[data-tour="sidebar"]')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('[data-tour="nav-library"]')).toBeVisible();
-    await expect(page.locator('[data-tour="nav-services"]')).toBeVisible();
+    await expect(page.locator('[data-tour="nav-collections"]')).toBeVisible();
   });
 
   test("demo sidebar exposes primary sections", async ({ page }) => {
@@ -19,12 +19,10 @@ test.describe("Studio demo mode", () => {
     // Prefer stable data-tour hooks; labels vary by demo org locale (pt/en/es).
     await expect(page.locator('[data-tour="nav-library"]')).toBeVisible();
     await expect(page.locator('[data-tour="nav-collections"]')).toBeVisible();
-    await expect(page.locator('[data-tour="nav-services"]')).toBeVisible();
-    await expect(page.locator('[data-tour="nav-agenda"]')).toBeVisible();
     await expect(page.locator('[data-tour="nav-drive"]')).toBeVisible();
   });
 
-  test("demo library and services contain seeded records", async ({ page }) => {
+  test("demo library and collections contain seeded records", async ({ page }) => {
     await page.goto("/demo");
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/folders`), { timeout: 60_000 });
 
@@ -35,9 +33,5 @@ test.describe("Studio demo mode", () => {
     await page.locator('[data-tour="nav-collections"]').click();
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/collections`));
     await expect(page.getByText("Church Favorites").first()).toBeVisible();
-
-    await page.locator('[data-tour="nav-services"]').click();
-    await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/services`));
-    await expect(page.getByText(/Sunday Service/).first()).toBeVisible();
   });
 });

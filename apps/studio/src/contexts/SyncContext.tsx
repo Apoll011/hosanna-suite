@@ -5,6 +5,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
+  createStudioReplicationCollections,
   ensureOrgScopedData,
   getDatabase,
   getOrgSlugFromPathname,
@@ -195,6 +196,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         const repl = setupReplication(db, orgSlug, {
+          collections: createStudioReplicationCollections(),
           onSyncError: (error, { canRetry }) =>
             recoverActiveOrganizationForSync({
               error,

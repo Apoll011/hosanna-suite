@@ -14,6 +14,7 @@ import { deriveView } from "@/src/layouts/view";
 import { useI18n } from "@/src/lib/i18n";
 import {
   emitOnboardingEvent,
+  isInteractiveOnboardingRunning,
   refreshInteractiveOnboarding,
   runInteractiveOnboarding,
 } from "@/src/lib/tour";
@@ -40,11 +41,6 @@ export const InteractiveOnboardingController: React.FC = () => {
     if (view === "collections" || view === "collection-detail") {
       emitOnboardingEvent("navigated-collections");
     }
-    if (view === "services" || view === "service-editor") {
-      emitOnboardingEvent("navigated-services");
-      if (view === "service-editor") emitOnboardingEvent("service-opened");
-    }
-    if (view === "agenda") emitOnboardingEvent("navigated-agenda");
     if (view === "song-editor") emitOnboardingEvent("song-opened");
   }, [view]);
 
@@ -65,7 +61,6 @@ export const InteractiveOnboardingController: React.FC = () => {
       void runInteractiveOnboarding({
         role,
         collectionsEnabled: true,
-        agendaEnabled: true,
         t,
         labels: {
           next: t("tour.interactive.controls.next"),

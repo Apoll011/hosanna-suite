@@ -2,7 +2,7 @@
 /**
  * Surgical navigation policy for interactive onboarding.
  *
- * Navigate must keep working for Drive ↔ Songs ↔ Agenda ↔ Events, etc.
+ * Navigate must keep working for Drive ↔ Songs and the editor.
  * We only block the automatic "open detail after create" hop while the
  * tour is specifically waiting for that create action.
  */
@@ -25,13 +25,9 @@ function pathOf(to: To): string {
   return to.pathname || "";
 }
 
-/** True when `to` is a song/service detail route (not the list). */
+/** True when `to` is a song detail route (not the list). */
 function isSongDetailPath(path: string): boolean {
   return /\/songs\/[^/]+\/?$/.test(path);
-}
-
-function isServiceDetailPath(path: string): boolean {
-  return /\/services\/[^/]+\/?$/.test(path);
 }
 
 /**
@@ -46,9 +42,6 @@ export function shouldBlockOnboardingNavigation(to: To | number): boolean {
   const path = pathOf(to);
 
   if (activeWaitFor === "song-created" && isSongDetailPath(path)) {
-    return true;
-  }
-  if (activeWaitFor === "service-created" && isServiceDetailPath(path)) {
     return true;
   }
   return false;

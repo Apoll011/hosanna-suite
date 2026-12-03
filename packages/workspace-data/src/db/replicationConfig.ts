@@ -41,6 +41,14 @@ export function createPlanningReplicationCollections(): ReplicationCollectionCon
   ];
 }
 
+export function createStudioReplicationCollections(): ReplicationCollectionConfig[] {
+  return [
+    { name: "songs", wave: 0 },
+    { name: "folders", wave: 0 },
+    { name: "collections", wave: 0 },
+  ];
+}
+
 const DATABASE_COLLECTIONS = [
   "songs",
   "folders",

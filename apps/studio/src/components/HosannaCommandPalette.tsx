@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Service, Song } from "@hosanna/workspace-data/types";
+import { Folder, Song } from "@hosanna/workspace-data/types";
 import { CommandPalette, CommandPaletteTrigger, useCan } from "@hosanna/ui";
 import {
   BarChart3,
-  Calendar,
-  CalendarPlus,
   ChevronRight,
-  Church,
   Download,
   Filter,
   FolderPlus,
@@ -40,7 +37,6 @@ export interface HosannaCommandPaletteProps {
   logout: () => void;
   currentFolderId?: string | null;
   currentSong?: Song | null;
-  currentService?: Service | null;
   view?: ViewName;
   isSidebarCollapsed?: boolean;
   setIsSidebarCollapsed: (v: boolean) => void;
@@ -51,11 +47,9 @@ export interface HosannaCommandPaletteProps {
   setMoveSongTarget: (song: Song | null) => void;
   setTargetSongFolderId: (folderId: string) => void;
   setDeleteSongTarget: (song: Song | null) => void;
-  deleteService: (id: string) => Promise<void>;
   fileInputRef: React.RefObject<HTMLInputElement | null>;
   searchSongsDb: (query: string) => Promise<Song[]>;
   searchFoldersDb: (query: string) => Promise<Folder[]>;
-  searchServicesDb: (query: string) => Promise<Service[]>;
   getFolderPathString: (parentId?: string | null) => string;
   isDataLoading?: boolean;
 }
@@ -69,7 +63,6 @@ function InnerPalette(props: HosannaCommandPaletteProps) {
     searchSongsDb: props.searchSongsDb,
     isDataLoading: props.isDataLoading,
     searchFoldersDb: props.searchFoldersDb,
-    searchServicesDb: props.searchServicesDb,
     getFolderPathString: props.getFolderPathString,
   });
 
@@ -82,7 +75,6 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
     navigate,
     logout,
     currentSong,
-    currentService,
     view,
     isSidebarCollapsed,
     setIsSidebarCollapsed,
@@ -93,13 +85,11 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
     setMoveSongTarget,
     setTargetSongFolderId,
     setDeleteSongTarget,
-    deleteService,
     fileInputRef,
   } = props;
 
   const { t } = useI18n();
   const { toggleDarkMode } = useTheme();
-  const { granted: canCreateAgenda } = useCan("agenda.create");
   const { granted: canViewLibraryHealth } = useCan("library.health");
 
   const triggerFileUpload = useCallback(() => {
@@ -128,15 +118,6 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
         section: t("commandPalette.sections.navigation"),
         icon: <Music className="w-4 h-4 text-sky-500" />,
         perform: () => navigate(`${slugPrefix}/songs`),
-      },
-      {
-        id: "nav-services",
-        name: t("commandPalette.navServices"),
-        shortcut: ["g", "c"],
-        keywords: "cultos planos servicos services worship",
-        section: t("commandPalette.sections.navigation"),
-        icon: <Church className="w-4 h-4 text-emerald-500" />,
-        perform: () => navigate(`${slugPrefix}/services`),
       },
       {
         id: "nav-settings",
@@ -172,16 +153,6 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
           ]
         : []),
       {
-        id: "nav-agenda",
-        name: t("commandPalette.navAgenda"),
-        shortcut: ["g", "a"],
-        keywords: "agenda calendario eventos calendar events schedule",
-        section: t("commandPalette.sections.navigation"),
-        icon: <Calendar className="w-4 h-4 text-violet-500" />,
-        perform: () => navigate(`${slugPrefix}/agenda`),
-      },
-
-      {
         id: "action-create-song",
         name: t("commandPalette.createSong"),
         shortcut: ["c", "s"],
@@ -200,15 +171,6 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
         perform: () => openModal("cifra-import"),
       },
       {
-        id: "action-create-service",
-        name: t("commandPalette.createService"),
-        shortcut: ["c", "c"],
-        keywords: "novo culto plano servico create service worship date",
-        section: t("commandPalette.sections.quickActions"),
-        icon: <Calendar className="w-4 h-4 text-emerald-500" />,
-        perform: () => openModal("create-service"),
-      },
-      {
         id: "action-create-folder",
         name: t("commandPalette.createFolder"),
         shortcut: ["c", "f"],
@@ -217,19 +179,6 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
         icon: <FolderPlus className="w-4 h-4 text-amber-500" />,
         perform: () => openModal("create-folder"),
       },
-      ...(canCreateAgenda
-        ? [
-            {
-              id: "action-create-agenda",
-              name: t("commandPalette.createAgenda"),
-              shortcut: ["c", "a"],
-              keywords: "novo evento agenda criar event schedule create add",
-              section: t("commandPalette.sections.quickActions"),
-              icon: <CalendarPlus className="w-4 h-4 text-violet-500" />,
-              perform: () => openModal("create-event"),
-            } satisfies CommandAction,
-          ]
-        : []),
       {
         id: "action-upload-files",
         name: t("commandPalette.uploadFiles"),
@@ -327,29 +276,12 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
             } satisfies CommandAction,
           ]
         : []),
-      ...(view === "service-editor" && currentService
-        ? [
-            {
-              id: "service-delete-current",
-              name: t("commandPalette.deleteService", { name: currentService.name }),
-              keywords: "eliminar apagar culto delete service",
-              section: t("commandPalette.sections.currentService"),
-              icon: <Trash2 className="w-4 h-4 text-rose-500" />,
-              perform: async () => {
-                await deleteService(currentService.id);
-                navigate(`${slugPrefix}/services`);
-              },
-            } satisfies CommandAction,
-          ]
-        : []),
     ];
   }, [
     slugPrefix,
     view,
     currentSong,
-    currentService,
     isSidebarCollapsed,
-    canCreateAgenda,
     canViewLibraryHealth,
     navigate,
     logout,
@@ -361,7 +293,6 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
     setMoveSongTarget,
     setTargetSongFolderId,
     setDeleteSongTarget,
-    deleteService,
     toggleDarkMode,
     t,
     triggerFileUpload,

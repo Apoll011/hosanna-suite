@@ -22,7 +22,6 @@ import { setActiveOnboardingWaitFor } from "./navigationPolicy";
 export interface InteractiveRunOptions {
   role: RoleId;
   collectionsEnabled: boolean;
-  agendaEnabled: boolean;
   t: (key: TranslationKey, vars?: Record<string, string | number>) => string;
   labels: {
     next: string;
@@ -179,7 +178,7 @@ function waitForSelector(
 function stepAllowed(
   step: InteractiveStepDef,
   role: RoleId,
-  ctx: { collectionsEnabled: boolean; agendaEnabled: boolean },
+  ctx: { collectionsEnabled: boolean },
 ): boolean {
   if (step.when && !step.when(ctx)) return false;
   if (step.requireAll?.length) {
@@ -192,12 +191,9 @@ function stepAllowed(
 }
 
 export function buildInteractiveSteps(
-  options: Pick<InteractiveRunOptions, "role" | "collectionsEnabled" | "agendaEnabled">,
+  options: Pick<InteractiveRunOptions, "role" | "collectionsEnabled">,
 ): InteractiveStepDef[] {
-  const ctx = {
-    collectionsEnabled: options.collectionsEnabled,
-    agendaEnabled: options.agendaEnabled,
-  };
+  const ctx = { collectionsEnabled: options.collectionsEnabled };
   const steps: InteractiveStepDef[] = [];
   for (const mod of INTERACTIVE_MODULES) {
     if (mod.when && !mod.when(ctx)) continue;

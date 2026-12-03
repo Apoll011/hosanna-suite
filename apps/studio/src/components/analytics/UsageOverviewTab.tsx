@@ -6,7 +6,7 @@
 import { organizationRoleLabel } from "@hosanna/i18n";
 import { Spinner, Surface } from "@hosanna/ui";
 import { getDatabase } from "@hosanna/workspace-data/db";
-import { useAgenda, useAllSongs, useFolders, useServices } from "@hosanna/workspace-data/react";
+import { useAllSongs, useFolders } from "@hosanna/workspace-data/react";
 import {
   Cloud,
   FolderTree,
@@ -56,7 +56,7 @@ const RESOURCE_LABEL_KEYS: Record<UsageResourceId, TranslationKey> = {
 
 async function countTrashItems(): Promise<number> {
   const db = await getDatabase();
-  const collections = [db.songs, db.folders, db.collections, db.services, db.agendaEvents] as const;
+  const collections = [db.songs, db.folders, db.collections] as const;
 
   let total = 0;
   for (const collection of collections) {
@@ -67,13 +67,7 @@ async function countTrashItems(): Promise<number> {
 
 async function collectSizeSources(): Promise<unknown[]> {
   const db = await getDatabase();
-  return [
-    ...db.songs.getAllRaw(),
-    ...db.folders.getAllRaw(),
-    ...db.collections.getAllRaw(),
-    ...db.services.getAllRaw(),
-    ...db.agendaEvents.getAllRaw(),
-  ];
+  return [...db.songs.getAllRaw(), ...db.folders.getAllRaw(), ...db.collections.getAllRaw()];
 }
 
 async function readStorageEstimate(): Promise<{
@@ -111,8 +105,6 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
   const { organization } = useAuth();
   const { activeSubscription, isTrialing, currentStatus } = useSubscription();
   const { songsQuery } = useAllSongs();
-  const { servicesQuery } = useServices(true);
-  const { events } = useAgenda();
   const { collections, isLoading: collectionsLoading } = useCollections();
   const { foldersQuery } = useFolders();
 
@@ -125,8 +117,6 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
   const [extrasReady, setExtrasReady] = useState(false);
 
   const songs = useMemo(() => songsQuery.data?.songs ?? [], [songsQuery.data?.songs]);
-  const servicesCount = servicesQuery.data?.length ?? 0;
-  const eventsCount = events.length;
   const folders = useMemo(() => foldersQuery.data?.folders ?? [], [foldersQuery.data?.folders]);
   const foldersLoading = foldersQuery.isLoading;
   const members = useMemo(() => organization?.members ?? [], [organization?.members]);
@@ -158,7 +148,7 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
     return () => {
       cancelled = true;
     };
-  }, [active, songs.length, servicesCount, eventsCount, collections.length, folders.length]);
+  }, [active, songs.length, collections.length, folders.length]);
 
   const summary: UsageOverviewSummary = useMemo(
     () =>

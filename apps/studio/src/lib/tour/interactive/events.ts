@@ -16,19 +16,12 @@ export type OnboardingEventName =
   | "items-selected"
   | "select-all"
   | "context-menu-opened"
-  | "service-created"
-  | "service-opened"
-  | "event-created"
   | "navigated-folders"
   | "navigated-songs"
   | "navigated-collections"
-  | "navigated-services"
-  | "navigated-agenda"
   | "create-folder-modal-opened"
   | "create-song-modal-opened"
   | "create-collection-modal-opened"
-  | "create-service-modal-opened"
-  | "create-event-modal-opened"
   | "add-to-collection-modal-opened";
 
 type Listener = (detail?: unknown) => void;

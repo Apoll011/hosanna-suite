@@ -8,8 +8,6 @@ export type TourBlockId =
   | "nav.drive"
   | "nav.library"
   | "nav.collections"
-  | "nav.services"
-  | "nav.agenda"
   | "toolbar.search"
   | "toolbar.create"
   | "nav.settings"
@@ -17,7 +15,6 @@ export type TourBlockId =
 
 export interface TourFeatureFlags {
   collectionsEnabled: boolean;
-  agendaEnabled: boolean;
 }
 
 export interface TourBlockDefinition {

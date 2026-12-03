@@ -14,9 +14,9 @@ export type PrintRuntime = {
     logo?: string | null;
     metadata?: unknown;
   } | null;
-  agendaEvents: AgendaEvent[];
-  responsibilityCategories: ResponsibilityCategory[];
-  usualStartTime: string;
+  agendaEvents?: AgendaEvent[];
+  responsibilityCategories?: ResponsibilityCategory[];
+  usualStartTime?: string;
   printDefaults: {
     defaults: OrgPrintSettings;
     canSave: boolean;

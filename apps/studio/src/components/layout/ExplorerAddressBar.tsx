@@ -14,12 +14,9 @@ import {
   usePresence,
   type WorkspaceBreadcrumbItem,
 } from "@hosanna/ui";
-import { Folder, Service, Song } from "@hosanna/workspace-data/types";
+import { Folder, Song } from "@hosanna/workspace-data/types";
 import {
   BarChart3,
-  Calendar,
-  Calendar1,
-  CalendarPlus,
   FileText,
   Folder as FolderIcon,
   FolderOpen,
@@ -53,7 +50,6 @@ interface ExplorerAddressBarProps {
   songBreadcrumbs: Folder[];
   currentSong: Song | undefined;
   currentSongFileName: string;
-  currentService: Service | undefined;
   currentCollectionName?: string;
   searchQuery: string;
   onSearchChange: (q: string) => void;
@@ -74,7 +70,6 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
   songBreadcrumbs,
   currentSong,
   currentSongFileName,
-  currentService,
   currentCollectionName,
   searchQuery,
   onSearchChange,
@@ -83,7 +78,7 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
   navigate,
   onOpenModal,
 }) => {
-  const { t, locale, language } = useI18n();
+  const { t, language } = useI18n();
   const { syncStatus, lastSyncedAt, triggerSyncCheck } = useSync();
   const isDriveRoot = view === "explorer" && currentFolderId === null;
   const [isPlusMenuOpen, setIsPlusMenuOpen] = useState(false);
@@ -138,22 +133,10 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
       );
       if (currentSong) current("song", currentSongFileName, <FileText className="h-4 w-4" />);
     }
-    if (view === "services")
-      current("services", t("common.services"), <Calendar className="h-4 w-4" />);
-    if (view === "service-editor") {
-      current("services", t("common.services"), <Calendar className="h-4 w-4" />, () =>
-        navigate(`${slugPrefix}/services`),
-      );
-      if (currentService)
-        current("service", `${currentService.name}.service`, <Calendar className="h-4 w-4" />);
-    }
     if (view === "settings")
       current("settings", t("common.settings"), <Settings className="h-4 w-4" />);
     if (view === "analytics")
       current("analytics", t("common.analytics"), <BarChart3 className="h-4 w-4" />);
-    if (view === "agenda") current("agenda", t("common.agenda"), <Calendar1 className="h-4 w-4" />);
-    if (view === "calendar")
-      current("calendar", "Planning calendar", <Calendar1 className="h-4 w-4" />);
     if (view === "trash") current("trash", t("common.trash"), <Trash2Icon className="h-4 w-4" />);
     if (view === "collections")
       current("collections", t("common.collections"), <LibraryBig className="h-4 w-4" />);
@@ -169,34 +152,13 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
     }
   }
 
-  const searchEnabled = [
-    "explorer",
-    "songs",
-    "services",
-    "collections",
-    "collection-detail",
-  ].includes(view);
+  const searchEnabled = ["explorer", "songs", "collections", "collection-detail"].includes(view);
   const searchPlaceholder =
-    view === "services"
-      ? t("addressBar.searchServices")
-      : view === "songs"
-        ? t("addressBar.searchLibrary")
-        : view === "explorer"
-          ? t("addressBar.searchFolders")
-          : t("addressBar.searchCollections");
-
-  const context =
-    view === "service-editor" && currentService ? (
-      <span className="ml-auto mr-2 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-m3-primary/20 bg-m3-primary/10 px-3 py-1 text-xs font-medium text-m3-primary">
-        <Calendar className="h-3.5 w-3.5" />
-        {new Date(currentService.date).toLocaleDateString(locale, {
-          weekday: "long",
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-        })}
-      </span>
-    ) : undefined;
+    view === "songs"
+      ? t("addressBar.searchLibrary")
+      : view === "explorer"
+        ? t("addressBar.searchFolders")
+        : t("addressBar.searchCollections");
 
   const actions = (
     <>
@@ -216,16 +178,7 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
         <AiChatToggle />
         <StudioAppSwitcher />
 
-        <CanAny
-          permissions={[
-            "song.create",
-            "folder.create",
-            "song.import",
-            "service.create",
-            "collection.create",
-            "agenda.create",
-          ]}
-        >
+        <CanAny permissions={["song.create", "folder.create", "song.import", "collection.create"]}>
           <div className="relative shrink-0 ml-1" ref={plusMenuRef}>
             <Button
               type="button"
@@ -278,20 +231,6 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
                     {t("addressBar.importSongs")}
                   </button>
                 </Can>
-                <Can permission="service.create">
-                  <button
-                    onClick={() => {
-                      setIsPlusMenuOpen(false);
-                      onOpenModal("create-service");
-                    }}
-                    className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
-                  >
-                    <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
-                      <Calendar className="w-4 h-4" />
-                    </div>
-                    {t("addressBar.newService")}
-                  </button>
-                </Can>
                 <Can permission="folder.create">
                   <button
                     onClick={() => {
@@ -318,20 +257,6 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
                       <LibraryBig className="w-4 h-4" />
                     </div>
                     {t("addressBar.newCollection")}
-                  </button>
-                </Can>
-                <Can permission="agenda.create">
-                  <button
-                    onClick={() => {
-                      setIsPlusMenuOpen(false);
-                      onOpenModal("create-event");
-                    }}
-                    className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
-                  >
-                    <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
-                      <CalendarPlus className="w-4 h-4" />
-                    </div>
-                    {t("agenda.newEvent")}
                   </button>
                 </Can>
               </div>
@@ -371,7 +296,6 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
             }
           : undefined
       }
-      context={context}
       actions={actions}
     />
   );
