@@ -24,6 +24,7 @@ import {
   CalendarDays,
   CalendarRange,
   Church,
+  Settings,
   Trash2,
   UserRound,
 } from "lucide-react";
@@ -235,7 +236,8 @@ export function PlanningLayout() {
       pageName === "events" ||
       pageName === "services" ||
       pageName === "analytics" ||
-      pageName === "trash"
+      pageName === "trash" ||
+      pageName === "settings"
         ? pageName
         : "calendar";
     return { kind: "page", page: pagePath };
@@ -260,6 +262,7 @@ export function PlanningLayout() {
           services: t("common.services"),
           analytics: t("analytics.title"),
           trash: t("common.trash"),
+          settings: t("common.settings"),
           missingService: t("serviceDetailPage.serviceNotFound"),
           missingEvent: t("routes.notFound.title"),
         },
@@ -271,6 +274,7 @@ export function PlanningLayout() {
             ? planningPagePath(organizationSlug, "analytics")
             : "/analytics",
           trash: organizationSlug ? planningPagePath(organizationSlug, "trash") : "/trash",
+          settings: organizationSlug ? planningPagePath(organizationSlug, "settings") : "/settings",
         },
         homePath: organizationSlug ? planningHomePath(organizationSlug) : "/",
         navigate,
@@ -401,22 +405,36 @@ export function PlanningLayout() {
                         theme={{ value: theme, onChange: setTheme }}
                         hide={{ language: true }}
                         links={accountLinks}
-                        sections={(close) =>
-                          !isAnalyticsPermissionLoading && canViewAnalytics ? (
+                        sections={(close) => (
+                          <>
                             <button
                               type="button"
                               role="menuitem"
                               className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
                               onClick={() => {
                                 close();
-                                select("analytics");
+                                select("settings");
                               }}
                             >
-                              <BarChart3 className="h-4 w-4 text-m3-secondary" aria-hidden />
-                              {t("sidebar.openAnalytics")}
+                              <Settings className="h-4 w-4 text-m3-secondary" aria-hidden />
+                              {t("common.settings")}
                             </button>
-                          ) : null
-                        }
+                            {!isAnalyticsPermissionLoading && canViewAnalytics ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
+                                onClick={() => {
+                                  close();
+                                  select("analytics");
+                                }}
+                              >
+                                <BarChart3 className="h-4 w-4 text-m3-secondary" aria-hidden />
+                                {t("sidebar.openAnalytics")}
+                              </button>
+                            ) : null}
+                          </>
+                        )}
                         renderLink={(link, className, onNavigate) => (
                           <button
                             key={link.href}

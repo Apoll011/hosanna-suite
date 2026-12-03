@@ -7,6 +7,7 @@ import { sharedUiT, type Language } from "../utils/i18n";
 export interface BatchActionFloatingBarProps {
   selectedCount: number;
   itemLabel?: string;
+  selectedLabel?: string;
   onArchive?: () => void;
   onPrint?: () => void;
   onExport?: () => void;

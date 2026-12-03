@@ -26,6 +26,7 @@ import {
   Moon,
   Plus,
   Printer,
+  Settings,
 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
@@ -138,6 +139,15 @@ function PaletteActions({
             } satisfies CommandAction,
           ]
         : []),
+      {
+        id: "planning-nav-settings",
+        name: t("common.settings"),
+        shortcut: ["g", "p"],
+        keywords: "settings preferences configuration",
+        section: t("commandPalette.sections.navigation"),
+        icon: <Settings className="h-4 w-4 text-m3-secondary" />,
+        perform: () => navigate(`${slugPrefix}/settings`),
+      },
       {
         id: "planning-toggle-theme",
         name: t("commandPalette.toggleTheme"),

@@ -6,6 +6,9 @@
 import type { pt } from "./pt";
 
 export const en: typeof pt = {
+  common: {
+    settings: "Settings",
+  },
   addressBar: {
     create: "Create",
     createNew: "Create new",
@@ -14,6 +17,95 @@ export const en: typeof pt = {
     calendar: "Calendar",
     events: "Events",
     switchWorkspaceError: "Could not switch workspace. Please try again.",
+  },
+  settings: {
+    pageDesc: "Application preferences, service defaults and agenda responsibilities.",
+    tabs: {
+      app: "Application",
+      services: "Services",
+      responsibilities: "Responsibilities",
+      features: "Features & Support",
+      about: "About",
+    },
+    offlineTitle: "Offline Mode",
+    offlineDesc: "Organization settings require an internet connection and are disabled.",
+    readOnly: "Read Only",
+    readOnlyTitle: "No permission to edit",
+    readOnlyDesc:
+      "You can review these settings, but only organization administrators can change them.",
+    loading: "Loading settings…",
+    saved: "Settings saved.",
+    saving: "Saving preferences...",
+    save: "Save Preferences",
+    reset: "Reset Values",
+    saveErrorDescription: "Check your connection and try again.",
+    toast: {
+      orgSaved: "Organization settings saved successfully!",
+      orgSaveError: "Could not save settings.",
+    },
+    app: {
+      navigationTitle: "Navigation & Structure",
+      navigationDesc: "Adjust how the sidebar and calendar appear in this application.",
+      onDevice: "On This Device",
+      sidebarCollapsed: "Collapsed sidebar",
+      sidebarCollapsedDesc:
+        "Keeps the navigation menu compact to give the calendar and services more room.",
+      calendarViewTitle: "Calendar view",
+      calendarViewDesc: "Choose the view used when opening the calendar.",
+      calendarViewLabel: "Default view",
+      calendarViewHint: "You can change the view at any time inside the calendar.",
+      reset: "Reset to defaults",
+      calendarViews: {
+        month: "Month",
+        week: "Week",
+        day: "Day",
+        agenda: "Agenda",
+        year: "Year",
+      },
+    },
+    services: {
+      pageDesc: "Usual time, week start and behavior when editing services.",
+      usualStartTime: "Usual service start time",
+      usualStartTimeDesc:
+        "Proposed time for Sunday Service events and used in printouts when no linked agenda event exists.",
+      weekStartsOn: "Week starts on",
+      weekStartsOnDesc: "Day used as the first day of the week in the organization calendar.",
+      weekStartMonday: "Monday",
+      weekStartSunday: "Sunday",
+      weekStartSaturday: "Saturday",
+      behaviorTitle: "Service Plan Behavior",
+      behaviorDesc: "Display and saving options while preparing the service plan.",
+      showDuration: "Show Estimated Total Duration",
+      showDurationDesc:
+        "Adds song and speaking minutes to estimate the total service length.",
+      showNotes: "Enable Notes and Technical Cues",
+      showNotesDesc:
+        "Lets leaders and the team add dynamics, key and technical notes to each item.",
+      autoSave: "Save Drafts Automatically (Autosave)",
+      autoSaveDesc: "Saves changes continuously while preparing and reordering the service plan.",
+      songLabel: "Song / Music",
+      sermonLabel: "Preaching / Sermon",
+      durationsDesc:
+        "Enter average times in minutes and seconds to estimate service duration.",
+      sermonDesc: "Default length of the preaching moment when building a service.",
+    },
+    responsibilities: {
+      pageDesc: "Agenda roles you can assign while planning services.",
+      title: "Agenda Responsibilities",
+      count: {
+        one: "{count} responsibility",
+        other: "{count} responsibilities",
+      },
+      empty: "No responsibilities created yet.",
+      hint: "Changes are applied when you save the settings.",
+      newLabel: "New responsibility",
+      nameLabel: "Name",
+      namePlaceholder: "E.g. Video, Livestream...",
+      iconLabel: "Icon",
+      colorLabel: "Color",
+      add: "Add",
+      remove: "Remove responsibility",
+    },
   },
   sidebar: {
     countCalendar: {

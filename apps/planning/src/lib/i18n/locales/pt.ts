@@ -4,6 +4,9 @@
  */
 
 export const pt = {
+  common: {
+    settings: "Definições",
+  },
   addressBar: {
     create: "Criar",
     createNew: "Criar novo",
@@ -12,6 +15,97 @@ export const pt = {
     calendar: "Calendário",
     events: "Eventos",
     switchWorkspaceError: "Não foi possível mudar de espaço de trabalho. Tente novamente.",
+  },
+  settings: {
+    pageDesc: "Preferências da aplicação, valores dos cultos e responsabilidades da agenda.",
+    tabs: {
+      app: "Aplicação",
+      services: "Cultos",
+      responsibilities: "Responsabilidades",
+      features: "Funcionalidades & Suporte",
+      about: "Sobre",
+    },
+    offlineTitle: "Modo Offline",
+    offlineDesc:
+      "As definições da organização requerem ligação à internet e estão desativadas.",
+    readOnly: "Apenas Leitura",
+    readOnlyTitle: "Sem permissão para editar",
+    readOnlyDesc:
+      "Pode consultar estas definições, mas apenas administradores da organização as podem alterar.",
+    loading: "A carregar definições…",
+    saved: "Definições guardadas.",
+    saving: "A guardar preferências...",
+    save: "Guardar Preferências",
+    reset: "Repor Valores",
+    saveErrorDescription: "Verifique a ligação e tente novamente.",
+    toast: {
+      orgSaved: "Definições da organização guardadas com sucesso!",
+      orgSaveError: "Erro ao guardar definições.",
+    },
+    app: {
+      navigationTitle: "Navegação & Estrutura",
+      navigationDesc: "Ajuste como a barra lateral e o calendário aparecem nesta aplicação.",
+      onDevice: "Neste Dispositivo",
+      sidebarCollapsed: "Barra lateral recolhida",
+      sidebarCollapsedDesc:
+        "Mantém o menu lateral compacto para dar mais espaço ao calendário e aos cultos.",
+      calendarViewTitle: "Vista do calendário",
+      calendarViewDesc: "Escolha a vista usada ao abrir o calendário.",
+      calendarViewLabel: "Vista predefinida",
+      calendarViewHint: "Pode alterar a vista a qualquer momento dentro do calendário.",
+      reset: "Repor predefinições",
+      calendarViews: {
+        month: "Mês",
+        week: "Semana",
+        day: "Dia",
+        agenda: "Agenda",
+        year: "Ano",
+      },
+    },
+    services: {
+      pageDesc: "Hora habitual, semana e comportamento ao editar cultos.",
+      usualStartTime: "Hora habitual de início do culto",
+      usualStartTimeDesc:
+        "Hora proposta para eventos do tipo Culto Dominical e usada na impressão quando não há evento de agenda ligado.",
+      weekStartsOn: "Início da semana",
+      weekStartsOnDesc: "Dia usado como primeiro dia da semana no calendário da organização.",
+      weekStartMonday: "Segunda-feira",
+      weekStartSunday: "Domingo",
+      weekStartSaturday: "Sábado",
+      behaviorTitle: "Comportamento do Alinhamento e Culto",
+      behaviorDesc: "Opções de apresentação e gravação ao preparar o alinhamento do culto.",
+      showDuration: "Apresentar Duração Total Estimada",
+      showDurationDesc:
+        "Soma os minutos das músicas e momentos de palavra para calcular o tempo total do culto.",
+      showNotes: "Ativar Notas e Indicações Técnicas",
+      showNotesDesc:
+        "Permite que os líderes e a equipa adicionem notas de dinâmica, tom e observações em cada item.",
+      autoSave: "Guardar Rascunhos Automaticamente (Autosave)",
+      autoSaveDesc:
+        "Guarda alterações contínuas enquanto prepara e reorganiza o alinhamento musical.",
+      songLabel: "Cântico / Música",
+      sermonLabel: "Pregação / Sermão",
+      durationsDesc:
+        "Introduza os tempos médios em minutos e segundos para estimar a duração dos cultos.",
+      sermonDesc: "Duração predefinida do momento de pregação ao montar um culto.",
+    },
+    responsibilities: {
+      pageDesc: "Funções da agenda que pode atribuir ao planear cultos.",
+      title: "Responsabilidades da Agenda",
+      count: {
+        one: "{count} responsabilidade",
+        other: "{count} responsabilidades",
+      },
+      empty: "Nenhuma responsabilidade criada ainda.",
+      hint: "As alterações são aplicadas ao guardar as definições.",
+      newLabel: "Nova responsabilidade",
+      nameLabel: "Nome",
+      namePlaceholder: "Ex: Vídeo, Transmissão...",
+      iconLabel: "Ícone",
+      colorLabel: "Cor",
+      add: "Adicionar",
+      remove: "Remover responsabilidade",
+    },
   },
   sidebar: {
     countCalendar: {
