@@ -66,8 +66,7 @@ interface ServicesPageProps {
 
 const STATUS_VARIANT: Record<string, "warning" | "success" | "neutral"> = {
   draft: "warning",
-  attention: "warning",
-  ready: "success",
+  published: "success",
   archived: "neutral",
 };
 
@@ -107,10 +106,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
   const typeFilter: ServiceTypeFilter = searchParams.get("type") ?? "all";
   const statusParam = searchParams.get("status");
   const statusFilter: ServiceStatusFilter =
-    statusParam === "draft" ||
-    statusParam === "attention" ||
-    statusParam === "ready" ||
-    statusParam === "archived"
+    statusParam === "draft" || statusParam === "published" || statusParam === "archived"
       ? statusParam
       : "all";
 
@@ -244,8 +240,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     () => [
       { id: "all" as const, label: t("servicesList.statusAll") },
       { id: "draft" as const, label: t("servicesList.statusDraft") },
-      { id: "attention" as const, label: t("servicesList.statusAttention") },
-      { id: "ready" as const, label: t("servicesList.statusReady") },
+      { id: "published" as const, label: t("servicesList.statusPublished") },
       { id: "archived" as const, label: t("servicesList.statusArchived") },
     ],
     [t],
@@ -699,9 +694,9 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                       <Badge variant={STATUS_VARIANT[next.status]}>
                         {next.status === "draft"
                           ? t("servicesList.statusDraft")
-                          : next.status === "attention"
-                            ? t("servicesList.statusAttention")
-                            : t("servicesList.statusReady")}
+                          : next.status === "published"
+                            ? t("servicesList.statusPublished")
+                            : t("servicesList.statusArchived")}
                       </Badge>
                     </div>
                   </>

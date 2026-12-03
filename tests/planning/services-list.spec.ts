@@ -53,6 +53,28 @@ test("Services search shows a deliberate no-match state and clears back to the l
   await expect(page.locator('[data-item-type="service"]').first()).toBeVisible();
 });
 
+test("A new service starts as a draft and publishing moves it to published", async ({ page }) => {
+  await openServices(page);
+
+  await page.getByRole("button", { name: /^(create|criar)$/i }).click();
+  const menu = page.getByRole("menu", { name: /create new|criar novo/i });
+  await menu.getByRole("menuitem", { name: /new service plan|novo plano de culto/i }).click();
+
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/service title|título do culto/i).fill("Draft lifecycle service");
+  await dialog.getByRole("button", { name: /save|guardar|salvar/i }).click();
+  await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
+
+  const heading = page.getByRole("heading", { name: /Draft lifecycle service/ });
+  await expect(heading.getByText(/^(draft|rascunho)$/i)).toBeVisible();
+
+  const publish = page.getByRole("button", { name: /^(publish|publicar)$/i });
+  await publish.click();
+
+  await expect(heading.getByText(/^(published|publicado)$/i)).toBeVisible();
+  await expect(publish).toHaveCount(0);
+});
+
 test("Address bar create menu exposes services and events and creates a service", async ({
   page,
 }) => {

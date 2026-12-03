@@ -7,7 +7,7 @@ import type { AgendaEvent, Service } from "@hosanna/workspace-data/types";
 
 export type ServicePeriod = "upcoming" | "past" | "all";
 export type ServiceRange = "any" | "7" | "30" | "90";
-export type ServiceStatus = "draft" | "attention" | "ready" | "archived";
+export type ServiceStatus = "draft" | "published" | "archived";
 export type ServiceStatusFilter = "all" | ServiceStatus;
 /** `all`, `none` (no linked event), or an exact linked event type. */
 export type ServiceTypeFilter = string;
@@ -132,10 +132,8 @@ export function buildServiceListEntries(
 
     let status: ServiceStatus;
     if (service.archived) status = "archived";
-    else if (elementCount === 0) status = "draft";
-    else if (responsibilityCount > 0 && assignedResponsibilityCount < responsibilityCount)
-      status = "attention";
-    else status = "ready";
+    else if (service.draft) status = "draft";
+    else status = "published";
 
     return {
       service,
@@ -262,7 +260,11 @@ export function summarizeServiceEntries(
     upcomingCount: upcoming.length,
     windowCount: upcoming.filter((entry) => entry.dateKey <= windowEnd).length,
     needsPreparation: upcoming.filter((entry) => entry.status === "draft").length,
-    assignmentsPending: upcoming.filter((entry) => entry.status === "attention").length,
+    assignmentsPending: upcoming.filter(
+      (entry) =>
+        entry.responsibilityCount > 0 &&
+        entry.assignedResponsibilityCount < entry.responsibilityCount,
+    ).length,
   };
 }
 

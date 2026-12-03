@@ -436,6 +436,13 @@ export const workspacePt = {
     restoreSong: "Restaurar cântico",
     removeFromPlan: "Remover do plano",
     readingKeys: "Setas para avançar",
+    statusDraft: "Rascunho",
+    statusPublished: "Publicado",
+    statusArchived: "Arquivado",
+    publish: "Publicar",
+    publishing: "A publicar...",
+    publishedSuccess: "Culto publicado",
+    publishError: "Não foi possível publicar o culto.",
   },
   serviceModals: {
     announcement: {
@@ -982,6 +989,13 @@ export const workspaceEn: typeof workspacePt = {
     restoreSong: "Restore song",
     removeFromPlan: "Remove from plan",
     readingKeys: "Arrow keys to move",
+    statusDraft: "Draft",
+    statusPublished: "Published",
+    statusArchived: "Archived",
+    publish: "Publish",
+    publishing: "Publishing...",
+    publishedSuccess: "Service published",
+    publishError: "Could not publish the service.",
   },
   serviceModals: {
     announcement: {
@@ -1529,6 +1543,13 @@ export const workspaceEs: typeof workspacePt = {
     restoreSong: "Restaurar canción",
     removeFromPlan: "Quitar del plan",
     readingKeys: "Flechas para avanzar",
+    statusDraft: "Borrador",
+    statusPublished: "Publicado",
+    statusArchived: "Archivado",
+    publish: "Publicar",
+    publishing: "Publicando...",
+    publishedSuccess: "Culto publicado",
+    publishError: "No se pudo publicar el culto.",
   },
   serviceModals: {
     announcement: {

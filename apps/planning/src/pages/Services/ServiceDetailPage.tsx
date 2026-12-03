@@ -35,7 +35,7 @@ import {
   aiProposals,
   useServiceProposal,
 } from "@hosanna/logos-ai";
-import { Button, Input, Spinner } from "@hosanna/ui";
+import { Badge, Button, Input, Spinner } from "@hosanna/ui";
 import {
   AlertTriangle,
   ArrowDown,
@@ -60,6 +60,7 @@ import {
   RotateCcw,
   Save,
   Search,
+  Send,
   Settings2,
   StickyNote,
   Trash2,
@@ -1130,6 +1131,24 @@ export const ServiceDetailPage: React.FC = () => {
   const previewContent = previewElement ?? lastPreviewElement;
 
   const [isSavingService, setIsSavingService] = useState(false);
+  const [isPublishingService, setIsPublishingService] = useState(false);
+
+  const handlePublishService = async () => {
+    if (!service) return;
+    setIsPublishingService(true);
+    try {
+      await updateService({
+        id: service.id,
+        data: { draft: false, updatedAt: service.updatedAt },
+      });
+      showToast(t("serviceDetailPage.publishedSuccess"), "success");
+      track("service_published");
+    } catch {
+      showToast(t("serviceDetailPage.publishError"), "error");
+    } finally {
+      setIsPublishingService(false);
+    }
+  };
 
   const syncElements = async (
     newElements: ServiceElement[],
@@ -1487,6 +1506,17 @@ export const ServiceDetailPage: React.FC = () => {
           <div className="flex flex-col">
             <h1 className="text-sm font-bold text-m3-text flex items-center gap-2">
               {service.name}
+              <Badge
+                variant={
+                  service.archived ? "neutral" : service.draft ? "warning" : "success"
+                }
+              >
+                {service.archived
+                  ? t("serviceDetailPage.statusArchived")
+                  : service.draft
+                    ? t("serviceDetailPage.statusDraft")
+                    : t("serviceDetailPage.statusPublished")}
+              </Badge>
             </h1>
             <p className="text-[10px] text-m3-secondary">{t("serviceDetailPage.servicePlan")}</p>
           </div>
@@ -1522,6 +1552,25 @@ export const ServiceDetailPage: React.FC = () => {
               {t("serviceDetailPage.readingMode")}
             </button>
           </div>
+          {service.draft && !service.archived && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handlePublishService}
+              disabled={isPublishingService}
+              icon={
+                isPublishingService ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )
+              }
+            >
+              {isPublishingService
+                ? t("serviceDetailPage.publishing")
+                : t("serviceDetailPage.publish")}
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"

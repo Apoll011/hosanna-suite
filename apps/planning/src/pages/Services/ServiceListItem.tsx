@@ -38,8 +38,7 @@ const STATUS_META: Record<
   }
 > = {
   draft: { variant: "warning", icon: FileText },
-  attention: { variant: "warning", icon: AlertTriangle },
-  ready: { variant: "success", icon: CheckCircle2 },
+  published: { variant: "success", icon: CheckCircle2 },
   archived: { variant: "neutral", icon: Archive },
 };
 
@@ -103,11 +102,9 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
   const statusLabel =
     entry.status === "draft"
       ? t("servicesList.statusDraft")
-      : entry.status === "attention"
-        ? t("servicesList.statusAttention")
-        : entry.status === "ready"
-          ? t("servicesList.statusReady")
-          : t("servicesList.statusArchived");
+      : entry.status === "published"
+        ? t("servicesList.statusPublished")
+        : t("servicesList.statusArchived");
   const assignmentPercent =
     entry.responsibilityCount > 0
       ? Math.round((entry.assignedResponsibilityCount / entry.responsibilityCount) * 100)

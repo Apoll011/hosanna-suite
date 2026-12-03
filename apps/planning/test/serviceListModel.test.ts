@@ -15,6 +15,7 @@ const now = new Date("2026-06-15T12:00:00");
 function service(overrides: Partial<Service> & Pick<Service, "id" | "name" | "date">): Service {
   return {
     archived: false,
+    draft: false,
     elements: [],
     notes: null,
     ...overrides,
@@ -49,29 +50,37 @@ test("normalizes plain dates and local date-times", () => {
   assert.equal(toDateKey("not a date"), "not a date");
 });
 
-test("derives preparation and assignment status from real records", () => {
+test("derives draft and published status from real records", () => {
   const entries = buildServiceListEntries(
     [
-      service({ id: "draft", name: "Draft", date: "2026-06-20" }),
+      service({ id: "draft", name: "Draft", date: "2026-06-20", draft: true, elements: [] }),
       service({
-        id: "ready",
-        name: "Ready",
+        id: "published",
+        name: "Published",
         date: "2026-06-21",
         elements: [element("song")],
       }),
       service({
-        id: "attention",
-        name: "Attention",
+        id: "draft-with-elements",
+        name: "Draft with elements",
         date: "2026-06-22",
+        draft: true,
         elements: [element("song")],
       }),
       service({ id: "archived", name: "Archived", date: "2026-06-01", archived: true }),
+      service({
+        id: "archived-draft",
+        name: "Archived draft",
+        date: "2026-06-02",
+        archived: true,
+        draft: true,
+      }),
     ],
     [
       event({
-        id: "event-attention",
-        date: "2026-06-22",
-        linkedServiceId: "attention",
+        id: "event-published",
+        date: "2026-06-21",
+        linkedServiceId: "published",
         responsibilities: [
           { id: "r1", categoryId: "sound", assignees: [{ id: "a1", name: "Ana" }] },
           { id: "r2", categoryId: "lyrics", assignees: [] },
@@ -82,11 +91,12 @@ test("derives preparation and assignment status from real records", () => {
 
   const byId = Object.fromEntries(entries.map((entry) => [entry.service.id, entry]));
   assert.equal(byId.draft.status, "draft");
-  assert.equal(byId.ready.status, "ready");
-  assert.equal(byId.attention.status, "attention");
-  assert.equal(byId.attention.responsibilityCount, 2);
-  assert.equal(byId.attention.assignedResponsibilityCount, 1);
+  assert.equal(byId["draft-with-elements"].status, "draft");
+  assert.equal(byId.published.status, "published");
+  assert.equal(byId.published.responsibilityCount, 2);
+  assert.equal(byId.published.assignedResponsibilityCount, 1);
   assert.equal(byId.archived.status, "archived");
+  assert.equal(byId["archived-draft"].status, "archived");
 });
 
 test("filters by period, status, range, type and search", () => {
@@ -95,6 +105,13 @@ test("filters by period, status, range, type and search", () => {
       service({ id: "next", name: "Next Sunday", date: "2026-06-21", elements: [element()] }),
       service({ id: "far", name: "Far Away", date: "2026-12-24", elements: [element()] }),
       service({ id: "past", name: "Last Sunday", date: "2026-06-07", elements: [element()] }),
+      service({
+        id: "draft",
+        name: "Draft Sunday",
+        date: "2026-06-28",
+        draft: true,
+        elements: [element()],
+      }),
       service({ id: "archived", name: "Old Plan", date: "2026-06-01", archived: true }),
     ],
     [
@@ -114,7 +131,7 @@ test("filters by period, status, range, type and search", () => {
   });
   assert.deepEqual(
     upcoming.map((entry) => entry.service.id),
-    ["next", "far"],
+    ["next", "draft", "far"],
   );
 
   const next30 = filterServiceEntries(entries, {
@@ -127,7 +144,7 @@ test("filters by period, status, range, type and search", () => {
   });
   assert.deepEqual(
     next30.map((entry) => entry.service.id),
-    ["next"],
+    ["next", "draft"],
   );
 
   const past = filterServiceEntries(entries, {
@@ -154,6 +171,32 @@ test("filters by period, status, range, type and search", () => {
   assert.deepEqual(
     archived.map((entry) => entry.service.id),
     ["archived"],
+  );
+
+  const drafts = filterServiceEntries(entries, {
+    period: "all",
+    range: "any",
+    type: "all",
+    status: "draft",
+    search: "",
+    now,
+  });
+  assert.deepEqual(
+    drafts.map((entry) => entry.service.id),
+    ["draft"],
+  );
+
+  const published = filterServiceEntries(entries, {
+    period: "all",
+    range: "any",
+    type: "all",
+    status: "published",
+    search: "",
+    now,
+  });
+  assert.deepEqual(
+    published.map((entry) => entry.service.id),
+    ["far", "next", "past"],
   );
 
   const byType = filterServiceEntries(entries, {
@@ -213,24 +256,24 @@ test("groups sorted entries by calendar month", () => {
   );
 });
 
-test("summarizes the next service and upcoming attention", () => {
+test("summarizes the next service, upcoming drafts, and pending assignments", () => {
   const entries = buildServiceListEntries(
     [
-      service({ id: "draft", name: "Draft", date: "2026-06-20" }),
+      service({ id: "draft", name: "Draft", date: "2026-06-20", draft: true }),
       service({ id: "next", name: "Next", date: "2026-06-18", elements: [element()] }),
       service({ id: "past", name: "Past", date: "2026-06-01", elements: [element()] }),
       service({
-        id: "attention",
-        name: "Attention",
+        id: "pending",
+        name: "Pending assignments",
         date: "2026-06-28",
         elements: [element()],
       }),
     ],
     [
       event({
-        id: "attention-event",
+        id: "pending-event",
         date: "2026-06-28",
-        linkedServiceId: "attention",
+        linkedServiceId: "pending",
         responsibilities: [{ id: "r1", categoryId: "sound", assignees: [] }],
       }),
     ],
