@@ -75,9 +75,7 @@ function PlanningLogosActionBridge({ children }: { children: ReactNode }) {
         case "event": {
           const match = events.find((item) => item.id === id);
           if (match) {
-            navigate(
-              `${slugPrefix}/events?date=${encodeURIComponent(match.date)}&event=${encodeURIComponent(match.id)}`,
-            );
+            navigate(`${slugPrefix}/events/${match.id}`);
           }
           break;
         }

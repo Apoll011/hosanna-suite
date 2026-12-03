@@ -8,7 +8,9 @@ import { useI18n } from "../lib/i18n";
 import { PlanningLayout } from "../layouts/PlanningLayout";
 import { planningHomePath } from "./routePaths";
 import {
+  AnalyticsPage,
   CalendarPage,
+  EventDetailPage,
   EventsPage,
   ServiceDetailPage,
   ServicesPage,
@@ -170,6 +172,14 @@ export function PlanningRoutes() {
                 />
                 <Route path="agenda" element={<Navigate to="../events" replace />} />
                 <Route
+                  path="events/:id"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <EventDetailPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
                   path="services"
                   element={
                     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
@@ -182,6 +192,14 @@ export function PlanningRoutes() {
                   element={
                     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
                       <ServiceDetailPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="analytics"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <AnalyticsPage />
                     </ErrorBoundary>
                   }
                 />

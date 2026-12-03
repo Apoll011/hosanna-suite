@@ -5,14 +5,13 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { AgendaEvent } from "@hosanna/workspace-data/types";
-import { Users } from "lucide-react";
+import { ChevronRight, MapPin, Users } from "lucide-react";
 import React from "react";
 
 interface DayAgendaListProps {
   events: AgendaEvent[];
-  selectedEventId: string | null;
   responsibilityCounts: Record<string, number>;
-  onSelectEvent: (id: string) => void;
+  onOpenEvent: (id: string) => void;
 }
 
 const COLOR_CLASSES: Record<string, string> = {
@@ -27,53 +26,60 @@ const COLOR_CLASSES: Record<string, string> = {
 
 export const DayAgendaList: React.FC<DayAgendaListProps> = ({
   events,
-  selectedEventId,
   responsibilityCounts,
-  onSelectEvent,
+  onOpenEvent,
 }) => {
   const { t } = useI18n();
 
   return (
-    <div className="bg-m3-card border border-m3-border rounded-xl p-4 shadow-sm">
-      <div className="flex items-center justify-between mb-3">
+    <div className="rounded-xl border border-m3-border bg-m3-card p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between">
         <h3 className="text-label">{t("agenda.dayEvents")}</h3>
-        <span className="text-caption bg-m3-sidebar/60 rounded-full px-2 py-0.5">
+        <span className="rounded-full bg-m3-sidebar/60 px-2 py-0.5 text-caption">
           {events.length}
         </span>
       </div>
 
       {events.length === 0 ? (
-        <p className="text-xs text-m3-secondary py-4 text-center">{t("agenda.noEventsForDay")}</p>
+        <p className="py-4 text-center text-xs text-m3-secondary">{t("agenda.noEventsForDay")}</p>
       ) : (
         <div className="space-y-2">
           {events.map((event) => {
-            const isSelected = event.id === selectedEventId;
             const count = responsibilityCounts[event.id] ?? 0;
             return (
               <button
                 key={event.id}
-                onClick={() => onSelectEvent(event.id)}
-                className={`w-full text-left rounded-md p-3 border transition-colors cursor-pointer flex items-center justify-between gap-2 ${
-                  isSelected
-                    ? "bg-m3-primary/10 border-m3-primary/20"
-                    : "border-transparent hover:bg-m3-hover"
-                }`}
+                type="button"
+                onClick={() => onOpenEvent(event.id)}
+                className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-m3-border/70 p-3 text-left transition-colors hover:border-m3-primary/30 hover:bg-m3-hover"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-m3-text">
-                    <span
-                      className={`w-2 h-2 rounded-full shrink-0 ${
-                        COLOR_CLASSES[event.color ?? "blue"] ?? "bg-blue-500"
-                      } ${isSelected ? "ring-2 ring-m3-primary ring-offset-1" : ""}`}
-                    />
-                    {event.time}
-                    <span className="font-bold truncate">{event.title}</span>
+                <div className="flex min-w-0 items-start gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                      COLOR_CLASSES[event.color ?? "blue"] ?? "bg-blue-500"
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-m3-text">
+                      <span className="tabular-nums">{event.time}</span>
+                      <span className="truncate">{event.title}</span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-m3-secondary">
+                      {event.type}
+                      {event.location ? ` · ${event.location}` : ""}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-m3-secondary mt-0.5 truncate">{event.type}</p>
                 </div>
-                <div className="flex items-center gap-1 text-[11px] font-bold text-m3-secondary shrink-0">
-                  <Users className="w-3.5 h-3.5" />
-                  {count}
+                <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold text-m3-secondary">
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                    {count}
+                  </span>
+                  {event.location && (
+                    <MapPin className="h-3.5 w-3.5 sm:hidden" aria-hidden="true" />
+                  )}
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </div>
               </button>
             );

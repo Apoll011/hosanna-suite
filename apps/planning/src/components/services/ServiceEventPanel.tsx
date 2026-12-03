@@ -5,6 +5,7 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { Badge, Button, Input } from "@hosanna/ui";
+import { formatLongDate } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, Service, TEventColor } from "@hosanna/workspace-data/types";
 import { CalendarDays, ExternalLink, MapPin, Users } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -57,30 +58,34 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 }
 
 interface ServiceEventPanelProps {
-  service: Service;
+  service?: Service | null;
+  linkedService?: Service | null;
   event: AgendaEvent | null;
-  timing: PlannerTiming;
-  defaultStartTime: string;
+  timing?: PlannerTiming | null;
+  defaultStartTime?: string;
   canEditEvent: boolean;
-  canCreateEvent: boolean;
-  isCreating: boolean;
-  onCreate: () => Promise<void>;
+  canCreateEvent?: boolean;
+  isCreating?: boolean;
+  onCreate?: () => Promise<void>;
   onSave: (draft: EventDraft) => Promise<void>;
-  onOpenInEvents: () => void;
+  onOpenInEvents?: () => void;
+  onOpenService?: () => void;
   onOpenResponsibilities: () => void;
 }
 
 export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
   service,
+  linkedService,
   event,
   timing,
-  defaultStartTime,
+  defaultStartTime = "10:00",
   canEditEvent,
-  canCreateEvent,
-  isCreating,
+  canCreateEvent = false,
+  isCreating = false,
   onCreate,
   onSave,
   onOpenInEvents,
+  onOpenService,
   onOpenResponsibilities,
 }) => {
   const { t } = useI18n();
@@ -132,6 +137,14 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
   }, [event]);
 
   if (!event || !draft) {
+    if (!service) {
+      return (
+        <div className="flex min-h-0 flex-1 items-center justify-center p-8 text-center">
+          <p className="text-muted">{t("eventDetail.notFoundDesc")}</p>
+        </div>
+      );
+    }
+
     return (
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto grid w-full max-w-6xl items-start gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10 lg:p-8">
@@ -178,7 +191,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
               <div className="flex items-center justify-between gap-3 py-2.5">
                 <dt className="text-m3-secondary">{t("serviceDetail.eventDurationLabel")}</dt>
                 <dd className="font-medium tabular-nums text-m3-text">
-                  {timing.plannedMinutes > 0
+                  {timing && timing.plannedMinutes > 0
                     ? t("agenda.minutes", { minutes: timing.plannedMinutes })
                     : t("agenda.minutes", { minutes: 90 })}
                 </dd>
@@ -197,7 +210,9 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
   }
 
   const endTime = addMinutesToClock(draft.time, Number(draft.durationMinutes) || 0);
-  const overrun = Math.max(0, timing.plannedMinutes - (Number(draft.durationMinutes) || 0));
+  const plannedMinutes = timing?.plannedMinutes ?? 0;
+  const planSeconds = timing?.totalSeconds ?? 0;
+  const overrun = Math.max(0, plannedMinutes - (Number(draft.durationMinutes) || 0));
   const responsibilities = event.responsibilities;
   const assigned = responsibilities.filter((item) => item.assignees.length > 0).length;
   const assigneeList: Assignee[] = [];
@@ -311,11 +326,13 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
                   ? t("serviceDetail.eventWindow", { start: draft.time, end: endTime })
                   : t("serviceDetail.notScheduled")}
               </span>
-              <span className="tabular-nums">
-                {t("serviceDetail.eventPlanDuration", {
-                  duration: formatClockDuration(timing.totalSeconds),
-                })}
-              </span>
+              {(service || linkedService || planSeconds > 0) && (
+                <span className="tabular-nums">
+                  {t("serviceDetail.eventPlanDuration", {
+                    duration: formatClockDuration(planSeconds),
+                  })}
+                </span>
+              )}
               {overrun > 0 && (
                 <Badge variant="warning">{t("serviceDetail.overrun", { minutes: overrun })}</Badge>
               )}
@@ -362,22 +379,50 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
         <aside className="border-t border-m3-border bg-m3-sidebar/20 px-4 py-5 sm:px-6 lg:border-l lg:border-t-0">
           <div>
             <SectionLabel>{t("serviceDetail.eventSectionLinked")}</SectionLabel>
-            <p className="truncate text-sm font-medium text-m3-text">{service.name}</p>
-            <p className="mt-0.5 text-caption tabular-nums">
-              {t("serviceDetail.planSummary", {
-                count: service.elements?.length ?? 0,
-                duration: formatClockDuration(timing.totalSeconds),
-              })}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-3 w-full"
-              onClick={onOpenInEvents}
-              icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
-            >
-              {t("serviceDetail.eventOpenInEvents")}
-            </Button>
+            {service ? (
+              <>
+                <p className="truncate text-sm font-medium text-m3-text">{service.name}</p>
+                <p className="mt-0.5 text-caption tabular-nums">
+                  {t("serviceDetail.planSummary", {
+                    count: service.elements?.length ?? 0,
+                    duration: formatClockDuration(planSeconds),
+                  })}
+                </p>
+                {onOpenInEvents && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 w-full"
+                    onClick={onOpenInEvents}
+                    icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
+                  >
+                    {t("serviceDetail.eventOpenInEvents")}
+                  </Button>
+                )}
+              </>
+            ) : linkedService ? (
+              <>
+                <p className="truncate text-sm font-medium text-m3-text">{linkedService.name}</p>
+                <p className="mt-0.5 text-caption tabular-nums">
+                  {formatLongDate(linkedService.date, t)}
+                </p>
+                {onOpenService && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 w-full"
+                    onClick={onOpenService}
+                    icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
+                  >
+                    {t("agenda.openService")}
+                  </Button>
+                )}
+              </>
+            ) : (
+              <p className="text-sm font-medium text-m3-secondary">
+                {t("eventDetail.overview.standalone")}
+              </p>
+            )}
           </div>
 
           <div className="mt-5 border-t border-m3-border pt-4">

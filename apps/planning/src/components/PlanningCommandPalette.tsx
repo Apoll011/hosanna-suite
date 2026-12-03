@@ -7,6 +7,7 @@ import {
   CommandPalette,
   CommandPaletteProvider,
   useCan,
+  useCanAny,
   useCommandPalette,
   type CommandAction,
 } from "@hosanna/ui";
@@ -16,6 +17,7 @@ import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import type { Service, Song } from "@hosanna/workspace-data/types";
 import { getServiceSongs } from "../utils/serviceSongs";
 import {
+  BarChart3,
   CalendarDays,
   CalendarPlus,
   Church,
@@ -29,6 +31,7 @@ import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useI18n, type TranslationKey } from "../lib/i18n";
+import { PLANNING_ANALYTICS_PERMISSIONS } from "../utils/planningAnalyticsAccess";
 
 type PlanningCommandPaletteProps = {
   children: ReactNode;
@@ -56,11 +59,14 @@ function PaletteActions({
   const { t, language } = useI18n();
   const { granted: canCreateAgenda } = useCan("agenda.create");
   const { granted: canCreateService } = useCan("service.create");
+  const { granted: canViewAnalytics } = useCanAny([...PLANNING_ANALYTICS_PERMISSIONS]);
   const { servicesQuery } = useServices(true);
   const agenda = useAgenda();
   const { printEvent } = usePrint();
   const location = useLocation();
-  const requestedEventId = new URLSearchParams(location.search).get("event");
+  const eventRouteMatch = location.pathname.slice(slugPrefix.length).match(/^\/events\/([^/?#]+)/);
+  const requestedEventId =
+    eventRouteMatch?.[1] ?? new URLSearchParams(location.search).get("event");
   const currentEvent = agenda.events.find((event) => event.id === requestedEventId) ?? null;
   useLogosCommandPaletteActions(t);
 
@@ -93,6 +99,19 @@ function PaletteActions({
         icon: <Church className="h-4 w-4 text-m3-secondary" />,
         perform: () => navigate(`${slugPrefix}/services`),
       },
+      ...(canViewAnalytics
+        ? [
+            {
+              id: "planning-nav-analytics",
+              name: t("analytics.title"),
+              shortcut: ["g", "a"],
+              keywords: "analytics insights metrics reports",
+              section: t("commandPalette.sections.navigation"),
+              icon: <BarChart3 className="h-4 w-4 text-m3-secondary" />,
+              perform: () => navigate(`${slugPrefix}/analytics`),
+            } satisfies CommandAction,
+          ]
+        : []),
       ...(canCreateService
         ? [
             {
@@ -176,6 +195,7 @@ function PaletteActions({
     [
       canCreateAgenda,
       canCreateService,
+      canViewAnalytics,
       currentService,
       currentEvent,
       agenda.categories,
@@ -221,10 +241,7 @@ function PaletteActions({
         keywords: `${event.title} ${event.location ?? ""} ${event.date} event`,
         section: t("planningApp.events"),
         icon: <CalendarDays className="h-4 w-4 text-m3-secondary" />,
-        perform: () =>
-          navigate(
-            `${slugPrefix}/events?date=${encodeURIComponent(event.date)}&event=${encodeURIComponent(event.id)}`,
-          ),
+        perform: () => navigate(`${slugPrefix}/events/${event.id}`),
       }));
 
     return [...serviceActions, ...eventActions];

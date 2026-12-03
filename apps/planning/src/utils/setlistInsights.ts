@@ -34,6 +34,8 @@ export interface SongPlayStat {
   daysSinceLastPlayed: number | null;
   /** Name of the most recent service where it was played. */
   lastServiceName: string | null;
+  /** Id of the most recent service where it was played. */
+  lastServiceId: string | null;
   /** Upcoming services (date > today) that already include this song. */
   upcomingCount: number;
 }
@@ -95,6 +97,7 @@ interface MutableStat {
   appearanceCount: number;
   lastPlayed: string | null;
   lastServiceName: string | null;
+  lastServiceId: string | null;
   upcomingServiceIds: Set<string>;
 }
 
@@ -106,10 +109,6 @@ function compareStats(a: SongPlayStat, b: SongPlayStat): number {
   return a.title.localeCompare(b.title);
 }
 
-/**
- * Derive last-played and frequency metrics from local songs + service setlists.
- * Only services with `date <= today` count as plays; future dates are "upcoming".
- */
 export function computeSetlistInsights(
   songs: SetlistSongInput[],
   services: SetlistServiceInput[],
@@ -130,6 +129,7 @@ export function computeSetlistInsights(
       appearanceCount: 0,
       lastPlayed: null,
       lastServiceName: null,
+      lastServiceId: null,
       upcomingServiceIds: new Set(),
     });
   }
@@ -164,6 +164,7 @@ export function computeSetlistInsights(
       if (!stat.lastPlayed || service.date > stat.lastPlayed) {
         stat.lastPlayed = service.date;
         stat.lastServiceName = (service.name || "").trim() || null;
+        stat.lastServiceId = service.id;
       }
     }
   }
@@ -179,6 +180,7 @@ export function computeSetlistInsights(
       lastPlayed: stat.lastPlayed,
       daysSinceLastPlayed: stat.lastPlayed != null ? daysBetween(stat.lastPlayed, today) : null,
       lastServiceName: stat.lastServiceName,
+      lastServiceId: stat.lastServiceId,
       upcomingCount: stat.upcomingServiceIds.size,
     };
   });

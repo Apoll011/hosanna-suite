@@ -70,6 +70,9 @@ export const CalendarPage = lazyImport(() =>
 export const EventsPage = lazyImport(() =>
   import("../pages/AgendaPage").then((m) => ({ default: m.AgendaPage })),
 );
+export const EventDetailPage = lazyImport(() =>
+  import("../pages/Events/EventDetailPage").then((m) => ({ default: m.EventDetailPage })),
+);
 export const ServicesPage = lazyImport(() =>
   import("../pages/Services/ServicesPage").then((m) => ({ default: m.ServicesPage })),
 );
@@ -79,8 +82,12 @@ export const ServiceDetailPage = lazyImport(() =>
 export const TrashPage = lazyImport(() =>
   import("../pages/TrashPage").then((m) => ({ default: m.TrashPage })),
 );
+export const AnalyticsPage = lazyImport(() =>
+  import("../pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })),
+);
 
-export type PlanningPreloadRoute = "calendar" | "events" | "services" | "service-detail" | "trash";
+export type PlanningPreloadRoute =
+  "calendar" | "events" | "event-detail" | "services" | "service-detail" | "analytics" | "trash";
 
 const routePreloaders: Array<{
   id: PlanningPreloadRoute;
@@ -88,6 +95,12 @@ const routePreloaders: Array<{
   preload: () => Promise<unknown>;
   isPreloaded: () => boolean;
 }> = [
+  {
+    id: "event-detail",
+    pattern: /\/(?:events|agenda)\/[^/?#]+/,
+    preload: () => EventDetailPage.preload(),
+    isPreloaded: () => EventDetailPage.isPreloaded(),
+  },
   {
     id: "service-detail",
     pattern: /\/services\/[^/?#]+/,
@@ -99,6 +112,12 @@ const routePreloaders: Array<{
     pattern: /\/services(\/|\?|#|$)/,
     preload: () => ServicesPage.preload(),
     isPreloaded: () => ServicesPage.isPreloaded(),
+  },
+  {
+    id: "analytics",
+    pattern: /\/analytics(\/|\?|#|$)/,
+    preload: () => AnalyticsPage.preload(),
+    isPreloaded: () => AnalyticsPage.isPreloaded(),
   },
   {
     id: "events",

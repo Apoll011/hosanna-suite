@@ -2055,9 +2055,7 @@ export const ServiceDetailPage: React.FC = () => {
           }
           onOpenEvents={() => {
             if (!linkedEvent) return;
-            navigate(
-              `${slugPrefix}/events?date=${toDateKey(linkedEvent.date)}&event=${linkedEvent.id}`,
-            );
+            navigate(`${slugPrefix}/events/${linkedEvent.id}`);
           }}
           onOpenEventTab={() => setTab("event")}
         />
@@ -2076,9 +2074,7 @@ export const ServiceDetailPage: React.FC = () => {
           onSave={handleSaveEvent}
           onOpenInEvents={() => {
             if (!linkedEvent) return;
-            navigate(
-              `${slugPrefix}/events?date=${toDateKey(linkedEvent.date)}&event=${linkedEvent.id}`,
-            );
+            navigate(`${slugPrefix}/events/${linkedEvent.id}`);
           }}
           onOpenResponsibilities={() => setTab("responsibilities")}
         />

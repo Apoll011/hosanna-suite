@@ -28,12 +28,15 @@ interface ServiceResponsibilitiesPanelProps {
   serviceName: string;
   planDurationLabel: string;
   manualSuggestions?: Assignee[];
+  context?: "service" | "event";
+  linkedServiceName?: string | null;
   onCreateEvent: () => Promise<void>;
   onAddResponsibility: (categoryId: string, assignees: Assignee[]) => Promise<void>;
   onEditAssignees: (responsibilityId: string) => void;
   onRemoveResponsibility: (responsibilityId: string) => void;
   onOpenEvents: () => void;
   onOpenEventTab: () => void;
+  onOpenService?: () => void;
 }
 
 export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanelProps> = ({
@@ -45,12 +48,15 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   serviceName,
   planDurationLabel,
   manualSuggestions,
+  context = "service",
+  linkedServiceName,
   onCreateEvent,
   onAddResponsibility,
   onEditAssignees,
   onRemoveResponsibility,
   onOpenEvents,
   onOpenEventTab,
+  onOpenService,
 }) => {
   const { t } = useI18n();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -198,13 +204,44 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
             </div>
 
             <div className="mt-5 border-t border-m3-border pt-4">
-              <p className="text-label mb-2">{t("serviceDetail.eventSectionLinked")}</p>
-              <p className="truncate text-sm font-medium text-m3-text">{event.title}</p>
-              <p className="mt-1 flex items-center gap-1.5 text-caption tabular-nums">
-                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                {formatLongDate(event.date, t)} · {event.time}
+              <p className="text-label mb-2">
+                {context === "event"
+                  ? t("agenda.linkedService")
+                  : t("serviceDetail.eventSectionLinked")}
               </p>
-              {event.location && <p className="mt-0.5 truncate text-caption">{event.location}</p>}
+              {context === "event" ? (
+                linkedServiceName ? (
+                  <>
+                    <p className="truncate text-sm font-medium text-m3-text">{linkedServiceName}</p>
+                    {onOpenService && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-2 w-full"
+                        onClick={onOpenService}
+                        icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
+                      >
+                        {t("agenda.openService")}
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-sm font-medium text-m3-secondary">
+                    {t("eventDetail.overview.standalone")}
+                  </p>
+                )
+              ) : (
+                <>
+                  <p className="truncate text-sm font-medium text-m3-text">{event.title}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-caption tabular-nums">
+                    <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                    {formatLongDate(event.date, t)} · {event.time}
+                  </p>
+                  {event.location && (
+                    <p className="mt-0.5 truncate text-caption">{event.location}</p>
+                  )}
+                </>
+              )}
             </div>
 
             <div className="mt-5 border-t border-m3-border pt-4">
@@ -244,7 +281,9 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 {t("serviceDetail.openInEvents")}
               </Button>
               <Button variant="ghost" size="sm" className="w-full" onClick={onOpenEventTab}>
-                {t("serviceDetail.openEventTab")}
+                {context === "event"
+                  ? t("eventDetail.tabs.details")
+                  : t("serviceDetail.openEventTab")}
               </Button>
             </div>
           </aside>

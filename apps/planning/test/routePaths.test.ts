@@ -7,15 +7,18 @@ import {
   prefetchQueue,
 } from "../src/routes/routePreloader";
 import { DEFAULT_PLANNING_SETTINGS, planningSettings } from "../src/lib/planningSettings";
-import { planningHomePath } from "../src/routes/routePaths";
+import { planningEventPath, planningHomePath } from "../src/routes/routePaths";
 
 test("Planning home resolves to the organization calendar", () => {
   assert.equal(planningHomePath("sample-church"), "/sample-church/calendar");
+  assert.equal(planningEventPath("sample-church", "event-1"), "/sample-church/events/event-1");
 });
 
 test("Planning route preloader recognizes its main page destinations", () => {
   assert.equal(planningPreloadRoute("/org/calendar"), "calendar");
   assert.equal(planningPreloadRoute("/org/events"), "events");
+  assert.equal(planningPreloadRoute("/org/events/event-1"), "event-detail");
+  assert.equal(planningPreloadRoute("/org/events/event-1?tab=details"), "event-detail");
   assert.equal(planningPreloadRoute("/org/services"), "services");
   assert.equal(planningPreloadRoute("/org/services/service-1"), "service-detail");
   assert.equal(planningPreloadRoute("/org/services/service-1?edit=true"), "service-detail");
@@ -118,7 +121,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
 });
 
 test("Planning route preloader registers all routes for idle prefetch", () => {
-  assert.equal(prefetchQueue.length, 5);
+  assert.equal(prefetchQueue.length, 6);
   assert.equal(isRoutePreloaded("/org/calendar"), false);
   assert.equal(isRoutePreloaded("/org/unknown"), false);
 });

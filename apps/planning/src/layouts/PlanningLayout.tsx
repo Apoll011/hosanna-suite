@@ -18,7 +18,7 @@ import {
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
 import { useService } from "@hosanna/workspace-data/react";
-import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
+import { Building2, BarChart3, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -37,6 +37,7 @@ import { PlanningCreateMenu } from "../components/PlanningCreateMenu";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
+import { PLANNING_ANALYTICS_PERMISSIONS } from "../utils/planningAnalyticsAccess";
 
 function NavCountBadge({
   active,
@@ -91,6 +92,9 @@ export function PlanningLayout() {
     "service.create",
     "agenda.create",
   ]);
+  const { granted: canViewAnalytics, loading: isAnalyticsPermissionLoading } = useCanAny([
+    ...PLANNING_ANALYTICS_PERMISSIONS,
+  ]);
   const { settings, updateSetting } = usePlanningSettings();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sidebarCollapsed = settings.sidebarCollapsed;
@@ -105,10 +109,12 @@ export function PlanningLayout() {
   const serviceId = activePage === "services" ? (page[1] ?? null) : null;
   const serviceDetail = serviceId !== null;
   const { data: service, isLoading: isServiceLoading } = useService(serviceId);
+  const eventRouteId = activePage === "events" ? (page[1] ?? null) : null;
   const eventId =
-    activePage === "events" || activePage === "calendar"
+    eventRouteId ??
+    (activePage === "events" || activePage === "calendar"
       ? new URLSearchParams(location.search).get("event")
-      : null;
+      : null);
   const { data: event, isLoading: isEventLoading } = useAgendaEvent(
     eventId,
     organization?.id ?? null,
@@ -194,8 +200,27 @@ export function PlanningLayout() {
           : undefined,
         onSelect: () => select("services"),
       },
+      ...(!isAnalyticsPermissionLoading && canViewAnalytics
+        ? [
+            {
+              id: "analytics",
+              label: t("analytics.title"),
+              icon: <BarChart3 className="h-4 w-4" />,
+              active: activePage === "analytics",
+              onSelect: () => select("analytics"),
+            } satisfies WorkspaceSidebarItem,
+          ]
+        : []),
     ],
-    [activePage, counts, isCountsLoading, select, t],
+    [
+      activePage,
+      canViewAnalytics,
+      counts,
+      isAnalyticsPermissionLoading,
+      isCountsLoading,
+      select,
+      t,
+    ],
   );
 
   const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {
@@ -218,7 +243,10 @@ export function PlanningLayout() {
     }
     const pageName = activePage === "agenda" ? "events" : activePage;
     const pagePath: PlanningPagePath =
-      pageName === "events" || pageName === "services" || pageName === "trash"
+      pageName === "events" ||
+      pageName === "services" ||
+      pageName === "analytics" ||
+      pageName === "trash"
         ? pageName
         : "calendar";
     return { kind: "page", page: pagePath };
@@ -241,6 +269,7 @@ export function PlanningLayout() {
           calendar: t("planningApp.calendar"),
           events: t("planningApp.events"),
           services: t("common.services"),
+          analytics: t("analytics.title"),
           trash: t("common.trash"),
           missingService: t("serviceDetailPage.serviceNotFound"),
           missingEvent: t("routes.notFound.title"),
@@ -249,6 +278,9 @@ export function PlanningLayout() {
           calendar: organizationSlug ? planningPagePath(organizationSlug, "calendar") : "/calendar",
           events: organizationSlug ? planningPagePath(organizationSlug, "events") : "/events",
           services: organizationSlug ? planningPagePath(organizationSlug, "services") : "/services",
+          analytics: organizationSlug
+            ? planningPagePath(organizationSlug, "analytics")
+            : "/analytics",
           trash: organizationSlug ? planningPagePath(organizationSlug, "trash") : "/trash",
         },
         homePath: organizationSlug ? planningHomePath(organizationSlug) : "/",
@@ -450,7 +482,7 @@ export function PlanningLayout() {
                 <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg">
                   <Suspense fallback={<OutletLoader />}>
                     <div
-                      key={`${activePage}:${serviceId ?? ""}`}
+                      key={`${activePage}:${serviceId ?? eventRouteId ?? ""}`}
                       className="planning-page-enter flex min-h-0 flex-1 flex-col overflow-hidden"
                     >
                       <Outlet context={{ searchQuery, setSearchQuery }} />

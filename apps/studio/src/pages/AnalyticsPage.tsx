@@ -4,18 +4,17 @@
  */
 
 import { LibraryHealthTab } from "@/src/components/analytics/LibraryHealthTab";
-import { SetlistInsightsTab } from "@/src/components/analytics/SetlistInsightsTab";
 import { UsageOverviewTab } from "@/src/components/analytics/UsageOverviewTab";
 import { useI18n } from "@/src/lib/i18n";
 import { PageHeader, Tabs, useCan } from "@hosanna/ui";
 
-import { Gauge, HeartPulse, ListMusic } from "lucide-react";
+import { Gauge, HeartPulse } from "lucide-react";
 import React, { useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 
-type TabType = "usage" | "setlist" | "libraryHealth";
+type TabType = "usage" | "libraryHealth";
 
-const VALID_TABS: TabType[] = ["usage", "setlist", "libraryHealth"];
+const VALID_TABS: TabType[] = ["usage", "libraryHealth"];
 
 export const AnalyticsPage: React.FC = () => {
   const { t } = useI18n();
@@ -52,11 +51,6 @@ export const AnalyticsPage: React.FC = () => {
       icon: <Gauge className="w-4 h-4" />,
     },
     {
-      id: "setlist",
-      label: t("analytics.tabs.setlist"),
-      icon: <ListMusic className="w-4 h-4" />,
-    },
-    {
       id: "libraryHealth",
       label: t("analytics.tabs.libraryHealth"),
       icon: <HeartPulse className="w-4 h-4" />,
@@ -83,7 +77,6 @@ export const AnalyticsPage: React.FC = () => {
 
         <div className="pt-2 pb-12">
           <UsageOverviewTab active={activeTab === "usage"} />
-          <SetlistInsightsTab active={activeTab === "setlist"} />
           <LibraryHealthTab active={activeTab === "libraryHealth"} />
         </div>
       </div>

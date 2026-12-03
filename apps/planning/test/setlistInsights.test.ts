@@ -1,17 +1,12 @@
-/**
- * @license
- * SPDX-License-Identifier: AGPL-3.0-only
- */
-
 import assert from "node:assert/strict";
-import test from "node:test";
+import { test } from "node:test";
 
 import {
   computeSetlistInsights,
   daysBetween,
   type SetlistServiceInput,
   type SetlistSongInput,
-} from "../../../src/lib/setlistInsights/compute";
+} from "../src/utils/setlistInsights";
 
 const songs: SetlistSongInput[] = [
   { id: "a", title: "Amazing Grace", artist: "Traditional" },
@@ -57,7 +52,7 @@ test("daysBetween returns whole calendar days", () => {
   assert.equal(daysBetween("2026-03-01", "2026-01-01"), -59);
 });
 
-test("computeSetlistInsights splits past vs upcoming and tracks never played", () => {
+test("setlist insights split past vs upcoming and track never played", () => {
   const summary = computeSetlistInsights(songs, services, {
     today: "2026-03-01",
     staleAfterDays: 28,
@@ -80,19 +75,20 @@ test("computeSetlistInsights splits past vs upcoming and tracks never played", (
 
   const a = summary.songs.find((s) => s.songId === "a")!;
   assert.equal(a.playCount, 2);
-  assert.equal(a.appearanceCount, 3); // two elements in past-1 + one in past-2
+  assert.equal(a.appearanceCount, 3);
   assert.equal(a.lastPlayed, "2026-02-01");
   assert.equal(a.lastServiceName, "Midweek");
+  assert.equal(a.lastServiceId, "past-2");
   assert.equal(a.daysSinceLastPlayed, daysBetween("2026-02-01", "2026-03-01"));
   assert.equal(a.upcomingCount, 0);
 
   const b = summary.songs.find((s) => s.songId === "b")!;
-  assert.equal(b.playCount, 2); // past-2 + archived
+  assert.equal(b.playCount, 2);
   assert.equal(b.upcomingCount, 1);
   assert.equal(b.lastPlayed, "2026-02-01");
 });
 
-test("computeSetlistInsights flags overdue songs past staleAfterDays", () => {
+test("setlist insights flag overdue songs past the stale window", () => {
   const summary = computeSetlistInsights(songs, services, {
     today: "2026-03-15",
     staleAfterDays: 28,
@@ -103,7 +99,7 @@ test("computeSetlistInsights flags overdue songs past staleAfterDays", () => {
   assert.ok(!summary.neverPlayed.some((s) => s.songId === "a"));
 });
 
-test("computeSetlistInsights handles empty inputs", () => {
+test("setlist insights handle empty inputs", () => {
   const summary = computeSetlistInsights([], [], { today: "2026-03-01" });
   assert.equal(summary.songsTracked, 0);
   assert.equal(summary.averagePlaysPerSong, 0);
