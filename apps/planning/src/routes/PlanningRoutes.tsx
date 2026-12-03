@@ -107,6 +107,11 @@ function HomeRedirect() {
   return <Navigate to={planningHomePath(organization.slug)} replace />;
 }
 
+function UnknownPlanningPathRedirect() {
+  const { slug } = useParams<{ slug: string }>();
+  return <Navigate to={slug ? planningHomePath(slug) : "/"} replace />;
+}
+
 function OrganizationGuard() {
   const { slug } = useParams<{ slug: string }>();
   const location = useLocation();
@@ -211,7 +216,7 @@ export function PlanningRoutes() {
                     </ErrorBoundary>
                   }
                 />
-                <Route path="*" element={<Navigate to="calendar" replace />} />
+                <Route path="*" element={<UnknownPlanningPathRedirect />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
