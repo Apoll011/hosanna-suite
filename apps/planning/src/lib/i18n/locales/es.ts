@@ -202,6 +202,7 @@ export const es: typeof pt = {
       "Las responsabilidades pertenecen al evento del culto. Cree el evento para asignarlas.",
     itemPosition: "Elemento {position}",
     editItem: "Editar",
+    doneEditing: "Listo",
     saveChanges: "Guardar cambios",
     songMetaReadOnly: "El título y el contenido vienen de la biblioteca de canciones.",
     itemTypeLabel: "Tipo",

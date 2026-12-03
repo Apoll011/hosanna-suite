@@ -202,6 +202,7 @@ export const en: typeof pt = {
       "Responsibilities belong to the service event. Create the event to assign them.",
     itemPosition: "Item {position}",
     editItem: "Edit",
+    doneEditing: "Done",
     saveChanges: "Save changes",
     songMetaReadOnly: "Title and content come from the song library.",
     itemTypeLabel: "Type",

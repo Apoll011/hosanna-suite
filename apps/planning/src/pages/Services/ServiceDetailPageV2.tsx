@@ -778,6 +778,22 @@ export const ServiceDetailPageV2: React.FC = () => {
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 1280px)").matches,
   );
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [inspectorSession, setInspectorSession] = useState({ token: 0, startInEdit: false });
+
+  const openInspectorFor = (elementId: string, startInEdit: boolean) => {
+    setSelectedId(elementId);
+    setInspectorOpen(true);
+    setInspectorSession((current) => ({ token: current.token + 1, startInEdit }));
+    if (!isWide) setLibraryOpen(false);
+  };
+
+  const toggleInspectorFor = (elementId: string) => {
+    if (selectedId === elementId && inspectorOpen) {
+      setInspectorOpen(false);
+      return;
+    }
+    openInspectorFor(elementId, false);
+  };
   const [readingMode, setReadingMode] = useState(false);
   const [readingRoleApplied, setReadingRoleApplied] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -1170,9 +1186,7 @@ export const ServiceDetailPageV2: React.FC = () => {
 
     track("service_element_added", { element_type: type });
     setAnnouncement(t("serviceDetailV2.addedAnnouncement", { title: created.title }));
-    setSelectedId(created.id);
-    setInspectorOpen(true);
-    if (!isWide) setLibraryOpen(false);
+    openInspectorFor(created.id, true);
   };
 
   if (isLoading) {
@@ -1268,10 +1282,10 @@ export const ServiceDetailPageV2: React.FC = () => {
 
   const handleRemoveElement = async (elementId: string) => {
     const current = elementsRef.current;
-    const index = current.findIndex((element) => element.id === elementId);
     const next = removeServiceElement(current, elementId);
     if (selectedId === elementId) {
-      setSelectedId(next[Math.min(index, next.length - 1)]?.id ?? null);
+      setSelectedId(null);
+      setInspectorOpen(false);
     }
     await commitElements(next, current);
     track("service_element_removed");
@@ -1959,15 +1973,7 @@ export const ServiceDetailPageV2: React.FC = () => {
                             !songById.has(element.songId as string)
                           }
                           canEdit={canUpdateService}
-                          onSelect={() => {
-                            if (selectedId === element.id && inspectorOpen) {
-                              setInspectorOpen(false);
-                              return;
-                            }
-                            setSelectedId(element.id);
-                            setInspectorOpen(true);
-                            if (!isWide) setLibraryOpen(false);
-                          }}
+                          onSelect={() => toggleInspectorFor(element.id)}
                           onMove={(direction) => void handleMoveElement(element.id, direction)}
                           onInsertAfter={(position) =>
                             setAddMenu({ afterId: element.id, ...position })
@@ -2021,6 +2027,8 @@ export const ServiceDetailPageV2: React.FC = () => {
                         }
                       : undefined
                   }
+                  sessionToken={inspectorSession.token}
+                  startInEdit={inspectorSession.startInEdit}
                   onClose={() => setInspectorOpen(false)}
                   onSave={handlePatchElement}
                 />

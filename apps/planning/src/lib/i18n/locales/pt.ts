@@ -200,6 +200,7 @@ export const pt = {
       "As responsabilidades pertencem ao evento do culto. Crie o evento para as atribuir.",
     itemPosition: "Item {position}",
     editItem: "Editar",
+    doneEditing: "Concluir",
     saveChanges: "Guardar alterações",
     songMetaReadOnly: "O título e o conteúdo vêm da biblioteca de cânticos.",
     itemTypeLabel: "Tipo",

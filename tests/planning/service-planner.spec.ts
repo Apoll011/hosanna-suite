@@ -60,14 +60,14 @@ test("New planner mirrors the event title to the service name", async ({ page })
   const previousTitle = await titleInput.inputValue();
 
   await titleInput.fill("Culto sincronizado");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/culto sincronizado/i, {
-    timeout: 15_000,
-  });
+  await expect(
+    page.getByRole("heading", { level: 1, name: /culto sincronizado/i }),
+  ).toBeVisible({ timeout: 15_000 });
 
   await titleInput.fill(previousTitle);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(previousTitle, {
-    timeout: 15_000,
-  });
+  await expect(
+    page.getByRole("heading", { level: 1, name: previousTitle }),
+  ).toBeVisible({ timeout: 15_000 });
 });
 
 test("New planner inspector edits items in place without dialogs", async ({ page }) => {
@@ -85,12 +85,21 @@ test("New planner inspector edits items in place without dialogs", async ({ page
   const inspector = page.getByRole("complementary", {
     name: /detalhes do item|item details/i,
   });
+  const durationField = inspector.getByLabel(
+    /duração do item em minutos e segundos|item duration in minutes and seconds/i,
+  );
   await expect(inspector).toBeVisible();
-  await expect(
-    inspector.getByLabel(/duração do item em minutos e segundos|item duration in minutes and seconds/i),
-  ).toBeVisible();
+  await expect(durationField).toHaveCount(0);
 
-  await inspector.getByRole("button", { name: /fechar detalhes do item|close item details/i }).click();
+  await inspector.getByRole("button", { name: /^(editar|edit)$/i }).click();
+  await expect(durationField).toBeVisible();
+
+  await inspector.getByRole("button", { name: /concluir|done/i }).click();
+  await expect(durationField).toHaveCount(0);
+
+  await inspector
+    .getByRole("button", { name: /fechar detalhes do item|close item details/i })
+    .click();
   await expect(inspector).toBeHidden();
 });
 
@@ -109,6 +118,25 @@ test("New planner adds an item and edits it in the inspector", async ({ page }) 
 
   await inspector.getByLabel(/^(título|title)$/i).fill("Planner smoke item");
   await expect(page.getByText("Planner smoke item").first()).toBeVisible();
+});
+
+test("New planner creates a scripture item with the passage lookup", async ({ page }) => {
+  await openDemoService(page);
+
+  await page.getByRole("button", { name: /adicionar item|add item/i }).click();
+  const menu = page.getByRole("menu", { name: /adicionar item|add item/i });
+  await menu.getByRole("menuitem", { name: /escritura|scripture/i }).click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+  await expect(
+    inspector.getByPlaceholder(/joão 3:16$|john 3:16$/i),
+  ).toBeVisible();
+  await expect(
+    inspector.getByRole("button", { name: /^(pesquisar|search)$/i }),
+  ).toBeVisible();
 });
 
 test("New planner opens the item actions menu on right click", async ({ page }) => {
