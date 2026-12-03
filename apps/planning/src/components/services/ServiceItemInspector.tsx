@@ -109,15 +109,15 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const [acceptedPassage, setAcceptedPassage] = useState(false);
 
   const scripture = useScriptureLookup();
-  const scriptureRef = useRef(scripture);
-  useEffect(() => {
-    scriptureRef.current = scripture;
-  });
+  const resetScripture = scripture.reset;
+  const lastElementIdRef = useRef<string | null>(element?.id ?? null);
 
   const pendingRef = useRef<{ elementId: string; patch: Partial<ServiceElement> } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveRef = useRef(onSave);
-  saveRef.current = onSave;
+  useEffect(() => {
+    saveRef.current = onSave;
+  }, [onSave]);
 
   const flush = useCallback(() => {
     if (timerRef.current) {
@@ -156,13 +156,18 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (lastElementIdRef.current === (element?.id ?? null)) return;
+    lastElementIdRef.current = element?.id ?? null;
+    setPassageInput(element?.passage ?? "");
+    setAcceptedPassage(false);
+    resetScripture();
+  }, [element, resetScripture]);
+
   if ((element?.id ?? null) !== trackedId) {
     setTrackedId(element?.id ?? null);
     setDraft(buildDraft(element));
     setSaveError(false);
-    setPassageInput(element?.passage ?? "");
-    setAcceptedPassage(false);
-    scriptureRef.current.reset();
   }
 
   const translationOptions = useMemo(
@@ -180,7 +185,9 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-m3-hover text-m3-secondary">
           <FileText className="h-4 w-4" aria-hidden="true" />
         </div>
-        <p className="text-sm font-medium text-m3-text">{t("serviceDetailV2.selectionEmptyTitle")}</p>
+        <p className="text-sm font-medium text-m3-text">
+          {t("serviceDetailV2.selectionEmptyTitle")}
+        </p>
         <p className="max-w-56 text-xs text-m3-secondary">
           {t("serviceDetailV2.selectionEmptyDesc")}
         </p>
@@ -364,7 +371,9 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
                 <div className="flex flex-col gap-2">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-caption">{t("serviceDetailV2.scriptureTranslation")}</span>
+                    <span className="text-caption">
+                      {t("serviceDetailV2.scriptureTranslation")}
+                    </span>
                     <SpringDropdown
                       mode="single"
                       options={translationOptions}
@@ -452,7 +461,9 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                     {scripture.result ? (
                       <div className="whitespace-pre-wrap">{scripture.result.text}</div>
                     ) : (
-                      <p className="text-m3-secondary">{t("serviceDetailV2.scriptureEmptyResult")}</p>
+                      <p className="text-m3-secondary">
+                        {t("serviceDetailV2.scriptureEmptyResult")}
+                      </p>
                     )}
                   </div>
                 </div>

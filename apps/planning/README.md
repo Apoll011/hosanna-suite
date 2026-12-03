@@ -101,19 +101,32 @@ same URL without the flag until the redesign is promoted.
 - **Tabs**: Service (planner), Event, Responsibilities. The tab is URL-backed with
 the `tab` query parameter, so deep links survive a reload.
 - **Service**: the order is the primary surface. The song library and the item
-inspector are collapsible panes that animate their width on wide viewports and
-slide over the order below `xl`. The inspector starts closed and opens when an
-item is selected; selecting the same item again closes it.
-- **Inspector**: item metadata is read-only until **Edit** is pressed. Duration,
-title and notes are saved through the service autosave path, and item-specific
-fields still use the shared service item dialogs.
+  inspector are collapsible panes that animate their width on wide viewports and
+  slide over the order below `xl`. The inspector starts closed and opens when an
+  item is selected; selecting the same item again closes it. Rows open their
+  actions menu with a right click as well as the kebab button.
+- **Inspector**: every item field is editable in place (title, duration, content,
+  passage and notes) and saved through the service autosave path, so the item
+  dialogs no longer open from the planner. Scripture items embed the passage
+  lookup: choose a translation, search a reference, accept the text and it lands
+  in the item. Songs keep their title and chords read-only and show the ChordPro
+  preview below the metadata.
+- **Items**: the add menu creates the element directly, selects it and opens the
+  inspector for filling in, instead of opening a modal.
 - **Timing**: the order toolbar shows elapsed plan duration, the linked event's
-clock window, items without a duration, and overrun against the event length.
-- **Event**: edits the linked agenda event inline. A service without an event can
-create one from the Event tab; creation is guarded so reopening the service never
-duplicates events. Changing the event date also moves the service date.
+  clock window, items without a duration, and overrun against the event length.
+- **Status**: drafts publish from the header, and published services can go back
+  to draft when the user has `service.update`.
+- **Event**: edits the linked agenda event inline and autosaves on pause. The
+  event title mirrors the service name and the event date mirrors the service
+  date, so both surfaces stay in sync. A service without an event can create one
+  from the tab; creation is guarded so reopening the service never duplicates
+  events. The tab has no header bar, and **Open in Events** sits in the side
+  column.
 - **Responsibilities**: reads the linked event's responsibilities, coverage and
-assignees, with add, edit-assignee and removal flows reused from Planning's agenda.
+  assignees, with add, edit-assignee and removal flows reused from Planning's
+  agenda. Changes save immediately and report through the same header sync badge
+  as the service autosave.
 
 ## UI QA checklist
 

@@ -246,7 +246,6 @@ export const pt = {
     scriptureErrorInvalid: "Verifique o formato da passagem, por exemplo João 3:16.",
     scriptureErrorNotFound: "Passagem não encontrada nesta versão.",
     scriptureErrorNetwork: "Não foi possível carregar a passagem. Tente novamente.",
-    eventAutosaveHint:
-      "As alterações são guardadas automaticamente e sincronizadas com o culto.",
+    eventAutosaveHint: "As alterações são guardadas automaticamente e sincronizadas com o culto.",
   },
 };

@@ -32,7 +32,7 @@ test("New planner keeps service, event and responsibilities in one workspace", a
   await expect(page).toHaveURL(/tab=event/);
   await expect(
     page
-      .getByText(/ligado a este culto|linked to this service/i)
+      .getByLabel(/título do evento|event title/i)
       .or(page.getByRole("button", { name: /criar evento|create event/i }))
       .first(),
   ).toBeVisible();
@@ -40,7 +40,10 @@ test("New planner keeps service, event and responsibilities in one workspace", a
   await page.getByRole("tab", { name: /responsabilidades|responsibilities/i }).click();
   await expect(page).toHaveURL(/tab=responsibilities/);
   await expect(
-    page.getByRole("heading", { name: /responsabilidades|responsibilities/i }).first(),
+    page
+      .getByRole("button", { name: /adicionar responsabilidade|add responsibility/i })
+      .or(page.getByRole("button", { name: /criar evento|create event/i }))
+      .first(),
   ).toBeVisible();
 
   await page.getByRole("tab", { name: /^(culto|service)$/i }).click();
@@ -48,32 +51,81 @@ test("New planner keeps service, event and responsibilities in one workspace", a
   await expect(page.getByRole("heading", { name: /ordem do culto|service order/i })).toBeVisible();
 });
 
-test("New planner items open a read-only inspector and can be edited on demand", async ({
-  page,
-}) => {
+test("New planner mirrors the event title to the service name", async ({ page }) => {
   await openDemoService(page);
 
-  const openInspector = page.getByRole("button", {
-    name: /abrir detalhes do item|open item details/i,
+  await page.getByRole("tab", { name: /^(evento|event)$/i }).click();
+  const titleInput = page.getByLabel(/título do evento|event title/i);
+  await expect(titleInput).toBeVisible();
+  const previousTitle = await titleInput.inputValue();
+
+  await titleInput.fill("Culto sincronizado");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/culto sincronizado/i, {
+    timeout: 15_000,
   });
-  await expect(openInspector.first()).toBeVisible();
-  await openInspector.first().click();
 
-  const editButton = page.getByRole("button", { name: /^(editar|edit)$/i });
-  await expect(editButton).toBeVisible();
-  await expect(
-    page.getByLabel(/duração do item em minutos e segundos|item duration in minutes and seconds/i),
-  ).toHaveCount(0);
+  await titleInput.fill(previousTitle);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(previousTitle, {
+    timeout: 15_000,
+  });
+});
 
-  await editButton.click();
+test("New planner inspector edits items in place without dialogs", async ({ page }) => {
+  await openDemoService(page);
+
+  const actionsButton = page
+    .getByRole("button", { name: /ações para|actions for/i })
+    .first();
+  await expect(actionsButton).toBeVisible();
+  await actionsButton.click();
+  await page
+    .getByRole("menuitem", { name: /abrir detalhes do item|open item details/i })
+    .click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
   await expect(
-    page.getByLabel(/duração do item em minutos e segundos|item duration in minutes and seconds/i),
+    inspector.getByLabel(/duração do item em minutos e segundos|item duration in minutes and seconds/i),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: /^(cancelar|cancel)$/i }).click();
+  await inspector.getByRole("button", { name: /fechar detalhes do item|close item details/i }).click();
+  await expect(inspector).toBeHidden();
+});
+
+test("New planner adds an item and edits it in the inspector", async ({ page }) => {
+  await openDemoService(page);
+
+  await page.getByRole("button", { name: /adicionar item|add item/i }).click();
+  const menu = page.getByRole("menu", { name: /adicionar item|add item/i });
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitem", { name: /personalizado|custom/i }).click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+
+  await inspector.getByLabel(/^(título|title)$/i).fill("Planner smoke item");
+  await expect(page.getByText("Planner smoke item").first()).toBeVisible();
+});
+
+test("New planner opens the item actions menu on right click", async ({ page }) => {
+  await openDemoService(page);
+
+  const actionsButton = page
+    .getByRole("button", { name: /ações para|actions for/i })
+    .first();
+  const row = actionsButton.locator("xpath=ancestor::div[contains(@class,'group')][1]");
+  await row.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: /ações para|actions for/i });
+  await expect(menu).toBeVisible();
   await expect(
-    page.getByLabel(/duração do item em minutos e segundos|item duration in minutes and seconds/i),
-  ).toHaveCount(0);
+    menu.getByRole("menuitem", { name: /abrir detalhes do item|open item details/i }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
 });
 
 test("New planner adds an item, reorders it and toggles the library pane", async ({ page }) => {
@@ -84,10 +136,11 @@ test("New planner adds an item, reorders it and toggles the library pane", async
   await expect(menu).toBeVisible();
   await menu.getByRole("menuitem", { name: /personalizado|custom/i }).click();
 
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel(/^(título|title)$/i).fill("Planner smoke item");
-  await dialog.getByRole("button", { name: /^(guardar|save)$/i }).click();
-
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+  await inspector.getByLabel(/^(título|title)$/i).fill("Planner smoke item");
   await expect(page.getByText("Planner smoke item").first()).toBeVisible();
 
   await page

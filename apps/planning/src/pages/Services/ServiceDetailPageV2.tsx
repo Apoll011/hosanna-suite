@@ -1300,10 +1300,7 @@ export const ServiceDetailPageV2: React.FC = () => {
       setSaveState("saved");
     } catch (error) {
       setSaveState("error");
-      showToast(
-        t("serviceDetailV2.eventSaveError"),
-        "error",
-      );
+      showToast(t("serviceDetailV2.eventSaveError"), "error");
       throw error;
     }
   };
@@ -1368,9 +1365,7 @@ export const ServiceDetailPageV2: React.FC = () => {
             id: service.id,
             data: {
               name: nameChanged ? title : service.name,
-              ...(dateChanged
-                ? { date: new Date(`${draft.date}T00:00:00`).toISOString() }
-                : {}),
+              ...(dateChanged ? { date: new Date(`${draft.date}T00:00:00`).toISOString() } : {}),
               updatedAt: service.updatedAt,
             },
           },
@@ -1942,7 +1937,7 @@ export const ServiceDetailPageV2: React.FC = () => {
                     className="my-0"
                   />
                 ) : (
-                  <div className="flex flex-col overflow-hidden rounded-lg border border-m3-border bg-m3-card">
+                  <div className="flex shrink-0 flex-col overflow-hidden rounded-lg border border-m3-border bg-m3-card">
                     {elements.map((element, index) => (
                       <React.Fragment key={element.id}>
                         <OrderRow

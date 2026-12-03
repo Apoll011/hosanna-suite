@@ -107,9 +107,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
         <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="min-w-0 px-4 py-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <p className="max-w-lg text-caption">
-                {t("serviceDetailV2.responsibilitiesHint")}
-              </p>
+              <p className="max-w-lg text-caption">{t("serviceDetailV2.responsibilitiesHint")}</p>
               {canUpdate && (
                 <Button
                   variant="primary"
