@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /**
  * Studio UI constants the AI must know (folder icons/colors, etc.).
- * Keep in sync with Hosana-dashboard/src/utils/folderCustomization.ts.
+ * Keep in sync with hosanna-suite/src/utils/folderCustomization.ts.
  */
 
 export const FOLDER_ICON_IDS = [

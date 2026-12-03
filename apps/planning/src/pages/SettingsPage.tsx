@@ -23,7 +23,6 @@ import {
   type SettingsAboutDependency,
 } from "@hosanna/ui";
 import { AppWindow, Church, CloudOff, Info, Users, Zap } from "lucide-react";
-import React from "react";
 import { useSearchParams } from "react-router-dom";
 
 const PLANNING_DEPENDENCIES: SettingsAboutDependency[] = [
@@ -141,7 +140,7 @@ export function SettingsPage() {
             appName="Hosanna Planning"
             appVersion={APP_VERSION}
             organizationName={organization?.name}
-            repoUrl="https://github.com/Apoll011/Hosana-dashboard"
+            repoUrl="https://github.com/Apoll011/hosanna-suite"
             language={language}
             dependencies={PLANNING_DEPENDENCIES}
           />

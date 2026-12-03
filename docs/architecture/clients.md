@@ -1,6 +1,6 @@
 # Clients
 
-## Hosanna Studio (`Hosana-dashboard`)
+## Hosanna Studio (`hosanna-suite`)
 
 **What it is:** Preact + Vite PWA for worship leaders and staff. Local-first; talks to the API with cookies.
 

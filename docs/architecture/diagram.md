@@ -6,7 +6,7 @@
 flowchart TB
   subgraph CLIENTS["Clients"]
     direction TB
-    STUDIO["Hosanna Studio<br/>Hosana-dashboard · Preact/Vite PWA<br/>studio.hosanna.live"]
+    STUDIO["Hosanna Studio<br/>hosanna-suite · Preact/Vite PWA<br/>studio.hosanna.live"]
     FLUTTER["Hosanna Musician App<br/>Flutter · Riverpod · Drift/SQLite<br/>iOS / Android / Desktop"]
     SAAS["Marketing Site<br/>hosanna-saas · Vite/React<br/>hosanna.live"]
     BLOG["Blog<br/>hosanna-blog · Astro<br/>blog.hosanna.live"]

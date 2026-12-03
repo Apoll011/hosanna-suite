@@ -5,8 +5,8 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { songImportRegistry, type ProvidersMetadata } from "@/src/lib/import";
-import { useActiveRole, SettingsAboutTab, type SettingsAboutDependency } from "@hosanna/ui";
 import { startInteractiveOnboarding, startProductTour } from "@/src/lib/tour";
+import { SettingsAboutTab, useActiveRole, type SettingsAboutDependency } from "@hosanna/ui";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -83,7 +83,7 @@ export const AboutTab: React.FC<{ active: boolean }> = ({ active }) => {
       appName="Hosanna Studio"
       appVersion={APP_VERSION}
       organizationName={organization?.name}
-      repoUrl="https://github.com/Apoll011/Hosana-dashboard"
+      repoUrl="https://github.com/Apoll011/hosanna-suite"
       language={language}
       providers={providers}
       dependencies={PRODUCTION_DEPENDENCIES}
