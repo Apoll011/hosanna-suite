@@ -74,6 +74,8 @@ export const es: typeof pt = {
       usualStartTime: "Hora habitual de inicio del culto",
       usualStartTimeDesc:
         "Hora propuesta para eventos de Culto Dominical y usada en la impresión cuando no hay evento de agenda vinculado.",
+      timingTitle: "Horario y Duraciones del Culto",
+      timingDesc: "Hora de inicio y duraciones predeterminadas al crear cultos.",
       behaviorTitle: "Comportamiento del plan de culto",
       behaviorDesc: "Opciones de visualización y guardado al preparar el plan del culto.",
       showDuration: "Mostrar duración total estimada",
@@ -87,6 +89,7 @@ export const es: typeof pt = {
         "Guarda los cambios continuamente mientras preparas y reordenas el plan del culto.",
       songLabel: "Canción / Música",
       sermonLabel: "Predicación / Sermón",
+      durationsTitle: "Duraciones predeterminadas",
       durationsDesc:
         "Introduce tiempos medios en minutos y segundos para estimar la duración de los cultos.",
       sermonDesc: "Duración predeterminada del momento de predicación al crear un culto.",

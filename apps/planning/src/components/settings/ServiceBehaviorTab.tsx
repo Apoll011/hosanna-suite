@@ -23,6 +23,7 @@ import {
   RotateCcw,
   Save,
   Shield,
+  Timer,
 } from "lucide-react";
 import React from "react";
 import { useAuth } from "../../contexts/AuthContext";
@@ -136,22 +137,72 @@ export const ServiceBehaviorTab: React.FC<ServiceBehaviorTabProps> = ({ active }
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
         <Surface className="h-full">
           <div className="mb-6">
             <h2 className="text-title text-m3-text flex items-center gap-2">
               <Clock className="w-5 h-5 text-m3-primary" />
-              {t("settings.services.usualStartTime")}
+              {t("settings.services.timingTitle")}
             </h2>
-            <p className="mt-1 text-muted">{t("settings.services.usualStartTimeDesc")}</p>
+            <p className="mt-1 text-muted">{t("settings.services.timingDesc")}</p>
           </div>
-          <input
-            type="time"
-            value={settings.services.usualStartTime}
-            disabled={!canManageOrg || isSaving}
-            onChange={(e) => update("services", "usualStartTime", e.target.value || "10:00")}
-            className={`${inputClass} max-w-48`}
-          />
+
+          <div className="space-y-5">
+            <div>
+              <label htmlFor="service-usual-start-time" className="block text-label mb-1.5">
+                {t("settings.services.usualStartTime")}
+              </label>
+              <input
+                id="service-usual-start-time"
+                type="time"
+                value={settings.services.usualStartTime}
+                disabled={!canManageOrg || isSaving}
+                onChange={(e) => update("services", "usualStartTime", e.target.value || "10:00")}
+                className={`${inputClass} max-w-40`}
+              />
+              <p className="text-caption mt-1.5">{t("settings.services.usualStartTimeDesc")}</p>
+            </div>
+
+            <div className="border-t border-m3-border pt-5">
+              <h3 className="text-label flex items-center gap-1.5 mb-1">
+                <Timer className="w-4 h-4 text-m3-secondary" />
+                {t("settings.services.durationsTitle")}
+              </h3>
+              <p className="text-caption mb-4">{t("settings.services.durationsDesc")}</p>
+
+              <div className="space-y-3">
+                <DurationField
+                  label={t("settings.services.songLabel")}
+                  icon={<Music className="w-4 h-4 text-indigo-500" />}
+                  value={songRaw}
+                  onChange={(v) => {
+                    setSongRaw(v);
+                    update("services", "songDuration", durationInputToSeconds(v));
+                  }}
+                  accentRingClass="focus:ring-indigo-400/60"
+                  badgeClass="text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200/50 dark:border-indigo-800/50"
+                  presets={SONG_PRESETS}
+                  disabled={!canManageOrg || isSaving}
+                  placeholder="05:00"
+                />
+
+                <DurationField
+                  label={t("settings.services.sermonLabel")}
+                  icon={<Mic2 className="w-4 h-4 text-rose-500" />}
+                  value={sermonRaw}
+                  onChange={(v) => {
+                    setSermonRaw(v);
+                    update("services", "sermonDuration", durationInputToSeconds(v));
+                  }}
+                  accentRingClass="focus:ring-rose-400/60"
+                  badgeClass="text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border-rose-200/50 dark:border-rose-800/50"
+                  presets={SERMON_PRESETS}
+                  disabled={!canManageOrg || isSaving}
+                  placeholder="40:00"
+                />
+              </div>
+            </div>
+          </div>
         </Surface>
 
         <Surface className="h-full">
@@ -162,6 +213,7 @@ export const ServiceBehaviorTab: React.FC<ServiceBehaviorTabProps> = ({ active }
             </h2>
             <p className="mt-1 text-muted">{t("settings.services.behaviorDesc")}</p>
           </div>
+
           <div className="space-y-3">
             {toggles.map((toggle) => (
               <label
@@ -188,54 +240,6 @@ export const ServiceBehaviorTab: React.FC<ServiceBehaviorTabProps> = ({ active }
               </label>
             ))}
           </div>
-        </Surface>
-
-        <Surface className="h-full">
-          <div className="mb-6">
-            <h2 className="text-title text-m3-text flex items-center gap-2">
-              <Music className="w-5 h-5 text-indigo-500" />
-              {t("settings.services.songLabel")}
-            </h2>
-            <p className="mt-1 text-muted">{t("settings.services.durationsDesc")}</p>
-          </div>
-          <DurationField
-            label={t("settings.services.songLabel")}
-            icon={<Music className="w-4 h-4 text-indigo-500" />}
-            value={songRaw}
-            onChange={(v) => {
-              setSongRaw(v);
-              update("services", "songDuration", durationInputToSeconds(v));
-            }}
-            accentRingClass="focus:ring-indigo-400/60"
-            badgeClass="text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 border-indigo-200/50 dark:border-indigo-800/50"
-            presets={SONG_PRESETS}
-            disabled={!canManageOrg || isSaving}
-            placeholder="05:00"
-          />
-        </Surface>
-
-        <Surface className="h-full xl:col-span-2">
-          <div className="mb-6">
-            <h2 className="text-title text-m3-text flex items-center gap-2">
-              <Mic2 className="w-5 h-5 text-rose-500" />
-              {t("settings.services.sermonLabel")}
-            </h2>
-            <p className="mt-1 text-muted">{t("settings.services.sermonDesc")}</p>
-          </div>
-          <DurationField
-            label={t("settings.services.sermonLabel")}
-            icon={<Mic2 className="w-4 h-4 text-rose-500" />}
-            value={sermonRaw}
-            onChange={(v) => {
-              setSermonRaw(v);
-              update("services", "sermonDuration", durationInputToSeconds(v));
-            }}
-            accentRingClass="focus:ring-rose-400/60"
-            badgeClass="text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/50 border-rose-200/50 dark:border-rose-800/50"
-            presets={SERMON_PRESETS}
-            disabled={!canManageOrg || isSaving}
-            placeholder="40:00"
-          />
         </Surface>
       </div>
 

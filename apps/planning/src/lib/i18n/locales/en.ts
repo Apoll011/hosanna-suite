@@ -73,6 +73,8 @@ export const en: typeof pt = {
       usualStartTime: "Usual service start time",
       usualStartTimeDesc:
         "Proposed time for Sunday Service events and used in printouts when no linked agenda event exists.",
+      timingTitle: "Service Timing",
+      timingDesc: "Default start time and lengths used when creating services.",
       behaviorTitle: "Service Plan Behavior",
       behaviorDesc: "Display and saving options while preparing the service plan.",
       showDuration: "Show Estimated Total Duration",
@@ -85,6 +87,7 @@ export const en: typeof pt = {
       autoSaveDesc: "Saves changes continuously while preparing and reordering the service plan.",
       songLabel: "Song / Music",
       sermonLabel: "Preaching / Sermon",
+      durationsTitle: "Default durations",
       durationsDesc:
         "Enter average times in minutes and seconds to estimate service duration.",
       sermonDesc: "Default length of the preaching moment when building a service.",

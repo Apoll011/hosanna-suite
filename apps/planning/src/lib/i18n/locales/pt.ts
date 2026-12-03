@@ -72,6 +72,8 @@ export const pt = {
       usualStartTime: "Hora habitual de início do culto",
       usualStartTimeDesc:
         "Hora proposta para eventos do tipo Culto Dominical e usada na impressão quando não há evento de agenda ligado.",
+      timingTitle: "Horário e Durações do Culto",
+      timingDesc: "Hora de início e durações predefinidas ao criar cultos.",
       behaviorTitle: "Comportamento do Alinhamento e Culto",
       behaviorDesc: "Opções de apresentação e gravação ao preparar o alinhamento do culto.",
       showDuration: "Apresentar Duração Total Estimada",
@@ -85,6 +87,7 @@ export const pt = {
         "Guarda alterações contínuas enquanto prepara e reorganiza o alinhamento musical.",
       songLabel: "Cântico / Música",
       sermonLabel: "Pregação / Sermão",
+      durationsTitle: "Durações predefinidas",
       durationsDesc:
         "Introduza os tempos médios em minutos e segundos para estimar a duração dos cultos.",
       sermonDesc: "Duração predefinida do momento de pregação ao montar um culto.",
