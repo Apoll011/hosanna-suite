@@ -45,6 +45,7 @@ export interface EventSummary {
   pastCount: number;
   nextSevenDaysCount: number;
   standaloneCount: number;
+  linkedCount: number;
   openRolesCount: number;
 }
 
@@ -139,7 +140,6 @@ export function filterEventEntries(
   query: EventListQuery,
 ): EventListEntry[] {
   const now = query.now ?? new Date();
-  const direction = query.period === "past" ? -1 : 1;
 
   return entries
     .filter(
@@ -151,7 +151,14 @@ export function filterEventEntries(
         matchesSearch(entry, query.search),
     )
     .sort((a, b) => {
-      if (a.startsAt !== b.startsAt) return a.startsAt < b.startsAt ? -direction : direction;
+      if (query.period === "all" && a.isPast !== b.isPast) {
+        return a.isPast ? 1 : -1;
+      }
+      const compareTime = a.startsAt - b.startsAt;
+      if (compareTime !== 0) {
+        const descending = query.period === "past" || (query.period === "all" && a.isPast);
+        return descending ? -compareTime : compareTime;
+      }
       return a.event.title.localeCompare(b.event.title);
     });
 }
@@ -187,6 +194,7 @@ export function summarizeEventEntries(
     pastCount: entries.length - upcoming.length,
     nextSevenDaysCount: upcoming.filter((entry) => entry.startsAt <= sevenDaysEnd).length,
     standaloneCount: upcoming.filter((entry) => !entry.isLinked).length,
+    linkedCount: upcoming.filter((entry) => entry.isLinked).length,
     openRolesCount: upcoming.filter((entry) => entry.openResponsibilityCount > 0).length,
   };
 }

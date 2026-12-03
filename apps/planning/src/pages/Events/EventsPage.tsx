@@ -105,7 +105,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   const typeFilter: EventTypeFilter = searchParams.get("type") ?? "all";
   const scopeParam = searchParams.get("scope");
   const scope: EventScope =
-    scopeParam === "linked" || scopeParam === "standalone" ? scopeParam : "all";
+    scopeParam === "linked" || scopeParam === "all" ? scopeParam : "standalone";
 
   const updateParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -193,8 +193,15 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     () => buildEventListEntries(agenda.events, servicesQuery.data ?? [], now),
     [agenda.events, now, servicesQuery.data],
   );
-  const summary = useMemo(() => summarizeEventEntries(allEntries, now), [allEntries, now]);
-  const eventTypes = useMemo(() => getEventTypes(allEntries), [allEntries]);
+  const scopeEntries = useMemo(
+    () =>
+      scope === "all"
+        ? allEntries
+        : allEntries.filter((entry) => (scope === "linked" ? entry.isLinked : !entry.isLinked)),
+    [allEntries, scope],
+  );
+  const summary = useMemo(() => summarizeEventEntries(scopeEntries, now), [now, scopeEntries]);
+  const eventTypes = useMemo(() => getEventTypes(scopeEntries), [scopeEntries]);
 
   const filteredEntries = useMemo(
     () =>
@@ -210,14 +217,32 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   );
   const groups = useMemo(() => groupEventEntries(filteredEntries), [filteredEntries]);
 
+  const entriesWithoutScopeFilter = useMemo(
+    () =>
+      filterEventEntries(allEntries, {
+        period,
+        range,
+        type: typeFilter,
+        scope: "all",
+        search: searchQuery,
+        now,
+      }),
+    [allEntries, now, period, range, searchQuery, typeFilter],
+  );
+  const hasHiddenLinkedMatches =
+    scope === "standalone" && entriesWithoutScopeFilter.some((entry) => entry.isLinked);
+
   const selectedEntries = useMemo(
-    () => allEntries.filter((entry) => selectedIds.has(entry.event.id)),
-    [allEntries, selectedIds],
+    () => filteredEntries.filter((entry) => selectedIds.has(entry.event.id)),
+    [filteredEntries, selectedIds],
   );
   const selectable = canUpdateEvent || canDeleteEvent;
 
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || range !== "any" || typeFilter !== "all" || scope !== "all";
+    Boolean(searchQuery.trim()) ||
+    range !== "any" ||
+    typeFilter !== "all" ||
+    scope !== "standalone";
 
   const rangeOptions = useMemo(
     () => [
@@ -254,9 +279,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
 
   const scopeOptions = useMemo(
     () => [
-      { id: "all" as const, label: t("eventsList.scopeAll") },
-      { id: "linked" as const, label: t("eventsList.scopeLinked") },
       { id: "standalone" as const, label: t("eventsList.scopeStandalone") },
+      { id: "linked" as const, label: t("eventsList.scopeLinked") },
+      { id: "all" as const, label: t("eventsList.scopeAll") },
     ],
     [t],
   );
@@ -366,7 +391,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   };
 
   const handleBatchDelete = async () => {
-    const ids = Array.from(selectedIds);
+    const ids = selectedEntries.map((entry) => entry.event.id);
     await Promise.all(ids.map((id) => agenda.deleteEvent(id)));
     setSelectedIds(new Set());
     setIsBatchDeleteOpen(false);
@@ -408,7 +433,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         onRemove: () => updateParams({ type: null }),
       });
     }
-    if (scope !== "all") {
+    if (scope !== "standalone") {
       const option = scopeOptions.find((item) => item.id === scope);
       if (option) {
         chips.push({
@@ -504,6 +529,18 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
             description={t("eventsList.noMatchDesc")}
             actionLabel={t("eventsList.clearFilters")}
             onAction={clearFilters}
+          />
+        );
+      }
+      if (hasHiddenLinkedMatches) {
+        return (
+          <EmptyState
+            className="my-0 min-h-0 flex-1"
+            icon={<CalendarRange className="h-8 w-8" />}
+            title={t("eventsList.noStandaloneTitle")}
+            description={t("eventsList.noStandaloneDesc")}
+            actionLabel={t("eventsList.showLinked")}
+            onAction={() => updateParams({ scope: "linked" })}
           />
         );
       }
@@ -635,7 +672,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
               ariaLabel={t("eventsList.scopeLabel")}
               options={scopeOptions}
               selected={scope}
-              onChange={(value) => updateParams({ scope: value === "all" ? null : value })}
+              onChange={(value) => updateParams({ scope: value === "standalone" ? null : value })}
             />
             {canCreateEvent ? (
               <Button
@@ -655,7 +692,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
-        {allEntries.length > 0 ? (
+        {scopeEntries.length > 0 ? (
           <Surface variant="default" padding="none" className="mb-6 overflow-hidden">
             <div className="flex flex-col lg:flex-row">
               <div className="min-w-0 flex-1 border-b border-m3-border/60 p-4 lg:border-b-0 lg:border-r">
@@ -718,8 +755,8 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
                   <p className="mt-1 text-title tabular-nums">{summary.nextSevenDaysCount}</p>
                 </div>
                 <div className="px-3 py-3 sm:px-4">
-                  <p className="text-caption">{t("eventsList.statsStandalone")}</p>
-                  <p className="mt-1 text-title tabular-nums">{summary.standaloneCount}</p>
+                  <p className="text-caption">{t("eventsList.statsLinked")}</p>
+                  <p className="mt-1 text-title tabular-nums">{summary.linkedCount}</p>
                 </div>
                 <div className="px-3 py-3 sm:px-4">
                   <p className="text-caption">{t("eventsList.statsOpenRoles")}</p>
@@ -804,8 +841,8 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
       ) : null}
 
       <BatchActionFloatingBar
-        selectedCount={selectedIds.size}
-        selectedLabel={tc("eventsList.selectedCount", selectedIds.size)}
+        selectedCount={selectedEntries.length}
+        selectedLabel={tc("eventsList.selectedCount", selectedEntries.length)}
         onPrint={handlePrintSelected}
         onDelete={canDeleteEvent ? () => setIsBatchDeleteOpen(true) : undefined}
         onCancel={() => setSelectedIds(new Set())}
@@ -866,8 +903,8 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         isOpen={isBatchDeleteOpen}
         onClose={() => setIsBatchDeleteOpen(false)}
         onConfirm={handleBatchDelete}
-        title={t("eventsList.deleteAllTitle", { count: selectedIds.size })}
-        message={t("eventsList.deleteAllMessage", { count: selectedIds.size })}
+        title={t("eventsList.deleteAllTitle", { count: selectedEntries.length })}
+        message={t("eventsList.deleteAllMessage", { count: selectedEntries.length })}
         confirmText={t("eventsList.deleteAll")}
       />
     </div>
