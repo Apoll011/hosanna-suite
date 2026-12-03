@@ -411,7 +411,7 @@ export interface paths {
     put?: never;
     /**
      * Create service
-     * @description Create an order of service with service date and optional element sequence.
+     * @description Create an order of service with service date and optional element sequence. New services start as drafts unless draft=false.
      */
     post: operations["createService"];
     delete?: never;
@@ -434,7 +434,7 @@ export interface paths {
     get: operations["getService"];
     /**
      * Update service
-     * @description Update service details, notes, or archived status with concurrency check.
+     * @description Update service details, notes, draft state, or archived status with concurrency check.
      */
     put: operations["updateService"];
     post?: never;
@@ -1204,6 +1204,11 @@ export interface components {
        * @default false
        */
       archived: boolean;
+      /**
+       * @description Draft flag; published when false and not archived
+       * @default true
+       */
+      draft: boolean;
       /**
        * Format: date-time
        * @description Creation timestamp (ISO 8601)
@@ -2327,6 +2332,8 @@ export interface operations {
           name: string;
           date: string;
           notes?: string;
+          /** @default true */
+          draft?: boolean;
           elements?: components["schemas"]["ServiceElement"][];
         };
       };
@@ -2383,6 +2390,7 @@ export interface operations {
           date?: string;
           notes?: string;
           archived?: boolean;
+          draft?: boolean;
           elements?: {
             id: string;
             /** @enum {string} */

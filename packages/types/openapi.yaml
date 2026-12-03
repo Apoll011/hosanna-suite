@@ -863,7 +863,7 @@ paths:
                 $ref: "#/components/schemas/Service"
       tags:
         - Services
-      description: Create an order of service with service date and optional element sequence.
+      description: Create an order of service with service date and optional element sequence. New services start as drafts unless draft=false.
       operationId: createService
       security: *a3
       requestBody:
@@ -882,6 +882,9 @@ paths:
                   type: string
                 notes:
                   type: string
+                draft:
+                  type: boolean
+                  default: true
                 elements:
                   type: array
                   items:
@@ -920,7 +923,7 @@ paths:
                 $ref: "#/components/schemas/Service"
       tags:
         - Services
-      description: Update service details, notes, or archived status with concurrency check.
+      description: Update service details, notes, draft state, or archived status with concurrency check.
       operationId: updateService
       security: *a3
       parameters: *a7
@@ -943,6 +946,8 @@ paths:
                 notes:
                   type: string
                 archived:
+                  type: boolean
+                draft:
                   type: boolean
                 elements:
                   type: array
@@ -2438,6 +2443,10 @@ components:
         archived:
           default: false
           description: Archived service flag
+          type: boolean
+        draft:
+          default: true
+          description: Draft flag; published when false and not archived
           type: boolean
         createdAt:
           type: string
