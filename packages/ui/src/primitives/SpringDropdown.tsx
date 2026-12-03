@@ -114,12 +114,16 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
     const openUp = spaceBelow < menuHeight + MENU_GAP && rect.top > menuHeight + MENU_GAP;
     menu.style.width = `${width}px`;
     menu.style.left = `${clamp(rect.left, 8, window.innerWidth - width - 8)}px`;
+    menu.dataset.placement = openUp ? "up" : "down";
+    menu.style.transformOrigin = openUp ? "50% 100%" : "50% 0%";
     if (openUp) {
-      menu.style.top = `${Math.max(8, rect.top - MENU_GAP - menuHeight)}px`;
-      menu.style.transformOrigin = "50% 100%";
+      // Anchor the trigger-side edge so the opening height grows away from the trigger.
+      const top = Math.max(8, rect.top - MENU_GAP - menuHeight);
+      menu.style.top = "";
+      menu.style.bottom = `${window.innerHeight - top - menuHeight}px`;
     } else {
+      menu.style.bottom = "";
       menu.style.top = `${rect.bottom + MENU_GAP}px`;
-      menu.style.transformOrigin = "50% 0%";
     }
   }, [menuHeight]);
 
