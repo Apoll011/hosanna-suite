@@ -18,7 +18,6 @@ import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import {
   useAgenda,
   useAgendaNotifications,
-  useOrgSettings,
   useServices,
 } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
@@ -41,7 +40,6 @@ export function CalendarPage() {
   const { organization } = useAuth();
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
-  const { settings: orgSettings } = useOrgSettings();
   const { settings: planningSettings } = usePlanningSettings();
   const store = useAgenda();
   const { printEvent } = usePrint();
@@ -244,7 +242,7 @@ export function CalendarPage() {
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
           fillAvailableSpace
           locale={locale}
-          weekStartsOn={orgSettings.general.weekStartsOn}
+          weekStartsOn={planningSettings.weekStartsOn}
           events={store.events}
           categories={store.categories}
           users={memberUsers}

@@ -12,11 +12,13 @@ export type CalendarView = TCalendarView;
 export type PlanningSettings = {
   sidebarCollapsed: boolean;
   calendarView: CalendarView;
+  weekStartsOn: number;
 };
 
 export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
   sidebarCollapsed: false,
   calendarView: "month",
+  weekStartsOn: 1,
 };
 
 export const planningSettingsScope = defineAppSettingsScope<PlanningSettings>({

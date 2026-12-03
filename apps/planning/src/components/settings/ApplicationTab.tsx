@@ -9,8 +9,8 @@ import {
   usePlanningSettings,
 } from "@/src/lib/planningSettings";
 import type { CalendarView } from "@/src/lib/planningSettings";
-import { Surface } from "@hosanna/ui";
-import { CalendarDays, LayoutPanelLeft, RotateCcw, Smartphone } from "lucide-react";
+import { SpringDropdown, Surface, type SpringDropdownOption } from "@hosanna/ui";
+import { CalendarDays, CalendarRange, LayoutPanelLeft, RotateCcw, Smartphone } from "lucide-react";
 import React from "react";
 import { useSync } from "../../contexts/SyncContext";
 
@@ -28,8 +28,7 @@ const CALENDAR_VIEW_LABEL_KEYS = {
   year: "settings.app.calendarViews.year",
 } as const;
 
-const inputClass =
-  "w-full rounded-md border border-m3-border bg-m3-card text-m3-text text-sm px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-m3-primary/25 focus:border-m3-primary disabled:opacity-60 disabled:bg-m3-sidebar transition-colors";
+type WeekStartValue = "0" | "1" | "6";
 
 export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
   const { t } = useI18n();
@@ -37,6 +36,19 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
   const { settings, updateSetting, updateSettings } = usePlanningSettings();
 
   if (!active) return null;
+
+  const calendarViewOptions: SpringDropdownOption<CalendarView>[] = CALENDAR_VIEWS.map(
+    (view) => ({
+      id: view,
+      label: t(CALENDAR_VIEW_LABEL_KEYS[view]),
+    }),
+  );
+
+  const weekStartOptions: SpringDropdownOption<WeekStartValue>[] = [
+    { id: "1", label: t("settings.app.weekStartMonday") },
+    { id: "0", label: t("settings.app.weekStartSunday") },
+    { id: "6", label: t("settings.app.weekStartSaturday") },
+  ];
 
   const save = () => {
     showToast({ type: "success", title: t("settings.saved") });
@@ -96,25 +108,47 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
             </span>
           </div>
 
-          <label className="block text-label mb-1.5" htmlFor="planning-calendar-view">
-            {t("settings.app.calendarViewLabel")}
-          </label>
-          <select
-            id="planning-calendar-view"
-            value={settings.calendarView}
-            onChange={(e) => {
-              updateSetting("calendarView", e.target.value as CalendarView);
+          <p className="text-label mb-1.5">{t("settings.app.calendarViewLabel")}</p>
+          <SpringDropdown<CalendarView>
+            mode="single"
+            ariaLabel={t("settings.app.calendarViewLabel")}
+            options={calendarViewOptions}
+            selected={settings.calendarView}
+            onChange={(view) => {
+              updateSetting("calendarView", view);
               save();
             }}
-            className={`${inputClass} max-w-56`}
-          >
-            {CALENDAR_VIEWS.map((view) => (
-              <option key={view} value={view}>
-                {t(CALENDAR_VIEW_LABEL_KEYS[view])}
-              </option>
-            ))}
-          </select>
+            className="max-w-56"
+          />
           <p className="text-caption mt-2">{t("settings.app.calendarViewHint")}</p>
+        </Surface>
+
+        <Surface className="h-full xl:col-span-2">
+          <div className="flex items-start justify-between gap-4 mb-6">
+            <div>
+              <h2 className="text-title text-m3-text flex items-center gap-2">
+                <CalendarRange className="w-5 h-5 text-m3-primary" />
+                {t("settings.app.weekStartsOn")}
+              </h2>
+              <p className="mt-1 text-muted">{t("settings.app.weekStartsOnDesc")}</p>
+            </div>
+            <span className="text-caption bg-m3-sidebar text-m3-secondary px-3 py-1.5 rounded-md flex items-center gap-1.5 shrink-0">
+              <Smartphone className="w-3.5 h-3.5" />
+              {t("settings.app.onDevice")}
+            </span>
+          </div>
+
+          <SpringDropdown<WeekStartValue>
+            mode="single"
+            ariaLabel={t("settings.app.weekStartsOn")}
+            options={weekStartOptions}
+            selected={String(settings.weekStartsOn) as WeekStartValue}
+            onChange={(value) => {
+              updateSetting("weekStartsOn", Number(value));
+              save();
+            }}
+            className="max-w-56"
+          />
         </Surface>
       </div>
 

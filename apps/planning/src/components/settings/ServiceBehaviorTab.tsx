@@ -15,7 +15,6 @@ import {
 } from "@hosanna/ui";
 import { useOrgSettings } from "@hosanna/workspace-data/react";
 import {
-  CalendarDays,
   Clock,
   Loader2,
   Lock,
@@ -153,26 +152,6 @@ export const ServiceBehaviorTab: React.FC<ServiceBehaviorTabProps> = ({ active }
             onChange={(e) => update("services", "usualStartTime", e.target.value || "10:00")}
             className={`${inputClass} max-w-48`}
           />
-        </Surface>
-
-        <Surface className="h-full">
-          <div className="mb-6">
-            <h2 className="text-title text-m3-text flex items-center gap-2">
-              <CalendarDays className="w-5 h-5 text-m3-primary" />
-              {t("settings.services.weekStartsOn")}
-            </h2>
-            <p className="mt-1 text-muted">{t("settings.services.weekStartsOnDesc")}</p>
-          </div>
-          <select
-            value={settings.general.weekStartsOn}
-            disabled={!canManageOrg || isSaving}
-            onChange={(e) => update("general", "weekStartsOn", Number(e.target.value))}
-            className={`${inputClass} max-w-48`}
-          >
-            <option value={1}>{t("settings.services.weekStartMonday")}</option>
-            <option value={0}>{t("settings.services.weekStartSunday")}</option>
-            <option value={6}>{t("settings.services.weekStartSaturday")}</option>
-          </select>
         </Surface>
 
         <Surface className="h-full">

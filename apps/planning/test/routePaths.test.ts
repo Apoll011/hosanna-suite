@@ -156,6 +156,7 @@ test("Planning settings scope defaults and updates local preferences", () => {
   assert.deepEqual(DEFAULT_PLANNING_SETTINGS, {
     sidebarCollapsed: false,
     calendarView: "month",
+    weekStartsOn: 1,
   });
   planningSettings.setKey("sidebarCollapsed", true);
   assert.equal(planningSettings.get().sidebarCollapsed, true);
@@ -163,6 +164,9 @@ test("Planning settings scope defaults and updates local preferences", () => {
   planningSettings.setKey("calendarView", "week");
   assert.equal(planningSettings.get().calendarView, "week");
   planningSettings.setKey("calendarView", "month");
+  planningSettings.setKey("weekStartsOn", 0);
+  assert.equal(planningSettings.get().weekStartsOn, 0);
+  planningSettings.setKey("weekStartsOn", 1);
 });
 
 test("Planning settings scope does not leak into other apps", () => {
@@ -176,6 +180,10 @@ test("Planning settings scope does not leak into other apps", () => {
   assert.equal(getAppSettings(other).sidebarCollapsed, false);
   assert.equal(getPersonalSettings().apps?.planning?.sidebarCollapsed, true);
   planningSettings.setKey("sidebarCollapsed", false);
+  planningSettings.setKey("weekStartsOn", 0);
+  assert.equal((getAppSettings(other) as Record<string, unknown>).weekStartsOn, undefined);
+  assert.equal(getPersonalSettings().apps?.planning?.weekStartsOn, 0);
+  planningSettings.setKey("weekStartsOn", 1);
 });
 
 test("Planning settings tabs enforce role and connection scope", () => {
