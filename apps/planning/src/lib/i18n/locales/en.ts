@@ -50,8 +50,8 @@ export const en: typeof pt = {
       sidebarCollapsed: "Collapsed sidebar",
       sidebarCollapsedDesc:
         "Keeps the navigation menu compact to give the calendar and services more room.",
-      calendarViewTitle: "Calendar view",
-      calendarViewDesc: "Choose the view used when opening the calendar.",
+      calendarTitle: "Calendar",
+      calendarDesc: "Default view and first day of the week on this device.",
       calendarViewLabel: "Default view",
       calendarViewHint: "You can change the view at any time inside the calendar.",
       weekStartsOn: "Week starts on",

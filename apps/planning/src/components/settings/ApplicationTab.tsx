@@ -4,10 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import {
-  DEFAULT_PLANNING_SETTINGS,
-  usePlanningSettings,
-} from "@/src/lib/planningSettings";
+import { DEFAULT_PLANNING_SETTINGS, usePlanningSettings } from "@/src/lib/planningSettings";
 import type { CalendarView } from "@/src/lib/planningSettings";
 import { SpringDropdown, Surface, type SpringDropdownOption } from "@hosanna/ui";
 import { CalendarDays, CalendarRange, LayoutPanelLeft, RotateCcw, Smartphone } from "lucide-react";
@@ -37,12 +34,10 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
 
   if (!active) return null;
 
-  const calendarViewOptions: SpringDropdownOption<CalendarView>[] = CALENDAR_VIEWS.map(
-    (view) => ({
-      id: view,
-      label: t(CALENDAR_VIEW_LABEL_KEYS[view]),
-    }),
-  );
+  const calendarViewOptions: SpringDropdownOption<CalendarView>[] = CALENDAR_VIEWS.map((view) => ({
+    id: view,
+    label: t(CALENDAR_VIEW_LABEL_KEYS[view]),
+  }));
 
   const weekStartOptions: SpringDropdownOption<WeekStartValue>[] = [
     { id: "1", label: t("settings.app.weekStartMonday") },
@@ -56,8 +51,8 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
 
   return (
     <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <Surface className="h-full">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+        <Surface>
           <div className="flex items-start justify-between gap-4 mb-6">
             <div>
               <h2 className="text-title text-m3-text flex items-center gap-2">
@@ -93,14 +88,14 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
           </label>
         </Surface>
 
-        <Surface className="h-full">
+        <Surface>
           <div className="flex items-start justify-between gap-4 mb-6">
             <div>
               <h2 className="text-title text-m3-text flex items-center gap-2">
                 <CalendarDays className="w-5 h-5 text-m3-primary" />
-                {t("settings.app.calendarViewTitle")}
+                {t("settings.app.calendarTitle")}
               </h2>
-              <p className="mt-1 text-muted">{t("settings.app.calendarViewDesc")}</p>
+              <p className="mt-1 text-muted">{t("settings.app.calendarDesc")}</p>
             </div>
             <span className="text-caption bg-m3-sidebar text-m3-secondary px-3 py-1.5 rounded-md flex items-center gap-1.5 shrink-0">
               <Smartphone className="w-3.5 h-3.5" />
@@ -108,47 +103,42 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
             </span>
           </div>
 
-          <p className="text-label mb-1.5">{t("settings.app.calendarViewLabel")}</p>
-          <SpringDropdown<CalendarView>
-            mode="single"
-            ariaLabel={t("settings.app.calendarViewLabel")}
-            options={calendarViewOptions}
-            selected={settings.calendarView}
-            onChange={(view) => {
-              updateSetting("calendarView", view);
-              save();
-            }}
-            className="max-w-56"
-          />
-          <p className="text-caption mt-2">{t("settings.app.calendarViewHint")}</p>
-        </Surface>
-
-        <Surface className="h-full xl:col-span-2">
-          <div className="flex items-start justify-between gap-4 mb-6">
+          <div className="space-y-5">
             <div>
-              <h2 className="text-title text-m3-text flex items-center gap-2">
-                <CalendarRange className="w-5 h-5 text-m3-primary" />
-                {t("settings.app.weekStartsOn")}
-              </h2>
-              <p className="mt-1 text-muted">{t("settings.app.weekStartsOnDesc")}</p>
+              <span className="block text-label mb-1.5">{t("settings.app.calendarViewLabel")}</span>
+              <SpringDropdown<CalendarView>
+                mode="single"
+                ariaLabel={t("settings.app.calendarViewLabel")}
+                options={calendarViewOptions}
+                selected={settings.calendarView}
+                onChange={(view) => {
+                  updateSetting("calendarView", view);
+                  save();
+                }}
+                className="max-w-56"
+              />
+              <p className="text-caption mt-1.5">{t("settings.app.calendarViewHint")}</p>
             </div>
-            <span className="text-caption bg-m3-sidebar text-m3-secondary px-3 py-1.5 rounded-md flex items-center gap-1.5 shrink-0">
-              <Smartphone className="w-3.5 h-3.5" />
-              {t("settings.app.onDevice")}
-            </span>
-          </div>
 
-          <SpringDropdown<WeekStartValue>
-            mode="single"
-            ariaLabel={t("settings.app.weekStartsOn")}
-            options={weekStartOptions}
-            selected={String(settings.weekStartsOn) as WeekStartValue}
-            onChange={(value) => {
-              updateSetting("weekStartsOn", Number(value));
-              save();
-            }}
-            className="max-w-56"
-          />
+            <div className="border-t border-m3-border pt-5">
+              <span className="flex items-center gap-1.5 text-label mb-1.5">
+                <CalendarRange className="w-4 h-4 text-m3-secondary" />
+                {t("settings.app.weekStartsOn")}
+              </span>
+              <SpringDropdown<WeekStartValue>
+                mode="single"
+                ariaLabel={t("settings.app.weekStartsOn")}
+                options={weekStartOptions}
+                selected={String(settings.weekStartsOn) as WeekStartValue}
+                onChange={(value) => {
+                  updateSetting("weekStartsOn", Number(value));
+                  save();
+                }}
+                className="max-w-56"
+              />
+              <p className="text-caption mt-1.5">{t("settings.app.weekStartsOnDesc")}</p>
+            </div>
+          </div>
         </Surface>
       </div>
 

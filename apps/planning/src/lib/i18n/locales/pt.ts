@@ -49,8 +49,8 @@ export const pt = {
       sidebarCollapsed: "Barra lateral recolhida",
       sidebarCollapsedDesc:
         "Mantém o menu lateral compacto para dar mais espaço ao calendário e aos cultos.",
-      calendarViewTitle: "Vista do calendário",
-      calendarViewDesc: "Escolha a vista usada ao abrir o calendário.",
+      calendarTitle: "Calendário",
+      calendarDesc: "Vista predefinida e primeiro dia da semana neste dispositivo.",
       calendarViewLabel: "Vista predefinida",
       calendarViewHint: "Pode alterar a vista a qualquer momento dentro do calendário.",
       weekStartsOn: "Início da semana",

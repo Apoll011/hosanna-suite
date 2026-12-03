@@ -51,8 +51,8 @@ export const es: typeof pt = {
       sidebarCollapsed: "Barra lateral plegada",
       sidebarCollapsedDesc:
         "Mantiene el menú lateral compacto para dar más espacio al calendario y a los cultos.",
-      calendarViewTitle: "Vista del calendario",
-      calendarViewDesc: "Elige la vista que se usa al abrir el calendario.",
+      calendarTitle: "Calendario",
+      calendarDesc: "Vista predeterminada y primer día de la semana en este dispositivo.",
       calendarViewLabel: "Vista predeterminada",
       calendarViewHint: "Puedes cambiar la vista en cualquier momento dentro del calendario.",
       weekStartsOn: "Inicio de la semana",
