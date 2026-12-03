@@ -67,7 +67,6 @@ import {
   CalendarDays,
   ChevronDown,
   Clock,
-  Edit3,
   FileText,
   GripVertical,
   Loader2,
@@ -94,13 +93,6 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 import { track } from "../../lib/posthog";
 import {
-  AnnouncementModal,
-  CustomModal,
-  MessageModal,
-  ScriptureModal,
-  WelcomeModal,
-} from "@hosanna/ui";
-import {
   elementsMatch,
   eventDefaultsForService,
   findLinkedEvent,
@@ -117,17 +109,8 @@ import {
 } from "../../utils/servicePlannerModel";
 import { toDateKey } from "../../utils/serviceListModel";
 
-type ModalType = "welcome" | "scripture" | "message" | "announcement" | "custom" | null;
 type ElementType = ServiceElement["type"];
 type SaveState = "idle" | "saving" | "saved" | "error";
-
-const KNOWN_MODAL_TYPES: ElementType[] = [
-  "welcome",
-  "scripture",
-  "message",
-  "announcement",
-  "custom",
-];
 
 const ELEMENT_TONE: Record<
   ElementType,
@@ -273,7 +256,6 @@ interface OrderRowProps {
   canEdit: boolean;
   onSelect: () => void;
   onMove: (direction: -1 | 1) => void;
-  onEdit: () => void;
   onInsertAfter: (position: { x: number; y: number }) => void;
   onRemove: () => void;
   onRestoreSong: (songId: string) => Promise<void>;
@@ -290,7 +272,6 @@ const OrderRow: React.FC<OrderRowProps> = ({
   canEdit,
   onSelect,
   onMove,
-  onEdit,
   onInsertAfter,
   onRemove,
   onRestoreSong,
@@ -370,6 +351,11 @@ const OrderRow: React.FC<OrderRowProps> = ({
   return (
     <div
       ref={rowRef}
+      onContextMenu={(contextEvent) => {
+        contextEvent.preventDefault();
+        setMenuPos({ x: contextEvent.clientX, y: contextEvent.clientY });
+        setMenuOpen(true);
+      }}
       className={`group relative flex flex-col transition-colors ${
         isDragging ? "opacity-40" : "opacity-100"
       } ${selected ? "bg-m3-primary/5" : "hover:bg-m3-hover/60"} ${
@@ -590,18 +576,6 @@ const OrderRow: React.FC<OrderRowProps> = ({
             <PanelRight className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
             {t("serviceDetailV2.openInspector")}
           </ContextMenuItem>
-          {element.type !== "song" && (
-            <ContextMenuItem
-              disabled={!canEdit}
-              onClick={() => {
-                setMenuOpen(false);
-                onEdit();
-              }}
-            >
-              <Edit3 className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
-              {t("serviceDetailPage.editElement")}
-            </ContextMenuItem>
-          )}
           <ContextMenuItem
             disabled={!canEdit}
             onClick={() => {
@@ -791,10 +765,6 @@ export const ServiceDetailPageV2: React.FC = () => {
   const [appliedUpdatedAt, setAppliedUpdatedAt] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
-  const [activeModal, setActiveModal] = useState<ModalType>(null);
-  const [editingElement, setEditingElement] = useState<ServiceElement | null>(null);
-  const [insertAfterId, setInsertAfterId] = useState<string | null>(null);
-
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [addMenu, setAddMenu] = useState<{ afterId: string | null; x: number; y: number } | null>(
     null,
@@ -814,6 +784,7 @@ export const ServiceDetailPageV2: React.FC = () => {
   const [isDropTargetActive, setIsDropTargetActive] = useState(false);
   const dropContainerRef = useRef<HTMLDivElement>(null);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isUnpublishing, setIsUnpublishing] = useState(false);
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
 
@@ -883,7 +854,7 @@ export const ServiceDetailPageV2: React.FC = () => {
     const notesDirty = generalNotes !== (service?.notes ?? "");
     return !elementsMatch(elements, sortedServiceElements) || notesDirty;
   }, [elements, sortedServiceElements, generalNotes, service?.notes]);
-  if (service && !activeModal && service.updatedAt !== appliedUpdatedAt) {
+  if (service && service.updatedAt !== appliedUpdatedAt) {
     setAppliedUpdatedAt(service.updatedAt);
     if (!hydrated || !dirty) {
       setHydrated(true);
@@ -1004,30 +975,6 @@ export const ServiceDetailPageV2: React.FC = () => {
     () => elements.find((element) => element.id === selectedId) ?? null,
     [elements, selectedId],
   );
-
-  const newGenericInitial = useMemo(() => {
-    if (editingElement) {
-      return {
-        title: editingElement.title,
-        content: editingElement.content || "",
-        passage: editingElement.passage || "",
-        notes: editingElement.notes || "",
-        duration: Number(editingElement.duration || 0),
-      };
-    }
-    return {
-      title: "",
-      content: "",
-      passage: "",
-      notes: "",
-      duration: orgSettings.services.songDuration,
-    };
-  }, [editingElement, orgSettings.services.songDuration]);
-
-  const newMessageInitial = useMemo(() => {
-    if (editingElement) return newGenericInitial;
-    return { ...newGenericInitial, duration: orgSettings.services.sermonDuration };
-  }, [editingElement, newGenericInitial, orgSettings.services.sermonDuration]);
 
   const timing = useMemo(
     () =>
@@ -1198,50 +1145,34 @@ export const ServiceDetailPageV2: React.FC = () => {
     addSongRef.current = handleAddSongToService;
   });
 
-  const handleModalSave = async (
-    type: ElementType,
-    data: { title: string; content?: string; passage?: string; notes?: string; duration?: number },
-  ) => {
+  const handleAddElement = async (type: ElementType, afterId: string | null) => {
     const previousElements = [...elementsRef.current];
-    let next: ServiceElement[];
-
-    if (editingElement) {
-      next = patchServiceElement(previousElements, editingElement.id, {
-        title: data.title,
-        content: data.content || "",
-        passage: data.passage || "",
-        notes: data.notes || "",
-        duration: data.duration ?? Number(editingElement.duration || 0),
-      });
-    } else {
-      const created: ServiceElement = {
-        id: crypto.randomUUID(),
-        type,
-        title: data.title,
-        content: data.content || "",
-        passage: data.passage || "",
-        notes: data.notes || "",
-        position: previousElements.length,
-        duration: data.duration || 0,
-      };
-      const anchorIndex = insertAfterId
-        ? previousElements.findIndex((element) => element.id === insertAfterId)
-        : -1;
-      const beforeId = anchorIndex >= 0 ? (previousElements[anchorIndex + 1]?.id ?? null) : null;
-      next = insertServiceElement(previousElements, created, beforeId);
-    }
-
+    const created: ServiceElement = {
+      id: crypto.randomUUID(),
+      type,
+      title: elementLabel(type, t),
+      content: "",
+      passage: "",
+      notes: "",
+      position: previousElements.length,
+      duration:
+        type === "message"
+          ? orgSettings.services.sermonDuration
+          : orgSettings.services.songDuration,
+    };
+    const anchorIndex = afterId
+      ? previousElements.findIndex((element) => element.id === afterId)
+      : -1;
+    const beforeId = anchorIndex >= 0 ? (previousElements[anchorIndex + 1]?.id ?? null) : null;
+    const next = insertServiceElement(previousElements, created, beforeId);
     const saved = await commitElements(next, previousElements);
     if (!saved) return;
 
-    if (!editingElement) {
-      track("service_element_added", { element_type: type });
-      if (!orgSettings.services.autoSave)
-        setAnnouncement(t("serviceDetailV2.addedAnnouncement", { title: data.title }));
-    }
-    setActiveModal(null);
-    setEditingElement(null);
-    setInsertAfterId(null);
+    track("service_element_added", { element_type: type });
+    setAnnouncement(t("serviceDetailV2.addedAnnouncement", { title: created.title }));
+    setSelectedId(created.id);
+    setInspectorOpen(true);
+    if (!isWide) setLibraryOpen(false);
   };
 
   if (isLoading) {
@@ -1287,6 +1218,22 @@ export const ServiceDetailPageV2: React.FC = () => {
       showToast(t("serviceDetailPage.publishError"), "error");
     } finally {
       setIsPublishing(false);
+    }
+  };
+
+  const handleMoveToDraft = async () => {
+    setIsUnpublishing(true);
+    try {
+      await updateService(
+        { id: service.id, data: { draft: true, updatedAt: service.updatedAt } },
+        { silent: true },
+      );
+      showToast(t("serviceDetailV2.backToDraftSuccess"), "success");
+      track("service_unpublished");
+    } catch {
+      showToast(t("serviceDetailV2.backToDraftError"), "error");
+    } finally {
+      setIsUnpublishing(false);
     }
   };
 
@@ -1338,24 +1285,27 @@ export const ServiceDetailPageV2: React.FC = () => {
     track("service_element_reordered");
   };
 
-  const handlePatchSelected = async (patch: Partial<ServiceElement>): Promise<boolean> => {
-    if (!selectedId) return false;
-    return commitElements(patchServiceElement(elementsRef.current, selectedId, patch));
+  const handlePatchElement = async (
+    elementId: string,
+    patch: Partial<ServiceElement>,
+  ): Promise<boolean> => {
+    if (!elementsRef.current.some((element) => element.id === elementId)) return false;
+    return commitElements(patchServiceElement(elementsRef.current, elementId, patch));
   };
 
-  const openAddModal = (type: ModalType, afterId: string | null = null) => {
-    setEditingElement(null);
-    setInsertAfterId(afterId);
-    setActiveModal(type);
-  };
-
-  const openEditModal = (element: ServiceElement) => {
-    if (element.type === "song") {
-      setSelectedId(element.id);
-      return;
+  const runSynced = async (action: () => Promise<unknown>) => {
+    setSaveState("saving");
+    try {
+      await action();
+      setSaveState("saved");
+    } catch (error) {
+      setSaveState("error");
+      showToast(
+        t("serviceDetailV2.eventSaveError"),
+        "error",
+      );
+      throw error;
     }
-    setEditingElement(element);
-    setActiveModal(KNOWN_MODAL_TYPES.includes(element.type) ? element.type : "custom");
   };
 
   const handleOpenLibrary = () => {
@@ -1391,37 +1341,53 @@ export const ServiceDetailPageV2: React.FC = () => {
   const handleSaveEvent = async (draft: EventDraft) => {
     if (!linkedEvent) return;
     const minutes = Number(draft.durationMinutes);
-    await agenda.updateEvent(linkedEvent.id, {
-      title: draft.title,
-      type: draft.type,
-      date: draft.date,
-      time: draft.time,
-      durationMinutes: minutes,
-      location: draft.location.trim() || null,
-      notes: draft.notes.trim() || null,
-      color: draft.color,
-    });
+    const title = draft.title.trim();
+    const dateChanged = draft.date !== toDateKey(linkedEvent.date);
 
-    if (draft.date !== toDateKey(linkedEvent.date) && canUpdateService) {
-      await updateService({
-        id: service.id,
-        data: {
-          name: service.name,
-          date: new Date(`${draft.date}T00:00:00`).toISOString(),
-          updatedAt: service.updatedAt,
+    setSaveState("saving");
+    try {
+      await agenda.updateEvent(
+        linkedEvent.id,
+        {
+          title,
+          type: draft.type,
+          date: draft.date,
+          time: draft.time,
+          durationMinutes: minutes,
+          location: draft.location.trim() || null,
+          notes: draft.notes.trim() || null,
+          color: draft.color,
         },
-      });
-    }
+        { silent: true },
+      );
 
-    const changes: { date?: boolean; location?: boolean } = {};
-    if (draft.date !== toDateKey(linkedEvent.date) || draft.time !== linkedEvent.time) {
-      changes.date = true;
+      const nameChanged = title !== service.name;
+      if (canUpdateService && (nameChanged || dateChanged)) {
+        await updateService(
+          {
+            id: service.id,
+            data: {
+              name: nameChanged ? title : service.name,
+              ...(dateChanged
+                ? { date: new Date(`${draft.date}T00:00:00`).toISOString() }
+                : {}),
+              updatedAt: service.updatedAt,
+            },
+          },
+          { silent: true },
+        );
+      }
+
+      const changes: { date?: boolean; location?: boolean } = {};
+      if (dateChanged || draft.time !== linkedEvent.time) changes.date = true;
+      if (draft.location.trim() !== (linkedEvent.location ?? "").trim()) changes.location = true;
+      if (changes.date || changes.location) notifications.markChanged(linkedEvent.id, changes);
+
+      setSaveState("saved");
+    } catch (error) {
+      setSaveState("error");
+      throw error;
     }
-    if (draft.location.trim() !== (linkedEvent.location ?? "").trim()) changes.location = true;
-    if (changes.date || changes.location) {
-      notifications.markChanged(linkedEvent.id, changes);
-    }
-    showToast(t("serviceDetailV2.eventSaved"), "success");
   };
 
   const editingAssigneesResponsibility = editingAssigneesFor
@@ -1464,17 +1430,21 @@ export const ServiceDetailPageV2: React.FC = () => {
         const affected = responsibility
           ? groupAssignees(responsibility.assignees, label, isReachable)
           : [];
-        await agenda.removeResponsibility(linkedEvent.id, pendingResponsibilityRemoval.respId);
+        await runSynced(() =>
+          agenda.removeResponsibility(linkedEvent.id, pendingResponsibilityRemoval.respId),
+        );
         setPendingResponsibilityRemoval(null);
         if (notify && affected.length > 0) {
           await notifications.notifyRemoval(affected).catch(() => undefined);
         }
       } else {
         const affected = groupAssignees(pendingResponsibilityRemoval.removed, label, isReachable);
-        await agenda.updateResponsibilityAssignees(
-          linkedEvent.id,
-          pendingResponsibilityRemoval.respId,
-          pendingResponsibilityRemoval.next,
+        await runSynced(() =>
+          agenda.updateResponsibilityAssignees(
+            linkedEvent.id,
+            pendingResponsibilityRemoval.respId,
+            pendingResponsibilityRemoval.next,
+          ),
         );
         setPendingResponsibilityRemoval(null);
         if (notify && affected.length > 0) {
@@ -1486,7 +1456,7 @@ export const ServiceDetailPageV2: React.FC = () => {
     }
   };
 
-  const addMenuItems: Array<{ type: ModalType; label: string; icon: React.ReactNode }> = [
+  const addMenuItems: Array<{ type: ElementType; label: string; icon: React.ReactNode }> = [
     {
       type: "welcome",
       label: t("serviceDetailPage.addWelcome"),
@@ -1608,11 +1578,6 @@ export const ServiceDetailPageV2: React.FC = () => {
                     ? t("serviceDetailPage.statusDraft")
                     : t("serviceDetailPage.statusPublished")}
               </Badge>
-              {linkedEvent ? (
-                <Badge variant="accent">{t("serviceDetailV2.eventLinkedShort")}</Badge>
-              ) : (
-                <Badge variant="neutral">{t("serviceDetailV2.noLinkedEvent")}</Badge>
-              )}
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption">
               <span>{dateLabel}</span>
@@ -1675,6 +1640,25 @@ export const ServiceDetailPageV2: React.FC = () => {
                 }
               >
                 {isPublishing ? t("serviceDetailPage.publishing") : t("serviceDetailPage.publish")}
+              </Button>
+            )}
+
+            {!service.draft && !service.archived && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => void handleMoveToDraft()}
+                disabled={isUnpublishing || !canUpdateService}
+                title={t("serviceDetailV2.backToDraftHint")}
+                icon={
+                  isUnpublishing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  )
+                }
+              >
+                <span className="hidden sm:inline">{t("serviceDetailV2.backToDraft")}</span>
               </Button>
             )}
 
@@ -1990,7 +1974,6 @@ export const ServiceDetailPageV2: React.FC = () => {
                             if (!isWide) setLibraryOpen(false);
                           }}
                           onMove={(direction) => void handleMoveElement(element.id, direction)}
-                          onEdit={() => openEditModal(element)}
                           onInsertAfter={(position) =>
                             setAddMenu({ afterId: element.id, ...position })
                           }
@@ -2044,10 +2027,7 @@ export const ServiceDetailPageV2: React.FC = () => {
                       : undefined
                   }
                   onClose={() => setInspectorOpen(false)}
-                  onSave={handlePatchSelected}
-                  onEditDetails={() => {
-                    if (selectedElement) openEditModal(selectedElement);
-                  }}
+                  onSave={handlePatchElement}
                 />
               </div>
             </aside>
@@ -2140,7 +2120,7 @@ export const ServiceDetailPageV2: React.FC = () => {
               onClick={() => {
                 const afterId = addMenu.afterId;
                 setAddMenu(null);
-                if (item.type) openAddModal(item.type, afterId);
+                void handleAddElement(item.type, afterId);
               }}
             >
               <span className="text-m3-secondary">{item.icon}</span>
@@ -2149,57 +2129,6 @@ export const ServiceDetailPageV2: React.FC = () => {
           ))}
         </ContextMenuSurface>
       )}
-
-      <WelcomeModal
-        isOpen={activeModal === "welcome"}
-        onClose={() => {
-          setActiveModal(null);
-          setEditingElement(null);
-          setInsertAfterId(null);
-        }}
-        onSave={(data) => handleModalSave("welcome", data)}
-        initial={newGenericInitial}
-      />
-      <ScriptureModal
-        isOpen={activeModal === "scripture"}
-        onClose={() => {
-          setActiveModal(null);
-          setEditingElement(null);
-          setInsertAfterId(null);
-        }}
-        onSave={(data) => handleModalSave("scripture", data)}
-        initial={newGenericInitial}
-      />
-      <MessageModal
-        isOpen={activeModal === "message"}
-        onClose={() => {
-          setActiveModal(null);
-          setEditingElement(null);
-          setInsertAfterId(null);
-        }}
-        onSave={(data) => handleModalSave("message", data)}
-        initial={newMessageInitial}
-      />
-      <AnnouncementModal
-        isOpen={activeModal === "announcement"}
-        onClose={() => {
-          setActiveModal(null);
-          setEditingElement(null);
-          setInsertAfterId(null);
-        }}
-        onSave={(data) => handleModalSave("announcement", data)}
-        initial={newGenericInitial}
-      />
-      <CustomModal
-        isOpen={activeModal === "custom"}
-        onClose={() => {
-          setActiveModal(null);
-          setEditingElement(null);
-          setInsertAfterId(null);
-        }}
-        onSave={(data) => handleModalSave("custom", data)}
-        initial={newGenericInitial}
-      />
 
       {linkedEvent && (
         <AddResponsibilityModal
@@ -2211,7 +2140,7 @@ export const ServiceDetailPageV2: React.FC = () => {
           )}
           manualSuggestions={agenda.manualAssignees}
           onSubmit={async (categoryId: string, assignees: Assignee[]) => {
-            await agenda.addResponsibility(linkedEvent.id, categoryId, assignees);
+            await runSynced(() => agenda.addResponsibility(linkedEvent.id, categoryId, assignees));
             setIsAddingResponsibility(false);
           }}
         />
@@ -2244,10 +2173,12 @@ export const ServiceDetailPageV2: React.FC = () => {
               });
               return;
             }
-            await agenda.updateResponsibilityAssignees(
-              linkedEvent.id,
-              editingAssigneesResponsibility.id,
-              assignees,
+            await runSynced(() =>
+              agenda.updateResponsibilityAssignees(
+                linkedEvent.id,
+                editingAssigneesResponsibility.id,
+                assignees,
+              ),
             );
             setEditingAssigneesFor(null);
           }}

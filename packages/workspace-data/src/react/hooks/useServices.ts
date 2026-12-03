@@ -104,7 +104,10 @@ export function useServices(includeArchived: boolean = false) {
   );
 
   const updateService = useCallback(
-    async ({ id, data }: { id: string; data: Partial<Service> }) => {
+    async (
+      { id, data }: { id: string; data: Partial<Service> },
+      options: { silent?: boolean } = {},
+    ) => {
       setIsUpdating(true);
       try {
         validateServiceRules(data, { partial: true });
@@ -120,7 +123,7 @@ export function useServices(includeArchived: boolean = false) {
             _deleted: false,
           });
           const updated = doc.toJSON() as Service;
-          showToast(t("hooks.services.updated"), "success");
+          if (!options.silent) showToast(t("hooks.services.updated"), "success");
           return updated;
         } else {
           const newDoc = await db.services.upsert({
@@ -137,7 +140,7 @@ export function useServices(includeArchived: boolean = false) {
             ...data,
           });
           const result = newDoc.toJSON() as Service;
-          showToast(t("hooks.services.updated"), "success");
+          if (!options.silent) showToast(t("hooks.services.updated"), "success");
           return result;
         }
       } catch (err: unknown) {

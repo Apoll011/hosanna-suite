@@ -103,27 +103,26 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-m3-border bg-m3-card px-4 py-3 sm:px-5">
-        <div className="min-w-0">
-          <h2 className="text-title text-m3-text">{t("agenda.responsibilities")}</h2>
-          <p className="text-muted mt-0.5">{t("serviceDetailV2.responsibilitiesHint")}</p>
-        </div>
-        {canUpdate && (
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onAddResponsibility}
-            icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-          >
-            {t("agenda.addResponsibility")}
-          </Button>
-        )}
-      </div>
-
-      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="min-w-0 px-4 py-4 sm:px-6 lg:px-8">
-            <dl className="grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="max-w-lg text-caption">
+                {t("serviceDetailV2.responsibilitiesHint")}
+              </p>
+              {canUpdate && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={onAddResponsibility}
+                  icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
+                  {t("agenda.addResponsibility")}
+                </Button>
+              )}
+            </div>
+
+            <dl className="mt-4 grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
               <div>
                 <dt className="text-label">{t("serviceDetailV2.responsibilityAreas")}</dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">

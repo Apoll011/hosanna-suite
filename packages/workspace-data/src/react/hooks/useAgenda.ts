@@ -208,7 +208,11 @@ export function useAgenda() {
   );
 
   const updateEvent = useCallback(
-    async (id: string, patch: Partial<AgendaEvent>): Promise<void> => {
+    async (
+      id: string,
+      patch: Partial<AgendaEvent>,
+      options: { silent?: boolean } = {},
+    ): Promise<void> => {
       setIsUpdating(true);
       try {
         const db = await getDatabase();
@@ -245,7 +249,7 @@ export function useAgenda() {
         if (patch.responsibilities !== undefined) next.responsibilities = patch.responsibilities;
 
         await doc.patch(next);
-        showToast(t("hooks.agenda.updated"), "success");
+        if (!options.silent) showToast(t("hooks.agenda.updated"), "success");
         track("agenda_event_updated");
       } catch (err: unknown) {
         if (err && typeof err === "object" && "message" in err) {

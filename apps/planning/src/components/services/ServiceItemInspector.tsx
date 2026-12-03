@@ -4,19 +4,20 @@
  */
 
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
-import { Badge, Button } from "@hosanna/ui";
+import { Button, Input, SpringDropdown, useScriptureLookup } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
 import {
   BookOpen,
   Check,
   FileText,
+  Loader2,
   Megaphone,
   MessageSquare,
   Music,
-  Pencil,
+  Search,
   X,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatClockDuration, parseDurationInput } from "../../utils/servicePlannerModel";
 import { ServiceItemPreview } from "./ServiceItemPreview";
 
@@ -53,21 +54,35 @@ function typeLabel(type: string, t: TranslateFn): string {
 }
 
 const DURATION_PRESETS = [120, 180, 300, 600];
+const AUTOSAVE_DELAY = 600;
 
-interface DraftState {
+interface ItemDraft {
   title: string;
   duration: string;
+  content: string;
+  passage: string;
   notes: string;
 }
 
-function buildDraft(element: ServiceElement | null): DraftState {
-  if (!element) return { title: "", duration: "00:00", notes: "" };
+function buildDraft(element: ServiceElement | null): ItemDraft {
+  if (!element) {
+    return { title: "", duration: "00:00", content: "", passage: "", notes: "" };
+  }
   return {
     title: element.title,
     duration: formatClockDuration(Number(element.duration || 0)),
+    content: element.content || "",
+    passage: element.passage || "",
     notes: element.notes || "",
   };
 }
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <p className="text-label mb-2">{children}</p>;
+}
+
+const fieldClass =
+  "w-full rounded-md border border-m3-border bg-m3-card px-3 py-2 text-sm text-m3-text transition-colors placeholder:text-m3-secondary/70 focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60";
 
 export interface ServiceItemInspectorProps {
   element: ServiceElement | null;
@@ -75,8 +90,7 @@ export interface ServiceItemInspectorProps {
   canEdit: boolean;
   songMeta?: { artist?: string; key?: string; tempo?: string };
   onClose: () => void;
-  onSave: (patch: Partial<ServiceElement>) => Promise<boolean>;
-  onEditDetails: () => void;
+  onSave: (elementId: string, patch: Partial<ServiceElement>) => Promise<boolean>;
 }
 
 export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
@@ -86,32 +100,87 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   songMeta,
   onClose,
   onSave,
-  onEditDetails,
 }) => {
   const { t } = useI18n();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<DraftState>(() => buildDraft(element));
+  const [draft, setDraft] = useState<ItemDraft>(() => buildDraft(element));
   const [trackedId, setTrackedId] = useState(element?.id ?? null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [passageInput, setPassageInput] = useState(element?.passage ?? "");
+  const [acceptedPassage, setAcceptedPassage] = useState(false);
+
+  const scripture = useScriptureLookup();
+  const scriptureRef = useRef(scripture);
+  useEffect(() => {
+    scriptureRef.current = scripture;
+  });
+
+  const pendingRef = useRef<{ elementId: string; patch: Partial<ServiceElement> } | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveRef = useRef(onSave);
+  saveRef.current = onSave;
+
+  const flush = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    const pending = pendingRef.current;
+    pendingRef.current = null;
+    if (!pending) return;
+    void saveRef.current(pending.elementId, pending.patch).then((saved) => {
+      setSaveError(!saved);
+    });
+  }, []);
+
+  const queue = useCallback(
+    (elementId: string, patch: Partial<ServiceElement>) => {
+      if (!canEdit) return;
+      const previous = pendingRef.current;
+      pendingRef.current = {
+        elementId,
+        patch: { ...(previous?.elementId === elementId ? previous.patch : {}), ...patch },
+      };
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(flush, AUTOSAVE_DELAY);
+    },
+    [canEdit, flush],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+      const pending = pendingRef.current;
+      pendingRef.current = null;
+      if (pending) void saveRef.current(pending.elementId, pending.patch);
+    };
+  }, []);
 
   if ((element?.id ?? null) !== trackedId) {
     setTrackedId(element?.id ?? null);
-    setEditing(false);
-    setSaving(false);
-    setError(false);
     setDraft(buildDraft(element));
+    setSaveError(false);
+    setPassageInput(element?.passage ?? "");
+    setAcceptedPassage(false);
+    scriptureRef.current.reset();
   }
+
+  const translationOptions = useMemo(
+    () =>
+      scripture.translations.map((translation) => ({
+        id: translation.short_name,
+        label: `${translation.short_name} — ${translation.full_name}`,
+      })),
+    [scripture.translations],
+  );
 
   if (!element) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-m3-hover text-m3-secondary">
-          <Pencil className="h-4 w-4" aria-hidden="true" />
+          <FileText className="h-4 w-4" aria-hidden="true" />
         </div>
-        <p className="text-sm font-medium text-m3-text">
-          {t("serviceDetailV2.selectionEmptyTitle")}
-        </p>
+        <p className="text-sm font-medium text-m3-text">{t("serviceDetailV2.selectionEmptyTitle")}</p>
         <p className="max-w-56 text-xs text-m3-secondary">
           {t("serviceDetailV2.selectionEmptyDesc")}
         </p>
@@ -122,34 +191,56 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const tone = TONES[element.type] ?? TONES.custom;
   const Icon = tone.icon;
   const isSong = element.type === "song";
-  const durationSeconds = Math.max(0, Number(element.duration || 0));
+  const isScripture = element.type === "scripture";
 
-  const startEditing = () => {
-    setDraft(buildDraft(element));
-    setError(false);
-    setEditing(true);
+  const updateTitle = (value: string) => {
+    setDraft((current) => ({ ...current, title: value }));
+    if (value.trim()) queue(element.id, { title: value.trim() });
   };
 
-  const handleSave = async () => {
-    const title = draft.title.trim();
-    if (!title) {
-      setError(true);
-      return;
-    }
-    setSaving(true);
-    setError(false);
-    try {
-      const saved = await onSave({
-        title,
-        duration: parseDurationInput(draft.duration),
-        notes: draft.notes,
-      });
-      if (saved) setEditing(false);
-      else setError(true);
-    } finally {
-      setSaving(false);
-    }
+  const updateDuration = (value: string) => {
+    setDraft((current) => ({ ...current, duration: value }));
+    queue(element.id, { duration: parseDurationInput(value) });
   };
+
+  const updateContent = (value: string) => {
+    setDraft((current) => ({ ...current, content: value }));
+    queue(element.id, { content: value });
+  };
+
+  const updatePassage = (value: string) => {
+    setDraft((current) => ({ ...current, passage: value }));
+    queue(element.id, { passage: value });
+  };
+
+  const updateNotes = (value: string) => {
+    setDraft((current) => ({ ...current, notes: value }));
+    queue(element.id, { notes: value });
+  };
+
+  const handleSearch = async () => {
+    const result = await scripture.search(passageInput);
+    if (result) setAcceptedPassage(false);
+  };
+
+  const acceptPassage = () => {
+    const result = scripture.result;
+    if (!result) return;
+    setDraft((current) => ({ ...current, content: result.text, passage: result.label }));
+    setPassageInput(result.label);
+    setAcceptedPassage(true);
+    queue(element.id, { content: result.text, passage: result.label });
+    flush();
+  };
+
+  const scriptureError =
+    scripture.error === "invalid"
+      ? t("serviceDetailV2.scriptureErrorInvalid")
+      : scripture.error === "notFound"
+        ? t("serviceDetailV2.scriptureErrorNotFound")
+        : scripture.error === "network"
+          ? t("serviceDetailV2.scriptureErrorNetwork")
+          : null;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-m3-card">
@@ -157,6 +248,12 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${tone.chip}`}
+                aria-hidden="true"
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </span>
               <span className="text-caption">{typeLabel(element.type, t)}</span>
               {index !== null && (
                 <span className="text-caption tabular-nums">
@@ -164,229 +261,266 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                 </span>
               )}
             </div>
-            <h2 className="mt-0.5 flex items-center gap-2 text-title">
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${tone.chip}`}
-                aria-hidden="true"
-              >
-                <Icon className="h-3.5 w-3.5" />
-              </span>
-              <span className="truncate">
-                {element.title || t("serviceDetailPage.untitledElement")}
-              </span>
-            </h2>
+            <p className="mt-1 truncate text-sm font-semibold text-m3-text">
+              {draft.title || t("serviceDetailPage.untitledElement")}
+            </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {!editing && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canEdit}
-                onClick={startEditing}
-                icon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                {t("serviceDetailV2.editItem")}
-              </Button>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t("serviceDetailV2.closeInspector")}
-              title={t("serviceDetailV2.closeInspector")}
-              className="cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("serviceDetailV2.closeInspector")}
+            title={t("serviceDetailV2.closeInspector")}
+            className="shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
 
-      <div className="shrink-0 border-b border-m3-border px-4 py-3">
-        {editing ? (
-          <div className="flex flex-col gap-3">
-            {!isSong && (
-              <label className="flex flex-col gap-1">
-                <span className="text-label">{t("serviceDetailV2.itemTitle")}</span>
-                <input
-                  type="text"
-                  value={draft.title}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, title: event.target.value }))
-                  }
-                  className="h-10 w-full rounded-md border border-m3-border bg-m3-card px-2.5 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25"
-                />
-              </label>
-            )}
-            <div className="flex flex-col gap-1">
-              <span className="text-label">{t("serviceDetailV2.itemDuration")}</span>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={draft.duration}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, duration: event.target.value }))
-                  }
-                  onBlur={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      duration: formatClockDuration(parseDurationInput(current.duration)),
-                    }))
-                  }
-                  aria-label={t("serviceDetailV2.itemDurationHint")}
-                  className="h-10 w-24 rounded-md border border-m3-border bg-m3-card px-2.5 text-center font-mono text-sm tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25"
-                />
-                <div className="flex flex-wrap gap-1">
-                  {DURATION_PRESETS.map((seconds) => (
-                    <button
-                      key={seconds}
-                      type="button"
-                      onClick={() =>
-                        setDraft((current) => ({
-                          ...current,
-                          duration: formatClockDuration(seconds),
-                        }))
-                      }
-                      className="cursor-pointer rounded-sm border border-m3-border bg-m3-sidebar/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-m3-secondary transition-colors hover:border-m3-primary/40 hover:text-m3-text"
-                    >
-                      {formatClockDuration(seconds)}
-                    </button>
-                  ))}
-                </div>
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex flex-col gap-5 p-4">
+          {isSong ? (
+            <section>
+              <SectionTitle>{t("serviceDetailV2.songSource")}</SectionTitle>
+              <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
+                <p className="truncate text-sm font-medium text-m3-text">
+                  {element.title || t("serviceDetailPage.untitledElement")}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-m3-secondary">
+                  {songMeta?.artist || element.content || t("serviceDetailPage.noComposer")}
+                </p>
+                <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                  {songMeta?.key && (
+                    <div>
+                      <dt className="text-caption">{t("serviceDetailV2.songKey")}</dt>
+                      <dd className="text-xs font-semibold text-m3-text">{songMeta.key}</dd>
+                    </div>
+                  )}
+                  {songMeta?.tempo && (
+                    <div>
+                      <dt className="text-caption">{t("serviceDetailV2.songTempo")}</dt>
+                      <dd className="text-xs font-semibold tabular-nums text-m3-text">
+                        {t("serviceDetailV2.libraryTempo", { tempo: songMeta.tempo })}
+                      </dd>
+                    </div>
+                  )}
+                </dl>
               </div>
-            </div>
-            {isSong ? (
-              <p className="text-caption">{t("serviceDetailV2.songMetaReadOnly")}</p>
-            ) : null}
-            <label className="flex flex-col gap-1">
-              <span className="text-label">{t("serviceDetailPage.elementNotes")}</span>
-              <textarea
-                rows={3}
-                value={draft.notes}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, notes: event.target.value }))
-                }
-                placeholder={t("serviceDetailPage.elementNotesPlaceholder")}
-                className="w-full resize-y rounded-md border border-m3-border bg-m3-card px-2.5 py-2 text-xs text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25"
+            </section>
+          ) : (
+            <section>
+              <Input
+                label={t("serviceDetailV2.itemTitle")}
+                value={draft.title}
+                onChange={(event) => updateTitle(event.target.value)}
+                disabled={!canEdit}
               />
-            </label>
-            {error && (
-              <p role="alert" className="text-xs font-semibold text-m3-danger">
-                {t("serviceDetailV2.itemSaveError")}
-              </p>
-            )}
-            <div className="flex items-center justify-end gap-2 border-t border-m3-border pt-3">
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={saving}
-                onClick={() => {
-                  setEditing(false);
-                  setError(false);
-                }}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                disabled={saving}
-                onClick={() => void handleSave()}
-                icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                {t("serviceDetailV2.saveChanges")}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
-              <div>
-                <dt className="text-label">{t("serviceDetailV2.itemDuration")}</dt>
-                <dd className="mt-0.5 text-sm font-semibold tabular-nums text-m3-text">
-                  {durationSeconds > 0
-                    ? formatClockDuration(durationSeconds)
-                    : t("serviceDetailV2.noDuration")}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-label">{t("serviceDetailV2.itemTypeLabel")}</dt>
-                <dd className="mt-0.5">
-                  <span
-                    className={`inline-flex rounded-sm px-1.5 py-0.5 text-[11px] font-semibold ${tone.chip}`}
+            </section>
+          )}
+
+          <section>
+            <SectionTitle>{t("serviceDetailV2.itemDuration")}</SectionTitle>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={draft.duration}
+                onChange={(event) => updateDuration(event.target.value)}
+                onBlur={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    duration: formatClockDuration(parseDurationInput(current.duration)),
+                  }))
+                }
+                aria-label={t("serviceDetailV2.itemDurationHint")}
+                disabled={!canEdit}
+                className="h-10 w-24 rounded-md border border-m3-border bg-m3-card px-2.5 text-center font-mono text-sm tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
+              />
+              <div className="flex flex-wrap gap-1">
+                {DURATION_PRESETS.map((seconds) => (
+                  <button
+                    key={seconds}
+                    type="button"
+                    disabled={!canEdit}
+                    onClick={() => {
+                      setDraft((current) => ({
+                        ...current,
+                        duration: formatClockDuration(seconds),
+                      }));
+                      queue(element.id, { duration: seconds });
+                    }}
+                    className="cursor-pointer rounded-sm border border-m3-border bg-m3-sidebar/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-m3-secondary transition-colors hover:border-m3-primary/40 hover:text-m3-text disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {typeLabel(element.type, t)}
-                  </span>
-                </dd>
+                    {formatClockDuration(seconds)}
+                  </button>
+                ))}
               </div>
-              {isSong && songMeta?.key && (
-                <div>
-                  <dt className="text-label">{t("serviceDetailV2.songKey")}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-m3-text">{songMeta.key}</dd>
-                </div>
-              )}
-              {isSong && songMeta?.tempo && (
-                <div>
-                  <dt className="text-label">{t("serviceDetailV2.songTempo")}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold tabular-nums text-m3-text">
-                    {t("serviceDetailV2.libraryTempo", { tempo: songMeta.tempo })}
-                  </dd>
-                </div>
-              )}
-              {element.passage && (
-                <div className="col-span-2">
-                  <dt className="text-label">{t("serviceDetailV2.itemPassage")}</dt>
-                  <dd className="mt-0.5 text-sm font-medium text-m3-text">{element.passage}</dd>
-                </div>
-              )}
-            </dl>
-
-            <div>
-              <p className="text-label">{t("serviceDetailPage.elementNotes")}</p>
-              {element.notes ? (
-                <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-m3-text">
-                  {element.notes}
-                </p>
-              ) : (
-                <p className="mt-1 text-xs italic text-m3-secondary">
-                  {t("serviceDetailV2.noItemNotes")}
-                </p>
-              )}
             </div>
+          </section>
 
-            {!isSong && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-m3-border pt-3">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={!canEdit}
-                  onClick={onEditDetails}
-                  icon={<FileText className="h-3.5 w-3.5" aria-hidden="true" />}
-                >
-                  {t("serviceDetailV2.editItemDetails")}
-                </Button>
-                {element.content && (
-                  <Badge variant="neutral" className="max-w-full truncate">
-                    {element.content}
-                  </Badge>
+          {isScripture && (
+            <section>
+              <SectionTitle>{t("serviceDetailV2.itemPassage")}</SectionTitle>
+              <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
+                <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-caption">{t("serviceDetailV2.scriptureTranslation")}</span>
+                    <SpringDropdown
+                      mode="single"
+                      options={translationOptions}
+                      selected={scripture.translation}
+                      onChange={(translation) => {
+                        scripture.setTranslation(translation);
+                        setAcceptedPassage(false);
+                        scripture.reset();
+                      }}
+                      disabled={!canEdit || scripture.isLoadingTranslations}
+                      ariaLabel={t("serviceDetailV2.scriptureTranslation")}
+                      className="h-10 w-full justify-between"
+                    />
+                  </div>
+                  <div className="flex min-w-0 gap-2">
+                    <input
+                      type="text"
+                      value={passageInput}
+                      onChange={(event) => {
+                        setPassageInput(event.target.value);
+                        setAcceptedPassage(false);
+                        scripture.reset();
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") return;
+                        event.preventDefault();
+                        void handleSearch();
+                      }}
+                      placeholder={t("serviceDetailV2.scripturePassagePlaceholder")}
+                      disabled={!canEdit}
+                      className={`${fieldClass} min-w-0 flex-1`}
+                    />
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      onClick={() => void handleSearch()}
+                      disabled={!canEdit || scripture.isSearching || !passageInput.trim()}
+                      icon={
+                        scripture.isSearching ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                        )
+                      }
+                    >
+                      {scripture.isSearching
+                        ? t("serviceDetailV2.scriptureSearching")
+                        : t("serviceDetailV2.scriptureSearch")}
+                    </Button>
+                  </div>
+                </div>
+
+                {scriptureError && (
+                  <p role="alert" className="mt-2 text-xs font-semibold text-m3-danger">
+                    {scriptureError}
+                  </p>
                 )}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden">
-        {isSong ? (
-          <ServiceItemPreview element={element} />
-        ) : (
-          <div className="custom-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
-            <p className="text-label mb-2">{t("serviceDetailV2.itemContent")}</p>
-            <div className="whitespace-pre-wrap text-sm leading-relaxed text-m3-text">
-              {element.content || t("serviceDetailPage.noContent")}
-            </div>
-          </div>
-        )}
+                <div className="mt-3 rounded-md border border-m3-border bg-m3-card">
+                  <div className="flex items-center justify-between gap-2 border-b border-m3-border px-2.5 py-2">
+                    <p className="min-w-0 truncate text-[11px] font-semibold text-m3-text">
+                      {scripture.result?.label || draft.passage || t("serviceDetailV2.itemPassage")}
+                    </p>
+                    {scripture.result &&
+                      (acceptedPassage ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-m3-success/10 px-2 py-1 text-[11px] font-semibold text-m3-success">
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          {t("serviceDetailV2.scriptureAccepted")}
+                        </span>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          disabled={!canEdit}
+                          onClick={acceptPassage}
+                          icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                        >
+                          {t("serviceDetailV2.scriptureUsePassage")}
+                        </Button>
+                      ))}
+                  </div>
+                  <div className="max-h-56 overflow-y-auto px-2.5 py-2 text-xs leading-relaxed text-m3-text">
+                    {scripture.result ? (
+                      <div className="whitespace-pre-wrap">{scripture.result.text}</div>
+                    ) : (
+                      <p className="text-m3-secondary">{t("serviceDetailV2.scriptureEmptyResult")}</p>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-2 text-caption">{t("serviceDetailV2.scriptureReplaceHint")}</p>
+              </div>
+            </section>
+          )}
+
+          {!isSong && (
+            <section>
+              <SectionTitle>{t("serviceDetailV2.itemContent")}</SectionTitle>
+              <textarea
+                rows={isScripture ? 8 : 7}
+                value={draft.content}
+                onChange={(event) => updateContent(event.target.value)}
+                placeholder={t("serviceDetailV2.itemContentPlaceholder")}
+                disabled={!canEdit}
+                className={`${fieldClass} resize-y leading-relaxed`}
+              />
+            </section>
+          )}
+
+          {isScripture && (
+            <section>
+              <SectionTitle>{t("serviceDetailV2.itemPassageLabel")}</SectionTitle>
+              <input
+                type="text"
+                value={draft.passage}
+                onChange={(event) => {
+                  setDraft((current) => ({ ...current, passage: event.target.value }));
+                  updatePassage(event.target.value);
+                }}
+                placeholder={t("serviceDetailV2.itemPassageLabelPlaceholder")}
+                disabled={!canEdit}
+                className={fieldClass}
+              />
+            </section>
+          )}
+
+          <section>
+            <SectionTitle>{t("serviceDetailPage.elementNotes")}</SectionTitle>
+            <textarea
+              rows={3}
+              value={draft.notes}
+              onChange={(event) => updateNotes(event.target.value)}
+              placeholder={t("serviceDetailPage.elementNotesPlaceholder")}
+              disabled={!canEdit}
+              className={`${fieldClass} resize-y text-xs`}
+            />
+          </section>
+
+          {saveError && (
+            <p role="alert" className="text-xs font-semibold text-m3-danger">
+              {t("serviceDetailV2.itemSaveError")}
+            </p>
+          )}
+
+          {isSong && (
+            <section className="flex min-h-[22rem] flex-col">
+              <SectionTitle>{t("serviceDetailPage.previewTitle")}</SectionTitle>
+              <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-m3-border">
+                <div className="h-[44vh] min-h-64">
+                  <ServiceItemPreview element={element} />
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </div>
   );
