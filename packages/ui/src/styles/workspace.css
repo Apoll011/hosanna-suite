@@ -171,69 +171,70 @@ body {
 }
 
 /* Typography utilities — prefer these over ad-hoc sizes */
+@layer components {
+  .text-display {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1.05rem + 0.6vw, var(--text-display));
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
 
-.text-display {
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 1.05rem + 0.6vw, var(--text-display));
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
+  .font-lyric {
+    font-family: var(--font-lyric);
+    font-optical-sizing: auto;
+  }
 
-.font-lyric {
-  font-family: var(--font-lyric);
-  font-optical-sizing: auto;
-}
+  /* Chord sheets: lyrics in the reading face, chord symbols stay mono. */
+  .hosanna-sheet .font-sans {
+    font-family: var(--font-lyric);
+  }
 
-/* Chord sheets: lyrics in the reading face, chord symbols stay mono. */
-.hosanna-sheet .font-sans {
-  font-family: var(--font-lyric);
-}
+  .hosanna-sheet .font-mono {
+    font-family: var(--font-mono);
+  }
 
-.hosanna-sheet .font-mono {
-  font-family: var(--font-mono);
-}
+  .text-title {
+    font-family: var(--font-display);
+    font-size: var(--text-title);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
 
-.text-title {
-  font-family: var(--font-display);
-  font-size: var(--text-title);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  text-wrap: balance;
-}
+  .text-body {
+    font-size: var(--text-body);
+    font-weight: 400;
+    line-height: 1.5;
+  }
 
-.text-body {
-  font-size: var(--text-body);
-  font-weight: 400;
-  line-height: 1.5;
-}
+  .text-muted {
+    font-size: var(--text-secondary);
+    font-weight: 500;
+    color: var(--m3-secondary);
+    line-height: 1.45;
+  }
 
-.text-muted {
-  font-size: var(--text-secondary);
-  font-weight: 500;
-  color: var(--m3-secondary);
-  line-height: 1.45;
-}
+  .text-label {
+    font-size: var(--text-label);
+    font-weight: 600;
+    color: var(--m3-secondary);
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+  }
 
-.text-label {
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--m3-secondary);
-  letter-spacing: 0.01em;
-  line-height: 1.3;
-}
+  .text-caption {
+    font-size: var(--text-caption);
+    font-weight: 500;
+    color: var(--m3-secondary);
+    line-height: 1.35;
+  }
 
-.text-caption {
-  font-size: var(--text-caption);
-  font-weight: 500;
-  color: var(--m3-secondary);
-  line-height: 1.35;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 /* Surface / elevation utilities */

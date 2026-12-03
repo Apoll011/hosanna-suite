@@ -77,7 +77,7 @@ export function WorkspaceSidebar({
           "w-72 shrink-0 select-none flex-col gap-1 border-r border-m3-border p-4 transition-[width] duration-[320ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]",
           "absolute inset-y-0 left-0 z-50 flex bg-m3-sidebar shadow-lg transition-[transform,opacity,width] duration-[320ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)] md:relative md:z-30 md:translate-x-0 md:opacity-100 md:pointer-events-auto md:bg-m3-sidebar/30 md:shadow-none",
           open ? "translate-x-0 opacity-100" : "-translate-x-full opacity-0 pointer-events-none",
-          collapsed ? "md:w-20" : "md:w-64",
+          collapsed ? "md:w-20" : "md:w-72",
           className,
         )}
       >
@@ -115,7 +115,7 @@ export function WorkspaceSidebar({
             )}
           >
             <div className="flex min-w-0 flex-1 flex-col items-start">
-              <h1 className="truncate font-display text-title font-semibold leading-none text-m3-text">
+              <h1 className="w-full truncate font-display text-title font-semibold leading-none text-m3-text">
                 {appName}
               </h1>
               {headerContent}
