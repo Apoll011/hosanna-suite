@@ -469,8 +469,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                 service,
                 validation,
                 dateFormat: "YYYY-MM-DD",
-                dateStorageNote:
-                  "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
+                dateStorageNote: "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
               });
             }
 
@@ -497,8 +496,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               service,
               validation,
               dateFormat: "YYYY-MM-DD",
-              dateStorageNote:
-                "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
+              dateStorageNote: "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
             });
           },
           payload,
@@ -741,8 +739,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
             memberResolution: report.memberResolution ?? null,
             validation: verifiedValidation,
             dateFormat: "YYYY-MM-DD",
-            dateStorageNote:
-              "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
+            dateStorageNote: "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
             studioNote:
               "studio_sync is Studio-only — open Studio to refresh UI, or wait for replication poll.",
           };

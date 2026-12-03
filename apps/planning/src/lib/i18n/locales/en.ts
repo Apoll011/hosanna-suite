@@ -78,8 +78,7 @@ export const en: typeof pt = {
       behaviorTitle: "Service Plan Behavior",
       behaviorDesc: "Display and saving options while preparing the service plan.",
       showDuration: "Show Estimated Total Duration",
-      showDurationDesc:
-        "Adds song and speaking minutes to estimate the total service length.",
+      showDurationDesc: "Adds song and speaking minutes to estimate the total service length.",
       showNotes: "Enable Notes and Technical Cues",
       showNotesDesc:
         "Lets leaders and the team add dynamics, key and technical notes to each item.",
@@ -88,8 +87,7 @@ export const en: typeof pt = {
       songLabel: "Song / Music",
       sermonLabel: "Preaching / Sermon",
       durationsTitle: "Default durations",
-      durationsDesc:
-        "Enter average times in minutes and seconds to estimate service duration.",
+      durationsDesc: "Enter average times in minutes and seconds to estimate service duration.",
       sermonDesc: "Default length of the preaching moment when building a service.",
     },
     responsibilities: {

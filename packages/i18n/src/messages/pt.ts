@@ -385,8 +385,7 @@ const basePt = {
         about: "Sobre",
       },
       offlineTitle: "Modo Offline",
-      offlineDesc:
-        "As definições da organização requerem ligação à internet e estão desativadas.",
+      offlineDesc: "As definições da organização requerem ligação à internet e estão desativadas.",
       features: {
         earlyAccess: {
           title: "Funcionalidades em Acesso Antecipado",

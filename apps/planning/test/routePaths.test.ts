@@ -202,7 +202,10 @@ test("Planning settings tabs enforce role and connection scope", () => {
 test("Planning settings resolves unknown or unavailable tabs to the app tab", () => {
   assert.equal(resolvePlanningSettingsTab(null, { canManage: true, online: true }), "app");
   assert.equal(resolvePlanningSettingsTab("nope", { canManage: true, online: true }), "app");
-  assert.equal(resolvePlanningSettingsTab("services", { canManage: true, online: true }), "services");
+  assert.equal(
+    resolvePlanningSettingsTab("services", { canManage: true, online: true }),
+    "services",
+  );
   assert.equal(resolvePlanningSettingsTab("services", { canManage: true, online: false }), "app");
   assert.equal(
     resolvePlanningSettingsTab("responsibilities", { canManage: false, online: true }),

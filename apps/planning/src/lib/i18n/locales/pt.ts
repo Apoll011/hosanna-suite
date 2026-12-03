@@ -26,8 +26,7 @@ export const pt = {
       about: "Sobre",
     },
     offlineTitle: "Modo Offline",
-    offlineDesc:
-      "As definições da organização requerem ligação à internet e estão desativadas.",
+    offlineDesc: "As definições da organização requerem ligação à internet e estão desativadas.",
     readOnly: "Apenas Leitura",
     readOnlyTitle: "Sem permissão para editar",
     readOnlyDesc:
@@ -284,7 +283,8 @@ export const pt = {
     openLinkedService: "Abrir culto ligado",
     delete: "Apagar evento",
     deleteAllTitle: "Apagar {count} eventos?",
-    deleteAllMessage: "Move {count} eventos para o lixo. As pessoas atribuídas não são notificadas.",
+    deleteAllMessage:
+      "Move {count} eventos para o lixo. As pessoas atribuídas não são notificadas.",
     deleteAll: "Apagar eventos",
     selectedCount: {
       one: "{count} evento selecionado",

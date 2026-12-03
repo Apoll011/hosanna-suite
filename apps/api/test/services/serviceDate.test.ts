@@ -20,10 +20,7 @@ describe("service date normalization", () => {
     for (const timezone of TIMEZONES) {
       withTimezone(timezone, () => {
         assert.equal(toServiceDateKey(new Date("2026-11-29T12:00:00.000Z")), "2026-11-29");
-        assert.equal(
-          toServiceDateKey(new Date("2026-11-29T00:00:00.000Z")),
-          "2026-11-29",
-        );
+        assert.equal(toServiceDateKey(new Date("2026-11-29T00:00:00.000Z")), "2026-11-29");
       });
     }
   });

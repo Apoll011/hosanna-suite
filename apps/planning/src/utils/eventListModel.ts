@@ -183,9 +183,7 @@ export function summarizeEventEntries(
   entries: readonly EventListEntry[],
   now: Date = new Date(),
 ): EventSummary {
-  const upcoming = entries
-    .filter((entry) => !entry.isPast)
-    .sort((a, b) => a.startsAt - b.startsAt);
+  const upcoming = entries.filter((entry) => !entry.isPast).sort((a, b) => a.startsAt - b.startsAt);
   const sevenDaysEnd = now.getTime() + 7 * 86_400_000;
 
   return {

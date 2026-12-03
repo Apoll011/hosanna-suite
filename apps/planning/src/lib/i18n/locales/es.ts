@@ -19,7 +19,8 @@ export const es: typeof pt = {
     switchWorkspaceError: "No se pudo cambiar de espacio de trabajo. Inténtalo de nuevo.",
   },
   settings: {
-    pageDesc: "Preferencias de la aplicación, valores de los cultos y responsabilidades de la agenda.",
+    pageDesc:
+      "Preferencias de la aplicación, valores de los cultos y responsabilidades de la agenda.",
     tabs: {
       app: "Aplicación",
       services: "Cultos",
@@ -46,7 +47,8 @@ export const es: typeof pt = {
     },
     app: {
       navigationTitle: "Navegación y estructura",
-      navigationDesc: "Ajusta cómo se muestran la barra lateral y el calendario en esta aplicación.",
+      navigationDesc:
+        "Ajusta cómo se muestran la barra lateral y el calendario en esta aplicación.",
       onDevice: "En este dispositivo",
       sidebarCollapsed: "Barra lateral plegada",
       sidebarCollapsedDesc:
@@ -286,7 +288,8 @@ export const es: typeof pt = {
     openLinkedService: "Abrir culto vinculado",
     delete: "Eliminar evento",
     deleteAllTitle: "¿Eliminar {count} eventos?",
-    deleteAllMessage: "Mueve {count} eventos a la papelera. Las personas asignadas no reciben aviso.",
+    deleteAllMessage:
+      "Mueve {count} eventos a la papelera. Las personas asignadas no reciben aviso.",
     deleteAll: "Eliminar eventos",
     selectedCount: {
       one: "{count} evento seleccionado",

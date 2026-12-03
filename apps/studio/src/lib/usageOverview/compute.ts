@@ -4,8 +4,7 @@
  */
 
 import { parseRoles } from "@hosanna/auth";
-export type UsageResourceId =
-  "songs" | "members" | "collections" | "folders" | "storage";
+export type UsageResourceId = "songs" | "members" | "collections" | "folders" | "storage";
 
 export interface UsageResource {
   id: UsageResourceId;

@@ -26,7 +26,6 @@ const SETTINGS_TAB_ALIASES: Record<string, TabType> = {
   responsibilities: "app",
 };
 
-
 /** Legacy Settings bookmarks that now live on auth. */
 const MOVED_TO_AUTH: Record<string, string> = {
   account: "/account",

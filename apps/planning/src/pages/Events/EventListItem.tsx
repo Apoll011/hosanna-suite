@@ -6,15 +6,7 @@
 import { Badge } from "@hosanna/ui";
 import type { EventListEntry } from "@/src/utils/eventListModel";
 import { useI18n } from "@/src/lib/i18n";
-import {
-  CalendarRange,
-  Clock,
-  FileText,
-  Link2,
-  MapPin,
-  MoreHorizontal,
-  Users,
-} from "lucide-react";
+import { CalendarRange, Clock, FileText, Link2, MapPin, MoreHorizontal, Users } from "lucide-react";
 import React from "react";
 
 interface EventListItemProps {

@@ -726,9 +726,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
                       {next.responsibilityCount > 0 ? (
                         <span
                           className={`inline-flex items-center gap-1 ${
-                            next.openResponsibilityCount > 0
-                              ? "text-m3-warning"
-                              : "text-m3-success"
+                            next.openResponsibilityCount > 0 ? "text-m3-warning" : "text-m3-success"
                           }`}
                         >
                           <Users className="h-3.5 w-3.5" aria-hidden="true" />
@@ -891,9 +889,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         eventTitle={deleteTarget?.title ?? ""}
-        affectedCount={
-          deleteTarget ? collectEventMembers(deleteTarget, isReachable).length : 0
-        }
+        affectedCount={deleteTarget ? collectEventMembers(deleteTarget, isReachable).length : 0}
         canNotify={notifications.canNotify}
         isBusy={agenda.isDeleting || notifications.isNotifying}
         onConfirm={handleDeleteConfirm}
