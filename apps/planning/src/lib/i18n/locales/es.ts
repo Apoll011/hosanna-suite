@@ -196,7 +196,6 @@ export const es: typeof pt = {
     eventTitleRequired: "Indique un título para el evento.",
     eventDurationInvalid: "Indique una duración válida en minutos.",
     eventDateSyncHint: "Cambiar la fecha del evento también actualiza la fecha del culto.",
-    responsibilitiesHint: "Vea quién es responsable de cada área de este culto.",
     responsibilitiesNeedsEventTitle: "Sin evento vinculado",
     responsibilitiesNeedsEventDesc:
       "Las responsabilidades pertenecen al evento del culto. Cree el evento para asignarlas.",

@@ -194,7 +194,6 @@ export const pt = {
     eventTitleRequired: "Indique um título para o evento.",
     eventDurationInvalid: "Indique uma duração válida em minutos.",
     eventDateSyncHint: "Alterar a data do evento atualiza também a data do culto.",
-    responsibilitiesHint: "Veja quem está responsável por cada área deste culto.",
     responsibilitiesNeedsEventTitle: "Sem evento ligado",
     responsibilitiesNeedsEventDesc:
       "As responsabilidades pertencem ao evento do culto. Crie o evento para as atribuir.",

@@ -53,7 +53,7 @@ import {
   useServices,
   useSongs,
 } from "@hosanna/workspace-data/react";
-import { AddResponsibilityModal, EditAssigneesModal } from "@/src/components/agenda/EventModals";
+import { EditAssigneesModal } from "@/src/components/agenda/EventModals";
 import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
 import { ServiceEventPanel, type EventDraft } from "@/src/components/services/ServiceEventPanel";
 import { ServiceItemInspector } from "@/src/components/services/ServiceItemInspector";
@@ -809,7 +809,6 @@ export const ServiceDetailPageV2: React.FC = () => {
     | { kind: "assignees"; respId: string; next: Assignee[]; removed: Assignee[] }
     | null
   >(null);
-  const [isAddingResponsibility, setIsAddingResponsibility] = useState(false);
   const [editingAssigneesFor, setEditingAssigneesFor] = useState<string | null>(null);
   const [isRemovingAssignment, setIsRemovingAssignment] = useState(false);
 
@@ -2050,7 +2049,11 @@ export const ServiceDetailPageV2: React.FC = () => {
             duration: formatClockDuration(timing.totalSeconds),
           })}
           onCreateEvent={handleCreateLinkedEvent}
-          onAddResponsibility={() => setIsAddingResponsibility(true)}
+          manualSuggestions={agenda.manualAssignees}
+          onAddResponsibility={async (categoryId, assignees) => {
+            if (!linkedEvent) return;
+            await runSynced(() => agenda.addResponsibility(linkedEvent.id, categoryId, assignees));
+          }}
           onEditAssignees={(responsibilityId) => setEditingAssigneesFor(responsibilityId)}
           onRemoveResponsibility={(responsibilityId) =>
             setPendingResponsibilityRemoval({ kind: "responsibility", respId: responsibilityId })
@@ -2131,22 +2134,6 @@ export const ServiceDetailPageV2: React.FC = () => {
             </ContextMenuItem>
           ))}
         </ContextMenuSurface>
-      )}
-
-      {linkedEvent && (
-        <AddResponsibilityModal
-          isOpen={isAddingResponsibility}
-          onClose={() => setIsAddingResponsibility(false)}
-          categories={agenda.categories}
-          existingCategoryIds={linkedEvent.responsibilities.map(
-            (responsibility) => responsibility.categoryId,
-          )}
-          manualSuggestions={agenda.manualAssignees}
-          onSubmit={async (categoryId: string, assignees: Assignee[]) => {
-            await runSynced(() => agenda.addResponsibility(linkedEvent.id, categoryId, assignees));
-            setIsAddingResponsibility(false);
-          }}
-        />
       )}
 
       {linkedEvent && editingAssigneesResponsibility && (

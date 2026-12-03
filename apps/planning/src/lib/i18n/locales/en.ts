@@ -196,7 +196,6 @@ export const en: typeof pt = {
     eventTitleRequired: "Enter an event title.",
     eventDurationInvalid: "Enter a valid duration in minutes.",
     eventDateSyncHint: "Changing the event date also updates the service date.",
-    responsibilitiesHint: "See who is accountable for each area of this service.",
     responsibilitiesNeedsEventTitle: "No linked event",
     responsibilitiesNeedsEventDesc:
       "Responsibilities belong to the service event. Create the event to assign them.",

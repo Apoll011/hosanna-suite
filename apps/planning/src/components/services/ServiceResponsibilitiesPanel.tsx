@@ -5,11 +5,19 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { Badge, Button } from "@hosanna/ui";
-import type { AgendaEvent, ResponsibilityCategory } from "@hosanna/workspace-data/types";
+import type {
+  AgendaEvent,
+  Assignee,
+  Responsibility,
+  ResponsibilityCategory,
+} from "@hosanna/workspace-data/types";
 import { CalendarDays, ExternalLink, Plus, Users } from "lucide-react";
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { formatLongDate } from "@hosanna/workspace-data";
 import { ResponsibilityRow } from "../agenda/ResponsibilityRow";
+import { ResponsibilityDrawer } from "./ResponsibilityDrawer";
+
+const NO_RESPONSIBILITIES: Responsibility[] = [];
 
 interface ServiceResponsibilitiesPanelProps {
   event: AgendaEvent | null;
@@ -19,8 +27,9 @@ interface ServiceResponsibilitiesPanelProps {
   isCreating: boolean;
   serviceName: string;
   planDurationLabel: string;
+  manualSuggestions?: Assignee[];
   onCreateEvent: () => Promise<void>;
-  onAddResponsibility: () => void;
+  onAddResponsibility: (categoryId: string, assignees: Assignee[]) => Promise<void>;
   onEditAssignees: (responsibilityId: string) => void;
   onRemoveResponsibility: (responsibilityId: string) => void;
   onOpenEvents: () => void;
@@ -35,6 +44,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   isCreating,
   serviceName,
   planDurationLabel,
+  manualSuggestions,
   onCreateEvent,
   onAddResponsibility,
   onEditAssignees,
@@ -43,6 +53,14 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   onOpenEventTab,
 }) => {
   const { t } = useI18n();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const responsibilities = event?.responsibilities ?? NO_RESPONSIBILITIES;
+  const categoryList = useMemo(() => Object.values(categories), [categories]);
+  const existingCategoryIds = useMemo(
+    () => responsibilities.map((responsibility) => responsibility.categoryId),
+    [responsibilities],
+  );
 
   if (!event) {
     return (
@@ -84,7 +102,6 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
     );
   }
 
-  const responsibilities = event.responsibilities;
   const assignedCount = responsibilities.filter(
     (responsibility) => responsibility.assignees.length > 0,
   ).length;
@@ -106,21 +123,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="grid lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="min-w-0 px-4 py-4 sm:px-6 lg:px-8">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <p className="max-w-lg text-caption">{t("serviceDetailV2.responsibilitiesHint")}</p>
-              {canUpdate && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={onAddResponsibility}
-                  icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
-                >
-                  {t("agenda.addResponsibility")}
-                </Button>
-              )}
-            </div>
-
-            <dl className="mt-4 grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
+            <dl className="grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
               <div>
                 <dt className="text-label">{t("serviceDetailV2.responsibilityAreas")}</dt>
                 <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">
@@ -149,11 +152,6 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                   <p className="max-w-md text-xs text-m3-secondary">
                     {t("agenda.noResponsibilities")}
                   </p>
-                  {canUpdate && (
-                    <Button variant="outline" size="sm" onClick={onAddResponsibility}>
-                      {t("agenda.addResponsibility")}
-                    </Button>
-                  )}
                 </div>
               ) : (
                 <ul className="divide-y divide-m3-border/60">
@@ -178,13 +176,36 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
           </div>
 
           <aside className="border-t border-m3-border bg-m3-sidebar/20 px-4 py-5 sm:px-6 lg:border-l lg:border-t-0">
-            <p className="text-label mb-2">{t("serviceDetailV2.eventSectionLinked")}</p>
-            <p className="truncate text-sm font-medium text-m3-text">{event.title}</p>
-            <p className="mt-1 flex items-center gap-1.5 text-caption tabular-nums">
-              <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-              {formatLongDate(event.date, t)} · {event.time}
-            </p>
-            {event.location && <p className="mt-0.5 truncate text-caption">{event.location}</p>}
+            <div className="flex items-center justify-between gap-2">
+              <p className="flex min-w-0 items-center gap-1.5 text-label">
+                <Users className="h-3.5 w-3.5 shrink-0 text-m3-secondary" aria-hidden="true" />
+                <span className="truncate">{t("agenda.responsibilities")}</span>
+              </p>
+              {canUpdate && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  className="shrink-0 px-2.5"
+                  onClick={() => setDrawerOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={t("agenda.addResponsibility")}
+                  title={t("agenda.addResponsibility")}
+                  icon={<Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
+                  {t("agenda.add")}
+                </Button>
+              )}
+            </div>
+
+            <div className="mt-5 border-t border-m3-border pt-4">
+              <p className="text-label mb-2">{t("serviceDetailV2.eventSectionLinked")}</p>
+              <p className="truncate text-sm font-medium text-m3-text">{event.title}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-caption tabular-nums">
+                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                {formatLongDate(event.date, t)} · {event.time}
+              </p>
+              {event.location && <p className="mt-0.5 truncate text-caption">{event.location}</p>}
+            </div>
 
             <div className="mt-5 border-t border-m3-border pt-4">
               <div className="flex items-center justify-between">
@@ -229,6 +250,15 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
           </aside>
         </div>
       </div>
+
+      <ResponsibilityDrawer
+        isOpen={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        categories={categoryList}
+        existingCategoryIds={existingCategoryIds}
+        manualSuggestions={manualSuggestions}
+        onSubmit={onAddResponsibility}
+      />
     </div>
   );
 };

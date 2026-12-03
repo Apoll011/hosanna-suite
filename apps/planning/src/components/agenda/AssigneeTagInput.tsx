@@ -118,6 +118,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
       e.preventDefault();
       setHighlight((h) => (filtered.length ? (h - 1 + filtered.length) % filtered.length : 0));
     } else if (e.key === "Escape") {
+      if (open) e.stopPropagation();
       setOpen(false);
     } else {
       setOpen(true);
