@@ -20,6 +20,7 @@ export interface CalendarProviderProps {
   initialDate?: Date;
   initialEventId?: string | null;
   view?: TCalendarView;
+  defaultView?: TCalendarView;
   locale?: string;
   weekStartsOn?: number;
   onViewChange?: (view: TCalendarView) => void;
@@ -102,6 +103,7 @@ export function CalendarProvider({
   initialDate,
   initialEventId = null,
   view: controlledView,
+  defaultView,
   locale,
   weekStartsOn: weekStartsOnProp,
   onViewChange,
@@ -132,7 +134,7 @@ export function CalendarProvider({
     initialWorkingHours,
   );
 
-  const [uncontrolledView, setUncontrolledView] = useState<TCalendarView>("month");
+  const [uncontrolledView, setUncontrolledView] = useState<TCalendarView>(defaultView ?? "month");
   const view = controlledView ?? uncontrolledView;
   const setView = (nextView: TCalendarView) => {
     if (controlledView === undefined) setUncontrolledView(nextView);

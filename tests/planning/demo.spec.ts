@@ -95,6 +95,22 @@ test("Planning keeps collapsed sidebar state and mounted layout across page tran
   await expect(page.getByTestId("planning-sidebar")).toHaveAttribute("data-collapsed", "true");
 });
 
+test("Planning opens the calendar on the saved default view", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await page.goto("/hosanna-demo/settings");
+  await page
+    .getByRole("combobox", { name: /vista predefinida|default view/i })
+    .click();
+  await page.getByRole("option", { name: /^semana$|^week$/i }).click();
+
+  await page.goto("/hosanna-demo/calendar");
+  await expect(
+    page.getByRole("button", { name: /ver por semana|view by week/i }),
+  ).toHaveClass(/bg-m3-primary/);
+});
+
 test("unknown Planning routes redirect to the calendar without appending the path", async ({
   page,
 }) => {

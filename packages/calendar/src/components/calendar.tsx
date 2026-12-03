@@ -104,6 +104,7 @@ export function Calendar({
       initialDate={initialDate}
       initialEventId={initialEventId}
       view={view}
+      defaultView={defaultView}
       locale={locale}
       weekStartsOn={weekStartsOn}
       onViewChange={onViewChange}
@@ -129,7 +130,6 @@ export function Calendar({
     >
       <CalendarContent
         className={className}
-        defaultView={defaultView}
         toolbarTitle={toolbarTitle}
         fillAvailableSpace={fillAvailableSpace}
         locale={locale}
@@ -145,7 +145,6 @@ function CalendarContent({
   locale,
 }: {
   className?: string;
-  defaultView?: TCalendarView;
   toolbarTitle?: string;
   fillAvailableSpace?: boolean;
   locale?: string;
