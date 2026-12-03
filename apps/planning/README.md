@@ -98,7 +98,7 @@ The service workspace lives in `src/pages/Services/ServiceDetailPage.tsx` and is
 reachable at `/…/services/:id`.
 
 - **Tabs**: Service (planner), Event, Responsibilities. The tab is URL-backed with
-the `tab` query parameter, so deep links survive a reload.
+  the `tab` query parameter, so deep links survive a reload.
 - **Service**: the order is the primary surface. The song library and the item
   inspector are collapsible panes that animate their width on wide viewports and
   slide over the order below `xl`. The inspector starts closed and opens when an

@@ -1506,11 +1506,7 @@ export const ServiceDetailPage: React.FC = () => {
           <div className="flex flex-col">
             <h1 className="text-sm font-bold text-m3-text flex items-center gap-2">
               {service.name}
-              <Badge
-                variant={
-                  service.archived ? "neutral" : service.draft ? "warning" : "success"
-                }
-              >
+              <Badge variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}>
                 {service.archived
                   ? t("serviceDetailPage.statusArchived")
                   : service.draft

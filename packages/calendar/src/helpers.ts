@@ -55,12 +55,7 @@ export function getEventColor(event: AgendaEvent): TEventColor {
 
 // ================ Header helper functions ================ //
 
-export function rangeText(
-  view: TCalendarView,
-  date: Date,
-  locale?: Locale,
-  weekStartsOn?: number,
-) {
+export function rangeText(view: TCalendarView, date: Date, locale?: Locale, weekStartsOn?: number) {
   const formatString = "PP";
   const formatDate = (value: Date) => format(value, formatString, locale ? { locale } : undefined);
   const weekOptions =

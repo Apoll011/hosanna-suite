@@ -194,9 +194,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-m3-hover text-m3-secondary">
           <FileText className="h-4 w-4" aria-hidden="true" />
         </div>
-        <p className="text-sm font-medium text-m3-text">
-          {t("serviceDetail.selectionEmptyTitle")}
-        </p>
+        <p className="text-sm font-medium text-m3-text">{t("serviceDetail.selectionEmptyTitle")}</p>
         <p className="max-w-56 text-xs text-m3-secondary">
           {t("serviceDetail.selectionEmptyDesc")}
         </p>
@@ -399,9 +397,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                 <SectionTitle>{t("serviceDetail.itemPassage")}</SectionTitle>
                 <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
                   <div className="flex flex-col gap-1.5">
-                    <span className="text-caption">
-                      {t("serviceDetail.scriptureTranslation")}
-                    </span>
+                    <span className="text-caption">{t("serviceDetail.scriptureTranslation")}</span>
                     <SpringDropdown
                       mode="single"
                       options={translationOptions}
@@ -463,9 +459,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   <div className="mt-3 rounded-md border border-m3-border bg-m3-card">
                     <div className="flex items-center justify-between gap-2 border-b border-m3-border px-2.5 py-2">
                       <p className="min-w-0 truncate text-[11px] font-semibold text-m3-text">
-                        {scripture.result?.label ||
-                          draft.passage ||
-                          t("serviceDetail.itemPassage")}
+                        {scripture.result?.label || draft.passage || t("serviceDetail.itemPassage")}
                       </p>
                       {scripture.result &&
                         (acceptedPassage ? (
@@ -606,9 +600,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   {draft.notes}
                 </p>
               ) : (
-                <p className="text-xs italic text-m3-secondary">
-                  {t("serviceDetail.noItemNotes")}
-                </p>
+                <p className="text-xs italic text-m3-secondary">{t("serviceDetail.noItemNotes")}</p>
               )}
             </div>
 

@@ -317,9 +317,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
                 })}
               </span>
               {overrun > 0 && (
-                <Badge variant="warning">
-                  {t("serviceDetail.overrun", { minutes: overrun })}
-                </Badge>
+                <Badge variant="warning">{t("serviceDetail.overrun", { minutes: overrun })}</Badge>
               )}
             </div>
           </section>

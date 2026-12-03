@@ -34,7 +34,10 @@ describe("planning mini calendar week start", () => {
       for (let weekStartsOn = 0; weekStartsOn < 7; weekStartsOn++) {
         const grid = buildMonthGrid(monthStart, weekStartsOn);
         const offset = (monthStart.getDay() - weekStartsOn + 7) % 7;
-        assert.equal(grid.slice(0, offset).every((cell) => cell === null), true);
+        assert.equal(
+          grid.slice(0, offset).every((cell) => cell === null),
+          true,
+        );
         assert.equal(
           grid[offset]?.getDate(),
           1,

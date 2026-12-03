@@ -58,27 +58,23 @@ test("New planner mirrors the event title to the service name", async ({ page })
   const previousTitle = await titleInput.inputValue();
 
   await titleInput.fill("Culto sincronizado");
-  await expect(
-    page.getByRole("heading", { level: 1, name: /culto sincronizado/i }),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: /culto sincronizado/i })).toBeVisible({
+    timeout: 15_000,
+  });
 
   await titleInput.fill(previousTitle);
-  await expect(
-    page.getByRole("heading", { level: 1, name: previousTitle }),
-  ).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: previousTitle })).toBeVisible({
+    timeout: 15_000,
+  });
 });
 
 test("New planner inspector edits items in place without dialogs", async ({ page }) => {
   await openDemoService(page);
 
-  const actionsButton = page
-    .getByRole("button", { name: /ações para|actions for/i })
-    .first();
+  const actionsButton = page.getByRole("button", { name: /ações para|actions for/i }).first();
   await expect(actionsButton).toBeVisible();
   await actionsButton.click();
-  await page
-    .getByRole("menuitem", { name: /abrir detalhes do item|open item details/i })
-    .click();
+  await page.getByRole("menuitem", { name: /abrir detalhes do item|open item details/i }).click();
 
   const inspector = page.getByRole("complementary", {
     name: /detalhes do item|item details/i,
@@ -129,20 +125,14 @@ test("New planner creates a scripture item with the passage lookup", async ({ pa
     name: /detalhes do item|item details/i,
   });
   await expect(inspector).toBeVisible();
-  await expect(
-    inspector.getByPlaceholder(/joão 3:16$|john 3:16$/i),
-  ).toBeVisible();
-  await expect(
-    inspector.getByRole("button", { name: /^(pesquisar|search)$/i }),
-  ).toBeVisible();
+  await expect(inspector.getByPlaceholder(/joão 3:16$|john 3:16$/i)).toBeVisible();
+  await expect(inspector.getByRole("button", { name: /^(pesquisar|search)$/i })).toBeVisible();
 });
 
 test("New planner opens the item actions menu on right click", async ({ page }) => {
   await openDemoService(page);
 
-  const actionsButton = page
-    .getByRole("button", { name: /ações para|actions for/i })
-    .first();
+  const actionsButton = page.getByRole("button", { name: /ações para|actions for/i }).first();
   const row = actionsButton.locator("xpath=ancestor::div[contains(@class,'group')][1]");
   await row.click({ button: "right" });
   const menu = page.getByRole("menu", { name: /ações para|actions for/i });

@@ -4,7 +4,9 @@
  */
 
 export function normalizeWeekStartsOn(weekStartsOn: number): number {
-  return Number.isInteger(weekStartsOn) && weekStartsOn >= 0 && weekStartsOn <= 6 ? weekStartsOn : 1;
+  return Number.isInteger(weekStartsOn) && weekStartsOn >= 0 && weekStartsOn <= 6
+    ? weekStartsOn
+    : 1;
 }
 
 export function rotateWeekdays<T>(weekdays: readonly T[], weekStartsOn: number): T[] {
