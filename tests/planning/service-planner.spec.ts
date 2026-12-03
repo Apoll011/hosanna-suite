@@ -57,6 +57,7 @@ test("New planner mirrors the event title to the service name", async ({ page })
   await page.getByRole("tab", { name: /^(evento|event)$/i }).click();
   const titleInput = page.getByLabel(/título do evento|event title/i);
   await expect(titleInput).toBeVisible();
+  await expect(page.getByRole("group", { name: /pessoas|people/i })).toBeVisible();
   const previousTitle = await titleInput.inputValue();
 
   await titleInput.fill("Culto sincronizado");

@@ -5,10 +5,11 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { Badge, Button, Input } from "@hosanna/ui";
-import type { AgendaEvent, Service, TEventColor } from "@hosanna/workspace-data/types";
+import type { AgendaEvent, Assignee, Service, TEventColor } from "@hosanna/workspace-data/types";
 import { CalendarDays, ExternalLink, MapPin, Users } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toDateKey } from "../../utils/serviceListModel";
+import { AvatarStack } from "../agenda/AvatarStack";
 import {
   addMinutesToClock,
   formatClockDuration,
@@ -199,6 +200,18 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
   const overrun = Math.max(0, timing.plannedMinutes - (Number(draft.durationMinutes) || 0));
   const responsibilities = event.responsibilities;
   const assigned = responsibilities.filter((item) => item.assignees.length > 0).length;
+  const assigneeList: Assignee[] = [];
+  const seenAssignees = new Set<string>();
+  for (const responsibility of responsibilities) {
+    for (const assignee of responsibility.assignees) {
+      const key = assignee.memberId
+        ? `member:${assignee.memberId}`
+        : `manual:${assignee.name.trim().toLowerCase()}`;
+      if (seenAssignees.has(key)) continue;
+      seenAssignees.add(key);
+      assigneeList.push(assignee);
+    }
+  }
   const titleMissing = !draft.title.trim();
   const durationInvalid = !(Number(draft.durationMinutes) > 0);
 
@@ -382,6 +395,15 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
                     total: responsibilities.length,
                   })}
             </p>
+            {assigneeList.length > 0 && (
+              <div
+                className="mt-2"
+                role="group"
+                aria-label={t("serviceDetailV2.responsibilityPeople")}
+              >
+                <AvatarStack assignees={assigneeList} max={5} />
+              </div>
+            )}
             <Button
               variant="outline"
               size="sm"

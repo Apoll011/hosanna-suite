@@ -105,12 +105,14 @@ the `tab` query parameter, so deep links survive a reload.
   slide over the order below `xl`. The inspector starts closed and opens when an
   item is selected; selecting the same item again closes it. Rows open their
   actions menu with a right click as well as the kebab button.
-- **Inspector**: every item field is editable in place (title, duration, content,
-  passage and notes) and saved through the service autosave path, so the item
-  dialogs no longer open from the planner. Scripture items embed the passage
-  lookup: choose a translation, search a reference, accept the text and it lands
-  in the item. Songs keep their title and chords read-only and show the ChordPro
-  preview below the metadata.
+- **Inspector**: opens on the item preview (duration, type, passage, notes and
+  the content or ChordPro sheet). **Edit** switches the same pane into the inline
+  form for title, duration, content, passage and notes, saved through the service
+  autosave path, so the item dialogs no longer open from the planner. Scripture
+  items embed the passage lookup: choose a translation, search a reference,
+  accept the text and it lands in the item. Songs keep their title and chords
+  read-only. Newly created items start in edit mode, and deleting the item shown
+  in the pane closes it.
 - **Items**: the add menu creates the element directly, selects it and opens the
   inspector for filling in, instead of opening a modal.
 - **Timing**: the order toolbar shows elapsed plan duration, the linked event's
@@ -121,8 +123,8 @@ the `tab` query parameter, so deep links survive a reload.
   event title mirrors the service name and the event date mirrors the service
   date, so both surfaces stay in sync. A service without an event can create one
   from the tab; creation is guarded so reopening the service never duplicates
-  events. The tab has no header bar, and **Open in Events** sits in the side
-  column.
+  events. The tab has no header bar, **Open in Events** sits in the side column,
+  and the responsibilities summary shows an avatar stack of everyone assigned.
 - **Responsibilities**: reads the linked event's responsibilities, coverage and
   assignees, with add, edit-assignee and removal flows reused from Planning's
   agenda. Changes save immediately and report through the same header sync badge
