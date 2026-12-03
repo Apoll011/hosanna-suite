@@ -4,6 +4,7 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  redirect,
 } from "@tanstack/react-router";
 
 import { ErrorComponent, NotFoundComponent, RootComponent } from "./routes/__root";
@@ -33,7 +34,21 @@ const aboutRoute = createRoute({
 const chordproRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/chordpro",
-  component: lazyRouteComponent(() => import("./routes/chordpro"), "Component"),
+  beforeLoad: () => {
+    throw redirect({ to: "/docs/$slug", params: { slug: "chordpro" }, replace: true });
+  },
+});
+
+const docsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/docs",
+  component: lazyRouteComponent(() => import("./routes/docs"), "Component"),
+});
+
+const docsTopicRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/docs/$slug",
+  component: lazyRouteComponent(() => import("./routes/docs.$slug"), "Component"),
 });
 
 const contactRoute = createRoute({
@@ -64,6 +79,8 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   aboutRoute,
   chordproRoute,
+  docsRoute,
+  docsTopicRoute,
   contactRoute,
   privacyRoute,
   termsRoute,

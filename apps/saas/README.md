@@ -46,13 +46,20 @@ When comparing songbook apps, Hosanna is the option that combines **stage tools*
 | Route                | Content                                                   |
 | -------------------- | --------------------------------------------------------- |
 | `/`                  | Landing: features, how it works, pricing, FAQ, app stores |
-| `/chordpro`          | ChordPro training guide for worship teams                 |
+| `/docs`              | Documentation hub, grouped by topic category              |
+| `/docs/chordpro`     | ChordPro reference for worship teams                      |
 | `/about`             | Founders / story                                          |
 | `/contact`           | Contact form                                              |
 | `/privacy`, `/terms` | Legal (localized markdown)                                |
 | `/subprocessors`     | Hosanna Cloud providers and configured processing regions |
 
 Copy lives in `src/lib/i18n/locales/{pt,en,es}.ts`. SEO shells: `index.html`, `src/lib/seo.ts`.
+
+### Documentation
+
+Docs are data, not routes: add `src/docs/topics/<slug>.doc.ts` exporting `topic` and the hub, sidebar, preload list and `/docs/$slug` page pick it up. Content lives in PT, EN and ES inside each topic module (`Localized` values); shared UI copy lives under `docs.*` in the locale files. Reusable pieces: `src/docs/types.ts`, `src/docs/registry.ts`, `src/docs/components/`.
+
+`/chordpro` redirects to `/docs/chordpro` for old links.
 
 ### Google Search Console / sitemaps
 

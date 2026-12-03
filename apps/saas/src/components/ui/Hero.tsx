@@ -29,7 +29,7 @@ export default function Hero({ setup }: { setup?: ReturnType<typeof useHeroSetup
   const handleSelectNav = useCallback(
     (item: NavItem) => {
       setActiveNav(item);
-      if (item === "chordpro" || item === "about" || item === "contact") {
+      if (item === "about" || item === "contact") {
         navigate({ to: `/${item}`, viewTransition: true });
         return;
       }

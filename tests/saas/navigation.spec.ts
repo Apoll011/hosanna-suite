@@ -7,18 +7,18 @@ test.describe("SaaS navigation", () => {
   });
 
   test("desktop nav exposes primary links", async ({ page }) => {
-    const nav = page.getByRole("navigation");
+    const nav = page.getByRole("navigation").first();
     await expect(nav.getByRole("link", { name: "Features" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "ChordPro" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Pricing" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "About" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Contact" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "ChordPro" })).toHaveCount(0);
   });
 
-  test("ChordPro nav goes to guide page", async ({ page }) => {
-    await page.getByRole("navigation").getByRole("link", { name: "ChordPro" }).click();
-    await expect(page).toHaveURL(/\/chordpro$/);
-    await expect(page).toHaveTitle(/ChordPro Guide/i);
+  test("footer docs link opens the documentation hub", async ({ page }) => {
+    await page.getByRole("link", { name: /^docs$/i }).first().click();
+    await expect(page).toHaveURL(/\/docs$/);
+    await expect(page).toHaveTitle(/Documentation/i);
   });
 
   test("About nav goes to about page", async ({ page }) => {

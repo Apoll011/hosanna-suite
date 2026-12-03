@@ -12,14 +12,25 @@ import { useI18n } from "@/lib/i18n";
 import { applyRouteMeta, getRouteMeta } from "@/lib/seo";
 import { captureException, trackPageview } from "@/lib/analytics";
 import { CookieBanner } from "@/components/ui/CookieBanner";
+import { DOC_TOPIC_PATHS } from "@/docs/registry";
 
-const PRELOAD_ROUTES = ["/", "/about", "/chordpro", "/contact", "/privacy", "/terms"] as const;
+const PRELOAD_ROUTES = [
+  "/",
+  "/about",
+  "/contact",
+  "/privacy",
+  "/terms",
+  "/docs",
+  ...DOC_TOPIC_PATHS,
+];
 
 function useRouteMetaUpdater() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    applyRouteMeta(getRouteMeta(pathname));
+    if (!pathname.startsWith("/docs")) {
+      applyRouteMeta(getRouteMeta(pathname));
+    }
     trackPageview(pathname);
   }, [pathname]);
 }
