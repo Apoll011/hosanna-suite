@@ -2,19 +2,19 @@
  * @license
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { redirectToAuthApp } from "@hosanna/auth/client";
 import { useI18n } from "@/src/lib/i18n";
-import { Folder, Service, Song } from "@hosanna/workspace-data/types";
+import { redirectToAuthApp } from "@hosanna/auth/client";
 import {
   Button,
   Can,
   CanAny,
   InboxButton,
+  WorkspaceAddressBar as SharedWorkspaceAddressBar,
   SyncStatusBadge,
   usePresence,
-  WorkspaceAddressBar as SharedWorkspaceAddressBar,
   type WorkspaceBreadcrumbItem,
 } from "@hosanna/ui";
+import { Folder, Service, Song } from "@hosanna/workspace-data/types";
 import {
   BarChart3,
   Calendar,
@@ -36,8 +36,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { ViewName } from "../../layouts/view";
 import { authClient } from "../../lib/authClient";
 
-import { useSync } from "../../contexts/SyncContext";
 import { AiChatToggle } from "@hosanna/logos-ai";
+import { useSync } from "../../contexts/SyncContext";
 import { emitOnboardingEvent } from "../../lib/tour";
 import { StudioAppSwitcher } from "../suite/StudioAppSwitcher";
 import { ActiveModal } from "./ExplorerModals";
@@ -231,7 +231,7 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
               type="button"
               data-tour="toolbar-create"
               variant="primary"
-              size="icon"
+              size="sm"
               onClick={() => {
                 const next = !isPlusMenuOpen;
                 setIsPlusMenuOpen(next);

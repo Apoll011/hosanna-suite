@@ -3,8 +3,8 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Button, Can, CanAny, usePresence } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
+import { Button, Can, CanAny, usePresence } from "@hosanna/ui";
 import { Calendar, CalendarPlus, Plus } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -54,7 +54,7 @@ export const PlanningCreateMenu: React.FC<PlanningCreateMenuProps> = ({ slugPref
         <Button
           type="button"
           variant="primary"
-          size="icon"
+          size="sm"
           onClick={() => setOpen((current) => !current)}
           title={t("addressBar.create")}
           aria-label={t("addressBar.create")}
