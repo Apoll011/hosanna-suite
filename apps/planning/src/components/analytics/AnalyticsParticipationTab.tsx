@@ -13,12 +13,7 @@ import {
   type AnalyticsEventInput,
   type PlanningAnalyticsSummary,
 } from "@/src/utils/planningAnalytics";
-import {
-  AnalyticsEmpty,
-  AnalyticsPanel,
-  AnalyticsStat,
-  DistributionRow,
-} from "./AnalyticsCharts";
+import { AnalyticsEmpty, AnalyticsPanel, AnalyticsStat, DistributionRow } from "./AnalyticsCharts";
 
 export interface AnalyticsParticipationTabProps {
   summary: PlanningAnalyticsSummary;
@@ -197,7 +192,9 @@ export const AnalyticsParticipationTab: React.FC<AnalyticsParticipationTabProps>
         )}
       </AnalyticsPanel>
 
-      <p className="text-caption text-m3-secondary">{t("analytics.unavailable.participationNote")}</p>
+      <p className="text-caption text-m3-secondary">
+        {t("analytics.unavailable.participationNote")}
+      </p>
     </div>
   );
 };

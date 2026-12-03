@@ -30,6 +30,7 @@ export const pt = {
       one: "{count} item apagado",
       other: "{count} itens apagados",
     },
+    openAnalytics: "Análises",
   },
   commandPalette: {
     printService: 'Imprimir Culto: "{name}"',

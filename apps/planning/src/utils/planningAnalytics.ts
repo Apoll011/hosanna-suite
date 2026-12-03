@@ -6,12 +6,7 @@
 import { addDaysToKey, toDateKey } from "./serviceListModel";
 
 export type PlanningAnalyticsRangeId =
-  | "last30"
-  | "last90"
-  | "last6m"
-  | "last12m"
-  | "next30"
-  | "next90";
+  "last30" | "last90" | "last6m" | "last12m" | "next30" | "next90";
 
 export const PLANNING_ANALYTICS_RANGE_IDS: readonly PlanningAnalyticsRangeId[] = [
   "last30",

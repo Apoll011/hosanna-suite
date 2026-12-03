@@ -8,8 +8,7 @@ import { organizationRoleLabel } from "@hosanna/i18n";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { getDatabase } from "@hosanna/workspace-data/db";
 import { useCollections } from "@/src/hooks/useCollections";
-import { useAgenda, useAllSongs, useFolders, useServices } from "@hosanna/workspace-data/react";
-import { useSubscription } from "@/src/hooks/useSubscription";
+import { useAgenda, useAllSongs, useFolders, useServices } from "@hosanna/workspace-data/react";import { useSubscription } from "@/src/hooks/useSubscription";
 import { useI18n, type TranslationKey } from "@/src/lib/i18n";
 import {
   computeUsageOverview,
@@ -18,9 +17,6 @@ import {
   type UsageResourceId,
 } from "@/src/lib/usageOverview";
 import {
-  Archive,
-  CalendarDays,
-  ClipboardList,
   Cloud,
   FolderTree,
   HardDrive,
@@ -39,8 +35,6 @@ export interface UsageOverviewTabProps {
 const COUNT_RESOURCES: UsageResourceId[] = [
   "songs",
   "members",
-  "services",
-  "events",
   "collections",
   "folders",
 ];
@@ -48,8 +42,6 @@ const COUNT_RESOURCES: UsageResourceId[] = [
 const RESOURCE_ICONS: Record<UsageResourceId, React.ComponentType<{ className?: string }>> = {
   songs: Music2,
   members: Users,
-  services: ClipboardList,
-  events: CalendarDays,
   collections: Layers,
   folders: FolderTree,
   storage: HardDrive,
@@ -58,8 +50,6 @@ const RESOURCE_ICONS: Record<UsageResourceId, React.ComponentType<{ className?: 
 const RESOURCE_LABEL_KEYS: Record<UsageResourceId, TranslationKey> = {
   songs: "analytics.usage.resources.songs",
   members: "analytics.usage.resources.members",
-  services: "analytics.usage.resources.services",
-  events: "analytics.usage.resources.events",
   collections: "analytics.usage.resources.collections",
   folders: "analytics.usage.resources.folders",
   storage: "analytics.usage.resources.storage",
@@ -123,7 +113,7 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
   const { activeSubscription, isTrialing, currentStatus } = useSubscription();
   const { songsQuery } = useAllSongs();
   const { servicesQuery } = useServices(true);
-  const { events, isLoading: eventsLoading } = useAgenda();
+  const { events } = useAgenda();
   const { collections, isLoading: collectionsLoading } = useCollections();
   const { foldersQuery } = useFolders();
 
@@ -136,7 +126,8 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
   const [extrasReady, setExtrasReady] = useState(false);
 
   const songs = useMemo(() => songsQuery.data?.songs ?? [], [songsQuery.data?.songs]);
-  const services = useMemo(() => servicesQuery.data ?? [], [servicesQuery.data]);
+  const servicesCount = servicesQuery.data?.length ?? 0;
+  const eventsCount = events.length;
   const folders = useMemo(() => foldersQuery.data?.folders ?? [], [foldersQuery.data?.folders]);
   const foldersLoading = foldersQuery.isLoading;
   const members = useMemo(() => organization?.members ?? [], [organization?.members]);
@@ -168,14 +159,19 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
     return () => {
       cancelled = true;
     };
-  }, [active, songs.length, services.length, events.length, collections.length, folders.length]);
+  }, [
+    active,
+    songs.length,
+    servicesCount,
+    eventsCount,
+    collections.length,
+    folders.length,
+  ]);
 
   const summary: UsageOverviewSummary = useMemo(
     () =>
       computeUsageOverview({
         songs,
-        services,
-        events,
         collections,
         folders,
         members,
@@ -186,8 +182,6 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
       }),
     [
       songs,
-      services,
-      events,
       collections,
       folders,
       members,
@@ -202,8 +196,6 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
 
   const isLoading =
     (songsQuery.isLoading && songs.length === 0) ||
-    (servicesQuery.isLoading && services.length === 0) ||
-    (eventsLoading && events.length === 0) ||
     (collectionsLoading && collections.length === 0) ||
     (foldersLoading && folders.length === 0) ||
     !extrasReady;
@@ -369,42 +361,6 @@ export const UsageOverviewTab: React.FC<UsageOverviewTabProps> = ({ active }) =>
                 value={formatCount(count)}
               />
             ))}
-        </BreakdownCard>
-
-        <BreakdownCard
-          title={t("analytics.usage.sections.services")}
-          icon={<Archive className="w-4 h-4 text-m3-primary" />}
-        >
-          <DetailRow
-            label={t("analytics.usage.details.servicesTotal")}
-            value={formatCount(summary.services)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.servicesActive")}
-            value={formatCount(summary.activeServices)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.servicesArchived")}
-            value={formatCount(summary.archivedServices)}
-          />
-        </BreakdownCard>
-
-        <BreakdownCard
-          title={t("analytics.usage.sections.agenda")}
-          icon={<CalendarDays className="w-4 h-4 text-m3-primary" />}
-        >
-          <DetailRow
-            label={t("analytics.usage.details.eventsTotal")}
-            value={formatCount(summary.events)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.eventsUpcoming")}
-            value={formatCount(summary.upcomingEvents)}
-          />
-          <DetailRow
-            label={t("analytics.usage.details.eventsPast")}
-            value={formatCount(summary.pastEvents)}
-          />
           <DetailRow
             label={t("analytics.usage.details.trash")}
             value={formatCount(summary.trashItems)}

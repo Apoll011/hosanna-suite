@@ -68,10 +68,7 @@ test("service and event activity matches only records inside the selected period
       id: "published",
       name: "Sunday",
       date: "2026-05-01",
-      elements: [
-        { type: "song", songId: "song-1" },
-        { type: "message" },
-      ],
+      elements: [{ type: "song", songId: "song-1" }, { type: "message" }],
     }),
     service({ id: "draft", name: "Draft", date: "2026-06-15", draft: true }),
     service({ id: "archived", name: "Archived", date: "2026-04-01", archived: true }),
@@ -146,10 +143,7 @@ test("participation counts responsibility slots, filled roles and unique people"
         { categoryId: "sound", assignees: [] },
         {
           categoryId: "leader",
-          assignees: [
-            { memberId: "member-1", name: "Ana" },
-            { name: "Guest" },
-          ],
+          assignees: [{ memberId: "member-1", name: "Ana" }, { name: "Guest" }],
         },
       ],
     }),
@@ -249,8 +243,19 @@ test("record drill-down filters by month, kind and status", () => {
     ["event-2", "event-1"],
   );
   assert.deepEqual(
-    filterAnalyticsRecords(summary.records, { status: "upcoming" }).map((record) => record.id),
-    ["event-2"],
+    filterAnalyticsRecords(summary.records, { status: "past" }).map((record) => record.id),
+    ["event-2", "event-1"],
+  );
+
+  const upcoming = buildPlanningAnalytics({
+    services: [],
+    events: [event({ id: "event-future", date: "2026-06-20", title: "Future" })],
+    range: resolvePlanningAnalyticsRange("next90", now),
+    now,
+  });
+  assert.deepEqual(
+    filterAnalyticsRecords(upcoming.records, { status: "upcoming" }).map((record) => record.id),
+    ["event-future"],
   );
 });
 

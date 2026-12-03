@@ -32,6 +32,7 @@ export const es: typeof pt = {
       one: "{count} elemento eliminado",
       other: "{count} elementos eliminados",
     },
+    openAnalytics: "Analíticas",
   },
   commandPalette: {
     printService: 'Imprimir Culto: "{name}"',

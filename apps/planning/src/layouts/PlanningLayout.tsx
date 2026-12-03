@@ -18,7 +18,15 @@ import {
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
 import { useService } from "@hosanna/workspace-data/react";
-import { Building2, BarChart3, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
+import {
+  Building2,
+  BarChart3,
+  CalendarDays,
+  CalendarRange,
+  Church,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
@@ -200,27 +208,8 @@ export function PlanningLayout() {
           : undefined,
         onSelect: () => select("services"),
       },
-      ...(!isAnalyticsPermissionLoading && canViewAnalytics
-        ? [
-            {
-              id: "analytics",
-              label: t("analytics.title"),
-              icon: <BarChart3 className="h-4 w-4" />,
-              active: activePage === "analytics",
-              onSelect: () => select("analytics"),
-            } satisfies WorkspaceSidebarItem,
-          ]
-        : []),
     ],
-    [
-      activePage,
-      canViewAnalytics,
-      counts,
-      isAnalyticsPermissionLoading,
-      isCountsLoading,
-      select,
-      t,
-    ],
+    [activePage, counts, isCountsLoading, select, t],
   );
 
   const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {
@@ -412,6 +401,22 @@ export function PlanningLayout() {
                         theme={{ value: theme, onChange: setTheme }}
                         hide={{ language: true }}
                         links={accountLinks}
+                        sections={(close) =>
+                          !isAnalyticsPermissionLoading && canViewAnalytics ? (
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
+                              onClick={() => {
+                                close();
+                                select("analytics");
+                              }}
+                            >
+                              <BarChart3 className="h-4 w-4 text-m3-secondary" aria-hidden />
+                              {t("sidebar.openAnalytics")}
+                            </button>
+                          ) : null
+                        }
                         renderLink={(link, className, onNavigate) => (
                           <button
                             key={link.href}

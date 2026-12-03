@@ -5,7 +5,7 @@
 
 import { parseRoles } from "@hosanna/auth";
 export type UsageResourceId =
-  "songs" | "members" | "services" | "events" | "collections" | "folders" | "storage";
+  "songs" | "members" | "collections" | "folders" | "storage";
 
 export interface UsageResource {
   id: UsageResourceId;
@@ -25,12 +25,6 @@ export interface UsageOverviewSummary {
   songs: number;
   members: number;
   pendingInvitations: number;
-  services: number;
-  activeServices: number;
-  archivedServices: number;
-  events: number;
-  upcomingEvents: number;
-  pastEvents: number;
   collections: number;
   folders: number;
   uniqueTags: number;
@@ -46,8 +40,6 @@ export interface UsageOverviewSummary {
 
 export interface UsageOverviewInput {
   songs: Array<{ tags?: string[] | null }>;
-  services: Array<{ archived?: boolean | null }>;
-  events: Array<{ date: string }>;
   collections: unknown[];
   folders: unknown[];
   members: Array<{ role?: string | null }>;
@@ -56,8 +48,6 @@ export interface UsageOverviewInput {
   /** Raw docs used only for JSON size estimation. */
   sizeSources?: unknown[];
   storageEstimate?: { usage: number; quota: number } | null;
-  /** Local calendar date "yyyy-mm-dd" used to split upcoming vs past events. */
-  today?: string;
 }
 
 function clampPercentage(used: number, limit: number | null): number | null {
@@ -89,30 +79,15 @@ export function estimateJsonBytes(value: unknown): number {
   }
 }
 
-function localToday(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
 /**
  * Aggregate plan-usage metrics from locally available workspace data.
- * Song/service/event/folder/collection counts come from the local DB;
+ * Song/folder/collection counts come from the local DB;
  * members/invites come from the active organization payload.
  */
 export function computeUsageOverview(input: UsageOverviewInput): UsageOverviewSummary {
-  const today = input.today ?? localToday();
   const songs = input.songs.length;
   const members = input.members.length;
   const pendingInvitations = input.pendingInvitations ?? 0;
-  const services = input.services.length;
-  const activeServices = input.services.filter((s) => !s.archived).length;
-  const archivedServices = services - activeServices;
-  const events = input.events.length;
-  const upcomingEvents = input.events.filter((e) => e.date >= today).length;
-  const pastEvents = events - upcomingEvents;
   const collections = input.collections.length;
   const folders = input.folders.length;
   const trashItems = input.trashItems ?? 0;
@@ -142,8 +117,6 @@ export function computeUsageOverview(input: UsageOverviewInput): UsageOverviewSu
     resources: [
       resource("songs", songs, null),
       resource("members", members, null),
-      resource("services", services, null),
-      resource("events", events, null),
       resource("collections", collections, null),
       resource("folders", folders, null),
       resource("storage", storageUsed, storageLimit),
@@ -151,12 +124,6 @@ export function computeUsageOverview(input: UsageOverviewInput): UsageOverviewSu
     songs,
     members,
     pendingInvitations,
-    services,
-    activeServices,
-    archivedServices,
-    events,
-    upcomingEvents,
-    pastEvents,
     collections,
     folders,
     uniqueTags: tagSet.size,

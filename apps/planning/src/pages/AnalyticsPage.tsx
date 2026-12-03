@@ -33,10 +33,7 @@ function isAnalyticsTab(value: string | null): value is AnalyticsTab {
 }
 
 function isAnalyticsRange(value: string | null): value is PlanningAnalyticsRangeId {
-  return (
-    value !== null &&
-    PLANNING_ANALYTICS_RANGE_IDS.includes(value as PlanningAnalyticsRangeId)
-  );
+  return value !== null && PLANNING_ANALYTICS_RANGE_IDS.includes(value as PlanningAnalyticsRangeId);
 }
 
 export const AnalyticsPage: React.FC = () => {
@@ -54,9 +51,7 @@ export const AnalyticsPage: React.FC = () => {
   const { settings } = useOrgSettings();
 
   const rangeIdParam = searchParams.get("range");
-  const rangeId = isAnalyticsRange(rangeIdParam)
-    ? rangeIdParam
-    : DEFAULT_PLANNING_ANALYTICS_RANGE;
+  const rangeId = isAnalyticsRange(rangeIdParam) ? rangeIdParam : DEFAULT_PLANNING_ANALYTICS_RANGE;
   const tabParam = searchParams.get("tab");
   const activeTab = isAnalyticsTab(tabParam) ? tabParam : "overview";
 

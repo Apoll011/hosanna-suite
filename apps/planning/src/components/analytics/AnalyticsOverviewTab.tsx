@@ -254,14 +254,16 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
                 {t("analytics.overview.eventTypesEmpty")}
               </p>
             ) : (
-              summary.events.byType.slice(0, 6).map((item) => (
-                <DistributionRow
-                  key={item.type || "untitled"}
-                  label={item.type || t("analytics.records.untitledEvent")}
-                  value={item.count}
-                  max={maxEventType}
-                />
-              ))
+              summary.events.byType
+                .slice(0, 6)
+                .map((item) => (
+                  <DistributionRow
+                    key={item.type || "untitled"}
+                    label={item.type || t("analytics.records.untitledEvent")}
+                    value={item.count}
+                    max={maxEventType}
+                  />
+                ))
             )}
           </div>
         </AnalyticsPanel>
@@ -372,9 +374,7 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
                 <button
                   type="button"
                   onClick={() =>
-                    record.kind === "service"
-                      ? onOpenService(record.id)
-                      : onOpenEvent(record.id)
+                    record.kind === "service" ? onOpenService(record.id) : onOpenEvent(record.id)
                   }
                   className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-m3-sidebar/70"
                 >

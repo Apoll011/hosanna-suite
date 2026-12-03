@@ -43,7 +43,12 @@ export function AnalyticsStat({
   if (!onClick) return <div className={className}>{content}</div>;
 
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={`${className} cursor-pointer`}>
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`${className} cursor-pointer`}
+    >
       {content}
     </button>
   );

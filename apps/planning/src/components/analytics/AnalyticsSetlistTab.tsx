@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Input, Spinner, Surface } from "@hosanna/ui";
+import { Input, Surface } from "@hosanna/ui";
 import type { Service, Song } from "@hosanna/workspace-data/types";
 import {
   CalendarClock,
@@ -111,7 +111,8 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
     return [...list].sort((a, b) => {
       let comparison = 0;
       if (sortKey === "frequency") comparison = a.playCount - b.playCount;
-      else if (sortKey === "lastPlayed") comparison = (a.lastPlayed ?? "").localeCompare(b.lastPlayed ?? "");
+      else if (sortKey === "lastPlayed")
+        comparison = (a.lastPlayed ?? "").localeCompare(b.lastPlayed ?? "");
       else comparison = a.title.localeCompare(b.title);
       return sortDir === "asc" ? comparison : -comparison;
     });

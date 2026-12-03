@@ -32,6 +32,7 @@ export const en: typeof pt = {
       one: "{count} deleted item",
       other: "{count} deleted items",
     },
+    openAnalytics: "Analytics",
   },
   commandPalette: {
     printService: 'Print Service: "{name}"',

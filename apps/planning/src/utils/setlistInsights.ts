@@ -110,8 +110,8 @@ function compareStats(a: SongPlayStat, b: SongPlayStat): number {
 }
 
 export function computeSetlistInsights(
-  songs: SetlistSongInput[],
-  services: SetlistServiceInput[],
+  songs: readonly SetlistSongInput[],
+  services: readonly SetlistServiceInput[],
   options: ComputeSetlistInsightsOptions = {},
 ): SetlistInsightsSummary {
   const today = options.today ?? localToday();
