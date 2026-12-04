@@ -198,8 +198,15 @@ export const ResponsibilityDefinitionSchema = z
     sortOrder: z.number().int().describe("Order in settings and event tabs"),
     teamIds: z.array(z.string()).default([]).describe("Teams in the assignment pool"),
     memberIds: z.array(z.string()).default([]).describe("Individual members in the pool"),
-    strategy: z.enum(["manual", "all", "rotate"]).describe("Auto-fill strategy"),
+    strategy: z.enum(["manual", "all", "rotate", "fixed", "periodRotate"]).describe("Fallback auto-fill strategy"),
     strategyConfig: z.record(z.string(), z.any()).default({}).describe("Strategy options"),
+    assignmentRules: z
+      .object({
+        version: z.literal(1),
+        rules: z.array(z.record(z.string(), z.any())),
+      })
+      .default({ version: 1, rules: [] })
+      .describe("Ordered event-matching assignment rules"),
     archivedAt: z.string().datetime().nullable().describe("Archive timestamp, null when active"),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),

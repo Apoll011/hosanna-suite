@@ -24,6 +24,7 @@ type DefinitionRow = {
   memberIds: string[];
   strategy: string;
   strategyConfig: unknown;
+  assignmentRules: unknown;
   archivedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -43,6 +44,10 @@ export function serializeResponsibilityDefinition(row: DefinitionRow) {
     strategy: row.strategy,
     strategyConfig:
       row.strategyConfig && typeof row.strategyConfig === "object" ? row.strategyConfig : {},
+    assignmentRules:
+      row.assignmentRules && typeof row.assignmentRules === "object"
+        ? row.assignmentRules
+        : { version: 1, rules: [] },
     archivedAt: row.archivedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -60,10 +65,44 @@ function uniqueIds(ids: string[]): string[] {
 }
 
 function normalizeStrategyConfig(strategy: string, config: unknown): Record<string, unknown> {
-  if (strategy !== "rotate") return {};
   if (!config || typeof config !== "object") return {};
 
-  const raw = (config as Record<string, unknown>).count;
+  const rawConfig = config as Record<string, unknown>;
+  if (strategy === "manual" || strategy === "all") return {};
+  if (strategy === "fixed") {
+    if (typeof rawConfig.memberId !== "string" || !rawConfig.memberId.trim()) {
+      throw AppError.badRequest("strategyConfig.memberId is required for fixed assignment.", {
+        field: "strategyConfig.memberId",
+      });
+    }
+    return { memberId: rawConfig.memberId.trim() };
+  }
+  if (strategy === "periodRotate") {
+    const { anchorDate, period, interval, sequence } = rawConfig;
+    if (
+      typeof anchorDate !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(anchorDate) ||
+      !["week", "month", "days"].includes(String(period)) ||
+      !Number.isInteger(interval) ||
+      Number(interval) < 1 ||
+      Number(interval) > 366 ||
+      (sequence !== undefined &&
+        (!Array.isArray(sequence) || sequence.some((value) => typeof value !== "string")))
+    ) {
+      throw AppError.badRequest("strategyConfig is invalid for period rotation.", {
+        field: "strategyConfig",
+      });
+    }
+    return {
+      anchorDate,
+      period,
+      interval,
+      ...(Array.isArray(sequence) ? { sequence: [...new Set(sequence as string[])] } : {}),
+    };
+  }
+  if (strategy !== "rotate") return {};
+
+  const raw = rawConfig.count;
   if (raw === undefined || raw === null || raw === "") return {};
 
   const count = Number(raw);
@@ -112,7 +151,10 @@ export class ResponsibilityService {
     const memberIds = uniqueIds(input.memberIds);
 
     await this.assertLabelAvailable(label);
-    await this.assertPoolBelongsToOrganization(teamIds, memberIds);
+    await this.assertPoolBelongsToOrganization(
+      [...teamIds, ...this.ruleTeamIds(input.assignmentRules)],
+      [...memberIds, ...this.ruleMemberIds(input.assignmentRules), ...this.strategyMemberIds(input.strategy, input.strategyConfig)],
+    );
 
     const strategyConfig = normalizeStrategyConfig(input.strategy, input.strategyConfig);
     const highest = await this.db.responsibilityDefinition.aggregate({
@@ -133,6 +175,7 @@ export class ResponsibilityService {
         memberIds,
         strategy: input.strategy,
         strategyConfig,
+        assignmentRules: input.assignmentRules ?? { version: 1, rules: [] },
       },
     });
 
@@ -155,19 +198,32 @@ export class ResponsibilityService {
 
     const teamIds = patch.teamIds !== undefined ? uniqueIds(patch.teamIds) : undefined;
     const memberIds = patch.memberIds !== undefined ? uniqueIds(patch.memberIds) : undefined;
-    if (teamIds !== undefined || memberIds !== undefined) {
-      await this.assertPoolBelongsToOrganization(
-        teamIds ?? current.teamIds,
-        memberIds ?? current.memberIds,
-      );
-    }
-
     const strategy = patch.strategy ?? current.strategy;
     let strategyConfig: Record<string, unknown> | undefined;
     if (patch.strategy !== undefined || patch.strategyConfig !== undefined) {
       strategyConfig = normalizeStrategyConfig(
         strategy,
         patch.strategyConfig ?? current.strategyConfig,
+      );
+    }
+    const assignmentRules =
+      patch.assignmentRules !== undefined ? patch.assignmentRules : current.assignmentRules;
+    const nextTeamIds = teamIds ?? current.teamIds;
+    const nextMemberIds = memberIds ?? current.memberIds;
+    if (
+      teamIds !== undefined ||
+      memberIds !== undefined ||
+      patch.assignmentRules !== undefined ||
+      patch.strategy !== undefined ||
+      patch.strategyConfig !== undefined
+    ) {
+      await this.assertPoolBelongsToOrganization(
+        [...nextTeamIds, ...this.ruleTeamIds(assignmentRules)],
+        [
+          ...nextMemberIds,
+          ...this.ruleMemberIds(assignmentRules),
+          ...this.strategyMemberIds(strategy, strategyConfig ?? current.strategyConfig),
+        ],
       );
     }
 
@@ -181,6 +237,7 @@ export class ResponsibilityService {
     if (memberIds !== undefined) data.memberIds = memberIds;
     if (patch.strategy !== undefined) data.strategy = strategy;
     if (strategyConfig !== undefined) data.strategyConfig = strategyConfig;
+    if (patch.assignmentRules !== undefined) data.assignmentRules = assignmentRules;
     if (patch.archived === true && !current.archivedAt) data.archivedAt = new Date();
     if (patch.archived === false) data.archivedAt = null;
 
@@ -279,5 +336,35 @@ export class ResponsibilityService {
         });
       }
     }
+  }
+
+  private ruleTeamIds(ruleSet: unknown): string[] {
+    if (!ruleSet || typeof ruleSet !== "object" || !("rules" in ruleSet)) return [];
+    const rules = (ruleSet as { rules?: Array<{ pool?: { teamIds?: string[] } }> }).rules ?? [];
+    return rules.flatMap((rule) => rule.pool?.teamIds ?? []);
+  }
+
+  private ruleMemberIds(ruleSet: unknown): string[] {
+    if (!ruleSet || typeof ruleSet !== "object" || !("rules" in ruleSet)) return [];
+    const rules = (ruleSet as {
+      rules?: Array<{
+        pool?: { memberIds?: string[] };
+        strategy?: string;
+        strategyConfig?: { memberId?: string; sequence?: string[] };
+      }>;
+    }).rules ?? [];
+    return rules.flatMap((rule) => [
+      ...(rule.pool?.memberIds ?? []),
+      ...(rule.strategy === "fixed" && rule.strategyConfig?.memberId
+        ? [rule.strategyConfig.memberId]
+        : []),
+      ...(rule.strategy === "periodRotate" ? (rule.strategyConfig?.sequence ?? []) : []),
+    ]);
+  }
+
+  private strategyMemberIds(strategy: string, config: unknown): string[] {
+    if (strategy !== "fixed" || !config || typeof config !== "object") return [];
+    const memberId = (config as { memberId?: unknown }).memberId;
+    return typeof memberId === "string" ? [memberId] : [];
   }
 }

@@ -242,6 +242,10 @@ function toWireResponsibilityDefinition(doc: any): any {
     strategy: doc.strategy ?? "manual",
     strategyConfig:
       doc.strategyConfig && typeof doc.strategyConfig === "object" ? doc.strategyConfig : {},
+    assignmentRules:
+      doc.assignmentRules && typeof doc.assignmentRules === "object"
+        ? doc.assignmentRules
+        : { version: 1, rules: [] },
     archivedAt:
       doc.archivedAt instanceof Date ? doc.archivedAt.toISOString() : (doc.archivedAt ?? null),
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
