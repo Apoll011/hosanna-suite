@@ -5,7 +5,7 @@ import { homeSettings } from "@/lib/dashboard/settings";
 import { apiFetch } from "@/lib/services/api";
 import { useI18n } from "@/lib/ui/i18n";
 import { loadSuiteApps, localizeSuiteApps } from "@hosanna/ui";
-import { AlertCircle, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import {
   createContext,
@@ -256,15 +256,6 @@ export function toggleFavoriteApp(favorites: readonly string[], appId: string) {
   });
 }
 
-export function WidgetHeader({ title, action }: { title: string; action?: React.ReactNode }) {
-  return (
-    <div className="mb-2 flex items-center justify-between gap-2">
-      <h2 className="text-title truncate">{title}</h2>
-      {action}
-    </div>
-  );
-}
-
 export function WidgetHeaderLink({ href, label }: { href: string; label: string }) {
   const isInternal = href.startsWith("/") && !href.startsWith("//");
   const className =
@@ -285,44 +276,12 @@ export function WidgetHeaderLink({ href, label }: { href: string; label: string 
   );
 }
 
-export function WidgetErrorBox({ message }: { message: string }) {
-  return (
-    <div
-      role="alert"
-      className="flex items-center gap-2 rounded-md border border-m3-danger/25 bg-m3-danger/5 px-3 py-2.5 text-sm text-m3-danger"
-    >
-      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
-      <span>{message}</span>
-    </div>
-  );
-}
-
-export function WidgetEmptyBox({
-  icon,
-  title,
-  description,
-  action,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-m3-border bg-m3-sidebar/40 px-3 py-4 text-center">
-      <div className="mb-2.5 rounded-md bg-m3-hover p-2 text-m3-secondary" aria-hidden>
-        {icon}
-      </div>
-      <p className="text-sm font-medium text-m3-text">{title}</p>
-      {description ? <p className="mt-1 max-w-xs text-caption">{description}</p> : null}
-      {action ? <div className="mt-3">{action}</div> : null}
-    </div>
-  );
-}
-
-export function SkeletonLine({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse rounded bg-m3-border/45 ${className}`} />;
-}
+export {
+  SkeletonLine,
+  WidgetEmptyBox,
+  WidgetErrorBox,
+  WidgetHeader,
+} from "@hosanna/dashboard/react";
 
 export type WidgetDensity = "compact" | "standard" | "expanded";
 

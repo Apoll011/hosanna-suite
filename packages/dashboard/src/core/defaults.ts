@@ -47,6 +47,7 @@ export function buildDefaultLayout(
       ...(definition.config?.defaults
         ? { config: structuredClone(definition.config.defaults) }
         : {}),
+      ...(definition.defaultData ? { data: structuredClone(definition.defaultData) } : {}),
     });
   }
   return normalizeLayout(
@@ -78,6 +79,7 @@ export function mergeNewEligibleWidgets(
       ...(definition.config?.defaults
         ? { config: structuredClone(definition.config.defaults) }
         : {}),
+      ...(definition.defaultData ? { data: structuredClone(definition.defaultData) } : {}),
     });
     existing.add(definition.id);
   }

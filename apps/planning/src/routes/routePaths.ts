@@ -1,4 +1,5 @@
 export const PLANNING_PAGE_PATHS = {
+  home: "home",
   calendar: "calendar",
   events: "events",
   services: "services",
@@ -14,7 +15,7 @@ export function planningPagePath(organizationSlug: string, page: PlanningPagePat
 }
 
 export function planningHomePath(organizationSlug: string): string {
-  return planningPagePath(organizationSlug, "calendar");
+  return planningPagePath(organizationSlug, "home");
 }
 
 export function planningEventPath(organizationSlug: string, eventId: string): string {

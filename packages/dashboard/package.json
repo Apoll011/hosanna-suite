@@ -18,6 +18,14 @@
       "types": "./src/react/index.ts",
       "default": "./src/react/index.ts"
     },
+    "./catalogs/planning": {
+      "types": "./src/catalogs/planning.ts",
+      "default": "./src/catalogs/planning.ts"
+    },
+    "./catalogs/auth": {
+      "types": "./src/catalogs/auth.ts",
+      "default": "./src/catalogs/auth.ts"
+    },
     "./gridstack": {
       "types": "./src/adapters/gridstack/index.ts",
       "default": "./src/adapters/gridstack/index.ts"

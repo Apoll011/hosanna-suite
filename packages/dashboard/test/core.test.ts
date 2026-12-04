@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  addWidget,
   buildDefaultLayout,
   beginDashboardDraft,
   cancelDashboardDraft,
@@ -31,8 +32,9 @@ const base: WidgetDefinition = {
   minSize: { w: 2, h: 1 },
   defaultSize: { w: 4, h: 2 },
   maxSize: { w: 8, h: 5 },
-  singleton: true,
-  defaultFor: [{ role: "owner", priority: 10 }],
+    singleton: true,
+    defaultFor: [{ role: "owner", priority: 10 }],
+    defaultData: { items: [] },
 };
 
 test("registry composes apps and rejects duplicate identifiers", () => {
@@ -64,6 +66,7 @@ test("layout serialization round trips and keeps unknown records and metadata", 
     w: 2,
     h: 1,
     config: { futureFlag: true },
+    data: { title: "My list", tasks: [{ id: "task-1", done: false }] },
     futureData: "keep",
   };
   const layout = normalizeLayout(
@@ -74,6 +77,10 @@ test("layout serialization round trips and keeps unknown records and metadata", 
   assert.equal(parsed.items[0]?.widget, "future.widget");
   assert.equal(parsed.items[0]?.futureData, "keep");
   assert.equal(parsed.items[0]?.config?.futureFlag, true);
+  assert.deepEqual(parsed.items[0]?.data, {
+    title: "My list",
+    tasks: [{ id: "task-1", done: false }],
+  });
   assert.equal(parsed.futureLayout, "keep");
 });
 
@@ -212,6 +219,26 @@ test("configuration defaults, migration and invalid values normalize predictably
     registry,
   );
   assert.equal(invalid.items[0]?.config?.limit, 5);
+});
+
+test("widget data defaults are independent per instance and survive layout normalization", () => {
+  const repeatable: WidgetDefinition = {
+    ...base,
+    id: "auth.todo",
+    singleton: false,
+    defaultData: { items: [] },
+  };
+  const registry = createWidgetRegistry([repeatable]);
+  const first = buildDefaultLayout(
+    { permissions: [], orgRole: "owner", apps: [authApp] },
+    registry,
+  );
+  first.items[0]!.data!.items = [{ id: "task-1", title: "Prepare" }];
+  const second = addWidget(first, repeatable.id, registry, "todo-2");
+  assert.deepEqual(second.items[1]?.data, { items: [] });
+  assert.deepEqual(normalizeLayout(second, registry).items[0]?.data, {
+    items: [{ id: "task-1", title: "Prepare" }],
+  });
 });
 
 test("newer layout versions keep their version and unknown top-level fields", () => {

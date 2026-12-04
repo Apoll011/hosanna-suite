@@ -67,6 +67,9 @@ export const lazyImport = <T extends object>(
 export const CalendarPage = lazyImport(() =>
   import("../pages/CalendarPage").then((m) => ({ default: m.CalendarPage })),
 );
+export const HomePage = lazyImport(() =>
+  import("../pages/HomePage").then((m) => ({ default: m.HomePage })),
+);
 export const EventsPage = lazyImport(() =>
   import("../pages/Events/EventsPage").then((m) => ({ default: m.EventsPage })),
 );
@@ -90,6 +93,7 @@ export const SettingsPage = lazyImport(() =>
 );
 
 export type PlanningPreloadRoute =
+  | "home"
   | "calendar"
   | "events"
   | "event-detail"
@@ -105,6 +109,12 @@ const routePreloaders: Array<{
   preload: () => Promise<unknown>;
   isPreloaded: () => boolean;
 }> = [
+  {
+    id: "home",
+    pattern: /\/home(\/|\?|#|$)/,
+    preload: () => HomePage.preload(),
+    isPreloaded: () => HomePage.isPreloaded(),
+  },
   {
     id: "event-detail",
     pattern: /\/(?:events|agenda)\/[^/?#]+/,

@@ -1,0 +1,81 @@
+import { createWidgetRegistry } from "../core/registry.js";
+import type { WidgetDefinition } from "../core/types.js";
+
+export const planningDashboardWidgets: WidgetDefinition[] = [
+  {
+    id: "planning.next-service",
+    app: "planning",
+    group: "planning.dashboard.sections.schedule",
+    title: "planningDashboard.widgets.nextService.title",
+    description: "planningDashboard.widgets.nextService.description",
+    icon: "church",
+    minSize: { w: 3, h: 2 },
+    defaultSize: { w: 6, h: 3 },
+    maxSize: { w: 12, h: 5 },
+    requires: ["service.access"],
+    singleton: true,
+  },
+  {
+    id: "planning.next-event",
+    app: "planning",
+    group: "planning.dashboard.sections.schedule",
+    title: "planningDashboard.widgets.nextEvent.title",
+    description: "planningDashboard.widgets.nextEvent.description",
+    icon: "calendar-range",
+    minSize: { w: 3, h: 2 },
+    defaultSize: { w: 6, h: 3 },
+    maxSize: { w: 12, h: 5 },
+    requires: ["agenda.access"],
+    singleton: true,
+  },
+  {
+    id: "planning.event-details",
+    app: "planning",
+    group: "planning.dashboard.sections.schedule",
+    title: "planningDashboard.widgets.eventDetails.title",
+    description: "planningDashboard.widgets.eventDetails.description",
+    icon: "users",
+    minSize: { w: 3, h: 2 },
+    defaultSize: { w: 6, h: 3 },
+    maxSize: { w: 12, h: 6 },
+    requires: ["agenda.access", "service.access"],
+    singleton: true,
+  },
+  {
+    id: "planning.upcoming-activity",
+    app: "planning",
+    group: "planning.dashboard.sections.schedule",
+    title: "planningDashboard.widgets.upcomingActivity.title",
+    description: "planningDashboard.widgets.upcomingActivity.description",
+    icon: "calendar-clock",
+    minSize: { w: 4, h: 3 },
+    defaultSize: { w: 8, h: 4 },
+    maxSize: { w: 12, h: 8 },
+    requires: ["agenda.access", "service.access"],
+    singleton: true,
+  },
+  {
+    id: "planning.todo",
+    app: "planning",
+    group: "planning.dashboard.sections.personal",
+    title: "planningDashboard.widgets.todo.title",
+    description: "planningDashboard.widgets.todo.description",
+    icon: "list-checks",
+    minSize: { w: 2, h: 2 },
+    defaultSize: { w: 4, h: 3 },
+    maxSize: { w: 8, h: 6 },
+    singleton: false,
+    config: {
+      version: 1,
+      defaults: { title: "" },
+      schema: {
+        fields: {
+          title: { type: "string", label: "planningDashboard.widgets.todo.titleLabel" },
+        },
+      },
+    },
+    defaultData: { items: [] },
+  },
+];
+
+export const planningDashboardRegistry = createWidgetRegistry(planningDashboardWidgets);

@@ -5,7 +5,11 @@ import type { DashboardLayout, WidgetInstance } from "../core/types.js";
 import type { WidgetDefinition } from "../core/types.js";
 import type { WidgetRegistry } from "../core/registry.js";
 
-export type WidgetRendererProps = { instance: WidgetInstance };
+export type WidgetRendererUpdate = Partial<Pick<WidgetInstance, "config" | "data">>;
+export type WidgetRendererProps = {
+  instance: WidgetInstance;
+  onUpdate?: (update: WidgetRendererUpdate) => void;
+};
 export type WidgetRenderers = Readonly<Record<string, ComponentType<WidgetRendererProps>>>;
 
 export function Dashboard({
@@ -13,8 +17,12 @@ export function Dashboard({
   registry,
   renderers,
   onRemove,
+  onUpdate,
+  onMove,
   editable = false,
   removeLabel,
+  moveUpLabel,
+  moveDownLabel,
   errorLabel,
   getTitle,
 }: {
@@ -22,8 +30,12 @@ export function Dashboard({
   registry: WidgetRegistry;
   renderers: WidgetRenderers;
   onRemove?: (instanceId: string) => void;
+  onUpdate?: (instanceId: string, update: WidgetRendererUpdate) => void;
+  onMove?: (instanceId: string, direction: "up" | "down") => void;
   editable?: boolean;
   removeLabel: string;
+  moveUpLabel?: string;
+  moveDownLabel?: string;
   errorLabel: string;
   getTitle: (definition: WidgetDefinition) => string;
 }) {
@@ -61,6 +73,26 @@ export function Dashboard({
             data-widget={instance.widget}
             data-widget-instance
           >
+            {editable && onMove && moveUpLabel && moveDownLabel ? (
+              <div className="absolute right-9 top-2 z-10 flex gap-1">
+                <button
+                  type="button"
+                  className="min-h-8 rounded-md border border-m3-border bg-m3-card px-2 text-xs text-m3-secondary hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary"
+                  onClick={() => onMove(instance.instanceId, "up")}
+                  aria-label={moveUpLabel + " " + getTitle(definition)}
+                >
+                  {moveUpLabel}
+                </button>
+                <button
+                  type="button"
+                  className="min-h-8 rounded-md border border-m3-border bg-m3-card px-2 text-xs text-m3-secondary hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary"
+                  onClick={() => onMove(instance.instanceId, "down")}
+                  aria-label={moveDownLabel + " " + getTitle(definition)}
+                >
+                  {moveDownLabel}
+                </button>
+              </div>
+            ) : null}
             {editable && onRemove ? (
               <button
                 type="button"
@@ -85,9 +117,14 @@ export function Dashboard({
                 </svg>
               </button>
             ) : null}
-            <div className={editable ? "h-full pointer-events-none select-none" : "h-full"}>
+            <div className="h-full">
               <WidgetErrorBoundary errorLabel={errorLabel}>
-                <Renderer instance={instance} />
+                <Renderer
+                  instance={instance}
+                  onUpdate={
+                    onUpdate ? (update) => onUpdate(instance.instanceId, update) : undefined
+                  }
+                />
               </WidgetErrorBoundary>
             </div>
           </section>

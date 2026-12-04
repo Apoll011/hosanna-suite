@@ -90,5 +90,16 @@ export function resolvePlanningBreadcrumbs({
     ];
   }
 
+  if (route.page === "home") {
+    return [
+      {
+        id: "home",
+        label: labels.home,
+        icon: <Home className="h-4 w-4" />,
+        current: true,
+      },
+    ];
+  }
+
   return [home, section(route.page, true)];
 }

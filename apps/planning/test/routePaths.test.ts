@@ -20,12 +20,13 @@ import {
 } from "../src/utils/settingsAccess";
 import { planningEventPath, planningHomePath } from "../src/routes/routePaths";
 
-test("Planning home resolves to the organization calendar", () => {
-  assert.equal(planningHomePath("sample-church"), "/sample-church/calendar");
+test("Planning home resolves to the organization dashboard", () => {
+  assert.equal(planningHomePath("sample-church"), "/sample-church/home");
   assert.equal(planningEventPath("sample-church", "event-1"), "/sample-church/events/event-1");
 });
 
 test("Planning route preloader recognizes its main page destinations", () => {
+  assert.equal(planningPreloadRoute("/org/home"), "home");
   assert.equal(planningPreloadRoute("/org/calendar"), "calendar");
   assert.equal(planningPreloadRoute("/org/events"), "events");
   assert.equal(planningPreloadRoute("/org/events/event-1"), "event-detail");
@@ -56,6 +57,7 @@ test("Planning service breadcrumbs start at Home and navigate to ancestors", () 
       missingEvent: "Event not found",
     },
     paths: {
+      home: "/sample-church/home",
       calendar: "/sample-church/calendar",
       events: "/sample-church/events",
       services: "/sample-church/services",
@@ -63,7 +65,7 @@ test("Planning service breadcrumbs start at Home and navigate to ancestors", () 
       trash: "/sample-church/trash",
       settings: "/sample-church/settings",
     },
-    homePath: "/sample-church/calendar",
+    homePath: "/sample-church/home",
     navigate: (path) => visited.push(path),
   });
 
@@ -77,7 +79,7 @@ test("Planning service breadcrumbs start at Home and navigate to ancestors", () 
   );
   breadcrumbs[0]?.onSelect?.();
   breadcrumbs[1]?.onSelect?.();
-  assert.deepEqual(visited, ["/sample-church/calendar", "/sample-church/services"]);
+  assert.deepEqual(visited, ["/sample-church/home", "/sample-church/services"]);
 });
 
 test("Planning event detail breadcrumbs retain Events as the parent", () => {
@@ -95,6 +97,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
       missingEvent: "Event not found",
     },
     paths: {
+      home: "/sample-church/home",
       calendar: "/sample-church/calendar",
       events: "/sample-church/events",
       services: "/sample-church/services",
@@ -102,7 +105,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
       trash: "/sample-church/trash",
       settings: "/sample-church/settings",
     },
-    homePath: "/sample-church/calendar",
+    homePath: "/sample-church/home",
     navigate: () => {},
   });
 
@@ -129,6 +132,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
       missingEvent: "Event not found",
     },
     paths: {
+      home: "/sample-church/home",
       calendar: "/sample-church/calendar",
       events: "/sample-church/events",
       services: "/sample-church/services",
@@ -136,7 +140,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
       trash: "/sample-church/trash",
       settings: "/sample-church/settings",
     },
-    homePath: "/sample-church/calendar",
+    homePath: "/sample-church/home",
     navigate: () => {},
   });
 
@@ -147,7 +151,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
 });
 
 test("Planning route preloader registers all routes for idle prefetch", () => {
-  assert.equal(prefetchQueue.length, 8);
+  assert.equal(prefetchQueue.length, 9);
   assert.equal(isRoutePreloaded("/org/calendar"), false);
   assert.equal(isRoutePreloaded("/org/unknown"), false);
 });
@@ -158,6 +162,8 @@ test("Planning settings scope defaults and updates local preferences", () => {
     calendarView: "month",
     weekStartsOn: 1,
     autoCreateEventOnServiceCreate: false,
+    dashboardLayouts: {},
+    dashboardPresets: {},
   });
   planningSettings.setKey("sidebarCollapsed", true);
   assert.equal(planningSettings.get().sidebarCollapsed, true);

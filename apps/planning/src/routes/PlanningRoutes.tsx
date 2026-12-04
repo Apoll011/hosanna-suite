@@ -12,6 +12,7 @@ import {
   CalendarPage,
   EventDetailPage,
   EventsPage,
+  HomePage,
   ServiceDetailPage,
   ServicesPage,
   SettingsPage,
@@ -159,7 +160,15 @@ export function PlanningRoutes() {
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/:slug" element={<OrganizationGuard />}>
               <Route element={<PlanningLayout />}>
-                <Route index element={<Navigate to="calendar" replace />} />
+                <Route index element={<Navigate to="home" replace />} />
+                <Route
+                  path="home"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <HomePage />
+                    </ErrorBoundary>
+                  }
+                />
                 <Route
                   path="calendar"
                   element={

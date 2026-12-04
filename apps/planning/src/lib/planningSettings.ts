@@ -5,6 +5,7 @@ import {
   registerAppSettingsScope,
 } from "@hosanna/auth";
 import type { TCalendarView } from "@hosanna/calendar";
+import type { DashboardLayout } from "@hosanna/dashboard/core";
 import { useCallback, useSyncExternalStore } from "react";
 
 export type CalendarView = TCalendarView;
@@ -14,6 +15,8 @@ export type PlanningSettings = {
   calendarView: CalendarView;
   weekStartsOn: number;
   autoCreateEventOnServiceCreate: boolean;
+  dashboardLayouts: Record<string, DashboardLayout>;
+  dashboardPresets: Record<string, "service-first" | "event-first" | "timeline-first">;
 };
 
 export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
@@ -21,6 +24,8 @@ export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
   calendarView: "month",
   weekStartsOn: 1,
   autoCreateEventOnServiceCreate: false,
+  dashboardLayouts: {},
+  dashboardPresets: {},
 };
 
 export const planningSettingsScope = defineAppSettingsScope<PlanningSettings>({

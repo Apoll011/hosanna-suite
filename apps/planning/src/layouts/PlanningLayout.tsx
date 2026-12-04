@@ -24,6 +24,7 @@ import {
   CalendarDays,
   CalendarRange,
   Church,
+  Home,
   Settings,
   Trash2,
   UserRound,
@@ -114,7 +115,7 @@ export function PlanningLayout() {
   const organizationSlug = organization?.slug ?? null;
   const slugPrefix = organizationSlug ? `/${organizationSlug}` : "";
   const page = location.pathname.slice(slugPrefix.length).split("/").filter(Boolean);
-  const activePage = page[0] ?? "calendar";
+  const activePage = page[0] ?? "home";
   const serviceId = activePage === "services" ? (page[1] ?? null) : null;
   const serviceDetail = serviceId !== null;
   const { data: service, isLoading: isServiceLoading } = useService(serviceId);
@@ -158,6 +159,13 @@ export function PlanningLayout() {
 
   const navItems = useMemo<WorkspaceSidebarItem[]>(
     () => [
+      {
+        id: "home",
+        label: t("planningApp.home"),
+        icon: <Home className="h-4 w-4" />,
+        active: activePage === "home",
+        onSelect: () => select("home"),
+      },
       {
         id: "calendar",
         label: t("planningApp.calendar"),
@@ -234,12 +242,13 @@ export function PlanningLayout() {
     const pageName = activePage === "agenda" ? "events" : activePage;
     const pagePath: PlanningPagePath =
       pageName === "events" ||
+      pageName === "home" ||
       pageName === "services" ||
       pageName === "analytics" ||
       pageName === "trash" ||
       pageName === "settings"
         ? pageName
-        : "calendar";
+        : "home";
     return { kind: "page", page: pagePath };
   }, [
     activePage,
@@ -256,7 +265,7 @@ export function PlanningLayout() {
       resolvePlanningBreadcrumbs({
         route: breadcrumbRoute,
         labels: {
-          home: t("common.home"),
+          home: t("planningApp.home"),
           calendar: t("planningApp.calendar"),
           events: t("planningApp.events"),
           services: t("common.services"),
@@ -267,6 +276,7 @@ export function PlanningLayout() {
           missingEvent: t("routes.notFound.title"),
         },
         paths: {
+          home: organizationSlug ? planningPagePath(organizationSlug, "home") : "/home",
           calendar: organizationSlug ? planningPagePath(organizationSlug, "calendar") : "/calendar",
           events: organizationSlug ? planningPagePath(organizationSlug, "events") : "/events",
           services: organizationSlug ? planningPagePath(organizationSlug, "services") : "/services",

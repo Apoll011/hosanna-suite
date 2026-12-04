@@ -1,0 +1,915 @@
+import { useAuth, type Organization } from "@/src/contexts/AuthContext";
+import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
+import { useI18n } from "@/src/lib/i18n";
+import {
+  addWidget,
+  isWidgetEligible,
+  normalizeLayout,
+  removeWidget,
+  updateWidget,
+  type DashboardContext,
+  type DashboardLayout,
+  type WidgetInstance,
+} from "@hosanna/dashboard/core";
+import { planningDashboardRegistry, planningDashboardWidgets } from "@hosanna/dashboard/catalogs/planning";
+import {
+  Dashboard,
+  WidgetEmptyBox,
+  WidgetErrorBox,
+  WidgetHeader,
+  type WidgetRendererProps,
+  type WidgetRenderers,
+} from "@hosanna/dashboard/react";
+import {
+  Badge,
+  Button,
+  Modal,
+  Spinner,
+  Surface,
+  useCan,
+} from "@hosanna/ui";
+import {
+  useAgenda,
+  useServices,
+} from "@hosanna/workspace-data/react";
+import type {
+  AgendaEvent,
+  ResponsibilityDefinition,
+  Service,
+} from "@hosanna/workspace-data/types";
+import {
+  CalendarDays,
+  CalendarRange,
+  Church,
+  MapPin,
+  Plus,
+  Users,
+} from "lucide-react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  buildEventListEntries,
+  type EventListEntry,
+} from "../utils/eventListModel";
+import {
+  buildServiceListEntries,
+  toDateKey,
+} from "../utils/serviceListModel";
+import {
+  buildPlanningDashboardPreset,
+  movePlanningWidget,
+  readTodoItems,
+  type PlanningDashboardPreset,
+} from "../utils/dashboardModel";
+
+type DashboardData = {
+  events: AgendaEvent[];
+  services: Service[];
+  definitions: ResponsibilityDefinition[];
+  eventsLoading: boolean;
+  servicesLoading: boolean;
+  eventsError: boolean;
+  servicesError: boolean;
+  reloadEvents: () => void;
+  reloadServices: () => void;
+  organization: Organization | null;
+};
+
+const DashboardDataContext = createContext<DashboardData | null>(null);
+
+function useDashboardData(): DashboardData {
+  const value = useContext(DashboardDataContext);
+  if (!value) throw new Error("Planning dashboard data is unavailable");
+  return value;
+}
+
+function DashboardDataGate({
+  canAccessAgenda,
+  canAccessServices,
+  organization,
+  children,
+}: {
+  canAccessAgenda: boolean;
+  canAccessServices: boolean;
+  organization: Organization | null;
+  children: ReactNode;
+}) {
+  if (canAccessAgenda && canAccessServices) {
+    return <AgendaAndServicesData organization={organization}>{children}</AgendaAndServicesData>;
+  }
+  if (canAccessAgenda) {
+    return <AgendaData organization={organization}>{children}</AgendaData>;
+  }
+  if (canAccessServices) {
+    return <ServicesData organization={organization}>{children}</ServicesData>;
+  }
+  return <DashboardDataContext.Provider value={emptyDashboardData(organization)}>{children}</DashboardDataContext.Provider>;
+}
+
+function emptyDashboardData(organization: Organization | null): DashboardData {
+  return {
+    events: [],
+    services: [],
+    definitions: [],
+    eventsLoading: false,
+    servicesLoading: false,
+    eventsError: false,
+    servicesError: false,
+    reloadEvents: () => {},
+    reloadServices: () => {},
+    organization,
+  };
+}
+
+function AgendaAndServicesData({
+  organization,
+  children,
+}: {
+  organization: Organization | null;
+  children: ReactNode;
+}) {
+  const agenda = useAgenda();
+  const { servicesQuery } = useServices(true);
+  return (
+    <DashboardDataContext.Provider
+      value={{
+        events: agenda.events,
+        services: servicesQuery.data ?? [],
+        definitions: agenda.definitions,
+        eventsLoading: agenda.isLoading,
+        servicesLoading: servicesQuery.isLoading,
+        servicesError: servicesQuery.isError,
+        eventsError: agenda.isError,
+        reloadEvents: agenda.reload,
+        reloadServices: () => void servicesQuery.refetch(),
+        organization,
+      }}
+    >
+      {children}
+    </DashboardDataContext.Provider>
+  );
+}
+
+function AgendaData({
+  organization,
+  children,
+}: {
+  organization: Organization | null;
+  children: ReactNode;
+}) {
+  const agenda = useAgenda();
+  return (
+    <DashboardDataContext.Provider
+      value={{
+        ...emptyDashboardData(organization),
+        events: agenda.events,
+        definitions: agenda.definitions,
+        eventsLoading: agenda.isLoading,
+        eventsError: agenda.isError,
+        reloadEvents: agenda.reload,
+      }}
+    >
+      {children}
+    </DashboardDataContext.Provider>
+  );
+}
+
+function ServicesData({
+  organization,
+  children,
+}: {
+  organization: Organization | null;
+  children: ReactNode;
+}) {
+  const { servicesQuery } = useServices(true);
+  return (
+    <DashboardDataContext.Provider
+      value={{
+        ...emptyDashboardData(organization),
+        services: servicesQuery.data ?? [],
+        servicesLoading: servicesQuery.isLoading,
+        servicesError: servicesQuery.isError,
+        reloadServices: () => void servicesQuery.refetch(),
+      }}
+    >
+      {children}
+    </DashboardDataContext.Provider>
+  );
+}
+
+function dateKeyNow(now: Date): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function isUpcomingService(dateKey: string, startTime: string | null, now: Date): boolean {
+  const today = dateKeyNow(now);
+  if (dateKey > today) return true;
+  if (dateKey < today) return false;
+  if (!startTime) return true;
+  const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  return startTime >= currentTime;
+}
+
+function nextEventEntry(events: AgendaEvent[], services: Service[], now: Date): EventListEntry | null {
+  return (
+    buildEventListEntries(events, services, now)
+      .filter((entry) => entry.startsAt >= now.getTime())
+      .sort((a, b) => a.startsAt - b.startsAt)[0] ?? null
+  );
+}
+
+function LoadingRows({ count = 2 }: { count?: number }) {
+  return (
+    <div className="space-y-3" aria-busy="true">
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="space-y-2">
+          <div className="h-4 w-2/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+          <div className="h-3 w-1/2 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DataError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <WidgetErrorBox
+      message={t("planningDashboard.loadError")}
+      action={
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          {t("planningDashboard.retry")}
+        </Button>
+      }
+    />
+  );
+}
+
+function NextServiceWidget() {
+  const { t, locale } = useI18n();
+  const { services, servicesLoading, servicesError, reloadServices, events, eventsLoading } = useDashboardData();
+  const { navigate } = useAppNavigate();
+  const { organization } = useAuth();
+  const now = new Date();
+  const next = buildServiceListEntries(services, events)
+    .filter(
+      (entry) =>
+        entry.status !== "archived" && isUpcomingService(entry.dateKey, entry.startTime, now),
+    )
+    .sort((a, b) => a.dateKey.localeCompare(b.dateKey))[0];
+
+  return (
+    <div className="flex h-full flex-col">
+      <WidgetHeader title={t("planningDashboard.nextService")} action={<Church className="h-4 w-4 text-m3-secondary" aria-hidden />} />
+      {servicesLoading || eventsLoading ? (
+        <LoadingRows />
+      ) : servicesError ? (
+        <DataError onRetry={reloadServices} />
+      ) : next ? (
+        <div className="flex flex-1 flex-col items-start">
+          <p className="text-xl font-semibold text-m3-text">{next.service.name}</p>
+          <p className="mt-1 text-sm text-m3-secondary">
+            {new Date(`${next.dateKey}T00:00:00`).toLocaleDateString(locale, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+            {next.startTime ? ` · ${next.startTime}` : ""}
+          </p>
+          <div className="mt-3">
+            <Badge variant={next.status === "draft" ? "warning" : "success"}>
+              {next.status === "draft"
+                ? t("planningDashboard.draft")
+                : t("planningDashboard.published")}
+            </Badge>
+          </div>
+          <Button
+            className="mt-auto"
+            variant="link"
+            onClick={() =>
+              organization?.slug && navigate(`/${organization.slug}/services/${next.service.id}`)
+            }
+          >
+            {next.status === "draft"
+              ? t("planningDashboard.continuePreparing")
+              : t("planningDashboard.openService")}
+          </Button>
+        </div>
+      ) : (
+        <WidgetEmptyBox icon={<Church className="h-4 w-4" />} title={t("planningDashboard.noUpcomingService")} />
+      )}
+    </div>
+  );
+}
+
+function NextEventWidget() {
+  const { t, locale } = useI18n();
+  const { events, services, eventsLoading, eventsError, reloadEvents } = useDashboardData();
+  const { navigate } = useAppNavigate();
+  const { organization } = useAuth();
+  const next = nextEventEntry(events, services, new Date());
+
+  return (
+    <div className="flex h-full flex-col">
+      <WidgetHeader title={t("planningDashboard.nextEvent")} action={<CalendarRange className="h-4 w-4 text-m3-secondary" aria-hidden />} />
+      {eventsLoading ? <LoadingRows /> : eventsError ? <DataError onRetry={reloadEvents} /> : next ? (
+        <div className="flex flex-1 flex-col items-start">
+          <p className="text-xl font-semibold text-m3-text">{next.event.title}</p>
+          <p className="mt-1 text-sm text-m3-secondary">
+            {new Date(`${next.dateKey}T00:00:00`).toLocaleDateString(locale, {
+              weekday: "long",
+              month: "long",
+              day: "numeric",
+            })}
+            {" · "}
+            {next.event.time}
+          </p>
+          {next.event.location ? (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-m3-secondary">
+              <MapPin className="h-4 w-4" aria-hidden="true" />
+              {next.event.location}
+            </p>
+          ) : null}
+          <Button
+            className="mt-auto"
+            variant="link"
+            onClick={() =>
+              organization?.slug && navigate(`/${organization.slug}/events/${next.event.id}`)
+            }
+          >
+            {t("planningDashboard.openEvent")}
+          </Button>
+        </div>
+      ) : (
+        <WidgetEmptyBox icon={<CalendarRange className="h-4 w-4" />} title={t("planningDashboard.noUpcomingEvent")} />
+      )}
+    </div>
+  );
+}
+
+function EventDetailsWidget() {
+  const { t } = useI18n();
+  const { events, services, definitions, eventsLoading, eventsError, reloadEvents, organization } =
+    useDashboardData();
+  const { navigate } = useAppNavigate();
+  const next = nextEventEntry(events, services, new Date());
+  const linkedService = next?.event.linkedServiceId
+    ? services.find((service) => service.id === next.event.linkedServiceId)
+    : null;
+  const definitionsById = new Map(definitions.map((definition) => [definition.id, definition]));
+  const membersById = new Map((organization?.members ?? []).map((member) => [member.id, member]));
+  const teamsById = new Map((organization?.teams ?? []).map((team) => [team.id, team]));
+
+  return (
+    <div className="flex h-full flex-col">
+      <WidgetHeader title={t("planningDashboard.eventDetails")} action={<Users className="h-4 w-4 text-m3-secondary" aria-hidden />} />
+      {eventsLoading ? <LoadingRows /> : eventsError ? <DataError onRetry={reloadEvents} /> : next ? (
+        <div className="space-y-2 text-sm">
+          <p className="font-medium text-m3-text">{next.event.title}</p>
+          {next.event.responsibilities.length > 0 ? (
+            <ul className="space-y-2">
+              {next.event.responsibilities.map((assignment) => {
+                const definition = definitionsById.get(assignment.definitionId);
+                const assigned = assignment.assignees.map((assignee) =>
+                  assignee.type === "external"
+                    ? assignee.name
+                    : membersById.get(assignee.memberId)?.user.name,
+                ).filter((name): name is string => Boolean(name));
+                const teams = (definition?.teamIds ?? [])
+                  .map((teamId) => teamsById.get(teamId)?.name)
+                  .filter((name): name is string => Boolean(name));
+                return (
+                  <li key={assignment.id} className="flex flex-wrap gap-x-2 gap-y-1">
+                    <span className="text-m3-secondary">{definition?.label ?? t("planningDashboard.assigned")}:</span>
+                    <span>{[...teams, ...assigned].join(", ") || t("planningDashboard.noAssignment")}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-m3-secondary">{t("planningDashboard.noAssignment")}</p>
+          )}
+          {linkedService ? (
+            <button
+              type="button"
+              className="min-h-10 rounded-md text-left text-m3-primary hover:underline focus-visible:outline-2 focus-visible:outline-m3-primary"
+              onClick={() =>
+                organization?.slug && navigate(`/${organization.slug}/services/${linkedService.id}`)
+              }
+            >
+              {t("planningDashboard.linkedService")}: {linkedService.name}
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <WidgetEmptyBox icon={<Users className="h-4 w-4" />} title={t("planningDashboard.noUpcomingEvent")} />
+      )}
+    </div>
+  );
+}
+
+type Activity = { id: string; title: string; date: string; kind: "event" | "service"; targetId: string };
+
+function UpcomingActivityWidget() {
+  const { t, locale } = useI18n();
+  const {
+    events,
+    services,
+    eventsLoading,
+    servicesLoading,
+    eventsError,
+    servicesError,
+    reloadEvents,
+    reloadServices,
+    organization,
+  } =
+    useDashboardData();
+  const { navigate } = useAppNavigate();
+  const now = new Date();
+  const upcomingEvents = buildEventListEntries(events, services, now).filter(
+    (entry) => entry.startsAt >= now.getTime(),
+  );
+  const linkedServiceIds = new Set(
+    upcomingEvents.map((entry) => entry.event.linkedServiceId).filter((id): id is string => Boolean(id)),
+  );
+  const activities: Activity[] = [
+    ...upcomingEvents.map((entry) => ({
+      id: `event:${entry.event.id}`,
+      title: entry.event.title,
+      date: entry.event.date + `T${entry.event.time}`,
+      kind: "event" as const,
+      targetId: entry.event.id,
+    })),
+    ...services
+      .filter(
+      (service) =>
+          !service.archived &&
+          !linkedServiceIds.has(service.id) &&
+          isUpcomingService(
+            toDateKey(service.date),
+            null,
+            now,
+          ),
+      )
+      .map((service) => ({
+        id: `service:${service.id}`,
+        title: service.name,
+        date: `${toDateKey(service.date)}T00:00`,
+        kind: "service" as const,
+        targetId: service.id,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+
+  return (
+    <div className="flex h-full flex-col">
+      <WidgetHeader title={t("planningDashboard.upcomingActivity")} action={<CalendarDays className="h-4 w-4 text-m3-secondary" aria-hidden />} />
+      {eventsLoading || servicesLoading ? <LoadingRows count={3} /> : eventsError ? <DataError onRetry={reloadEvents} /> : servicesError ? <DataError onRetry={reloadServices} /> : activities.length > 0 ? (
+        <ul className="divide-y divide-m3-border/60">
+          {activities.map((activity) => (
+            <li key={activity.id}>
+              <button
+                type="button"
+                className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-m3-primary"
+                onClick={() =>
+                  organization?.slug &&
+                  navigate(`/${organization.slug}/${activity.kind === "event" ? "events" : "services"}/${activity.targetId}`)
+                }
+              >
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{activity.title}</span>
+                  <span className="text-caption text-m3-secondary">
+                    {new Date(activity.date).toLocaleDateString(locale, {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                    })}
+                  </span>
+                </span>
+                <Badge variant="neutral">
+                  {activity.kind === "event" ? t("planningDashboard.nextEvent") : t("planningDashboard.nextService")}
+                </Badge>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-m3-secondary">{t("planningDashboard.noEvents")}</p>
+      )}
+    </div>
+  );
+}
+
+function TodoWidget({ instance, onUpdate }: WidgetRendererProps) {
+  const { t } = useI18n();
+  const items = readTodoItems(instance.data);
+  const [draft, setDraft] = useState("");
+  const [titleDraft, setTitleDraft] = useState("");
+  const [renaming, setRenaming] = useState(false);
+  const title =
+    typeof instance.config?.title === "string" && instance.config.title.trim()
+      ? instance.config.title
+      : t("planningDashboard.todoDefaultTitle");
+  const saveItems = (next: typeof items) => onUpdate?.({ data: { ...(instance.data ?? {}), items: next } });
+
+  return (
+    <div className="flex h-full flex-col">
+      <WidgetHeader
+        title={title}
+        action={
+          <button
+            type="button"
+            className="min-h-9 rounded-md px-2 text-xs text-m3-primary hover:bg-m3-primary/10 focus-visible:outline-2 focus-visible:outline-m3-primary"
+            onClick={() => {
+              setTitleDraft(title);
+              setRenaming(true);
+            }}
+          >
+            {t("planningDashboard.rename")}
+          </button>
+        }
+      />
+      {renaming ? (
+        <form
+          className="mb-3 flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const nextTitle = titleDraft.trim();
+            if (nextTitle) onUpdate?.({ config: { ...(instance.config ?? {}), title: nextTitle } });
+            setRenaming(false);
+          }}
+        >
+          <input
+            aria-label={t("planningDashboard.todoTitleLabel")}
+            className="min-h-10 min-w-0 flex-1 rounded-md border border-m3-border bg-m3-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-m3-primary"
+            maxLength={80}
+            value={titleDraft}
+            onChange={(event) => setTitleDraft(event.target.value)}
+          />
+          <Button type="submit" size="sm">{t("planningDashboard.saveTitle")}</Button>
+        </form>
+      ) : null}
+      <form
+        className="mb-2 flex gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const taskTitle = draft.trim();
+          if (!taskTitle) return;
+          saveItems([...items, { id: crypto.randomUUID(), title: taskTitle, done: false }]);
+          setDraft("");
+        }}
+      >
+        <input
+          aria-label={t("planningDashboard.taskPlaceholder")}
+          className="min-h-10 min-w-0 flex-1 rounded-md border border-m3-border bg-m3-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-m3-primary"
+          maxLength={300}
+          placeholder={t("planningDashboard.taskPlaceholder")}
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <Button type="submit" size="icon" aria-label={t("planningDashboard.addTask")}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </form>
+      {items.length > 0 ? (
+        <ul className="min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto">
+          {items.map((item) => (
+            <li key={item.id} className="flex min-h-11 items-center gap-2 py-1.5">
+              <input
+                type="checkbox"
+                checked={item.done}
+                aria-label={t(item.done ? "planningDashboard.markUndone" : "planningDashboard.markDone")}
+                onChange={(event) =>
+                  saveItems(items.map((entry) =>
+                    entry.id === item.id ? { ...entry, done: event.target.checked } : entry,
+                  ))
+                }
+              />
+              <span className={`min-w-0 flex-1 break-words text-sm ${item.done ? "text-m3-secondary line-through" : "text-m3-text"}`}>
+                {item.title}
+              </span>
+              <button
+                type="button"
+                className="min-h-9 rounded-md px-2 text-xs text-m3-secondary hover:bg-m3-hover hover:text-m3-danger focus-visible:outline-2 focus-visible:outline-m3-primary"
+                aria-label={`${t("planningDashboard.deleteTask")}: ${item.title}`}
+                onClick={() => saveItems(items.filter((entry) => entry.id !== item.id))}
+              >
+                {t("planningDashboard.deleteTask")}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-m3-secondary">{t("planningDashboard.noTasks")}</p>
+      )}
+    </div>
+  );
+}
+
+const planningRenderers: WidgetRenderers = {
+  "planning.next-service": NextServiceWidget,
+  "planning.next-event": NextEventWidget,
+  "planning.event-details": EventDetailsWidget,
+  "planning.upcoming-activity": UpcomingActivityWidget,
+  "planning.todo": TodoWidget,
+};
+
+function PresetPreview({ preset }: { preset: PlanningDashboardPreset }) {
+  const blocks: Record<PlanningDashboardPreset, string[]> = {
+    "service-first": ["col-span-6 row-span-2", "col-span-6 row-span-2", "col-span-6 row-span-2", "col-span-6 row-span-1"],
+    "event-first": ["col-span-7 row-span-2", "col-span-5 row-span-2", "col-span-8 row-span-2", "col-span-4 row-span-1"],
+    "timeline-first": ["col-span-8 row-span-3", "col-span-4 row-span-1", "col-span-4 row-span-1", "col-span-4 row-span-1"],
+  };
+  return (
+    <div className="grid h-24 grid-cols-12 grid-rows-3 gap-1.5" aria-hidden="true">
+      {blocks[preset].map((block, index) => (
+        <div key={index} className={`${block} rounded-md border border-m3-border bg-m3-sidebar`} />
+      ))}
+    </div>
+  );
+}
+
+const PRESETS: Array<{
+  id: PlanningDashboardPreset;
+  titleKey: "planningDashboard.serviceFirst" | "planningDashboard.eventFirst" | "planningDashboard.timelineFirst";
+  descriptionKey:
+    | "planningDashboard.serviceFirstDescription"
+    | "planningDashboard.eventFirstDescription"
+    | "planningDashboard.timelineFirstDescription";
+}> = [
+  {
+    id: "service-first",
+    titleKey: "planningDashboard.serviceFirst",
+    descriptionKey: "planningDashboard.serviceFirstDescription",
+  },
+  {
+    id: "event-first",
+    titleKey: "planningDashboard.eventFirst",
+    descriptionKey: "planningDashboard.eventFirstDescription",
+  },
+  {
+    id: "timeline-first",
+    titleKey: "planningDashboard.timelineFirst",
+    descriptionKey: "planningDashboard.timelineFirstDescription",
+  },
+];
+
+export function HomePage() {
+  const { t } = useI18n();
+  const { organization } = useAuth();
+  const { settings, updateSetting } = usePlanningSettings();
+  const serviceAccess = useCan("service.access");
+  const agendaAccess = useCan("agenda.access");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<DashboardLayout | null>(null);
+  const [galleryOpen, setGalleryOpen] = useState(false);
+  const orgId = organization?.id;
+  const savedLayout = orgId ? settings.dashboardLayouts[orgId] ?? null : null;
+  const selectedPreset = orgId
+    ? (settings.dashboardPresets[orgId] ?? "service-first")
+    : "service-first";
+  const permissions = useMemo(
+    () => [
+      ...(serviceAccess.granted ? ["service.access"] : []),
+      ...(agendaAccess.granted ? ["agenda.access"] : []),
+    ],
+    [agendaAccess.granted, serviceAccess.granted],
+  );
+  const dashboardContext = useMemo<DashboardContext>(
+    () => ({
+      permissions,
+      orgRole: null,
+      apps: [{ id: "planning", status: "live", accessible: true }],
+    }),
+    [permissions],
+  );
+  const currentLayout = editing ? draft : savedLayout;
+  const renderLayout = useMemo(
+    () =>
+      currentLayout
+        ? {
+            ...normalizeLayout(currentLayout, planningDashboardRegistry),
+            items: currentLayout.items.filter((item) => {
+              const definition = planningDashboardRegistry.get(item.widget);
+              return definition && isWidgetEligible(definition, dashboardContext);
+            }),
+          }
+        : null,
+    [currentLayout, dashboardContext],
+  );
+  const gallery = useMemo(
+    () =>
+      planningDashboardWidgets.filter((definition) =>
+        isWidgetEligible(definition, dashboardContext),
+      ),
+    [dashboardContext],
+  );
+
+  const saveLayout = useCallback(
+    (layout: DashboardLayout) => {
+      if (!orgId) return;
+      updateSetting("dashboardLayouts", {
+        ...settings.dashboardLayouts,
+        [orgId]: normalizeLayout(layout, planningDashboardRegistry),
+      });
+    },
+    [orgId, settings.dashboardLayouts, updateSetting],
+  );
+
+  const choosePreset = (preset: PlanningDashboardPreset) => {
+    if (!orgId) return;
+    const layout = buildPlanningDashboardPreset(preset);
+    updateSetting("dashboardPresets", { ...settings.dashboardPresets, [orgId]: preset });
+    saveLayout(layout);
+  };
+
+  const beginEditing = () => {
+    if (savedLayout) {
+      setDraft(structuredClone(savedLayout));
+      setEditing(true);
+    }
+  };
+  const cancelEditing = () => {
+    setDraft(null);
+    setGalleryOpen(false);
+    setEditing(false);
+  };
+  const finishEditing = () => {
+    if (draft) saveLayout(draft);
+    setDraft(null);
+    setGalleryOpen(false);
+    setEditing(false);
+  };
+  const resetEditing = () => setDraft(buildPlanningDashboardPreset(selectedPreset));
+  const handleRemove = (instanceId: string) => {
+    setDraft((layout) =>
+      layout ? removeWidget(layout, instanceId) : layout,
+    );
+  };
+  const handleAddWidget = (widgetId: string) => {
+    setDraft((layout) =>
+      layout
+        ? addWidget(layout, widgetId, planningDashboardRegistry, `${widgetId}:${crypto.randomUUID()}`)
+        : layout,
+    );
+  };
+  const handleMove = (instanceId: string, direction: "up" | "down") => {
+    setDraft((layout) => (layout ? movePlanningWidget(layout, instanceId, direction) : layout));
+  };
+  const handleWidgetUpdate = (instanceId: string, update: Partial<Pick<WidgetInstance, "config" | "data">>) => {
+    const base = editing ? draft : savedLayout;
+    if (!base) return;
+    const next = updateWidget(base, instanceId, update, planningDashboardRegistry);
+    if (editing) setDraft(next);
+    else saveLayout(next);
+  };
+
+  if (!orgId || serviceAccess.loading || agendaAccess.loading) {
+    return (
+      <main className="flex min-h-0 flex-1 items-center justify-center">
+        <Spinner size="md" label={t("common.loading")} />
+      </main>
+    );
+  }
+
+  const canAccessAgenda = agendaAccess.granted;
+  const canAccessServices = serviceAccess.granted;
+
+  return (
+    <DashboardDataGate
+      canAccessAgenda={canAccessAgenda}
+      canAccessServices={canAccessServices}
+      organization={organization}
+    >
+      <main className="min-h-0 flex-1 overflow-y-auto p-4 pb-10 sm:p-6 lg:p-8">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-display">{t("planningDashboard.title")}</h1>
+            <p className="mt-1 text-muted">{organization.name}</p>
+          </div>
+          {savedLayout ? (
+            editing ? (
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => setGalleryOpen(true)} icon={<Plus className="h-4 w-4" aria-hidden />}>
+                  {t("planningDashboard.addWidget")}
+                </Button>
+                <Button variant="ghost" onClick={resetEditing}>{t("planningDashboard.reset")}</Button>
+                <Button variant="outline" onClick={cancelEditing}>{t("planningDashboard.cancel")}</Button>
+                <Button onClick={finishEditing}>{t("planningDashboard.done")}</Button>
+              </div>
+            ) : (
+              <Button variant="outline" onClick={beginEditing}>
+                {t("planningDashboard.personalize")}
+              </Button>
+            )
+          ) : null}
+        </header>
+
+        {!savedLayout ? (
+          <section aria-labelledby="dashboard-layout-title">
+            <h2 id="dashboard-layout-title" className="mb-1 text-title">{t("planningDashboard.chooseLayout")}</h2>
+            <p className="mb-5 text-muted">{t("planningDashboard.chooseLayoutDescription")}</p>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              {PRESETS.map((preset) => (
+                <Surface key={preset.id} variant="default" padding="md" className="flex flex-col gap-4">
+                  <PresetPreview preset={preset.id} />
+                  <div>
+                    <h3 className="text-title">{t(preset.titleKey)}</h3>
+                    <p className="mt-1 text-sm text-m3-secondary">{t(preset.descriptionKey)}</p>
+                  </div>
+                  <Button className="mt-auto" onClick={() => choosePreset(preset.id)}>
+                    {t("planningDashboard.useLayout")}
+                  </Button>
+                </Surface>
+              ))}
+            </div>
+          </section>
+        ) : renderLayout ? (
+          <DashboardDataContent
+            layout={renderLayout}
+            registry={planningDashboardRegistry}
+            renderers={planningRenderers}
+            editing={editing}
+            onRemove={handleRemove}
+            onUpdate={handleWidgetUpdate}
+            onMove={handleMove}
+          />
+        ) : null}
+
+        <Modal
+          isOpen={galleryOpen}
+          onClose={() => setGalleryOpen(false)}
+          title={t("planningDashboard.addWidget")}
+          maxWidth="lg"
+        >
+          <div className="space-y-2">
+            {gallery.map((definition) => {
+              const exists = draft?.items.some((item) => item.widget === definition.id);
+              const blockedBySingleton = Boolean(definition.singleton && exists);
+              return (
+                <div key={definition.id} className="flex items-center justify-between gap-3 border-b border-m3-border/60 py-3 last:border-0">
+                  <div className="min-w-0">
+                    <h3 className="font-medium">{t(definition.title as Parameters<typeof t>[0])}</h3>
+                    <p className="text-sm text-m3-secondary">{t(definition.description as Parameters<typeof t>[0])}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={blockedBySingleton}
+                    onClick={() => handleAddWidget(definition.id)}
+                  >
+                    {blockedBySingleton ? t("planningDashboard.done") : t("planningDashboard.add")}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </Modal>
+      </main>
+    </DashboardDataGate>
+  );
+}
+
+function DashboardDataContent({
+  layout,
+  registry,
+  renderers,
+  editing,
+  onRemove,
+  onUpdate,
+  onMove,
+}: {
+  layout: DashboardLayout;
+  registry: typeof planningDashboardRegistry;
+  renderers: WidgetRenderers;
+  editing: boolean;
+  onRemove: (instanceId: string) => void;
+  onUpdate: (instanceId: string, update: Partial<Pick<WidgetInstance, "config" | "data">>) => void;
+  onMove: (instanceId: string, direction: "up" | "down") => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      <Dashboard
+        layout={layout}
+        registry={registry}
+        renderers={renderers}
+        editable={editing}
+        removeLabel={t("planningDashboard.removeWidget")}
+        moveUpLabel={t("planningDashboard.moveUp")}
+        moveDownLabel={t("planningDashboard.moveDown")}
+        errorLabel={t("planningDashboard.loadError")}
+        onRemove={onRemove}
+        onUpdate={onUpdate}
+        onMove={onMove}
+        getTitle={(definition) => t(definition.title as Parameters<typeof t>[0])}
+      />
+    </>
+  );
+}

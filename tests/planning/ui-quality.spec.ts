@@ -43,7 +43,7 @@ test("Planning event creation and editing complete from the Events page", async 
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
 
-  await page.getByRole("button", { name: /eventos|events/i }).click();
+  await page.getByRole("button", { name: /^(eventos|events)(,|$)/i }).click();
   await page.waitForURL("**/hosanna-demo/events");
   await page.getByRole("button", { name: /novo evento|new event/i }).click();
 
