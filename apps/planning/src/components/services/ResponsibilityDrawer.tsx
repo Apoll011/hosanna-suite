@@ -17,7 +17,7 @@ interface ResponsibilityDrawerProps {
   categories: ResponsibilityCategory[];
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
-  onSubmit: (categoryId: string, assignees: Assignee[]) => Promise<void>;
+  onSubmit: (definitionId: string, assignees: Assignee[]) => Promise<void>;
 }
 
 const StepBadge: React.FC<{ step: number; label: string }> = ({ step, label }) => (

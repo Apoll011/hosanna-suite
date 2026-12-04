@@ -46,7 +46,7 @@ export interface AnalyticsEventInput {
   type: string;
   linkedServiceId?: string | null;
   responsibilities?: Array<{
-    categoryId: string;
+    definitionId: string;
     assignees: Array<{ memberId?: string; name?: string }>;
   }> | null;
   orgId?: string;
@@ -72,7 +72,7 @@ export interface PlanningAnalyticsRecord {
 }
 
 export interface CategoryParticipation {
-  categoryId: string;
+  definitionId: string;
   slots: number;
   filled: number;
   open: number;
@@ -305,8 +305,8 @@ export function buildPlanningAnalytics({
       if (assignees.length > 0) filledSlots += 1;
       assignments += assignees.length;
 
-      const category = categoryMap.get(responsibility.categoryId) ?? {
-        categoryId: responsibility.categoryId,
+      const category = categoryMap.get(responsibility.definitionId) ?? {
+        definitionId: responsibility.definitionId,
         slots: 0,
         filled: 0,
         open: 0,
@@ -316,7 +316,7 @@ export function buildPlanningAnalytics({
       if (assignees.length > 0) category.filled += 1;
       else category.open += 1;
       category.assignments += assignees.length;
-      categoryMap.set(responsibility.categoryId, category);
+      categoryMap.set(responsibility.definitionId, category);
 
       for (const assignee of assignees) {
         const name = assignee.name?.trim() || "";
@@ -348,7 +348,7 @@ export function buildPlanningAnalytics({
   }
 
   const byCategory = Array.from(categoryMap.values()).sort(
-    (a, b) => b.open - a.open || b.slots - a.slots || a.categoryId.localeCompare(b.categoryId),
+    (a, b) => b.open - a.open || b.slots - a.slots || a.definitionId.localeCompare(b.definitionId),
   );
   const byPerson = Array.from(personMap.values())
     .map<PersonParticipation>((person) => ({

@@ -186,7 +186,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   const notifications = useAgendaNotifications({
     event: deleteTarget ?? editTarget?.event ?? undefined,
     store: agenda,
-    categoriesById,
+    definitionsById: categoriesById,
   });
 
   const allEntries = useMemo(

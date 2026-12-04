@@ -144,7 +144,7 @@ export const EventDetailPage: React.FC = () => {
   const notifications = useAgendaNotifications({
     event: event ?? undefined,
     store: agenda,
-    categoriesById,
+    definitionsById: categoriesById,
   });
 
   const [editingAssigneesFor, setEditingAssigneesFor] = useState<string | null>(null);
@@ -179,7 +179,7 @@ export const EventDetailPage: React.FC = () => {
     if (!pendingRemoval || !event) return null;
     const responsibility = event.responsibilities.find((item) => item.id === pendingRemoval.respId);
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
     return pendingRemoval.kind === "responsibility"
       ? {
@@ -247,7 +247,7 @@ export const EventDetailPage: React.FC = () => {
     if (!pendingRemoval || !event || !removalInfo) return;
     const responsibility = event.responsibilities.find((item) => item.id === pendingRemoval.respId);
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
 
     setIsRemovingAssignment(true);
@@ -513,7 +513,7 @@ export const EventDetailPage: React.FC = () => {
                         className="flex items-center justify-between gap-3 py-2.5"
                       >
                         <span className="min-w-0 truncate text-sm font-medium text-m3-text">
-                          {categoriesById[responsibility.categoryId]?.label ??
+                          {categoriesById[responsibility.definitionId]?.label ??
                             t("agenda.responsibility")}
                         </span>
                         <AvatarStack assignees={responsibility.assignees} max={4} />
@@ -698,7 +698,7 @@ export const EventDetailPage: React.FC = () => {
         <EditAssigneesModal
           isOpen={Boolean(editingAssigneesFor)}
           onClose={() => setEditingAssigneesFor(null)}
-          categoryLabel={categoriesById[editingAssigneesResponsibility.categoryId]?.label ?? ""}
+          categoryLabel={categoriesById[editingAssigneesResponsibility.definitionId]?.label ?? ""}
           assignees={editingAssigneesResponsibility.assignees}
           manualSuggestions={agenda.manualAssignees}
           onSubmit={async (assignees) => {

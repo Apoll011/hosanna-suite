@@ -31,7 +31,7 @@ interface ServiceResponsibilitiesPanelProps {
   context?: "service" | "event";
   linkedServiceName?: string | null;
   onCreateEvent: () => Promise<void>;
-  onAddResponsibility: (categoryId: string, assignees: Assignee[]) => Promise<void>;
+  onAddResponsibility: (definitionId: string, assignees: Assignee[]) => Promise<void>;
   onEditAssignees: (responsibilityId: string) => void;
   onRemoveResponsibility: (responsibilityId: string) => void;
   onOpenEvents: () => void;
@@ -64,7 +64,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   const responsibilities = event?.responsibilities ?? NO_RESPONSIBILITIES;
   const categoryList = useMemo(() => Object.values(categories), [categories]);
   const existingCategoryIds = useMemo(
-    () => responsibilities.map((responsibility) => responsibility.categoryId),
+    () => responsibilities.map((responsibility) => responsibility.definitionId),
     [responsibilities],
   );
 
@@ -165,7 +165,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                     <li key={responsibility.id}>
                       <ResponsibilityRow
                         responsibility={responsibility}
-                        category={categories[responsibility.categoryId]}
+                        category={categories[responsibility.definitionId]}
                         canUpdate={canUpdate}
                         onEditAssignees={() => onEditAssignees(responsibility.id)}
                         onRemove={() => onRemoveResponsibility(responsibility.id)}

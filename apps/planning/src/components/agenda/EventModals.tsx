@@ -501,7 +501,7 @@ interface AddResponsibilityModalProps {
   categories: ResponsibilityCategory[];
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
-  onSubmit: (categoryId: string, assignees: Assignee[]) => void;
+  onSubmit: (definitionId: string, assignees: Assignee[]) => void;
 }
 
 export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({

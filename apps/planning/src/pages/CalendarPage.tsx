@@ -113,7 +113,7 @@ export function CalendarPage() {
   const notifications = useAgendaNotifications({
     event: selectedEvent ?? undefined,
     store,
-    categoriesById,
+    definitionsById: categoriesById,
   });
 
   const deleteAffectedCount = useMemo(
@@ -126,7 +126,7 @@ export function CalendarPage() {
     const target = store.events.find((e) => e.id === pendingRemoval.eventId);
     const responsibility = target?.responsibilities.find((r) => r.id === pendingRemoval.respId);
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
     return pendingRemoval.kind === "responsibility"
       ? {
@@ -147,7 +147,7 @@ export function CalendarPage() {
     const target = store.events.find((e) => e.id === eventId);
     const responsibility = target?.responsibilities.find((r) => r.id === respId);
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
 
     setIsRemoving(true);
@@ -334,7 +334,7 @@ export function CalendarPage() {
           isOpen={isAddResponsibilityOpen}
           onClose={() => setIsAddResponsibilityOpen(false)}
           categories={store.categories}
-          existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.categoryId)}
+          existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.definitionId)}
           manualSuggestions={store.manualAssignees}
           onSubmit={async (categoryId, assignees) => {
             await store.addResponsibility(selectedEvent.id, categoryId, assignees);
@@ -348,7 +348,7 @@ export function CalendarPage() {
           isOpen={!!editingAssigneesFor}
           onClose={() => setEditingAssigneesFor(null)}
           categoryLabel={
-            categoriesById[editingAssigneesResp.responsibility.categoryId]?.label ?? ""
+            categoriesById[editingAssigneesResp.responsibility.definitionId]?.label ?? ""
           }
           assignees={editingAssigneesResp.responsibility.assignees}
           manualSuggestions={store.manualAssignees}

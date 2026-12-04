@@ -857,7 +857,7 @@ export const ServiceDetailPage: React.FC = () => {
   const notifications = useAgendaNotifications({
     event: linkedEvent ?? undefined,
     store: agenda,
-    categoriesById,
+    definitionsById: categoriesById,
   });
 
   const sortedServiceElements = useMemo(
@@ -1403,7 +1403,7 @@ export const ServiceDetailPage: React.FC = () => {
       (item) => item.id === pendingResponsibilityRemoval.respId,
     );
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
     return pendingResponsibilityRemoval.kind === "responsibility"
       ? {
@@ -1424,7 +1424,7 @@ export const ServiceDetailPage: React.FC = () => {
       (item) => item.id === pendingResponsibilityRemoval.respId,
     );
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
 
     setIsRemovingAssignment(true);
@@ -2131,7 +2131,7 @@ export const ServiceDetailPage: React.FC = () => {
         <EditAssigneesModal
           isOpen={Boolean(editingAssigneesFor)}
           onClose={() => setEditingAssigneesFor(null)}
-          categoryLabel={categoriesById[editingAssigneesResponsibility.categoryId]?.label ?? ""}
+          categoryLabel={categoriesById[editingAssigneesResponsibility.definitionId]?.label ?? ""}
           assignees={editingAssigneesResponsibility.assignees}
           manualSuggestions={agenda.manualAssignees}
           onSubmit={async (assignees: Assignee[]) => {

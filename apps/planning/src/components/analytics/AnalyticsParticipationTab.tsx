@@ -27,7 +27,7 @@ export const AnalyticsParticipationTab: React.FC<AnalyticsParticipationTabProps>
   summary,
   events,
   locale,
-  categoriesById,
+  definitionsById: categoriesById,
   onOpenEvent,
 }) => {
   const { t } = useI18n();
@@ -39,7 +39,7 @@ export const AnalyticsParticipationTab: React.FC<AnalyticsParticipationTabProps>
       year: "numeric",
     });
 
-  const categoryLabel = (categoryId: string) =>
+  const categoryLabel = (definitionId: string) =>
     categoriesById[categoryId]?.label ?? t("analytics.participation.unknownCategory");
 
   const maxCategory = Math.max(1, ...summary.participation.byCategory.map((item) => item.slots));
@@ -112,8 +112,8 @@ export const AnalyticsParticipationTab: React.FC<AnalyticsParticipationTabProps>
             ) : (
               summary.participation.byCategory.map((category) => (
                 <DistributionRow
-                  key={category.categoryId}
-                  label={categoryLabel(category.categoryId)}
+                  key={category.definitionId}
+                  label={categoryLabel(category.definitionId)}
                   value={category.slots}
                   max={maxCategory}
                   hint={t("analytics.participation.categoryHint", {

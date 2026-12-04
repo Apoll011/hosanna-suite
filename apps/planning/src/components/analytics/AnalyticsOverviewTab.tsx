@@ -44,7 +44,7 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
   summary,
   locale,
   organizationName,
-  categoriesById,
+  definitionsById: categoriesById,
   onOpenService,
   onOpenEvent,
 }) => {
@@ -301,9 +301,9 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
               <div className="divide-y divide-m3-border/60">
                 {summary.participation.byCategory.slice(0, 5).map((category) => (
                   <DistributionRow
-                    key={category.categoryId}
+                    key={category.definitionId}
                     label={
-                      categoriesById[category.categoryId]?.label ??
+                      categoriesById[category.definitionId]?.label ??
                       t("analytics.participation.unknownCategory")
                     }
                     value={category.slots}
