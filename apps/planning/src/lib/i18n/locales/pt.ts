@@ -255,6 +255,7 @@ export const pt = {
       eventTypePlaceholder: "Ex.: Culto dominical",
       noEventTypes: "Adicione tipos de evento nas definições antes de criar esta regra.",
       chooseEventType: "Escolha um tipo de evento",
+      allEventTypes: "Todos os tipos de evento",
       chooseWeekdays: "Escolha os dias",
       chooseDateRange: "Defina um intervalo de datas",
       anyEvent: "Qualquer evento",

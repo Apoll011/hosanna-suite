@@ -503,6 +503,22 @@ describe("SpringDropdown", () => {
     assert.match(all, /All roles/);
   });
 
+  it("uses the all label instead of a negative count for an empty selection", () => {
+    const html = render(
+      el(SpringDropdown, {
+        mode: "multiple",
+        options,
+        selected: [],
+        onChange: noop,
+        ariaLabel: "Event types",
+        allLabel: "All event types",
+        emptyLabel: "Choose an event type",
+      }),
+    );
+    assert.match(html, /Choose an event type/);
+    assert.doesNotMatch(html, /\+-1/);
+  });
+
   it("renders a disabled trigger", () => {
     const html = render(
       el(SpringDropdown, {

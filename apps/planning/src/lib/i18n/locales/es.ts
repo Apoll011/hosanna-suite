@@ -260,6 +260,7 @@ export const es: typeof pt = {
       eventTypePlaceholder: "Ej.: Culto dominical",
       noEventTypes: "Añade tipos de evento en ajustes antes de crear esta regla.",
       chooseEventType: "Elige un tipo de evento",
+      allEventTypes: "Todos los tipos de evento",
       chooseWeekdays: "Elige los días",
       chooseDateRange: "Define un intervalo de fechas",
       anyEvent: "Cualquier evento",

@@ -345,16 +345,14 @@ Auto-fill flow:
 
 1. The event tab expands the definition pool from the member and team
    directory, filters out archived members and deleted teams.
-2. It awaits the availability provider (no-op today) for the event window.
-    3. It selects the first matching assignment rule, or uses the definition
-       strategy when no rule matches. A rule-specific pool is intersected with
-       the definition pool for that suggestion.
-4. Suggestions are shown as unreviewed cards with the reason and the pool
-   status. Nothing is written to the event and nothing is notified.
-   5. The leader confirms one slot or all slots. Confirmation appends assignments
-    with `source: "auto:<strategy>"`, optional `ruleId`, `status: "pending"`,
-    `notified: false`, then saves the event through the normal replication push.
-6. If the whole pool is unavailable, the slot stays empty and the UI shows the
+2. It awaits the availability provider (no-op today) for the event window. 3. It selects the first matching assignment rule, or uses the definition
+   strategy when no rule matches. A rule-specific pool is intersected with
+   the definition pool for that suggestion.
+3. Suggestions are shown as unreviewed cards with the reason and the pool
+   status. Nothing is written to the event and nothing is notified. 5. The leader confirms one slot or all slots. Confirmation appends assignments
+   with `source: "auto:<strategy>"`, optional `ruleId`, `status: "pending"`,
+   `notified: false`, then saves the event through the normal replication push.
+4. If the whole pool is unavailable, the slot stays empty and the UI shows the
    unfilled warning with reason `all_unavailable`.
 
 ## 4. API

@@ -252,6 +252,7 @@ export const en: typeof pt = {
       ruleEventTypesHint: "Match this event type.",
       eventTypePlaceholder: "e.g. Sunday service",
       chooseEventType: "Choose an event type",
+      allEventTypes: "All event types",
       noEventTypes: "Add event types in Settings before creating this rule.",
       chooseWeekdays: "Choose days",
       chooseDateRange: "Set a date range",

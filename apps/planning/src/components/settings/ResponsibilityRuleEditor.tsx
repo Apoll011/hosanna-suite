@@ -301,7 +301,8 @@ export function ResponsibilityRuleEditor({
                       options={eventTypes.map((type) => ({ id: type, label: type }))}
                       mode="multiple"
                       selected={rule.conditions.eventTypes ?? []}
-                      allLabel={t("settings.responsibilities.chooseEventType")}
+                      allLabel={t("settings.responsibilities.allEventTypes")}
+                      emptyLabel={t("settings.responsibilities.chooseEventType")}
                       onChange={(selected) =>
                         updateConditions({ eventTypes: selected.length ? selected : undefined })
                       }

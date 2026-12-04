@@ -35,6 +35,7 @@ export type SpringDropdownProps<T extends string> =
       selected: readonly T[];
       onChange: (selected: T[]) => void;
       allLabel: string;
+      emptyLabel?: string;
     })
   | (SpringDropdownBase<T> & {
       mode: "single";
@@ -314,11 +315,13 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
   const summary =
     props.mode === "single"
       ? (selectedOptions[0]?.label ?? "")
-      : selectedOptions.length === options.length
-        ? props.allLabel
-        : selectedOptions.length === 1
-          ? selectedOptions[0].label
-          : `${selectedOptions[0]?.label ?? ""} +${selectedOptions.length - 1}`;
+      : selectedOptions.length === 0
+        ? (props.emptyLabel ?? props.allLabel)
+        : selectedOptions.length === options.length
+          ? props.allLabel
+          : selectedOptions.length === 1
+            ? selectedOptions[0].label
+            : `${selectedOptions[0]?.label ?? ""} +${selectedOptions.length - 1}`;
 
   return (
     <>
