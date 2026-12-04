@@ -17,9 +17,10 @@
 }
 
 :root.dark {
-  --m3-primary: #55b99a;
-  --m3-primary-dark: #3f987d;
+  --m3-primary: #25836b;
+  --m3-primary-dark: #1c705c;
   --m3-primary-light: #102a24;
+  --m3-on-primary: #ffffff;
 }
 
 .planning-todo-checkbox[data-checked] {

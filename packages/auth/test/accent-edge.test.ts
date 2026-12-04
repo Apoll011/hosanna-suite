@@ -39,6 +39,7 @@ describe("suite app accent tokens", () => {
       "--m3-primary": tokens.accentOnDark,
       "--m3-primary-dark": tokens.accentOnDarkPressed,
       "--m3-primary-light": tokens.accentOnDarkSoft,
+      "--m3-on-primary": tokens.onDarkText,
     });
     assert.match(suiteAppAccentStyle("music"), /--brand-500:#0369a1/);
   });
@@ -63,9 +64,10 @@ describe("suite app accent tokens", () => {
       "--m3-primary-light": "#d9eee6",
     });
     assert.deepEqual(suiteAppAccentDarkCssVars("planning"), {
-      "--m3-primary": "#55b99a",
-      "--m3-primary-dark": "#3f987d",
+      "--m3-primary": "#25836b",
+      "--m3-primary-dark": "#1c705c",
       "--m3-primary-light": "#102a24",
+      "--m3-on-primary": "#ffffff",
     });
   });
 

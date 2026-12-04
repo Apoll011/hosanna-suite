@@ -86,8 +86,9 @@ describe("SUITE_APP_REGISTRY", () => {
 
   it("uses a clear green-teal dark accent for Planning", () => {
     const tokens = getSuiteAppBrandTokens("planning");
-    assert.equal(tokens.accentOnDark, "#55b99a");
-    assert.equal(tokens.accentOnDarkPressed, "#3f987d");
+    assert.equal(tokens.accentOnDark, "#25836b");
+    assert.equal(tokens.accentOnDarkPressed, "#1c705c");
     assert.equal(tokens.accentOnDarkSoft, "#102a24");
+    assert.equal(tokens.onDarkText, "#ffffff");
   });
 });

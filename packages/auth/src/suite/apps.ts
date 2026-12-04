@@ -38,6 +38,7 @@ export type SuiteAppPalette = {
   onDark?: string;
   onDarkPressed?: string;
   onDarkContainer?: string;
+  onDarkText?: string;
 };
 
 export type SuiteAppDefinition = {
@@ -193,9 +194,10 @@ export const SUITE_APP_REGISTRY: readonly SuiteAppDefinition[] = [
       dark: "#104638",
       bright: "#39A889",
       container: "#D9EEE6",
-      onDark: "#55B99A",
-      onDarkPressed: "#3F987D",
+      onDark: "#25836B",
+      onDarkPressed: "#1C705C",
       onDarkContainer: "#102A24",
+      onDarkText: "#FFFFFF",
     },
     categories: ["operations"],
   },
