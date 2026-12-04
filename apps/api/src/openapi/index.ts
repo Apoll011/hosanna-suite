@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { getApiComponentSchemas } from "./schemas.js";
 import { getAgendaEventPaths } from "./domains/agendaEvents.js";
+import { getResponsibilityPaths } from "./domains/responsibilities.js";
 import { getCollectionPaths } from "./domains/collections.js";
 import { getCronPaths } from "./domains/cron.js";
 import { getFolderPaths } from "./domains/folders.js";
@@ -21,6 +22,7 @@ export function getApiPaths(): Record<string, any> {
     ...getCollectionPaths(),
     ...getServicePaths(),
     ...getAgendaEventPaths(),
+    ...getResponsibilityPaths(),
     ...getMediaPaths(),
     ...getReplicationPaths(),
     ...getTrashPaths(),
@@ -56,6 +58,7 @@ export function buildApiOpenApiDoc() {
       { name: "Collections" },
       { name: "Services" },
       { name: "Agenda" },
+      { name: "Responsibilities" },
       { name: "ServiceNotes" },
       { name: "Annotations" },
       { name: "Replication" },

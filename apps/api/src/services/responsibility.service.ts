@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import type { OrgScopedPrisma } from "../database/prisma.js";
+import { DEFAULT_LOCALE, t } from "../lib/i18n.js";
+import { AppError } from "../utils/errors.js";
+import { syncCache } from "./syncCache.service.js";
+import type {
+  CreateResponsibilityInput,
+  UpdateResponsibilityInput,
+} from "../validators/responsibility.validators.js";
+
+const COLLECTION = "responsibilityDefinitions" as const;
+const MAX_ROTATE_COUNT = 50;
+
+type DefinitionRow = {
+  id: string;
+  orgId: string;
+  label: string;
+  icon: string;
+  color: string;
+  description: string | null;
+  instructions: string | null;
+  sortOrder: number;
+  teamIds: string[];
+  memberIds: string[];
+  strategy: string;
+  strategyConfig: unknown;
+  archivedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export function serializeResponsibilityDefinition(row: DefinitionRow) {
+  return {
+    id: row.id,
+    label: row.label,
+    icon: row.icon,
+    color: row.color,
+    description: row.description,
+    instructions: row.instructions,
+    sortOrder: row.sortOrder,
+    teamIds: row.teamIds ?? [],
+    memberIds: row.memberIds ?? [],
+    strategy: row.strategy,
+    strategyConfig:
+      row.strategyConfig && typeof row.strategyConfig === "object" ? row.strategyConfig : {},
+    archivedAt: row.archivedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function assertUnchanged(current: { updatedAt: Date }, clientUpdatedAt: Date, locale: string) {
+  if (current.updatedAt.getTime() !== clientUpdatedAt.getTime()) {
+    throw AppError.conflict(t(locale, "conflict.responsibility"));
+  }
+}
+
+function uniqueIds(ids: string[]): string[] {
+  return [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+}
+
+function normalizeStrategyConfig(strategy: string, config: unknown): Record<string, unknown> {
+  if (strategy !== "rotate") return {};
+  if (!config || typeof config !== "object") return {};
+
+  const raw = (config as Record<string, unknown>).count;
+  if (raw === undefined || raw === null || raw === "") return {};
+
+  const count = Number(raw);
+  if (!Number.isInteger(count) || count < 1 || count > MAX_ROTATE_COUNT) {
+    throw AppError.badRequest(
+      `strategyConfig.count must be an integer between 1 and ${MAX_ROTATE_COUNT}.`,
+      { field: "strategyConfig.count" },
+    );
+  }
+  return { count };
+}
+
+export class ResponsibilityService {
+  constructor(
+    private readonly db: OrgScopedPrisma,
+    private readonly tenantId: string,
+    private readonly locale: string = DEFAULT_LOCALE,
+  ) {}
+
+  async invalidateCache() {
+    await syncCache.invalidate(this.tenantId, COLLECTION);
+  }
+
+  async list(includeArchived = false) {
+    const responsibilities = await this.db.responsibilityDefinition.findMany({
+      where: includeArchived ? {} : { archivedAt: null },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+    });
+    return { responsibilities: responsibilities.map(serializeResponsibilityDefinition) };
+  }
+
+  async getById(id: string) {
+    const row = await this.db.responsibilityDefinition.findUnique({ where: { id } });
+    if (!row) {
+      throw AppError.notFound(
+        "RESPONSIBILITY_NOT_FOUND",
+        t(this.locale, "responsibility.not_found"),
+      );
+    }
+    return row;
+  }
+
+  async create(input: CreateResponsibilityInput) {
+    const label = input.label.trim();
+    const teamIds = uniqueIds(input.teamIds);
+    const memberIds = uniqueIds(input.memberIds);
+
+    await this.assertLabelAvailable(label);
+    await this.assertPoolBelongsToOrganization(teamIds, memberIds);
+
+    const strategyConfig = normalizeStrategyConfig(input.strategy, input.strategyConfig);
+    const highest = await this.db.responsibilityDefinition.aggregate({
+      _max: { sortOrder: true },
+    });
+    const sortOrder = (highest._max.sortOrder ?? -1) + 1;
+
+    const created = await this.db.responsibilityDefinition.create({
+      data: {
+        orgId: this.tenantId,
+        label,
+        icon: input.icon,
+        color: input.color,
+        description: input.description ?? null,
+        instructions: input.instructions ?? null,
+        sortOrder,
+        teamIds,
+        memberIds,
+        strategy: input.strategy,
+        strategyConfig,
+      },
+    });
+
+    await this.invalidateCache();
+    return serializeResponsibilityDefinition(created);
+  }
+
+  async update(id: string, updatedAt: Date, patch: UpdateResponsibilityInput) {
+    const current = await this.getById(id);
+    assertUnchanged(current, updatedAt, this.locale);
+
+    const label = patch.label?.trim();
+    const restoring = patch.archived === false && current.archivedAt !== null;
+    const remainsActive = patch.archived === false || (patch.archived === undefined && !current.archivedAt);
+
+    if (label && (remainsActive || restoring)) {
+      await this.assertLabelAvailable(label, id);
+    }
+
+    const teamIds =
+      patch.teamIds !== undefined ? uniqueIds(patch.teamIds) : undefined;
+    const memberIds =
+      patch.memberIds !== undefined ? uniqueIds(patch.memberIds) : undefined;
+    if (teamIds !== undefined || memberIds !== undefined) {
+      await this.assertPoolBelongsToOrganization(
+        teamIds ?? current.teamIds,
+        memberIds ?? current.memberIds,
+      );
+    }
+
+    const strategy = patch.strategy ?? current.strategy;
+    let strategyConfig: Record<string, unknown> | undefined;
+    if (patch.strategy !== undefined || patch.strategyConfig !== undefined) {
+      strategyConfig = normalizeStrategyConfig(
+        strategy,
+        patch.strategyConfig ?? current.strategyConfig,
+      );
+    }
+
+    const data: Record<string, unknown> = {};
+    if (label !== undefined) data.label = label;
+    if (patch.icon !== undefined) data.icon = patch.icon;
+    if (patch.color !== undefined) data.color = patch.color;
+    if (patch.description !== undefined) data.description = patch.description;
+    if (patch.instructions !== undefined) data.instructions = patch.instructions;
+    if (teamIds !== undefined) data.teamIds = teamIds;
+    if (memberIds !== undefined) data.memberIds = memberIds;
+    if (patch.strategy !== undefined) data.strategy = strategy;
+    if (strategyConfig !== undefined) data.strategyConfig = strategyConfig;
+    if (patch.archived === true && !current.archivedAt) data.archivedAt = new Date();
+    if (patch.archived === false) data.archivedAt = null;
+
+    const updated = await this.db.responsibilityDefinition.update({
+      where: { id },
+      data,
+    });
+
+    await this.invalidateCache();
+    return serializeResponsibilityDefinition(updated);
+  }
+
+  async reorder(ids: string[]) {
+    const unique = uniqueIds(ids);
+    if (unique.length !== ids.length) {
+      throw AppError.badRequest("The order contains duplicate ids.");
+    }
+
+    const rows = await this.db.responsibilityDefinition.findMany({
+      where: { id: { in: unique } },
+      select: { id: true, archivedAt: true },
+    });
+    if (rows.length !== unique.length) {
+      throw AppError.badRequest("The order contains unknown responsibilities.");
+    }
+    if (rows.some((row) => row.archivedAt !== null)) {
+      throw AppError.badRequest("Archived responsibilities cannot be reordered.");
+    }
+
+    await this.db.$transaction(
+      unique.map((id, index) =>
+        this.db.responsibilityDefinition.updateMany({
+          where: { id },
+          data: { sortOrder: index },
+        }),
+      ),
+    );
+
+    await this.invalidateCache();
+    return this.list(false);
+  }
+
+  async archive(id: string) {
+    await this.getById(id);
+    const updated = await this.db.responsibilityDefinition.update({
+      where: { id },
+      data: { archivedAt: new Date() },
+    });
+    await this.invalidateCache();
+    return serializeResponsibilityDefinition(updated);
+  }
+
+  private async assertLabelAvailable(label: string, excludeId?: string) {
+    const existing = await this.db.responsibilityDefinition.findFirst({
+      where: {
+        archivedAt: null,
+        label: { equals: label, mode: "insensitive" },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      throw AppError.badRequest("A responsibility with this name already exists.", {
+        field: "label",
+      });
+    }
+  }
+
+  private async assertPoolBelongsToOrganization(teamIds: string[], memberIds: string[]) {
+    if (teamIds.length > 0) {
+      const teams = await this.db.team.findMany({
+        where: { id: { in: teamIds }, organizationId: this.tenantId },
+        select: { id: true },
+      });
+      const found = new Set(teams.map((team) => team.id));
+      const missing = teamIds.filter((id) => !found.has(id));
+      if (missing.length > 0) {
+        throw AppError.badRequest("One or more teams do not belong to this organization.", {
+          field: "teamIds",
+          missing,
+        });
+      }
+    }
+
+    if (memberIds.length > 0) {
+      const members = await this.db.member.findMany({
+        where: { id: { in: memberIds }, organizationId: this.tenantId },
+        select: { id: true },
+      });
+      const found = new Set(members.map((member) => member.id));
+      const missing = memberIds.filter((id) => !found.has(id));
+      if (missing.length > 0) {
+        throw AppError.badRequest("One or more members do not belong to this organization.", {
+          field: "memberIds",
+          missing,
+        });
+      }
+    }
+  }
+}

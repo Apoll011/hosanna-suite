@@ -22,6 +22,7 @@
 import { Prisma } from "@hosanna/db";
 import { v4 as uuid } from "uuid";
 import { prisma, type OrgScopedPrisma, type OrgScopedTx } from "../database/prisma.js";
+import { AppError } from "../utils/errors.js";
 import { parseServiceDate, toServiceDateKey } from "../utils/serviceDate.js";
 import { syncCache } from "./syncCache.service.js";
 
@@ -64,7 +65,12 @@ export interface PushRequest<T> {
 }
 
 export type ReplicatedCollection =
-  "songs" | "folders" | "collections" | "services" | "agendaEvents";
+  | "songs"
+  | "folders"
+  | "collections"
+  | "services"
+  | "agendaEvents"
+  | "responsibilityDefinitions";
 
 export const ALL_COLLECTIONS: readonly ReplicatedCollection[] = [
   "songs",
@@ -72,6 +78,7 @@ export const ALL_COLLECTIONS: readonly ReplicatedCollection[] = [
   "collections",
   "services",
   "agendaEvents",
+  "responsibilityDefinitions",
 ] as const;
 
 const DELEGATE_BY_COLLECTION = {
@@ -80,6 +87,7 @@ const DELEGATE_BY_COLLECTION = {
   collections: "collection",
   services: "service",
   agendaEvents: "agendaEvent",
+  responsibilityDefinitions: "responsibilityDefinition",
 } as const;
 
 const DEFAULT_REMINDER = Object.freeze({ enabled: false, label: "" });
@@ -225,6 +233,29 @@ function toWireAgendaEvent(doc: any): any {
   };
 }
 
+function toWireResponsibilityDefinition(doc: any): any {
+  return {
+    id: doc.id,
+    label: doc.label,
+    icon: doc.icon,
+    color: doc.color,
+    description: doc.description ?? null,
+    instructions: doc.instructions ?? null,
+    sortOrder: doc.sortOrder,
+    teamIds: Array.isArray(doc.teamIds) ? doc.teamIds : [],
+    memberIds: Array.isArray(doc.memberIds) ? doc.memberIds : [],
+    strategy: doc.strategy ?? "manual",
+    strategyConfig:
+      doc.strategyConfig && typeof doc.strategyConfig === "object" ? doc.strategyConfig : {},
+    archivedAt:
+      doc.archivedAt instanceof Date ? doc.archivedAt.toISOString() : (doc.archivedAt ?? null),
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
+    isDeleted: false,
+    _deleted: false,
+  };
+}
+
 export function toWireDoc(
   doc: any,
   collection: ReplicatedCollection,
@@ -241,6 +272,8 @@ export function toWireDoc(
       return toWireService(doc);
     case "agendaEvents":
       return toWireAgendaEvent(doc);
+    case "responsibilityDefinitions":
+      return toWireResponsibilityDefinition(doc);
   }
 }
 
@@ -1245,6 +1278,11 @@ const pushHandlers: Record<
   collections: pushCollections,
   services: pushServices,
   agendaEvents: pushAgendaEvents,
+  responsibilityDefinitions: async () => {
+    throw AppError.badRequest(
+      "Responsibility definitions are managed through the /responsibilities API, not replication push.",
+    );
+  },
 };
 
 export class ReplicationService {

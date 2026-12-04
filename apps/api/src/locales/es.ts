@@ -28,6 +28,8 @@ const es = {
     song: "Esta canción fue modificada por otra persona desde la última vez que la cargó.",
     folder: "Esta carpeta fue modificada por otra persona desde la última vez que la cargó.",
     service: "Este culto fue modificado por otra persona desde la última vez que lo cargó.",
+    responsibility:
+      "Esta responsabilidad fue modificada por otra persona desde la última vez que la cargó.",
   },
 
   // ── songs ───────────────────────────────────────────────────────────────
@@ -46,6 +48,10 @@ const es = {
   // ── services ────────────────────────────────────────────────────────────
   service: {
     not_found: "El culto no existe.",
+  },
+
+  responsibility: {
+    not_found: "La responsabilidad no existe.",
   },
 
   // ── service notes ───────────────────────────────────────────────────────

@@ -28,6 +28,8 @@ const en = {
     song: "This song was modified by someone else since you last loaded it.",
     folder: "This folder was modified by someone else since you last loaded it.",
     service: "This service was modified by someone else since you last loaded it.",
+    responsibility:
+      "This responsibility was modified by someone else since you last loaded it.",
   },
 
   // ── songs ───────────────────────────────────────────────────────────────
@@ -46,6 +48,10 @@ const en = {
   // ── services ────────────────────────────────────────────────────────────
   service: {
     not_found: "The service does not exist.",
+  },
+
+  responsibility: {
+    not_found: "The responsibility does not exist.",
   },
 
   // ── service notes ───────────────────────────────────────────────────────
