@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { mergeAssigneeNotificationState } from "../../agendaNotify";
+import { unavailableMemberIdsForDate } from "../../availability";
 import {
   buildResponsibilityHistory,
   findAssignmentConflicts,
@@ -16,6 +17,7 @@ import {
 } from "../../db";
 import type {
   AgendaEvent,
+  AvailabilityBlockout,
   DelegationStrategyId,
   ReminderSettings,
   ResponsibilityAssignee,
@@ -94,6 +96,7 @@ export function useAgenda() {
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [blockouts, setBlockouts] = useState<AvailabilityBlockout[]>([]);
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -105,6 +108,7 @@ export function useAgenda() {
     let isSubscribed = true;
     let rxSub: { unsubscribe: () => void } | null = null;
     let defSub: { unsubscribe: () => void } | null = null;
+    let availabilitySub: { unsubscribe: () => void } | null = null;
 
     async function subscribeEvents() {
       try {
@@ -137,6 +141,11 @@ export function useAgenda() {
           cachedDefinitions = data;
           setDefinitions(data);
         });
+
+        availabilitySub = db.availabilityBlockouts.find({ selector: {} }).$.subscribe((docs) => {
+          if (!isSubscribed) return;
+          setBlockouts(docs.map((doc) => doc.toJSON() as unknown as AvailabilityBlockout));
+        });
       } catch (err) {
         console.error("Failed to query agenda data from RxDB", err);
         if (!isSubscribed) return;
@@ -151,6 +160,7 @@ export function useAgenda() {
       isSubscribed = false;
       if (rxSub) rxSub.unsubscribe();
       if (defSub) defSub.unsubscribe();
+      if (availabilitySub) availabilitySub.unsubscribe();
     };
   }, [reloadKey]);
 
@@ -249,6 +259,7 @@ export function useAgenda() {
           title: event.title,
         },
         history,
+        unavailableMemberIds: unavailableMemberIdsForDate(blockouts, event.date),
         resolveRulePool: (rule) =>
           rule.pool
             ? resolvePool({
@@ -274,7 +285,12 @@ export function useAgenda() {
         ...(result.ruleId ? { ruleId: result.ruleId } : {}),
       };
     },
-    [definitionsById, events, organization?.members, resolveDefinitionPool, teams],
+    [blockouts, definitionsById, events, organization?.members, resolveDefinitionPool, teams],
+  );
+
+  const getUnavailableMemberIds = useCallback(
+    (date: string) => unavailableMemberIdsForDate(blockouts, date),
+    [blockouts],
   );
 
   const getAssignmentConflicts = useCallback(
@@ -667,6 +683,7 @@ export function useAgenda() {
     getResponsibilitiesForEvent,
     resolveDefinitionPool,
     suggestAssignments,
+    getUnavailableMemberIds,
     getAssignmentConflicts,
     addEvent,
     updateEvent,

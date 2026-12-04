@@ -28,6 +28,7 @@ import { orgScopeAllowsSync } from "./orgScope";
 export const WORKSPACE_REPLICATION_COLLECTIONS = [
   { name: "services", wave: 0 },
   { name: "responsibilityDefinitions", wave: 0, push: false },
+  { name: "availabilityBlockouts", wave: 0, push: false },
   { name: "songs", wave: 1 },
   { name: "folders", wave: 1 },
   { name: "collections", wave: 1 },
@@ -38,6 +39,7 @@ export function createPlanningReplicationCollections(): ReplicationCollectionCon
   return [
     { name: "services", wave: 0 },
     { name: "responsibilityDefinitions", wave: 0, push: false },
+    { name: "availabilityBlockouts", wave: 0, push: false },
     { name: "songs", wave: 1, push: false },
     { name: "agendaEvents", wave: 2 },
   ];
@@ -58,6 +60,7 @@ const DATABASE_COLLECTIONS = [
   "services",
   "agendaEvents",
   "responsibilityDefinitions",
+  "availabilityBlockouts",
 ] as const;
 
 async function clearUnconfiguredCollections(
