@@ -167,7 +167,7 @@ export type ResponsibilityIconKey =
   | "camera"
   | "custom";
 
-export type DelegationStrategyId = "manual" | "all" | "rotate";
+export type DelegationStrategyId = "manual" | "all" | "rotate" | "fixed" | "periodRotate";
 
 export type ResponsibilitySource = "manual" | `auto:${DelegationStrategyId}`;
 
@@ -175,7 +175,38 @@ export type ResponsibilityStatus = "pending" | "accepted" | "declined";
 
 export interface ResponsibilityStrategyConfig {
   count?: number;
+  memberId?: string;
+  anchorDate?: string;
+  period?: "week" | "month" | "days";
+  interval?: number;
+  sequence?: string[];
   [key: string]: unknown;
+}
+
+export interface ResponsibilityRuleConditions {
+  weekdays?: number[];
+  eventTypes?: string[];
+  startsOn?: string;
+  endsOn?: string;
+}
+
+export interface ResponsibilityRulePool {
+  teamIds: string[];
+  memberIds: string[];
+}
+
+export interface ResponsibilityAssignmentRule {
+  id: string;
+  name: string;
+  conditions: ResponsibilityRuleConditions;
+  pool?: ResponsibilityRulePool;
+  strategy: DelegationStrategyId;
+  strategyConfig: ResponsibilityStrategyConfig;
+}
+
+export interface ResponsibilityRuleSet {
+  version: 1;
+  rules: ResponsibilityAssignmentRule[];
 }
 
 export interface ResponsibilityDefinition {
@@ -190,6 +221,7 @@ export interface ResponsibilityDefinition {
   memberIds: string[];
   strategy: DelegationStrategyId;
   strategyConfig: ResponsibilityStrategyConfig;
+  assignmentRules?: ResponsibilityRuleSet;
   archivedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -202,6 +234,7 @@ export type ResponsibilityAssignee =
 export interface ResponsibilityAssignment {
   id: string;
   definitionId: string;
+  ruleId?: string;
   assignees: ResponsibilityAssignee[];
   source: ResponsibilitySource;
   status: ResponsibilityStatus;

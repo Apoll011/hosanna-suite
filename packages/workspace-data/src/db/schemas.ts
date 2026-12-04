@@ -138,6 +138,7 @@ export interface ResponsibilityDefinitionDocType {
   memberIds: string[];
   strategy: string;
   strategyConfig: Record<string, unknown>;
+  assignmentRules?: import("../types").ResponsibilityRuleSet;
   archivedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;

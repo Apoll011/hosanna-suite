@@ -58,6 +58,10 @@ function toDefinition(doc: Record<string, unknown>): ResponsibilityDefinition {
       doc.strategyConfig && typeof doc.strategyConfig === "object"
         ? (doc.strategyConfig as ResponsibilityDefinition["strategyConfig"])
         : {},
+    assignmentRules:
+      doc.assignmentRules && typeof doc.assignmentRules === "object"
+        ? (doc.assignmentRules as ResponsibilityDefinition["assignmentRules"])
+        : undefined,
     archivedAt: (doc.archivedAt ?? null) as string | null,
   };
 }
@@ -69,6 +73,8 @@ export interface SuggestAssignmentsResult {
   pool: ResolvedPool;
   historySize: number;
   conflicts: ReturnType<typeof findAssignmentConflicts>;
+  strategy: DelegationStrategyId;
+  ruleId?: string;
 }
 
 export function useAgenda() {
@@ -237,11 +243,24 @@ export function useAgenda() {
         event: {
           id: event.id,
           date: event.date,
+          type: event.type,
           time: event.time,
           durationMinutes: event.durationMinutes,
           title: event.title,
         },
         history,
+        resolveRulePool: (rule) =>
+          rule.pool
+            ? resolvePool({
+                teamIds: rule.pool.teamIds,
+                memberIds: rule.pool.memberIds,
+                members: (organization?.members ?? []).map((member) => ({
+                  memberId: member.id,
+                })),
+                teams: teams.map((team) => ({ id: team.id, memberIds: team.memberIds })),
+                knownMemberIds: (organization?.members ?? []).map((member) => member.id),
+              })
+            : pool,
       });
 
       return {
@@ -251,9 +270,11 @@ export function useAgenda() {
         pool,
         historySize: history.length,
         conflicts: findAssignmentConflicts(events, eventId, result.memberIds, definitionId),
+        strategy: result.strategy,
+        ...(result.ruleId ? { ruleId: result.ruleId } : {}),
       };
     },
-    [definitionsById, events, resolveDefinitionPool],
+    [definitionsById, events, organization?.members, resolveDefinitionPool, teams],
   );
 
   const getAssignmentConflicts = useCallback(
@@ -455,7 +476,11 @@ export function useAgenda() {
       eventId: string,
       definitionId: string,
       assignees: ResponsibilityAssignee[] = [],
-      options: { source?: ResponsibilitySource; status?: ResponsibilityStatus } = {},
+      options: {
+        source?: ResponsibilitySource;
+        status?: ResponsibilityStatus;
+        ruleId?: string;
+      } = {},
     ): Promise<string> => {
       const id = newId("resp");
       const responsibility: ResponsibilityAssignment = {
@@ -466,6 +491,7 @@ export function useAgenda() {
         ),
         source: options.source ?? "manual",
         status: options.status ?? "pending",
+        ...(options.ruleId ? { ruleId: options.ruleId } : {}),
       };
       try {
         const db = await getDatabase();
@@ -521,6 +547,7 @@ export function useAgenda() {
                   ...r,
                   assignees: mergeAssigneeNotificationState(previous, assignees),
                   source: "manual",
+                  ruleId: undefined,
                 }
               : r,
           ),

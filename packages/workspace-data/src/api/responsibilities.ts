@@ -13,6 +13,7 @@ export type ResponsibilityDefinitionInput = {
   memberIds?: string[];
   strategy?: string;
   strategyConfig?: Record<string, unknown>;
+  assignmentRules?: ResponsibilityDefinition["assignmentRules"];
 };
 
 export type ResponsibilityDefinitionUpdate = Partial<ResponsibilityDefinitionInput> & {

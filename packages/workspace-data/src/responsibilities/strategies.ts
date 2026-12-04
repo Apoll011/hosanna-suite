@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import type {
+  ResponsibilityAssignmentRule,
   DelegationStrategyId,
   ResponsibilityAssignment,
   ResponsibilityDefinition,
+  ResponsibilityRuleSet,
 } from "../types";
 
 export interface ResolvedPoolMember {
@@ -20,6 +22,7 @@ export interface ResolvedPool {
 export interface ResponsibilityStrategyEvent {
   id: string;
   date: string;
+  type?: string;
   time: string;
   durationMinutes: number;
   title: string;
@@ -42,6 +45,11 @@ export interface StrategyContext {
 export interface StrategyResult {
   memberIds: string[];
   reason: string;
+}
+
+export interface ResolvedAssignmentSuggestion extends StrategyResult {
+  strategy: DelegationStrategyId;
+  ruleId?: string;
 }
 
 export interface DelegationStrategy {
@@ -179,10 +187,81 @@ const rotateStrategy: DelegationStrategy = {
   },
 };
 
+const fixedStrategy: DelegationStrategy = {
+  id: "fixed",
+  labelKey: "responsibility.strategy.fixed",
+  resolve: ({ definition, pool, unavailableMemberIds }) => {
+    const memberId = definition.strategyConfig.memberId;
+    if (typeof memberId !== "string" || !memberId) {
+      return { memberIds: [], reason: "fixed_member_missing" };
+    }
+    if (!pool.members.some((member) => member.memberId === memberId)) {
+      return { memberIds: [], reason: "fixed_member_ineligible" };
+    }
+    if (unavailableMemberIds.includes(memberId)) {
+      return { memberIds: [], reason: "fixed_member_unavailable" };
+    }
+    return { memberIds: [memberId], reason: "fixed" };
+  },
+};
+
+function dayNumber(date: string): number | null {
+  const parsed = Date.parse(`${date}T00:00:00.000Z`);
+  return Number.isNaN(parsed) ? null : Math.floor(parsed / 86_400_000);
+}
+
+function periodIndex(eventDate: string, anchorDate: string, period: unknown, interval: unknown) {
+  const amount = typeof interval === "number" && Number.isInteger(interval) && interval > 0
+    ? interval
+    : 1;
+  if (period === "month") {
+    const [eventYear, eventMonth] = eventDate.split("-").map(Number);
+    const [anchorYear, anchorMonth] = anchorDate.split("-").map(Number);
+    if (!eventYear || !eventMonth || !anchorYear || !anchorMonth) return null;
+    return Math.floor(((eventYear - anchorYear) * 12 + eventMonth - anchorMonth) / amount);
+  }
+  const eventDay = dayNumber(eventDate);
+  const anchorDay = dayNumber(anchorDate);
+  if (eventDay === null || anchorDay === null) return null;
+  const daysPerPeriod = (period === "week" ? 7 : 1) * amount;
+  return Math.floor((eventDay - anchorDay) / daysPerPeriod);
+}
+
+const periodRotateStrategy: DelegationStrategy = {
+  id: "periodRotate",
+  labelKey: "responsibility.strategy.periodRotate",
+  resolve: ({ definition, pool, event, unavailableMemberIds }) => {
+    if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
+    const config = definition.strategyConfig;
+    const anchorDate = typeof config.anchorDate === "string" ? config.anchorDate : "";
+    const index = periodIndex(event.date, anchorDate, config.period, config.interval);
+    if (index === null) return { memberIds: [], reason: "invalid_period" };
+    const unavailable = new Set(unavailableMemberIds);
+    const eligible = new Set(pool.members.map((member) => member.memberId));
+    const configuredSequence = Array.isArray(config.sequence)
+      ? config.sequence.filter(
+          (memberId): memberId is string =>
+            typeof memberId === "string" && eligible.has(memberId),
+        )
+      : [];
+    const sequence = configuredSequence.length > 0
+      ? [...new Set(configuredSequence)]
+      : [...eligible].sort((a, b) => a.localeCompare(b));
+    if (sequence.length === 0) return { memberIds: [], reason: "empty_pool" };
+    const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
+    if (unavailable.has(memberId)) {
+      return { memberIds: [], reason: "period_member_unavailable" };
+    }
+    return { memberIds: [memberId], reason: "period_rotate" };
+  },
+};
+
 export const DELEGATION_STRATEGIES: Record<DelegationStrategyId, DelegationStrategy> = {
   manual: manualStrategy,
   all: allStrategy,
   rotate: rotateStrategy,
+  fixed: fixedStrategy,
+  periodRotate: periodRotateStrategy,
 };
 
 export const DEFAULT_DELEGATION_STRATEGY: DelegationStrategyId = "manual";
@@ -227,14 +306,46 @@ export function suggestAssignment(input: {
   event: ResponsibilityStrategyEvent;
   history: ResponsibilityHistoryEntry[];
   unavailableMemberIds?: string[];
-}): StrategyResult {
-  const strategy = getDelegationStrategy(input.definition.strategy);
-  return strategy.resolve({
-    definition: input.definition,
-    pool: input.pool,
+  resolveRulePool?: (rule: ResponsibilityAssignmentRule) => ResolvedPool;
+}): ResolvedAssignmentSuggestion {
+  const rule = findMatchingAssignmentRule(input.definition.assignmentRules, input.event);
+  const strategyId = rule?.strategy ?? input.definition.strategy;
+  const strategyConfig = rule?.strategyConfig ?? input.definition.strategyConfig;
+  const pool = rule?.pool
+    ? (input.resolveRulePool?.(rule) ?? input.pool)
+    : input.pool;
+  const strategy = getDelegationStrategy(strategyId);
+  const result = strategy.resolve({
+    definition: { ...input.definition, strategy: strategyId, strategyConfig },
+    pool,
     event: input.event,
     history: input.history,
     unavailableMemberIds: input.unavailableMemberIds ?? [],
+  });
+  return { ...result, strategy: strategyId, ...(rule ? { ruleId: rule.id } : {}) };
+}
+
+export function findMatchingAssignmentRule(
+  ruleSet: ResponsibilityRuleSet | undefined,
+  event: ResponsibilityStrategyEvent,
+): ResponsibilityAssignmentRule | undefined {
+  if (ruleSet?.version !== 1) return undefined;
+  const date = event.date;
+  const parsedDate = Date.parse(`${date}T00:00:00.000Z`);
+  const weekday = Number.isNaN(parsedDate) ? -1 : new Date(parsedDate).getUTCDay();
+  const eventType = event.type?.trim().toLocaleLowerCase();
+  return ruleSet.rules.find((rule) => {
+    const conditions = rule.conditions;
+    if (conditions.weekdays?.length && !conditions.weekdays.includes(weekday)) return false;
+    if (
+      conditions.eventTypes?.length &&
+      !conditions.eventTypes.some((type) => type.trim().toLocaleLowerCase() === eventType)
+    ) {
+      return false;
+    }
+    if (conditions.startsOn && date < conditions.startsOn) return false;
+    if (conditions.endsOn && date > conditions.endsOn) return false;
+    return true;
   });
 }
 
