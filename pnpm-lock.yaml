@@ -1056,9 +1056,6 @@ importers:
 
   packages/dashboard:
     dependencies:
-      '@hosanna/ui':
-        specifier: workspace:*
-        version: link:../ui
       gridstack:
         specifier: ^13.3.0
         version: 13.3.0

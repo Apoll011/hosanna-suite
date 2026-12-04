@@ -47,6 +47,49 @@ export const pt = {
       added: "Adicionado",
       previewLabel: "Pré-visualização",
       previewHint: "Dados de exemplo para pré-visualização",
+      choosePreset: "Escolha o painel inicial",
+      choosePresetDescription:
+        "Escolha uma vista adequada à sua função. Pode personalizá-la e adicionar widgets depois.",
+      usePreset: "Usar este painel",
+      presetWidgetCount: "{count} widgets",
+      presets: {
+        ownerOverview: {
+          title: "Visão geral da organização",
+          description: "Membros, plano, convites e utilização do espaço.",
+        },
+        ownerWorship: {
+          title: "Indicadores de culto",
+          description: "Atividade dos cultos, planos futuros e estado da biblioteca.",
+        },
+        ownerPersonal: {
+          title: "Espaço pessoal",
+          description: "Aplicações, favoritos, caixa de entrada e segurança.",
+        },
+        adminOperations: {
+          title: "Operações da equipa",
+          description: "Acompanhe membros, convites, equipas e utilização.",
+        },
+        adminWorship: {
+          title: "Planeamento de cultos",
+          description: "Acompanhe os próximos cultos e a evolução da biblioteca.",
+        },
+        adminPersonal: {
+          title: "Espaço de administração",
+          description: "Atalhos, mensagens, notificações e perfil.",
+        },
+        memberPersonal: {
+          title: "Espaço pessoal",
+          description: "Aplicações, favoritos, mensagens e perfil.",
+        },
+        memberWorship: {
+          title: "Cultos e músicas",
+          description: "Consulte os próximos cultos e as músicas recentes.",
+        },
+        memberLibrary: {
+          title: "Biblioteca musical",
+          description: "Explore repertório, estado da biblioteca e coleções.",
+        },
+      },
       sections: {
         apps: "Aplicações",
         worship: "Louvor e música",
@@ -167,6 +210,38 @@ export const pt = {
         songsAcross: "{count} utilizações de músicas em seis meses",
         empty: "Sem histórico suficiente",
         emptyHint: "O gráfico aparece quando os cultos realizados tiverem músicas.",
+      },
+      upcomingReadiness: {
+        title: "Preparação dos próximos cultos",
+        description: "Compare os cultos planeados com os alinhamentos que já incluem músicas.",
+        keywords: "preparação alinhamento próximos cultos",
+        empty: "Não há cultos planeados para as próximas seis semanas.",
+        ready: "Com músicas",
+        needsSongs: "Precisa de músicas",
+        services: "Cultos",
+      },
+      songUsageDistribution: {
+        title: "Utilização das músicas",
+        description: "Veja a distribuição entre músicas não utilizadas, ocasionais e frequentes.",
+        keywords: "utilização frequência músicas biblioteca",
+        empty: "Ainda não há dados de utilização.",
+        unplayed: "Não utilizadas",
+        occasional: "1–3 cultos",
+        frequent: "4+ cultos",
+      },
+      serviceWeekday: {
+        title: "Cultos por dia da semana",
+        description: "Compare os dias da semana dos cultos anteriores.",
+        keywords: "dia semana calendário histórico",
+        empty: "Ainda não há cultos anteriores.",
+        services: "Cultos",
+      },
+      monthlySongs: {
+        title: "Músicas nos cultos recentes",
+        description: "Acompanhe o número de músicas incluídas em cada um dos últimos seis meses.",
+        keywords: "músicas mensal alinhamentos histórico",
+        empty: "Ainda não há alinhamentos anteriores.",
+        songs: "Músicas",
       },
       upcomingPlanChart: {
         title: "Plano dos próximos cultos",

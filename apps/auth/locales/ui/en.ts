@@ -49,6 +49,49 @@ export const en: typeof pt = {
       added: "Added",
       previewLabel: "Preview",
       previewHint: "Sample data shown for preview",
+      choosePreset: "Choose your starting dashboard",
+      choosePresetDescription:
+        "Pick a layout for your role. You can customize it or add more widgets later.",
+      usePreset: "Use this dashboard",
+      presetWidgetCount: "{count} widgets",
+      presets: {
+        ownerOverview: {
+          title: "Organization overview",
+          description: "Membership, plan, invitations, and workspace usage.",
+        },
+        ownerWorship: {
+          title: "Worship insights",
+          description: "Service activity, upcoming plans, and library health.",
+        },
+        ownerPersonal: {
+          title: "Personal workspace",
+          description: "Your apps, favorites, inbox, and account security.",
+        },
+        adminOperations: {
+          title: "Team operations",
+          description: "Keep membership, invitations, teams, and usage in view.",
+        },
+        adminWorship: {
+          title: "Worship planning",
+          description: "Track upcoming services and music library trends.",
+        },
+        adminPersonal: {
+          title: "Admin workspace",
+          description: "Shortcuts, inbox, notifications, and profile.",
+        },
+        memberPersonal: {
+          title: "Personal workspace",
+          description: "Your apps, favorites, inbox, and profile.",
+        },
+        memberWorship: {
+          title: "Services and songs",
+          description: "See upcoming services and recently used music.",
+        },
+        memberLibrary: {
+          title: "Music library",
+          description: "Explore repertoire, library health, and collections.",
+        },
+      },
       sections: {
         apps: "Applications",
         worship: "Worship & music",
@@ -169,6 +212,38 @@ export const en: typeof pt = {
         songsAcross: "{count} song uses across six months",
         empty: "No service history yet",
         emptyHint: "The chart appears once completed services include songs.",
+      },
+      upcomingReadiness: {
+        title: "Upcoming service readiness",
+        description: "Compare planned services with setlists that already include songs.",
+        keywords: "readiness setlist prepared upcoming services donut",
+        empty: "No services are scheduled in the next six weeks.",
+        ready: "Has songs",
+        needsSongs: "Needs songs",
+        services: "Services",
+      },
+      songUsageDistribution: {
+        title: "Song usage mix",
+        description: "See how much of the library is unplayed, occasional, or frequently used.",
+        keywords: "song usage plays frequency library donut",
+        empty: "No song usage is available yet.",
+        unplayed: "Not played",
+        occasional: "1–3 services",
+        frequent: "4+ services",
+      },
+      serviceWeekday: {
+        title: "Services by weekday",
+        description: "Compare the weekdays of past services.",
+        keywords: "weekday schedule history calendar",
+        empty: "No past services are available yet.",
+        services: "Services",
+      },
+      monthlySongs: {
+        title: "Songs in recent services",
+        description: "Track the number of song slots used in each of the last six months.",
+        keywords: "monthly songs setlists history trend",
+        empty: "No past setlists are available yet.",
+        songs: "Song slots",
       },
       upcomingPlanChart: {
         title: "Upcoming service plan",

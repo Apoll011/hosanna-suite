@@ -6,10 +6,7 @@ import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { homeSettings, migrateLegacyFavorites } from "@/lib/dashboard/settings";
-import {
-  buildAuthDashboardPreset,
-  dashboardPresetsForRoles,
-} from "@/lib/dashboard/presets";
+import { buildAuthDashboardPreset, dashboardPresetsForRoles } from "@/lib/dashboard/presets";
 import { useI18n } from "@/lib/ui/i18n";
 import { resolveEffectivePermissions } from "@hosanna/auth";
 import {
@@ -139,6 +136,11 @@ export function HomePage() {
       context,
       authDashboardRegistry,
     );
+    if (initial.items.length === 0) {
+      setLayout(null);
+      setPresetSelectionRequired(true);
+      return;
+    }
     setLayout(initial);
     if (JSON.stringify(saved) !== JSON.stringify(initial)) {
       homeSettings.set({ layouts: { ...settings.layouts, [orgId]: initial } });
@@ -146,15 +148,18 @@ export function HomePage() {
   }, [orgId, appsLoading, apps, context, settings.layouts]);
 
   const rolePresets = useMemo(() => dashboardPresetsForRoles(activeRoles), [activeRoles]);
-  const chooseDashboardPreset = useCallback((presetId: string) => {
-    if (!orgId) return;
-    const preset = rolePresets.find((candidate) => candidate.id === presetId);
-    if (!preset) return;
-    const next = buildAuthDashboardPreset(preset, context);
-    setLayout(next);
-    setPresetSelectionRequired(false);
-    homeSettings.set({ layouts: { ...homeSettings.get().layouts, [orgId]: next } });
-  }, [orgId, rolePresets, context]);
+  const chooseDashboardPreset = useCallback(
+    (presetId: string) => {
+      if (!orgId) return;
+      const preset = rolePresets.find((candidate) => candidate.id === presetId);
+      if (!preset) return;
+      const next = buildAuthDashboardPreset(preset, context);
+      setLayout(next);
+      setPresetSelectionRequired(false);
+      homeSettings.set({ layouts: { ...homeSettings.get().layouts, [orgId]: next } });
+    },
+    [orgId, rolePresets, context],
+  );
 
   const beginEditing = useCallback(() => {
     if (layout) {
@@ -278,15 +283,19 @@ export function HomePage() {
             {rolePresets.map((preset) => (
               <Surface key={preset.id} className="flex min-h-44 flex-col">
                 <div className="mb-4 flex-1">
-                  <h3 className="text-title text-m3-text">{t(preset.titleKey as Parameters<typeof t>[0])}</h3>
+                  <h3 className="text-title text-m3-text">
+                    {t(preset.titleKey as Parameters<typeof t>[0])}
+                  </h3>
                   <p className="mt-1 text-sm text-m3-secondary">
                     {t(preset.descriptionKey as Parameters<typeof t>[0])}
                   </p>
                   <p className="mt-3 text-caption">
-                    {t("home.dashboard.presetWidgetCount", { count: preset.widgets.filter((id) => {
-                      const definition = authDashboardRegistry.get(id);
-                      return definition && isWidgetEligible(definition, context);
-                    }).length })}
+                    {t("home.dashboard.presetWidgetCount", {
+                      count: preset.widgets.filter((id) => {
+                        const definition = authDashboardRegistry.get(id);
+                        return definition && isWidgetEligible(definition, context);
+                      }).length,
+                    })}
                   </p>
                 </div>
                 <Button onClick={() => chooseDashboardPreset(preset.id)}>
@@ -300,7 +309,7 @@ export function HomePage() {
         <div className="min-w-0 w-full">
           {editing && !mobile ? (
             <GridstackAdapter
-              layout={renderLayout}
+              layout={renderLayout!}
               registry={authDashboardRegistry}
               renderers={authDashboardRenderers}
               onChange={setDraft}
@@ -310,7 +319,7 @@ export function HomePage() {
             />
           ) : (
             <Dashboard
-              layout={renderLayout}
+              layout={renderLayout!}
               registry={authDashboardRegistry}
               renderers={authDashboardRenderers}
               editable={editing}

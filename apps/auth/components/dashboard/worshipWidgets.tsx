@@ -742,11 +742,13 @@ function useSetlistStats() {
     }
 
     let pastServices = 0;
+    const weekdays = Array.from({ length: 7 }, (_, day) => ({ day, services: 0 }));
     for (const service of services) {
       if (service.isDeleted || service._deleted || service.archived) continue;
       const ymd = service.date.slice(0, 10);
       if (ymd > today) continue;
       pastServices += 1;
+      weekdays[new Date(`${ymd}T00:00:00`).getDay()]!.services += 1;
       for (const el of service.elements ?? []) {
         if (el.type !== "song" || !el.songId) continue;
         const stat = byId.get(el.songId);
@@ -773,6 +775,11 @@ function useSetlistStats() {
     const resting = [...stats]
       .filter((s) => s.playCount > 0 && (s.daysSince ?? 0) >= 28)
       .sort((a, b) => (b.daysSince ?? 0) - (a.daysSince ?? 0));
+    const usage = [
+      stats.filter((song) => song.playCount === 0).length,
+      stats.filter((song) => song.playCount >= 1 && song.playCount <= 3).length,
+      stats.filter((song) => song.playCount >= 4).length,
+    ];
 
     const now = new Date();
     const months = Array.from({ length: 6 }, (_, index) => {
@@ -821,7 +828,16 @@ function useSetlistStats() {
       upcoming[index]!.songs += songCount;
     }
 
-    return { pastServices, top, resting, months, upcoming, maxPlays: top[0]?.playCount ?? 1 };
+    return {
+      pastServices,
+      top,
+      resting,
+      months,
+      upcoming,
+      weekdays,
+      usage,
+      maxPlays: top[0]?.playCount ?? 1,
+    };
   }, [songsRes.value, servicesRes.value, t]);
 
   return {
@@ -829,6 +845,170 @@ function useSetlistStats() {
     error: songsRes.error || servicesRes.error,
     summary,
   };
+}
+
+export function UpcomingReadinessWidget({ instance }: WidgetRendererProps) {
+  const { t } = useI18n();
+  const { loading, error, summary } = useSetlistStats();
+  const planned = summary.upcoming.reduce((total, week) => total + week.services, 0);
+  const withSongs = summary.upcoming.reduce((total, week) => total + week.withSongs, 0);
+  return (
+    <>
+      <WidgetHeader title={t("home.widgets.upcomingReadiness.title")} />
+      {loading ? (
+        <SkeletonLine className="h-40 w-full rounded-md" />
+      ) : error ? (
+        <WidgetErrorBox message={t("home.widgets.error")} />
+      ) : planned === 0 ? (
+        <WidgetEmptyBox
+          icon={<CalendarClock className="h-5 w-5" />}
+          title={t("home.widgets.upcomingReadiness.empty")}
+        />
+      ) : (
+        <div className="grid items-center gap-2 sm:grid-cols-[minmax(120px,1fr)_1fr]">
+          <DashboardDonutChart
+            height={instance.h >= 3 ? 210 : 160}
+            data={[
+              {
+                label: t("home.widgets.upcomingReadiness.ready"),
+                value: withSongs,
+                color: "var(--m3-success)",
+              },
+              {
+                label: t("home.widgets.upcomingReadiness.needsSongs"),
+                value: planned - withSongs,
+                color: "var(--m3-warning)",
+              },
+            ].filter((item) => item.value > 0)}
+          />
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-2">
+              <dt className="text-m3-secondary">{t("home.widgets.upcomingReadiness.services")}</dt>
+              <dd className="font-semibold tabular-nums">{planned}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-m3-secondary">{t("home.widgets.upcomingReadiness.ready")}</dt>
+              <dd className="font-semibold tabular-nums">{withSongs}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-m3-secondary">
+                {t("home.widgets.upcomingReadiness.needsSongs")}
+              </dt>
+              <dd className="font-semibold tabular-nums">{planned - withSongs}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
+    </>
+  );
+}
+
+export function SongUsageDistributionWidget({ instance }: WidgetRendererProps) {
+  const { t } = useI18n();
+  const { loading, error, summary } = useSetlistStats();
+  const labels = [
+    t("home.widgets.songUsageDistribution.unplayed"),
+    t("home.widgets.songUsageDistribution.occasional"),
+    t("home.widgets.songUsageDistribution.frequent"),
+  ];
+  return (
+    <>
+      <WidgetHeader title={t("home.widgets.songUsageDistribution.title")} />
+      {loading ? (
+        <SkeletonLine className="h-40 w-full rounded-md" />
+      ) : error ? (
+        <WidgetErrorBox message={t("home.widgets.error")} />
+      ) : summary.usage.reduce((sum, value) => sum + value, 0) === 0 ? (
+        <WidgetEmptyBox
+          icon={<Music2 className="h-5 w-5" />}
+          title={t("home.widgets.songUsageDistribution.empty")}
+        />
+      ) : (
+        <DashboardDonutChart
+          height={instance.h >= 3 ? 220 : 170}
+          data={summary.usage.map((value, index) => ({
+            label: labels[index]!,
+            value,
+            color: ["var(--m3-border)", "var(--m3-primary)", "var(--m3-success)"][index]!,
+          }))}
+        />
+      )}
+    </>
+  );
+}
+
+export function ServiceWeekdayWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const { loading, error, summary } = useSetlistStats();
+  return (
+    <>
+      <WidgetHeader title={t("home.widgets.serviceWeekday.title")} />
+      {loading ? (
+        <SkeletonLine className="h-40 w-full rounded-md" />
+      ) : error ? (
+        <WidgetErrorBox message={t("home.widgets.error")} />
+      ) : summary.pastServices === 0 ? (
+        <WidgetEmptyBox
+          icon={<Calendar className="h-5 w-5" />}
+          title={t("home.widgets.serviceWeekday.empty")}
+        />
+      ) : (
+        <DashboardBarChart
+          data={summary.weekdays.map((item) => ({
+            label: new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
+              new Date(2024, 0, 7 + item.day),
+            ),
+            services: item.services,
+          }))}
+          series={[
+            {
+              key: "services",
+              label: t("home.widgets.serviceWeekday.services"),
+              color: "var(--m3-primary)",
+            },
+          ]}
+          height={instance.h >= 3 ? 220 : 170}
+        />
+      )}
+    </>
+  );
+}
+
+export function MonthlySongsWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const { loading, error, summary } = useSetlistStats();
+  return (
+    <>
+      <WidgetHeader title={t("home.widgets.monthlySongs.title")} />
+      {loading ? (
+        <SkeletonLine className="h-40 w-full rounded-md" />
+      ) : error ? (
+        <WidgetErrorBox message={t("home.widgets.error")} />
+      ) : summary.pastServices === 0 ? (
+        <WidgetEmptyBox
+          icon={<TrendingUp className="h-5 w-5" />}
+          title={t("home.widgets.monthlySongs.empty")}
+        />
+      ) : (
+        <DashboardAreaChart
+          data={summary.months.map((month) => ({
+            label: new Date(month.year, month.month, 1).toLocaleDateString(locale, {
+              month: "short",
+            }),
+            songs: month.songs,
+          }))}
+          series={[
+            {
+              key: "songs",
+              label: t("home.widgets.monthlySongs.songs"),
+              color: "var(--m3-primary)",
+            },
+          ]}
+          height={instance.h >= 3 ? 220 : 170}
+        />
+      )}
+    </>
+  );
 }
 
 export function ServiceTrendsWidget({ instance }: WidgetRendererProps) {

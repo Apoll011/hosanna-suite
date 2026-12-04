@@ -20,6 +20,7 @@ import {
   Dashboard,
   DashboardBarChart,
   DashboardChartLegend,
+  WidgetGallery,
   WidgetEmptyBox,
   WidgetErrorBox,
   WidgetHeader,
@@ -27,7 +28,7 @@ import {
   type WidgetRenderers,
 } from "@hosanna/dashboard/react";
 import { GridstackAdapter } from "@hosanna/dashboard/gridstack";
-import { Badge, Button, Modal, Spinner, Surface, useCan } from "@hosanna/ui";
+import { Badge, Button, Spinner, Surface, useCan } from "@hosanna/ui";
 import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import type { AgendaEvent, ResponsibilityDefinition, Service } from "@hosanna/workspace-data/types";
 import {
@@ -1505,42 +1506,25 @@ export function HomePage() {
           />
         ) : null}
 
-        <Modal
+        <WidgetGallery
           isOpen={galleryOpen}
           onClose={() => setGalleryOpen(false)}
+          widgets={gallery}
+          draft={draft}
+          apps={[]}
+          renderers={planningRenderers}
+          translate={(key) => t(key as Parameters<typeof t>[0])}
+          onAddWidget={handleAddWidget}
           title={t("planningDashboard.addWidget")}
-          maxWidth="lg"
-        >
-          <div className="space-y-2">
-            {gallery.map((definition) => {
-              const exists = draft?.items.some((item) => item.widget === definition.id);
-              const blockedBySingleton = Boolean(definition.singleton && exists);
-              return (
-                <div
-                  key={definition.id}
-                  className="flex items-center justify-between gap-3 border-b border-m3-border/60 py-3 last:border-0"
-                >
-                  <div className="min-w-0">
-                    <h3 className="font-medium">
-                      {t(definition.title as Parameters<typeof t>[0])}
-                    </h3>
-                    <p className="text-sm text-m3-secondary">
-                      {t(definition.description as Parameters<typeof t>[0])}
-                    </p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={blockedBySingleton}
-                    onClick={() => handleAddWidget(definition.id)}
-                  >
-                    {blockedBySingleton ? t("planningDashboard.done") : t("planningDashboard.add")}
-                  </Button>
-                </div>
-              );
-            })}
-          </div>
-        </Modal>
+          labels={{
+            all: t("planningDashboard.allWidgets"),
+            search: t("planningDashboard.searchWidgets"),
+            noResults: t("planningDashboard.noMatchingWidgets"),
+            previewHint: t("planningDashboard.previewHint"),
+            add: t("planningDashboard.add"),
+            added: t("planningDashboard.added"),
+          }}
+        />
       </main>
     </DashboardDataGate>
   );
