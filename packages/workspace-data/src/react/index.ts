@@ -11,6 +11,7 @@ export { useAgenda, type UseAgendaReturn } from "./hooks/useAgenda";
 export {
   useResponsibilities,
 } from "./hooks/useResponsibilities";
+export type { SuggestAssignmentsResult } from "./hooks/useAgenda";
 export { useAgendaNotifications, type PendingUpdateChanges } from "./hooks/useAgendaNotifications";
 export {
   DEFAULT_ORG_SETTINGS,

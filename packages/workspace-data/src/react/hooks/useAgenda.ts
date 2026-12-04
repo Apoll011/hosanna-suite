@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { mergeAssigneeNotificationState } from "../../agendaNotify";
 import {
   buildResponsibilityHistory,
+  findAssignmentConflicts,
   resolvePool,
   suggestAssignment,
   type ResolvedPool,
@@ -67,6 +68,7 @@ export interface SuggestAssignmentsResult {
   reason: string;
   pool: ResolvedPool;
   historySize: number;
+  conflicts: ReturnType<typeof findAssignmentConflicts>;
 }
 
 export function useAgenda() {
@@ -248,6 +250,7 @@ export function useAgenda() {
         reason: result.reason,
         pool,
         historySize: history.length,
+        conflicts: findAssignmentConflicts(events, eventId, result.memberIds),
       };
     },
     [definitionsById, events, resolveDefinitionPool],
