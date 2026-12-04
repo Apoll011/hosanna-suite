@@ -18,18 +18,33 @@ export type ResponsibilityIconKey =
   | "camera"
   | "custom";
 
-export interface Assignee {
-  id?: string;
-  name: string;
-  memberId?: string;
-  avatarUrl?: string | null;
-  email?: string;
-}
+export type Assignee =
+  | { type: "member"; memberId: string; notified?: boolean }
+  | { type: "external"; name: string; notified?: boolean };
 
 export interface Responsibility {
   id: string;
-  categoryId: string;
+  definitionId: string;
   assignees: Assignee[];
+  source: string;
+  status: "pending" | "accepted" | "declined";
+}
+
+export function assigneeName(
+  assignee: Assignee,
+  usersById?: Map<string, IUser>,
+): string {
+  if (assignee.type === "external") return assignee.name;
+  return usersById?.get(assignee.memberId)?.name ?? "";
+}
+
+export function assigneeAvatarUrl(
+  assignee: Assignee,
+  usersById?: Map<string, IUser>,
+): string | null {
+  if (assignee.type === "external") return null;
+  const user = usersById?.get(assignee.memberId);
+  return user?.avatarUrl ?? user?.picturePath ?? null;
 }
 
 export interface ResponsibilityCategory {

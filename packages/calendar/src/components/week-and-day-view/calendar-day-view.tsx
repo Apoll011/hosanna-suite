@@ -91,6 +91,7 @@ export function CalendarDayView({
     setSelectedEventId,
     selectedEvent,
     categories,
+    users,
     services,
     onOpenService,
     onRequestCreateEvent,
@@ -158,6 +159,7 @@ export function CalendarDayView({
   const groupedEvents = groupEvents(dayEvents);
 
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
+  const usersById = new Map(users.map((user) => [user.id, user]));
 
   const liveSelectedEvent =
     selectedEvent && isSameDay(getEventStart(selectedEvent), selectedDate) ? selectedEvent : null;
@@ -762,7 +764,7 @@ export function CalendarDayView({
                 ) : (
                   <div className="divide-y divide-m3-border/50 overflow-hidden rounded-xl border border-m3-border/80 bg-m3-card">
                     {selectedResponsibilities.map((r) => {
-                      const cat = categoriesById.get(r.categoryId);
+                      const cat = categoriesById.get(r.definitionId);
                       const iconKey = (cat?.icon ?? "custom") as ResponsibilityIconKey;
                       const IconComponent = ICON_MAP[iconKey] ?? ICON_MAP.custom;
                       const colorKey = (cat?.color ?? "slate") as ResponsibilityColor;
@@ -793,6 +795,7 @@ export function CalendarDayView({
                               >
                                 <AvatarStack
                                   assignees={r.assignees}
+                                  usersById={usersById}
                                   max={3}
                                   unassignedLabel={t("agenda.unassigned")}
                                 />
@@ -801,6 +804,7 @@ export function CalendarDayView({
                               <div className="mt-0.5">
                                 <AvatarStack
                                   assignees={r.assignees}
+                                  usersById={usersById}
                                   max={3}
                                   unassignedLabel={t("agenda.unassigned")}
                                 />
