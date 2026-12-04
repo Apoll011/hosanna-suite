@@ -1712,7 +1712,8 @@ export interface components {
       | "collections"
       | "services"
       | "agendaEvents"
-      | "responsibilityDefinitions";
+      | "responsibilityDefinitions"
+      | "availabilityBlockouts";
     /** @description Multi-collection pull request payload */
     PullRequest: {
       /** @description Current client checkpoint per collection */

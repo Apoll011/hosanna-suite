@@ -3635,6 +3635,7 @@ components:
         - services
         - agendaEvents
         - responsibilityDefinitions
+        - availabilityBlockouts
       description: Supported replication collection name
     PullRequest:
       type: object
