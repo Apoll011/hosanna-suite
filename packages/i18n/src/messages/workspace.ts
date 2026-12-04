@@ -172,7 +172,7 @@ export const workspacePt = {
     addResponsibility: "Adicionar Responsabilidade",
     removeResponsibility: "Remover responsabilidade",
     noResponsibilities: "Ainda não há responsabilidades para este evento.",
-    assignmentStatus: "Resposta",
+    assignmentStatus: "Estado da atribuição",
     autoSuggestion: "Sugestão automática: {strategy}",
     status: {
       pending: "A aguardar resposta",
@@ -181,6 +181,14 @@ export const workspacePt = {
     },
     teamAccountableNoPerson: "Esta equipa é responsável; ainda não foi escolhida uma pessoa.",
     suggestAssignments: "Sugerir pessoas",
+    fillResponsibilities: "Preencher responsabilidades",
+    fillResponsibilitiesHint:
+      "Adicione uma estratégia automática e pessoas elegíveis nas Definições para gerar sugestões.",
+    fillReviewTitle: "Rever atribuições sugeridas",
+    fillReviewDescription: "Escolha as sugestões a adicionar. Nada é atribuído até confirmar.",
+    fillNoSuggestions: "Não foram encontradas pessoas disponíveis nestes grupos.",
+    fillReviewNotifications:
+      "Confirmar uma atribuição não envia uma notificação. As notificações são enviadas separadamente.",
     suggestionNoAvailablePeople: "Não há pessoas disponíveis neste grupo.",
     suggestionConflicts: "{count} conflito(s) com atribuições sobrepostas",
     existingAssignmentConflicts: "Conflita com {events} devido a horários sobrepostos.",
@@ -739,7 +747,7 @@ export const workspaceEn: typeof workspacePt = {
     addResponsibility: "Add Responsibility",
     removeResponsibility: "Remove responsibility",
     noResponsibilities: "There are no responsibilities for this event yet.",
-    assignmentStatus: "Response",
+    assignmentStatus: "Assignment status",
     autoSuggestion: "Auto suggestion: {strategy}",
     status: {
       pending: "Awaiting response",
@@ -748,6 +756,15 @@ export const workspaceEn: typeof workspacePt = {
     },
     teamAccountableNoPerson: "This team is accountable; no individual has been selected yet.",
     suggestAssignments: "Suggest people",
+    fillResponsibilities: "Fill responsibilities",
+    fillResponsibilitiesHint:
+      "Add an automatic strategy and eligible people in Settings to generate suggestions.",
+    fillReviewTitle: "Review suggested assignments",
+    fillReviewDescription:
+      "Choose which suggestions to add. Nothing is assigned until you confirm it.",
+    fillNoSuggestions: "No available people matched these responsibility pools.",
+    fillReviewNotifications:
+      "Confirming an assignment does not send a notification. Notifications are sent separately.",
     suggestionNoAvailablePeople: "No available people match this pool.",
     suggestionConflicts: "{count} overlapping assignment conflict(s)",
     existingAssignmentConflicts: "Conflicts with {events} because the times overlap.",
@@ -1308,7 +1325,7 @@ export const workspaceEs: typeof workspacePt = {
     addResponsibility: "Añadir Responsabilidad",
     removeResponsibility: "Eliminar responsabilidad",
     noResponsibilities: "Aún no hay responsabilidades para este evento.",
-    assignmentStatus: "Respuesta",
+    assignmentStatus: "Estado de asignación",
     autoSuggestion: "Sugerencia automática: {strategy}",
     status: {
       pending: "Pendiente de respuesta",
@@ -1317,6 +1334,15 @@ export const workspaceEs: typeof workspacePt = {
     },
     teamAccountableNoPerson: "Esta equipo es responsable; aún no se ha elegido a una persona.",
     suggestAssignments: "Sugerir personas",
+    fillResponsibilities: "Completar responsabilidades",
+    fillResponsibilitiesHint:
+      "Añade una estrategia automática y personas elegibles en Ajustes para generar sugerencias.",
+    fillReviewTitle: "Revisar asignaciones sugeridas",
+    fillReviewDescription:
+      "Elige qué sugerencias añadir. No se asignará a nadie hasta que lo confirmes.",
+    fillNoSuggestions: "No hay personas disponibles que coincidan con estos grupos.",
+    fillReviewNotifications:
+      "Confirmar una asignación no envía una notificación. Las notificaciones se envían por separado.",
     suggestionNoAvailablePeople: "No hay personas disponibles en este grupo.",
     suggestionConflicts: "{count} conflicto(s) con asignaciones coincidentes",
     existingAssignmentConflicts: "Se solapa con {events} por coincidencia de horario.",

@@ -6,8 +6,14 @@
 import { useI18n } from "@/src/lib/i18n";
 import { Responsibility, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
-import { MoreVertical, Trash2, UserPlus } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import {
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuSurface,
+} from "@hosanna/ui";
+import { MoreVertical, Trash2, UserPlus, WandSparkles } from "lucide-react";
+import React, { useState } from "react";
 import { AvatarStack } from "./AvatarStack";
 
 interface ResponsibilityRowProps {
@@ -15,6 +21,7 @@ interface ResponsibilityRowProps {
   category: ResponsibilityCategory | undefined;
   canUpdate?: boolean;
   onEditAssignees: () => void;
+  onSuggestPeople?: () => void;
   onRemove: () => void;
 }
 
@@ -23,21 +30,11 @@ export const ResponsibilityRow: React.FC<ResponsibilityRowProps> = ({
   category,
   canUpdate = true,
   onEditAssignees,
+  onSuggestPeople,
   onRemove,
 }) => {
   const { t } = useI18n();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const onClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
 
   const Icon = ICON_MAP[category?.icon ?? "custom"];
   const colors = COLOR_MAP[category?.color ?? "slate"];
@@ -84,37 +81,65 @@ export const ResponsibilityRow: React.FC<ResponsibilityRowProps> = ({
         )}
 
         {canUpdate && (
-          <div className="relative" ref={menuRef}>
+          <div>
             <button
-              onClick={() => setMenuOpen((v) => !v)}
-              className="inline-flex items-center justify-center min-h-10 min-w-10 rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover transition-colors cursor-pointer"
+              type="button"
+              onClick={(event) => {
+                if (menuPosition) {
+                  setMenuPosition(null);
+                  return;
+                }
+                const rect = event.currentTarget.getBoundingClientRect();
+                setMenuPosition({ x: rect.right - 240, y: rect.bottom + 6 });
+              }}
+              className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-md text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
               title={t("agenda.moreOptions")}
+              aria-label={t("agenda.moreOptions")}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(menuPosition)}
             >
               <MoreVertical className="w-4 h-4" />
             </button>
-            {menuOpen && (
-              <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-slate-900 border border-m3-border rounded-xl shadow-xl z-20 p-1.5 space-y-0.5">
-                <button
+            {menuPosition && (
+              <ContextMenuSurface
+                x={menuPosition.x}
+                y={menuPosition.y}
+                onClose={() => setMenuPosition(null)}
+                ariaLabel={t("agenda.moreOptions")}
+              >
+                <ContextMenuLabel>{category?.label ?? t("agenda.responsibility")}</ContextMenuLabel>
+                <ContextMenuItem
                   onClick={() => {
-                    setMenuOpen(false);
+                    setMenuPosition(null);
                     onEditAssignees();
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-m3-hover rounded-lg transition-colors cursor-pointer text-left"
                 >
-                  <UserPlus className="w-3.5 h-3.5 text-m3-primary" />
+                  <UserPlus className="h-4 w-4 text-m3-primary" aria-hidden="true" />
                   {t("agenda.editAssignments")}
-                </button>
-                <button
+                </ContextMenuItem>
+                {onSuggestPeople && (
+                  <ContextMenuItem
+                    onClick={() => {
+                      setMenuPosition(null);
+                      onSuggestPeople();
+                    }}
+                  >
+                    <WandSparkles className="h-4 w-4 text-m3-primary" aria-hidden="true" />
+                    {t("agenda.suggestAssignments")}
+                  </ContextMenuItem>
+                )}
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  className="text-m3-danger"
                   onClick={() => {
-                    setMenuOpen(false);
+                    setMenuPosition(null);
                     onRemove();
                   }}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition-colors cursor-pointer text-left"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                   {t("agenda.removeResponsibility")}
-                </button>
-              </div>
+                </ContextMenuItem>
+              </ContextMenuSurface>
             )}
           </div>
         )}

@@ -4,27 +4,51 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Button, Input, Spinner, Surface, useCan } from "@hosanna/ui";
+import {
+  Badge,
+  Button,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuSurface,
+  Input,
+  Spinner,
+  Surface,
+  useCan,
+} from "@hosanna/ui";
 import { useResponsibilities } from "@hosanna/workspace-data/react";
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
-import { ResponsibilityColor, ResponsibilityIconKey } from "@hosanna/workspace-data/types";
+import type {
+  ResponsibilityCategory,
+  ResponsibilityColor,
+  ResponsibilityIconKey,
+} from "@hosanna/workspace-data/types";
 import {
+  Archive,
+  ArchiveRestore,
   ArrowDown,
   ArrowUp,
-  ArchiveRestore,
+  Check,
+  ChevronDown,
   Lock,
+  MoreHorizontal,
   Plus,
-  RotateCcw,
-  Trash2,
+  Search,
+  Sparkles,
   Users,
+  UserRound,
+  X,
 } from "lucide-react";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 
 export interface ResponsibilitiesTabProps {
   active: boolean;
 }
+
+type ResponsibilityStrategy = "manual" | "all" | "rotate";
+type PoolTab = "people" | "teams";
 
 const ICON_OPTIONS: ResponsibilityIconKey[] = [
   "mic",
@@ -49,18 +73,13 @@ const COLOR_OPTIONS: ResponsibilityColor[] = [
   "slate",
 ];
 
+const STRATEGIES: ResponsibilityStrategy[] = ["manual", "all", "rotate"];
+
 export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active }) => {
   const { organization } = useAuth();
   const { t, tc } = useI18n();
   const { showToast } = useSync();
   const [showArchived, setShowArchived] = useState(false);
-  const { granted: canUpdateResponsibilities, loading: updateLoading } =
-    useCan("responsibility.update");
-  const { granted: canCreateResponsibilities, loading: createLoading } =
-    useCan("responsibility.create");
-  const { responsibilities, isLoading, isSaving, create, update, archive, restore, reorder } =
-    useResponsibilities({ includeArchived: showArchived });
-
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("");
   const [icon, setIcon] = useState<ResponsibilityIconKey>("mic");
@@ -69,8 +88,18 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const [instructions, setInstructions] = useState("");
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [memberIds, setMemberIds] = useState<string[]>([]);
-  const [strategy, setStrategy] = useState<"manual" | "all" | "rotate">("manual");
+  const [strategy, setStrategy] = useState<ResponsibilityStrategy>("manual");
   const [rotateCount, setRotateCount] = useState(1);
+  const [poolTab, setPoolTab] = useState<PoolTab>("people");
+  const [poolSearch, setPoolSearch] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [attemptedSave, setAttemptedSave] = useState(false);
+  const { responsibilities, isLoading, isSaving, create, update, archive, restore, reorder } =
+    useResponsibilities({ includeArchived: showArchived });
+  const { granted: canUpdateResponsibilities, loading: updateLoading } =
+    useCan("responsibility.update");
+  const { granted: canCreateResponsibilities, loading: createLoading } =
+    useCan("responsibility.create");
 
   if (!active) return null;
 
@@ -82,13 +111,33 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     );
   }
 
-  const categories = responsibilities.filter((entry) => !entry.archivedAt);
-  const displayedResponsibilities = showArchived ? responsibilities : categories;
+  const activeResponsibilities = responsibilities.filter((entry) => !entry.archivedAt);
+  const displayedResponsibilities = showArchived ? responsibilities : activeResponsibilities;
   const canManageOrg = canUpdateResponsibilities || canCreateResponsibilities;
-  const disabled = isSaving;
-  const disabledUpdate = isSaving || !canUpdateResponsibilities;
+  const editing = editingId !== null;
   const editorDisabled =
-    isSaving || (editingId ? !canUpdateResponsibilities : !canCreateResponsibilities);
+    isSaving || (editing ? !canUpdateResponsibilities : !canCreateResponsibilities);
+  const Icon = ICON_MAP[icon];
+  const selectedColors = COLOR_MAP[color];
+  const search = poolSearch.trim().toLocaleLowerCase();
+  const filteredTeams = (organization.teams ?? []).filter((team) =>
+    team.name.toLocaleLowerCase().includes(search),
+  );
+  const filteredMembers = (organization.members ?? []).filter((member) =>
+    member.user.name.toLocaleLowerCase().includes(search),
+  );
+  const selectedPoolItems = [
+    ...(organization.teams ?? [])
+      .filter((team) => teamIds.includes(team.id))
+      .map((team) => ({ id: team.id, name: team.name, kind: "team" as const })),
+    ...(organization.members ?? [])
+      .filter((member) => memberIds.includes(member.id))
+      .map((member) => ({
+        id: member.id,
+        name: member.user.name,
+        kind: "member" as const,
+      })),
+  ];
 
   const resetEditor = () => {
     setEditingId(null);
@@ -101,6 +150,10 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setMemberIds([]);
     setStrategy("manual");
     setRotateCount(1);
+    setPoolSearch("");
+    setPoolTab("people");
+    setShowAdvanced(false);
+    setAttemptedSave(false);
   };
 
   const edit = (entry: (typeof responsibilities)[number]) => {
@@ -114,13 +167,18 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setMemberIds(entry.memberIds);
     setStrategy(entry.strategy);
     setRotateCount(entry.strategyConfig.count ?? 1);
+    setPoolSearch("");
+    setPoolTab(entry.teamIds.length > 0 ? "teams" : "people");
+    setShowAdvanced(Boolean(entry.description || entry.instructions));
+    setAttemptedSave(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const move = async (id: string, offset: -1 | 1) => {
-    const index = categories.findIndex((entry) => entry.id === id);
+    const index = activeResponsibilities.findIndex((entry) => entry.id === id);
     const target = index + offset;
-    if (index < 0 || target < 0 || target >= categories.length) return;
-    const ids = categories.map((entry) => entry.id);
+    if (index < 0 || target < 0 || target >= activeResponsibilities.length) return;
+    const ids = activeResponsibilities.map((entry) => entry.id);
     [ids[index], ids[target]] = [ids[target]!, ids[index]!];
     try {
       await reorder(ids);
@@ -134,6 +192,9 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   };
 
   const changeArchivedState = async (id: string, action: "archive" | "restore") => {
+    if (action === "archive" && !window.confirm(t("settings.responsibilities.archiveConfirm"))) {
+      return;
+    }
     try {
       await (action === "archive" ? archive(id) : restore(id));
     } catch {
@@ -145,13 +206,10 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     }
   };
 
-  const handleSave = async () => {
-    if (
-      !label.trim() ||
-      disabled ||
-      (editingId ? !canUpdateResponsibilities : !canCreateResponsibilities)
-    )
-      return;
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAttemptedSave(true);
+    if (!label.trim() || editorDisabled) return;
     try {
       const payload = {
         label: label.trim(),
@@ -169,6 +227,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
       } else {
         await create(payload);
       }
+      showToast({ type: "success", title: t("settings.toast.orgSaved") });
       resetEditor();
     } catch {
       showToast({
@@ -179,341 +238,771 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     }
   };
 
+  const toggleTeam = (id: string) => {
+    setTeamIds((current) =>
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+    );
+  };
+  const toggleMember = (id: string) => {
+    setMemberIds((current) =>
+      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
+    );
+  };
+
   return (
-    <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        <Surface className="h-full">
-          <div className="flex items-start justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-title text-m3-text flex items-center gap-2">
-                <Users className="w-5 h-5 text-m3-primary" />
-                {t("settings.responsibilities.title")}
-              </h2>
-              <p className="mt-1 text-muted">{t("settings.responsibilities.pageDesc")}</p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {categories.length > 0 && (
-                <span className="text-caption bg-m3-sidebar text-m3-secondary px-3 py-1.5 rounded-md">
-                  {tc("settings.responsibilities.count", categories.length)}
-                </span>
-              )}
-              {!canManageOrg && (
-                <span className="text-xs bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 px-3 py-1.5 rounded-md flex items-center gap-1.5 font-semibold">
-                  <Lock className="w-3.5 h-3.5" />
-                  {t("settings.readOnly")}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm text-m3-secondary">
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(event) => setShowArchived(event.target.checked)}
-              />
-              {t("settings.responsibilities.showArchived")}
-            </label>
-            {isLoading && <Spinner label={t("settings.loading")} />}
-            {displayedResponsibilities.map((c) => {
-              const isArchived = Boolean(c.archivedAt);
-              const activeIndex = categories.findIndex((entry) => entry.id === c.id);
-              const Icon = ICON_MAP[c.icon];
-              const colors = COLOR_MAP[c.color];
-              return (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between gap-3 p-3 rounded-md border border-m3-border"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${colors.bg} ${colors.text}`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="block text-sm font-medium text-m3-text truncate">
-                        {c.label}
-                        {isArchived && (
-                          <span className="ml-2 text-caption text-m3-secondary">
-                            {t("settings.responsibilities.archived")}
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-caption">
-                        {c.teamIds.length + c.memberIds.length === 0
-                          ? t("settings.responsibilities.poolEmpty")
-                          : tc(
-                              "settings.responsibilities.poolCount",
-                              c.teamIds.length + c.memberIds.length,
-                            )}
-                        {" · "}
-                        {t(`settings.responsibilities.strategy.${c.strategy}`)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {!isArchived && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        type="button"
-                        disabled={disabledUpdate || activeIndex === 0}
-                        aria-label={t("settings.responsibilities.moveUp")}
-                        onClick={() => void move(c.id, -1)}
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                    )}
-                    {!isArchived && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        type="button"
-                        disabled={disabledUpdate || activeIndex === categories.length - 1}
-                        aria-label={t("settings.responsibilities.moveDown")}
-                        onClick={() => void move(c.id, 1)}
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                    )}
-                    {!isArchived && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        type="button"
-                        disabled={disabledUpdate}
-                        onClick={() => edit(c)}
-                      >
-                        {t("settings.responsibilities.edit")}
-                      </Button>
-                    )}
-                    {isArchived ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        type="button"
-                        disabled={disabledUpdate}
-                        onClick={() => void changeArchivedState(c.id, "restore")}
-                      >
-                        <ArchiveRestore className="h-4 w-4" />
-                        {t("settings.responsibilities.restore")}
-                      </Button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (window.confirm(t("settings.responsibilities.archiveConfirm"))) {
-                            void changeArchivedState(c.id, "archive");
-                          }
-                        }}
-                        disabled={disabledUpdate}
-                        className="p-2 text-m3-secondary hover:text-rose-500 rounded-md transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                        title={t("settings.responsibilities.remove")}
-                        aria-label={t("settings.responsibilities.remove")}
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-            {categories.length === 0 && (
-              <p className="text-sm text-m3-secondary py-6 text-center">
-                {t("settings.responsibilities.empty")}
-              </p>
-            )}
-          </div>
-        </Surface>
-
-        <Surface className="h-full">
-          <div className="mb-6">
-            <h2 className="text-title text-m3-text flex items-center gap-2">
-              <Plus className="w-5 h-5 text-m3-primary" />
-              {editingId
-                ? t("settings.responsibilities.edit")
-                : t("settings.responsibilities.newLabel")}
-            </h2>
-            <p className="mt-1 text-muted">{t("settings.responsibilities.hint")}</p>
-          </div>
-
-          <div className="space-y-4">
-            <Input
-              label={t("settings.responsibilities.nameLabel")}
-              placeholder={t("settings.responsibilities.namePlaceholder")}
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              disabled={editorDisabled}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void handleSave();
-                }
-              }}
-            />
-
-            <Input
-              label={t("settings.responsibilities.description")}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              disabled={editorDisabled}
-            />
-            <Input
-              label={t("settings.responsibilities.instructions")}
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              disabled={editorDisabled}
-            />
-
-            <fieldset className="space-y-2">
-              <legend className="text-label">{t("settings.responsibilities.pool")}</legend>
-              <p className="text-caption">{t("settings.responsibilities.poolHint")}</p>
-              {(organization.teams ?? []).map((team) => (
-                <label
-                  key={team.id}
-                  className="flex min-h-9 items-center gap-2 text-sm text-m3-text"
-                >
-                  <input
-                    type="checkbox"
-                    checked={teamIds.includes(team.id)}
-                    disabled={editorDisabled}
-                    onChange={(e) =>
-                      setTeamIds((ids) =>
-                        e.target.checked ? [...ids, team.id] : ids.filter((id) => id !== team.id),
-                      )
-                    }
-                  />
-                  {team.name}
-                </label>
-              ))}
-              {(organization.members ?? []).map((member) => (
-                <label
-                  key={member.id}
-                  className="flex min-h-9 items-center gap-2 text-sm text-m3-text"
-                >
-                  <input
-                    type="checkbox"
-                    checked={memberIds.includes(member.id)}
-                    disabled={editorDisabled}
-                    onChange={(e) =>
-                      setMemberIds((ids) =>
-                        e.target.checked
-                          ? [...ids, member.id]
-                          : ids.filter((id) => id !== member.id),
-                      )
-                    }
-                  />
-                  {member.user.name}
-                </label>
-              ))}
-            </fieldset>
-
-            <label className="block text-label">
-              {t("settings.responsibilities.strategyLabel")}
-              <select
-                value={strategy}
-                disabled={editorDisabled}
-                onChange={(e) => setStrategy(e.target.value as typeof strategy)}
-                className="mt-1 block min-h-10 w-full rounded-md border border-m3-border bg-m3-card px-3 text-sm text-m3-text"
-              >
-                {(["manual", "all", "rotate"] as const).map((value) => (
-                  <option key={value} value={value}>
-                    {t(`settings.responsibilities.strategy.${value}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {strategy === "rotate" && (
-              <Input
-                type="number"
-                min={1}
-                max={50}
-                label={t("settings.responsibilities.rotateCount")}
-                value={rotateCount}
-                onChange={(e) => setRotateCount(Math.max(1, Number(e.target.value) || 1))}
-                disabled={editorDisabled}
-              />
-            )}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-label mb-1.5">
-                  {t("settings.responsibilities.iconLabel")}
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {ICON_OPTIONS.map((opt) => {
-                    const Icon = ICON_MAP[opt];
-                    const isSelected = icon === opt;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setIcon(opt)}
-                        disabled={editorDisabled}
-                        className={`inline-flex items-center justify-center min-h-10 min-w-10 rounded-md border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-                          isSelected
-                            ? "border-m3-primary bg-m3-primary/10 text-m3-primary"
-                            : "border-m3-border text-m3-secondary hover:bg-m3-hover"
-                        }`}
-                        aria-label={opt}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-label mb-1.5">
-                  {t("settings.responsibilities.colorLabel")}
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {COLOR_OPTIONS.map((opt) => {
-                    const colors = COLOR_MAP[opt];
-                    const isSelected = color === opt;
-                    return (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => setColor(opt)}
-                        disabled={editorDisabled}
-                        className={`min-h-10 min-w-10 rounded-md border-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${colors.bg} ${
-                          isSelected ? "border-m3-text" : "border-transparent"
-                        }`}
-                        aria-label={opt}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <Button
-                variant="outline"
-                type="button"
-                disabled={!label.trim() || editorDisabled}
-                onClick={() => void handleSave()}
-                icon={<Plus className="w-4 h-4" />}
-              >
-                {isSaving
-                  ? t("settings.saving")
-                  : editingId
-                    ? t("common.save")
-                    : t("settings.responsibilities.add")}
-              </Button>
-              {editingId && (
-                <Button variant="ghost" type="button" onClick={resetEditor} disabled={isSaving}>
-                  <RotateCcw className="h-4 w-4" /> {t("common.cancel")}
-                </Button>
-              )}
-            </div>
-          </div>
-        </Surface>
+    <div className="w-full space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-title text-m3-text">{t("settings.responsibilities.title")}</h2>
+          <p className="mt-1 max-w-2xl text-muted">{t("settings.responsibilities.pageDesc")}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Badge variant="neutral">
+            {tc("settings.responsibilities.count", activeResponsibilities.length)}
+          </Badge>
+          {!canManageOrg && (
+            <Badge variant="warning">
+              <Lock className="mr-1 h-3 w-3" aria-hidden="true" />
+              {t("settings.readOnly")}
+            </Badge>
+          )}
+        </div>
       </div>
+
+      <Surface padding="none" className="overflow-hidden">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-m3-border px-5 py-5 sm:px-7">
+          <div className="flex items-start gap-3">
+            <span
+              className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${selectedColors.bg} ${selectedColors.text}`}
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h3 className="text-title text-m3-text">
+                {editing
+                  ? t("settings.responsibilities.edit")
+                  : t("settings.responsibilities.newLabel")}
+              </h3>
+              <p className="mt-1 text-muted">{t("settings.responsibilities.editorHint")}</p>
+            </div>
+          </div>
+          {editing && (
+            <Button
+              variant="ghost"
+              size="sm"
+              type="button"
+              onClick={resetEditor}
+              disabled={isSaving}
+              icon={<X className="h-4 w-4" aria-hidden="true" />}
+            >
+              {t("common.cancel")}
+            </Button>
+          )}
+        </header>
+
+        <form onSubmit={(event) => void handleSave(event)}>
+          <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className="min-w-0 space-y-7 px-5 py-6 sm:px-7">
+              <section className="space-y-4">
+                <div>
+                  <h4 className="text-sm font-semibold text-m3-text">
+                    {t("settings.responsibilities.identityTitle")}
+                  </h4>
+                  <p className="mt-1 text-caption">{t("settings.responsibilities.identityHint")}</p>
+                </div>
+                <Input
+                  label={t("settings.responsibilities.nameLabel")}
+                  placeholder={t("settings.responsibilities.namePlaceholder")}
+                  value={label}
+                  onChange={(event) => setLabel(event.target.value)}
+                  disabled={editorDisabled}
+                  maxLength={80}
+                  required
+                  error={
+                    attemptedSave && !label.trim()
+                      ? t("settings.responsibilities.nameRequired")
+                      : undefined
+                  }
+                />
+                <div className="grid gap-5 md:grid-cols-2">
+                  <fieldset>
+                    <legend className="mb-2 text-label">
+                      {t("settings.responsibilities.iconLabel")}
+                    </legend>
+                    <div
+                      className="flex flex-wrap gap-2"
+                      role="group"
+                      aria-label={t("settings.responsibilities.iconLabel")}
+                    >
+                      {ICON_OPTIONS.map((option) => {
+                        const OptionIcon = ICON_MAP[option];
+                        const selected = icon === option;
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => setIcon(option)}
+                            disabled={editorDisabled}
+                            aria-label={t("settings.responsibilities.iconOption", { icon: option })}
+                            aria-pressed={selected}
+                            className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border transition-[background-color,border-color,color,transform] hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 ${
+                              selected
+                                ? `${selectedColors.bg} ${selectedColors.text} border-m3-primary/50`
+                                : "border-m3-border bg-m3-card text-m3-secondary"
+                            }`}
+                          >
+                            <OptionIcon className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                  <fieldset>
+                    <legend className="mb-2 text-label">
+                      {t("settings.responsibilities.colorLabel")}
+                    </legend>
+                    <div
+                      className="flex flex-wrap gap-2"
+                      role="group"
+                      aria-label={t("settings.responsibilities.colorLabel")}
+                    >
+                      {COLOR_OPTIONS.map((option) => {
+                        const optionColors = COLOR_MAP[option];
+                        const selected = color === option;
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => setColor(option)}
+                            disabled={editorDisabled}
+                            aria-label={t("settings.responsibilities.colorOption", {
+                              color: option,
+                            })}
+                            aria-pressed={selected}
+                            className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border transition-[background-color,border-color,transform] hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${optionColors.bg} ${
+                              selected
+                                ? "border-m3-text ring-2 ring-m3-primary/30"
+                                : "border-transparent"
+                            }`}
+                          >
+                            {selected && (
+                              <Check
+                                className={`h-4 w-4 ${optionColors.text}`}
+                                aria-hidden="true"
+                              />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                </div>
+              </section>
+
+              <section className="space-y-4 border-t border-m3-border pt-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-semibold text-m3-text">
+                      {t("settings.responsibilities.pool")}
+                    </h4>
+                    <p className="mt-1 text-caption">{t("settings.responsibilities.poolHint")}</p>
+                  </div>
+                  <Badge variant={selectedPoolItems.length > 0 ? "accent" : "neutral"}>
+                    {tc("settings.responsibilities.poolCount", selectedPoolItems.length)}
+                  </Badge>
+                </div>
+
+                {selectedPoolItems.length > 0 && (
+                  <div
+                    className="flex flex-wrap gap-1.5"
+                    aria-label={t("settings.responsibilities.selectedPool")}
+                  >
+                    {selectedPoolItems.map((item) => (
+                      <span
+                        key={`${item.kind}:${item.id}`}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-m3-sidebar px-2.5 py-1.5 text-xs font-medium text-m3-text"
+                      >
+                        {item.kind === "team" ? (
+                          <Users
+                            className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <UserRound
+                            className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="max-w-40 truncate">{item.name}</span>
+                        <button
+                          type="button"
+                          className="ml-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-m3-secondary hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-m3-primary"
+                          aria-label={t("settings.responsibilities.removePoolItem", {
+                            name: item.name,
+                          })}
+                          onClick={() =>
+                            item.kind === "team" ? toggleTeam(item.id) : toggleMember(item.id)
+                          }
+                          disabled={editorDisabled}
+                        >
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <div className="overflow-hidden rounded-xl border border-m3-border">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-m3-border bg-m3-sidebar/40 p-3">
+                    <div className="inline-flex rounded-lg bg-m3-hover p-1" role="tablist">
+                      {(["people", "teams"] as const).map((tab) => {
+                        const selected = poolTab === tab;
+                        const count = tab === "people" ? memberIds.length : teamIds.length;
+                        return (
+                          <button
+                            key={tab}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            onClick={() => {
+                              setPoolTab(tab);
+                              setPoolSearch("");
+                            }}
+                            className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary ${
+                              selected
+                                ? "bg-m3-card text-m3-text shadow-sm"
+                                : "text-m3-secondary hover:text-m3-text"
+                            }`}
+                          >
+                            {tab === "people" ? (
+                              <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {t(`settings.responsibilities.poolTab.${tab}`)}
+                            {count > 0 && <span className="tabular-nums">{count}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="w-full sm:w-56">
+                      <Input
+                        value={poolSearch}
+                        onChange={(event) => setPoolSearch(event.target.value)}
+                        placeholder={t("settings.responsibilities.poolSearch")}
+                        aria-label={t("settings.responsibilities.poolSearch")}
+                        icon={<Search className="h-4 w-4" />}
+                        disabled={editorDisabled}
+                      />
+                    </div>
+                  </div>
+                  <div role="tabpanel" className="custom-scrollbar max-h-64 overflow-y-auto p-2">
+                    {poolTab === "teams" ? (
+                      filteredTeams.length > 0 ? (
+                        filteredTeams.map((team) => {
+                          const selected = teamIds.includes(team.id);
+                          return (
+                            <button
+                              key={team.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => toggleTeam(team.id)}
+                              disabled={editorDisabled}
+                              className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
+                                selected ? "bg-m3-primary/5" : ""
+                              }`}
+                            >
+                              <span
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                                  selected
+                                    ? "bg-m3-primary/10 text-m3-primary"
+                                    : "bg-m3-sidebar text-m3-secondary"
+                                }`}
+                              >
+                                <Users className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-m3-text">
+                                {team.name}
+                              </span>
+                              {selected && (
+                                <Check className="h-4 w-4 text-m3-primary" aria-hidden="true" />
+                              )}
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <p className="px-3 py-8 text-center text-sm text-m3-secondary">
+                          {search
+                            ? t("settings.responsibilities.poolNoResults")
+                            : t("settings.responsibilities.noTeams")}
+                        </p>
+                      )
+                    ) : filteredMembers.length > 0 ? (
+                      filteredMembers.map((member) => {
+                        const selected = memberIds.includes(member.id);
+                        return (
+                          <button
+                            key={member.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => toggleMember(member.id)}
+                            disabled={editorDisabled}
+                            className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
+                              selected ? "bg-m3-primary/5" : ""
+                            }`}
+                          >
+                            <span
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+                                selected
+                                  ? "bg-m3-primary/10 text-m3-primary"
+                                  : "bg-m3-sidebar text-m3-secondary"
+                              }`}
+                            >
+                              {member.user.name
+                                .split(/\s+/)
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((part) => part[0])
+                                .join("")
+                                .toLocaleUpperCase()}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-medium text-m3-text">
+                              {member.user.name}
+                            </span>
+                            {selected && (
+                              <Check className="h-4 w-4 text-m3-primary" aria-hidden="true" />
+                            )}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <p className="px-3 py-8 text-center text-sm text-m3-secondary">
+                        {search
+                          ? t("settings.responsibilities.poolNoResults")
+                          : t("settings.responsibilities.noMembers")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              <section className="space-y-4 border-t border-m3-border pt-6">
+                <div>
+                  <h4 className="text-sm font-semibold text-m3-text">
+                    {t("settings.responsibilities.strategyLabel")}
+                  </h4>
+                  <p className="mt-1 text-caption">{t("settings.responsibilities.strategyHint")}</p>
+                </div>
+                <div className="grid gap-2 md:grid-cols-3">
+                  {STRATEGIES.map((option) => {
+                    const selected = strategy === option;
+                    const OptionIcon = option === "manual" ? UserRound : Sparkles;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setStrategy(option)}
+                        disabled={editorDisabled}
+                        className={`flex min-h-24 cursor-pointer flex-col items-start rounded-xl border p-3 text-left transition-[background-color,border-color,box-shadow,transform] hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${
+                          selected
+                            ? "border-m3-primary/50 bg-m3-primary/[0.045] shadow-sm"
+                            : "border-m3-border bg-m3-card"
+                        }`}
+                      >
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <OptionIcon
+                            className={`h-4 w-4 ${selected ? "text-m3-primary" : "text-m3-secondary"}`}
+                            aria-hidden="true"
+                          />
+                          {selected && (
+                            <Check className="h-4 w-4 text-m3-primary" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span className="mt-2 text-sm font-semibold text-m3-text">
+                          {t(`settings.responsibilities.strategy.${option}`)}
+                        </span>
+                        <span className="mt-1 text-caption">
+                          {t(`settings.responsibilities.strategyDescription.${option}`)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {strategy === "rotate" && (
+                  <div className="max-w-xs">
+                    <Input
+                      type="number"
+                      min={1}
+                      max={50}
+                      label={t("settings.responsibilities.rotateCount")}
+                      helperText={t("settings.responsibilities.rotateCountHint")}
+                      value={rotateCount}
+                      onChange={(event) =>
+                        setRotateCount(Math.min(50, Math.max(1, Number(event.target.value) || 1)))
+                      }
+                      disabled={editorDisabled}
+                    />
+                  </div>
+                )}
+              </section>
+
+              <section className="border-t border-m3-border pt-5">
+                <button
+                  type="button"
+                  aria-expanded={showAdvanced}
+                  onClick={() => setShowAdvanced((value) => !value)}
+                  className="flex min-h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-md text-left text-sm font-semibold text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+                >
+                  <span>{t("settings.responsibilities.advancedTitle")}</span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-m3-secondary transition-transform duration-200 ${
+                      showAdvanced ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                <p className="mt-1 text-caption">{t("settings.responsibilities.advancedHint")}</p>
+                {showAdvanced && (
+                  <div className="mt-4 grid gap-4 md:grid-cols-2">
+                    <Input
+                      label={t("settings.responsibilities.description")}
+                      value={description}
+                      onChange={(event) => setDescription(event.target.value)}
+                      disabled={editorDisabled}
+                      maxLength={240}
+                    />
+                    <Input
+                      label={t("settings.responsibilities.instructions")}
+                      value={instructions}
+                      onChange={(event) => setInstructions(event.target.value)}
+                      disabled={editorDisabled}
+                      maxLength={500}
+                    />
+                  </div>
+                )}
+              </section>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-m3-border pt-5">
+                {editing && (
+                  <Button variant="ghost" type="button" onClick={resetEditor} disabled={isSaving}>
+                    {t("common.cancel")}
+                  </Button>
+                )}
+                <Button
+                  variant="primary"
+                  type="submit"
+                  disabled={!label.trim() || editorDisabled}
+                  isLoading={isSaving}
+                  icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                >
+                  {isSaving
+                    ? t("settings.saving")
+                    : editing
+                      ? t("common.save")
+                      : t("settings.responsibilities.add")}
+                </Button>
+              </div>
+            </div>
+
+            <aside className="border-t border-m3-border bg-m3-sidebar/25 px-5 py-6 sm:px-7 xl:border-l xl:border-t-0">
+              <p className="text-label">{t("settings.responsibilities.previewLabel")}</p>
+              <div className="mt-4 flex items-start gap-3">
+                <span
+                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${selectedColors.bg} ${selectedColors.text}`}
+                >
+                  <Icon className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <div className="min-w-0 pt-0.5">
+                  <p className="truncate text-base font-semibold text-m3-text">
+                    {label.trim() || t("settings.responsibilities.namePlaceholder")}
+                  </p>
+                  <p className="mt-1 text-sm text-m3-secondary">
+                    {t(`settings.responsibilities.strategy.${strategy}`)}
+                  </p>
+                </div>
+              </div>
+              {description.trim() && (
+                <p className="mt-4 text-sm leading-6 text-m3-secondary">{description.trim()}</p>
+              )}
+              <div className="mt-5 border-t border-m3-border/70 pt-4">
+                <p className="text-label">{t("settings.responsibilities.pool")}</p>
+                {selectedPoolItems.length > 0 ? (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {selectedPoolItems.slice(0, 5).map((item) => (
+                      <Badge key={`${item.kind}:${item.id}`} variant="neutral">
+                        {item.name}
+                      </Badge>
+                    ))}
+                    {selectedPoolItems.length > 5 && (
+                      <Badge variant="neutral">+{selectedPoolItems.length - 5}</Badge>
+                    )}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-m3-secondary">
+                    {t("settings.responsibilities.poolEmpty")}
+                  </p>
+                )}
+              </div>
+              {strategy === "rotate" && (
+                <div className="mt-5 border-t border-m3-border/70 pt-4">
+                  <p className="text-label">{t("settings.responsibilities.rotateCount")}</p>
+                  <p className="mt-1 text-sm font-medium tabular-nums text-m3-text">
+                    {tc("settings.responsibilities.peopleToSuggest", rotateCount)}
+                  </p>
+                </div>
+              )}
+              {instructions.trim() && (
+                <div className="mt-5 border-t border-m3-border/70 pt-4">
+                  <p className="text-label">{t("settings.responsibilities.instructions")}</p>
+                  <p className="mt-1 line-clamp-4 text-sm leading-6 text-m3-secondary">
+                    {instructions.trim()}
+                  </p>
+                </div>
+              )}
+            </aside>
+          </div>
+        </form>
+      </Surface>
+
+      <section aria-labelledby="responsibility-list-title">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 id="responsibility-list-title" className="text-title text-m3-text">
+              {t("settings.responsibilities.savedTitle")}
+            </h3>
+            <p className="mt-1 text-muted">{t("settings.responsibilities.savedHint")}</p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={showArchived}
+            onClick={() => setShowArchived((value) => !value)}
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary ${
+              showArchived
+                ? "border-m3-primary/40 bg-m3-primary/5 text-m3-primary"
+                : "border-m3-border bg-m3-card text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+            }`}
+          >
+            <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
+            {t("settings.responsibilities.showArchived")}
+            {showArchived && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+          </button>
+        </div>
+        <Surface padding="none" className="overflow-hidden">
+          {isLoading ? (
+            <div className="flex justify-center p-8">
+              <Spinner label={t("settings.loading")} />
+            </div>
+          ) : displayedResponsibilities.length > 0 ? (
+            <div className="divide-y divide-m3-border/70">
+              {displayedResponsibilities.map((entry) => (
+                <ResponsibilityDefinitionRow
+                  key={entry.id}
+                  entry={entry}
+                  organization={organization}
+                  selected={entry.id === editingId}
+                  canUpdate={canUpdateResponsibilities}
+                  disabled={isSaving}
+                  onEdit={() => edit(entry)}
+                  onMove={(offset) => void move(entry.id, offset)}
+                  onArchive={() => void changeArchivedState(entry.id, "archive")}
+                  onRestore={() => void changeArchivedState(entry.id, "restore")}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center px-6 py-12 text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-m3-sidebar text-m3-secondary">
+                <Users className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <p className="mt-3 text-sm font-semibold text-m3-text">
+                {showArchived
+                  ? t("settings.responsibilities.empty")
+                  : t("settings.responsibilities.emptyList")}
+              </p>
+              <p className="mt-1 max-w-md text-sm text-m3-secondary">
+                {t("settings.responsibilities.emptyListHint")}
+              </p>
+            </div>
+          )}
+        </Surface>
+      </section>
     </div>
+  );
+};
+
+interface ResponsibilityDefinitionRowProps {
+  entry: ResponsibilityCategory;
+  organization: NonNullable<ReturnType<typeof useAuth>["organization"]>;
+  selected: boolean;
+  canUpdate: boolean;
+  disabled: boolean;
+  onEdit: () => void;
+  onMove: (offset: -1 | 1) => void;
+  onArchive: () => void;
+  onRestore: () => void;
+}
+
+const ResponsibilityDefinitionRow: React.FC<ResponsibilityDefinitionRowProps> = ({
+  entry,
+  organization,
+  selected,
+  canUpdate,
+  disabled,
+  onEdit,
+  onMove,
+  onArchive,
+  onRestore,
+}) => {
+  const { t } = useI18n();
+  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null);
+  const Icon = ICON_MAP[entry.icon];
+  const colors = COLOR_MAP[entry.color];
+  const archived = Boolean(entry.archivedAt);
+  const pool = useMemo(
+    () => [
+      ...entry.teamIds.flatMap((id) => {
+        const team = organization.teams?.find((candidate) => candidate.id === id);
+        return team ? [{ id, label: team.name, kind: "team" as const }] : [];
+      }),
+      ...entry.memberIds.flatMap((id) => {
+        const member = organization.members?.find((candidate) => candidate.id === id);
+        return member ? [{ id, label: member.user.name, kind: "member" as const }] : [];
+      }),
+    ],
+    [entry.memberIds, entry.teamIds, organization.members, organization.teams],
+  );
+
+  return (
+    <article
+      className={`group flex flex-col gap-4 px-4 py-4 transition-colors sm:flex-row sm:items-center sm:px-5 ${
+        selected ? "bg-m3-primary/[0.045]" : "hover:bg-m3-hover/45"
+      } ${archived ? "opacity-75" : ""}`}
+    >
+      <span
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${colors.bg} ${colors.text}`}
+      >
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h4 className="truncate text-sm font-semibold text-m3-text">{entry.label}</h4>
+          {archived && <Badge variant="neutral">{t("settings.responsibilities.archived")}</Badge>}
+        </div>
+        {entry.description && (
+          <p className="mt-1 line-clamp-1 text-sm text-m3-secondary">{entry.description}</p>
+        )}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {pool.length > 0 ? (
+            <>
+              {pool.slice(0, 3).map((item) => (
+                <Badge key={`${item.kind}:${item.id}`} variant="neutral">
+                  {item.kind === "team" && <Users className="mr-1 h-3 w-3" aria-hidden="true" />}
+                  {item.kind === "member" && (
+                    <UserRound className="mr-1 h-3 w-3" aria-hidden="true" />
+                  )}
+                  {item.label}
+                </Badge>
+              ))}
+              {pool.length > 3 && <Badge variant="neutral">+{pool.length - 3}</Badge>}
+            </>
+          ) : (
+            <span className="text-caption">{t("settings.responsibilities.poolEmpty")}</span>
+          )}
+          <Badge variant={entry.strategy === "manual" ? "neutral" : "accent"}>
+            {t(`settings.responsibilities.strategy.${entry.strategy}`)}
+          </Badge>
+        </div>
+      </div>
+      <div className="flex shrink-0 items-center justify-end gap-1 sm:pl-2">
+        {!archived && canUpdate && (
+          <Button variant="outline" size="sm" type="button" disabled={disabled} onClick={onEdit}>
+            {t("settings.responsibilities.edit")}
+          </Button>
+        )}
+        {canUpdate && (
+          <div>
+            <button
+              type="button"
+              onClick={(event) => {
+                if (menuPosition) {
+                  setMenuPosition(null);
+                  return;
+                }
+                const rect = event.currentTarget.getBoundingClientRect();
+                setMenuPosition({ x: rect.right - 240, y: rect.bottom + 6 });
+              }}
+              aria-label={t("agenda.moreOptions")}
+              aria-haspopup="menu"
+              aria-expanded={Boolean(menuPosition)}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+            >
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </button>
+            {menuPosition && (
+              <ContextMenuSurface
+                x={menuPosition.x}
+                y={menuPosition.y}
+                onClose={() => setMenuPosition(null)}
+                ariaLabel={t("agenda.moreOptions")}
+              >
+                <ContextMenuLabel>{entry.label}</ContextMenuLabel>
+                {!archived && (
+                  <>
+                    <ContextMenuItem
+                      disabled={disabled}
+                      onClick={() => {
+                        setMenuPosition(null);
+                        onMove(-1);
+                      }}
+                    >
+                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                      {t("settings.responsibilities.moveUp")}
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={disabled}
+                      onClick={() => {
+                        setMenuPosition(null);
+                        onMove(1);
+                      }}
+                    >
+                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                      {t("settings.responsibilities.moveDown")}
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      disabled={disabled}
+                      className="text-m3-danger"
+                      onClick={() => {
+                        setMenuPosition(null);
+                        onArchive();
+                      }}
+                    >
+                      <Archive className="h-4 w-4" aria-hidden="true" />
+                      {t("settings.responsibilities.remove")}
+                    </ContextMenuItem>
+                  </>
+                )}
+                {archived && (
+                  <ContextMenuItem
+                    disabled={disabled}
+                    onClick={() => {
+                      setMenuPosition(null);
+                      onRestore();
+                    }}
+                  >
+                    <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
+                    {t("settings.responsibilities.restore")}
+                  </ContextMenuItem>
+                )}
+              </ContextMenuSurface>
+            )}
+          </div>
+        )}
+        {archived && !canUpdate && (
+          <Badge variant="neutral">{t("settings.responsibilities.archived")}</Badge>
+        )}
+      </div>
+    </article>
   );
 };
