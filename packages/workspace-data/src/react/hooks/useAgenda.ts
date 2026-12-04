@@ -620,6 +620,7 @@ export function useAgenda() {
   return {
     events,
     responsibilities: definitions,
+    categories: definitions,
     definitions,
     definitionsById,
     upcomingEventCount,

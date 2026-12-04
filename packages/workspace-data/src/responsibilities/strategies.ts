@@ -237,3 +237,49 @@ export function suggestAssignment(input: {
     unavailableMemberIds: input.unavailableMemberIds ?? [],
   });
 }
+
+export function findAssignmentConflicts(
+  events: Array<{
+    id: string;
+    title: string;
+    date: string;
+    time: string;
+    durationMinutes: number;
+    responsibilities: ResponsibilityAssignment[];
+  }>,
+  targetEventId: string,
+  memberIds: string[],
+): Array<{ memberId: string; eventId: string; eventTitle: string; definitionId: string }> {
+  const target = events.find((event) => event.id === targetEventId);
+  if (!target || memberIds.length === 0) return [];
+  const targetStart = new Date(`${target.date}T${target.time}`).getTime();
+  const targetEnd = targetStart + target.durationMinutes * 60_000;
+  const selected = new Set(memberIds);
+  const conflicts: Array<{
+    memberId: string;
+    eventId: string;
+    eventTitle: string;
+    definitionId: string;
+  }> = [];
+
+  for (const event of events) {
+    if (event.id === targetEventId || event.date !== target.date) continue;
+    const start = new Date(`${event.date}T${event.time}`).getTime();
+    const end = start + event.durationMinutes * 60_000;
+    if (start >= targetEnd || end <= targetStart) continue;
+
+    for (const responsibility of event.responsibilities) {
+      for (const assignee of responsibility.assignees) {
+        if (assignee.type === "member" && selected.has(assignee.memberId)) {
+          conflicts.push({
+            memberId: assignee.memberId,
+            eventId: event.id,
+            eventTitle: event.title,
+            definitionId: responsibility.definitionId,
+          });
+        }
+      }
+    }
+  }
+  return conflicts;
+}
