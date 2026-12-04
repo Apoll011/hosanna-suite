@@ -31,7 +31,8 @@ downloading records again. Semantics:
 - **Calendar**: events starting in the current calendar month. This is the
   current month on the wall clock, not the month the user navigated to inside
   the calendar.
-- **Events**: non-deleted events starting now or later.
+- **Events**: all non-deleted standalone events, including past events.
+  Events linked to services are excluded.
 - **Services**: non-archived services.
 - **Trash**: soft-deleted services and events together, shown only to users with
   trash access.
