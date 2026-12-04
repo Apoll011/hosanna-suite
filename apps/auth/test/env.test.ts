@@ -9,6 +9,7 @@ const keys = [
   "DATABASE_URL",
   "DB_POOL_MAX",
   "BETTER_AUTH_SECRET",
+  "AUTH_SENTINEL",
   "GOOGLE_CLIENT_ID",
   "GOOGLE_CLIENT_SECRET",
   "STRIPE_SECRET_KEY",
@@ -55,6 +56,7 @@ describe("auth app runtime environment", () => {
     assert.equal(env.isVercel, true);
     assert.equal(env.databaseUrl, "missing-DATABASE_URL");
     assert.equal(env.betterAuthSecret, "missing-BETTER_AUTH_SECRET");
+    assert.equal(env.authSentinel, false);
     assert.equal(env.authUrl, "https://auth.example.test");
     assert.equal(env.publicAppUrl, "https://auth.example.test");
     assert.equal(env.studioUrl, "https://studio.hosanna.live");

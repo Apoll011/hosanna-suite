@@ -166,6 +166,7 @@ export interface CreateAuthSlimConfig {
 /** Full config for the auth app HTTP handler. */
 export interface CreateAuthConfig extends CreateAuthSlimConfig {
   betterAuthApiKey?: string;
+  authSentinel?: boolean;
   googleClientId: string;
   googleClientSecret: string;
   stripeWebhookSecret: string;

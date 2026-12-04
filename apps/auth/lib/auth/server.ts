@@ -45,6 +45,7 @@ export const auth = createAuth({
     betterAuthSecret: env.betterAuthSecret,
     publicAppUrl: env.publicAppUrl,
     betterAuthApiKey: env.betterAuthApiKey,
+    authSentinel: env.authSentinel,
     googleClientId: env.googleClientId,
     googleClientSecret: env.googleClientSecret,
     stripeWebhookSecret: env.stripeWebhookSecret,

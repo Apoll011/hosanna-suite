@@ -620,43 +620,47 @@ function createFullAuth(options: CreateAuthFullOptions): any {
         metadataProfile: "mcp-2026-07-28",
       }),
       haveIBeenPwned(),
-      sentinel({
-        apiKey: config.betterAuthApiKey,
-        security: {
-          botBlocking: {
-            action: "challenge",
-          },
-          credentialStuffing: {
-            enabled: true,
-            action: "challenge",
-            thresholds: {
-              challenge: 3,
-            },
-            windowSeconds: 3600,
-            cooldownSeconds: 900,
-          },
-          freeTrialAbuse: {
-            enabled: true,
-            thresholds: {
-              challenge: 2,
-              block: 3,
-            },
-            maxAccountsPerVisitor: 3,
-            action: "challenge",
-          },
-          suspiciousIpBlocking: {
-            action: "challenge",
-          },
-          emailValidation: {
-            enabled: true,
-            strictness: "medium", // "low", "medium", or "high"
-            action: "challenge",
-          },
-          emailNormalization: {
-            enabled: true,
-          },
-        },
-      }),
+      ...(config.authSentinel
+        ? [
+            sentinel({
+              apiKey: config.betterAuthApiKey,
+              security: {
+                botBlocking: {
+                  action: "challenge",
+                },
+                credentialStuffing: {
+                  enabled: true,
+                  action: "challenge",
+                  thresholds: {
+                    challenge: 3,
+                  },
+                  windowSeconds: 3600,
+                  cooldownSeconds: 900,
+                },
+                freeTrialAbuse: {
+                  enabled: true,
+                  thresholds: {
+                    challenge: 2,
+                    block: 3,
+                  },
+                  maxAccountsPerVisitor: 3,
+                  action: "challenge",
+                },
+                suspiciousIpBlocking: {
+                  action: "challenge",
+                },
+                emailValidation: {
+                  enabled: true,
+                  strictness: "medium", // "low", "medium", or "high"
+                  action: "challenge",
+                },
+                emailNormalization: {
+                  enabled: true,
+                },
+              },
+            }),
+          ]
+        : []),
       withFirebaseAppCheckBypass(
         captcha({
           provider: "cloudflare-turnstile",

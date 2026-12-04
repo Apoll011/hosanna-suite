@@ -57,6 +57,7 @@ export const env = {
   /** Better Auth baseURL / issuer — must be this auth app origin. */
   publicAppUrl: authUrl,
   betterAuthApiKey: optional("BETTER_AUTH_API_KEY"),
+  authSentinel: process.env.AUTH_SENTINEL === "true",
 
   authUrl,
   studioUrl: process.env.STUDIO_URL ?? "https://studio.hosanna.live",
