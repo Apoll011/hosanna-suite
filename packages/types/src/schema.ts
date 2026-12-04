@@ -1333,7 +1333,38 @@ export interface components {
        * @description Team responsibilities and assignees
        * @default []
        */
-      responsibilities: unknown[];
+      responsibilities: {
+        /** @description Assignment row id, stable per event responsibility */
+        id: string;
+        /**
+         * Format: uuid
+         * @description Responsibility definition UUID
+         */
+        definitionId: string;
+        /** @default [] */
+        assignees: (
+          | {
+              /** @constant */
+              type: "member";
+              /** @description Better Auth member id */
+              memberId: string;
+              /** @description Notification delivered for this entry */
+              notified?: boolean;
+            }
+          | {
+              /** @constant */
+              type: "external";
+              /** @description Free-text external name, no linked member */
+              name: string;
+              /** @description Notification delivered for this entry */
+              notified?: boolean;
+            }
+        )[];
+        /** @description "manual" or "auto:<strategy>" */
+        source: string;
+        /** @enum {string} */
+        status: "pending" | "accepted" | "declined";
+      }[];
       /**
        * @description Replication tombstone flag
        * @default false
@@ -1451,7 +1482,12 @@ export interface components {
      * @enum {string}
      */
     ReplicationCollection:
-      "songs" | "folders" | "services" | "collections" | "service_notes" | "agenda_events";
+      | "songs"
+      | "folders"
+      | "collections"
+      | "services"
+      | "agendaEvents"
+      | "responsibilityDefinitions";
     /** @description Multi-collection pull request payload */
     PullRequest: {
       /** @description Current client checkpoint per collection */
