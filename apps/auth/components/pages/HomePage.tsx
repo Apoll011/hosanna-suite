@@ -6,6 +6,10 @@ import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { homeSettings, migrateLegacyFavorites } from "@/lib/dashboard/settings";
+import {
+  buildAuthDashboardPreset,
+  dashboardPresetsForRoles,
+} from "@/lib/dashboard/presets";
 import { useI18n } from "@/lib/ui/i18n";
 import { resolveEffectivePermissions } from "@hosanna/auth";
 import {
@@ -23,6 +27,7 @@ import {
   loadSuiteApps,
   peekSuiteAppsCache,
   Spinner,
+  Surface,
   type SuiteCatalogApp,
 } from "@hosanna/ui";
 import { Plus } from "lucide-react";
@@ -50,6 +55,7 @@ export function HomePage() {
   const [apps, setApps] = useState<SuiteCatalogApp[]>([]);
   const [appsLoading, setAppsLoading] = useState(true);
   const [layout, setLayout] = useState<DashboardLayout | null>(null);
+  const [presetSelectionRequired, setPresetSelectionRequired] = useState(false);
   const [draft, setDraft] = useState<DashboardLayout | null>(null);
   const [editing, setEditing] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
@@ -94,6 +100,7 @@ export function HomePage() {
     setAppsLoading(true);
     setError(false);
     setLayout(null);
+    setPresetSelectionRequired(false);
     setDraft(null);
     setGalleryOpen(false);
     setEditing(false);
@@ -121,18 +128,33 @@ export function HomePage() {
   useEffect(() => {
     if (!orgId || appsLoading || apps.length === 0) return;
     const saved = settings.layouts[orgId];
-    const initial = saved
-      ? mergeNewEligibleWidgets(
-          normalizeLayout(saved, authDashboardRegistry),
-          context,
-          authDashboardRegistry,
-        )
-      : buildDefaultLayout(context, authDashboardRegistry);
+    if (!saved) {
+      setLayout(null);
+      setPresetSelectionRequired(true);
+      return;
+    }
+    setPresetSelectionRequired(false);
+    const initial = mergeNewEligibleWidgets(
+      normalizeLayout(saved, authDashboardRegistry),
+      context,
+      authDashboardRegistry,
+    );
     setLayout(initial);
-    if (!saved || JSON.stringify(saved) !== JSON.stringify(initial)) {
+    if (JSON.stringify(saved) !== JSON.stringify(initial)) {
       homeSettings.set({ layouts: { ...settings.layouts, [orgId]: initial } });
     }
   }, [orgId, appsLoading, apps, context, settings.layouts]);
+
+  const rolePresets = useMemo(() => dashboardPresetsForRoles(activeRoles), [activeRoles]);
+  const chooseDashboardPreset = useCallback((presetId: string) => {
+    if (!orgId) return;
+    const preset = rolePresets.find((candidate) => candidate.id === presetId);
+    if (!preset) return;
+    const next = buildAuthDashboardPreset(preset, context);
+    setLayout(next);
+    setPresetSelectionRequired(false);
+    homeSettings.set({ layouts: { ...homeSettings.get().layouts, [orgId]: next } });
+  }, [orgId, rolePresets, context]);
 
   const beginEditing = useCallback(() => {
     if (layout) {
@@ -240,10 +262,40 @@ export function HomePage() {
           {t("home.loadError")}
         </p>
       ) : null}
-      {appsLoading || !renderLayout ? (
+      {appsLoading || (!renderLayout && !presetSelectionRequired) ? (
         <div className="flex justify-center py-12">
           <Spinner size="md" label={t("common.loading")} />
         </div>
+      ) : presetSelectionRequired ? (
+        <section className="space-y-4" aria-labelledby="dashboard-presets-title">
+          <div>
+            <h2 id="dashboard-presets-title" className="text-title text-m3-text">
+              {t("home.dashboard.choosePreset")}
+            </h2>
+            <p className="mt-1 text-muted">{t("home.dashboard.choosePresetDescription")}</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {rolePresets.map((preset) => (
+              <Surface key={preset.id} className="flex min-h-44 flex-col">
+                <div className="mb-4 flex-1">
+                  <h3 className="text-title text-m3-text">{t(preset.titleKey as Parameters<typeof t>[0])}</h3>
+                  <p className="mt-1 text-sm text-m3-secondary">
+                    {t(preset.descriptionKey as Parameters<typeof t>[0])}
+                  </p>
+                  <p className="mt-3 text-caption">
+                    {t("home.dashboard.presetWidgetCount", { count: preset.widgets.filter((id) => {
+                      const definition = authDashboardRegistry.get(id);
+                      return definition && isWidgetEligible(definition, context);
+                    }).length })}
+                  </p>
+                </div>
+                <Button onClick={() => chooseDashboardPreset(preset.id)}>
+                  {t("home.dashboard.usePreset")}
+                </Button>
+              </Surface>
+            ))}
+          </div>
+        </section>
       ) : (
         <div className="min-w-0 w-full">
           {editing && !mobile ? (
