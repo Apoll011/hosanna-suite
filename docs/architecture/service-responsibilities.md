@@ -310,6 +310,13 @@ conditions and assignment behavior separate: first choose when the rule
 applies, then the strategy and its options. The definition-level strategy is
 the unconditional default, so a separate always-matching rule is unnecessary.
 
+Event type options are managed per organization in
+`organization.metadata.settings.agenda.eventTypes`. Event types remain string
+values on agenda events and in rule conditions so existing events and rules
+continue to resolve. `settings.services.defaultEventType` selects the type used
+when creating an event for a service; event editors and list filters use the
+managed options while retaining older event values for compatibility.
+
 `strategyConfig.avoidTogether` stores pairs of member ids excluded from the
 same multi-person suggestion. It applies to both `all` and `rotate`, at the
 definition default or on a matching conditional rule. The resolver never

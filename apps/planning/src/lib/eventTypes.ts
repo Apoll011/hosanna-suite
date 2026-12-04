@@ -27,6 +27,7 @@ export function resolveEventTypes(
   const result: string[] = [];
 
   for (const raw of [...(configured ?? defaults), ...additional]) {
+    if (typeof raw !== "string") continue;
     const value = raw.trim();
     const key = value.toLocaleLowerCase();
     if (!value || seen.has(key)) continue;

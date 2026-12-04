@@ -13,6 +13,7 @@ test("event type options use configured values and preserve legacy selections", 
     ["Sunday", "Youth night", "Legacy"],
   );
   assert.deepEqual(resolveEventTypes(undefined, ["Default"], ["Legacy"]), ["Default", "Legacy"]);
+  assert.deepEqual(resolveEventTypes([], ["Default"], [undefined, null, ""]), []);
 });
 
 test("the service default falls back when it is not in the managed type list", () => {

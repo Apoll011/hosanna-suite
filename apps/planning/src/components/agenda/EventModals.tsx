@@ -170,9 +170,8 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   const defaultTypes = getDefaultEventTypes(t);
   const eventTypeOptions = resolveEventTypes(settings.agenda.eventTypes, defaultTypes, [
     initial?.type,
-    settings.services.defaultEventType,
   ]);
-  const defaultType = resolveDefaultEventType(settings.services.defaultEventType, eventTypeOptions);
+  const defaultType = resolveDefaultEventType(undefined, eventTypeOptions);
 
   const [form, setForm] = useState<EventFormValue>(() =>
     emptyEventForm(initial, defaultType, usualStartTime),
@@ -225,6 +224,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     setForm((f) => ({
       ...f,
       linkedServiceId: serviceId,
+      type: settings.services.defaultEventType || f.type,
       date: service.date.slice(0, 10) || f.date,
       durationMinutes: seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : f.durationMinutes,
       title: f.title.trim() ? f.title : service.name,

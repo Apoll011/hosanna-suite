@@ -146,8 +146,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   const t = calendarT(locale);
   const resolvedTitle = title ?? t("agenda.newEvent");
   const resolvedSubmitLabel = submitLabel ?? t("common.save");
-  const defaultType = configuredDefaultType ?? t("agenda.eventTypes.sundayService");
   const eventTypes = configuredEventTypes ?? EVENT_TYPE_PRESET_KEYS.map((key) => t(key));
+  const defaultType =
+    eventTypes[0] ?? configuredDefaultType ?? t("agenda.eventTypes.sundayService");
   const [form, setForm] = useState<EventFormValue>(() =>
     emptyEventForm(initial, usualStartTime, defaultType),
   );
@@ -201,6 +202,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       return {
         ...f,
         linkedServiceId: serviceId,
+        type: configuredDefaultType || f.type,
         title: nextTitle,
         date: nextDate,
         durationMinutes: nextDuration,
