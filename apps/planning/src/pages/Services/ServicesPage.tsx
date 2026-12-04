@@ -2,6 +2,11 @@
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "@/src/lib/eventTypes";
 import { useI18n } from "@/src/lib/i18n";
 import { usePrint } from "@hosanna/print";
 import {
@@ -173,7 +178,16 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     [allEntries],
   );
   const summary = useMemo(() => summarizeServiceEntries(allEntries), [allEntries]);
-  const serviceTypes = useMemo(() => getServiceTypes(allEntries), [allEntries]);
+  const serviceTypes = useMemo(
+    () =>
+      resolveEventTypes(orgSettings.agenda.eventTypes, getDefaultEventTypes(t), [
+        ...getServiceTypes(allEntries),
+        ...(orgSettings.agenda.eventTypes === undefined
+          ? [orgSettings.services.defaultEventType]
+          : []),
+      ]),
+    [allEntries, orgSettings.agenda.eventTypes, t],
+  );
   const hasUnlinkedService = useMemo(
     () => allEntries.some((entry) => !entry.eventType),
     [allEntries],
@@ -282,7 +296,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       await addEvent(
         eventDefaultsForService(newService, {
           usualStartTime: orgSettings.services.usualStartTime,
-          defaultType: t("agenda.eventTypes.sundayService"),
+          defaultType: resolveDefaultEventType(orgSettings.services.defaultEventType, serviceTypes),
         }),
       ).catch(() => undefined);
     }

@@ -7,6 +7,7 @@ import { useI18n } from "@/src/lib/i18n";
 import {
   Button,
   DurationField,
+  SpringDropdown,
   Spinner,
   Surface,
   durationInputToSeconds,
@@ -18,6 +19,11 @@ import { Clock, Loader2, Lock, Mic2, Music, RotateCcw, Save, Shield, Timer } fro
 import React from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "../../lib/eventTypes";
 
 export interface ServiceBehaviorTabProps {
   active: boolean;
@@ -46,6 +52,13 @@ export const ServiceBehaviorTab: React.FC<ServiceBehaviorTabProps> = ({ active }
   const { showToast } = useSync();
   const { granted: canManageOrg, loading: canLoading } = useCan("settings.manage");
   const { settings, isSaving, update, reset, save } = useOrgSettings();
+  const defaultEventTypes = getDefaultEventTypes(t);
+  const eventTypes = resolveEventTypes(
+    settings.agenda.eventTypes,
+    defaultEventTypes,
+    settings.agenda.eventTypes === undefined ? [settings.services.defaultEventType] : [],
+  );
+  const defaultEventType = resolveDefaultEventType(settings.services.defaultEventType, eventTypes);
 
   const [songRaw, setSongRaw] = React.useState(
     secondsToDurationInput(settings.services.songDuration),
@@ -151,6 +164,22 @@ export const ServiceBehaviorTab: React.FC<ServiceBehaviorTabProps> = ({ active }
                 className={`${inputClass} max-w-40`}
               />
               <p className="text-caption mt-1.5">{t("settings.services.usualStartTimeDesc")}</p>
+            </div>
+
+            <div className="border-t border-m3-border pt-5">
+              <label className="mb-1.5 block text-label">
+                {t("settings.services.defaultEventType")}
+              </label>
+              <SpringDropdown
+                ariaLabel={t("settings.services.defaultEventType")}
+                options={eventTypes.map((type) => ({ id: type, label: type }))}
+                mode="single"
+                selected={defaultEventType}
+                onChange={(value) => update("services", "defaultEventType", value)}
+                disabled={!canManageOrg || isSaving || eventTypes.length === 0}
+                className="w-full"
+              />
+              <p className="mt-1.5 text-caption">{t("settings.services.defaultEventTypeDesc")}</p>
             </div>
 
             <div className="border-t border-m3-border pt-5">

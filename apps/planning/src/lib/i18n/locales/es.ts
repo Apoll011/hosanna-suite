@@ -94,10 +94,11 @@ export const es: typeof pt = {
   },
   settings: {
     pageDesc:
-      "Preferencias de la aplicación, valores de los cultos y responsabilidades de la agenda.",
+      "Preferencias de la aplicación, tipos de evento, valores de los cultos y responsabilidades.",
     tabs: {
       app: "Aplicación",
       services: "Cultos",
+      eventTypes: "Tipos de evento",
       responsibilities: "Responsabilidades",
       features: "Funciones y soporte",
       about: "Acerca de",
@@ -154,7 +155,10 @@ export const es: typeof pt = {
       pageDesc: "Hora habitual, inicio de semana y comportamiento al editar cultos.",
       usualStartTime: "Hora habitual de inicio del culto",
       usualStartTimeDesc:
-        "Hora propuesta para eventos de Culto Dominical y usada en la impresión cuando no hay evento de agenda vinculado.",
+        "Hora propuesta para eventos con el tipo predeterminado del servicio y usada en la impresión cuando no hay evento vinculado.",
+      defaultEventType: "Tipo de evento predeterminado para servicios",
+      defaultEventTypeDesc:
+        "Se usa al crear un evento de calendario vinculado. Puedes cambiarlo en cada evento.",
       timingTitle: "Horario y Duraciones del Culto",
       timingDesc: "Hora de inicio y duraciones predeterminadas al crear cultos.",
       behaviorTitle: "Comportamiento del plan de culto",
@@ -174,6 +178,14 @@ export const es: typeof pt = {
       durationsDesc:
         "Introduce tiempos medios en minutos y segundos para estimar la duración de los cultos.",
       sermonDesc: "Duración predeterminada del momento de predicación al crear un culto.",
+    },
+    eventTypes: {
+      title: "Tipos de evento",
+      description: "Administra las opciones de eventos, valores predeterminados, reglas y filtros.",
+      newType: "Nuevo tipo de evento",
+      add: "Añadir tipo",
+      duplicate: "Ese tipo de evento ya existe.",
+      remove: "Eliminar {name}",
     },
     responsibilities: {
       pageDesc: "Funciones de la agenda que puedes asignar al planificar cultos.",
@@ -246,6 +258,7 @@ export const es: typeof pt = {
       ruleEventTypes: "Tipo de evento",
       ruleEventTypesHint: "Coincide con este tipo de evento.",
       eventTypePlaceholder: "Ej.: Culto dominical",
+      noEventTypes: "Añade tipos de evento en ajustes antes de crear esta regla.",
       chooseEventType: "Elige un tipo de evento",
       chooseWeekdays: "Elige los días",
       chooseDateRange: "Define un intervalo de fechas",

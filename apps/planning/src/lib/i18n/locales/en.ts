@@ -93,10 +93,11 @@ export const en: typeof pt = {
     },
   },
   settings: {
-    pageDesc: "Application preferences, service defaults and agenda responsibilities.",
+    pageDesc: "Application preferences, event types, service defaults and responsibilities.",
     tabs: {
       app: "Application",
       services: "Services",
+      eventTypes: "Event types",
       responsibilities: "Responsibilities",
       features: "Features & Support",
       about: "About",
@@ -151,7 +152,10 @@ export const en: typeof pt = {
       pageDesc: "Usual time, week start and behavior when editing services.",
       usualStartTime: "Usual service start time",
       usualStartTimeDesc:
-        "Proposed time for Sunday Service events and used in printouts when no linked agenda event exists.",
+        "Proposed time for events with the default service type and used in printouts when no linked agenda event exists.",
+      defaultEventType: "Default event type for services",
+      defaultEventTypeDesc:
+        "Used when a service creates a linked calendar event. Change it on an individual event at any time.",
       timingTitle: "Service Timing",
       timingDesc: "Default start time and lengths used when creating services.",
       behaviorTitle: "Service Plan Behavior",
@@ -168,6 +172,14 @@ export const en: typeof pt = {
       durationsTitle: "Default durations",
       durationsDesc: "Enter average times in minutes and seconds to estimate service duration.",
       sermonDesc: "Default length of the preaching moment when building a service.",
+    },
+    eventTypes: {
+      title: "Event types",
+      description: "Manage the options used for events, service defaults, rules and filters.",
+      newType: "New event type",
+      add: "Add type",
+      duplicate: "That event type already exists.",
+      remove: "Remove {name}",
     },
     responsibilities: {
       pageDesc: "Agenda roles you can assign while planning services.",
@@ -240,6 +252,7 @@ export const en: typeof pt = {
       ruleEventTypesHint: "Match this event type.",
       eventTypePlaceholder: "e.g. Sunday service",
       chooseEventType: "Choose an event type",
+      noEventTypes: "Add event types in Settings before creating this rule.",
       chooseWeekdays: "Choose days",
       chooseDateRange: "Set a date range",
       anyEvent: "Any event",

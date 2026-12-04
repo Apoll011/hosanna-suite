@@ -6,6 +6,7 @@ export interface OrgServicesSettings {
   sermonDuration: number;
   songDuration: number;
   usualStartTime: string;
+  defaultEventType?: string;
   showNotes: boolean;
   showServiceDuration: boolean;
   autoSave: boolean;
@@ -20,6 +21,9 @@ export interface OrgGeneralSettings {
 export interface OrgSettings {
   general: OrgGeneralSettings;
   services: OrgServicesSettings;
+  agenda: {
+    eventTypes?: string[];
+  };
 }
 
 interface OrgMetadataStructure {
@@ -28,9 +32,13 @@ interface OrgMetadataStructure {
     services?: {
       defaultDurations?: { sermon?: number; song?: number };
       usualStartTime?: string;
+      defaultEventType?: string;
       showNotes?: boolean;
       showServiceDuration?: boolean;
       autoSave?: boolean;
+    };
+    agenda?: {
+      eventTypes?: unknown;
     };
     [key: string]: unknown;
   };
@@ -51,6 +59,7 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
     showServiceDuration: true,
     autoSave: true,
   },
+  agenda: {},
 };
 
 export function normalizeUsualStartTime(value: unknown, fallback = "10:00"): string {
@@ -68,6 +77,7 @@ function parseOrgSettings(metadata: OrgMetadataStructure): OrgSettings {
   const g = s.general || {};
   const svc = s.services || {};
   const dur = svc.defaultDurations || {};
+  const eventTypes = s.agenda?.eventTypes;
 
   return {
     general: {
@@ -82,10 +92,19 @@ function parseOrgSettings(metadata: OrgMetadataStructure): OrgSettings {
         svc.usualStartTime,
         DEFAULT_ORG_SETTINGS.services.usualStartTime,
       ),
+      ...(typeof svc.defaultEventType === "string"
+        ? { defaultEventType: svc.defaultEventType }
+        : {}),
       showNotes: svc.showNotes ?? DEFAULT_ORG_SETTINGS.services.showNotes,
       showServiceDuration:
         svc.showServiceDuration ?? DEFAULT_ORG_SETTINGS.services.showServiceDuration,
       autoSave: svc.autoSave ?? DEFAULT_ORG_SETTINGS.services.autoSave,
+    },
+    agenda: {
+      ...(Array.isArray(eventTypes) &&
+      eventTypes.every((eventType) => typeof eventType === "string")
+        ? { eventTypes }
+        : {}),
     },
   };
 }
@@ -169,9 +188,18 @@ export function useOrgSettings(): UseOrgSettingsReturn {
               song: settings.services.songDuration,
             },
             usualStartTime: normalizeUsualStartTime(settings.services.usualStartTime),
+            ...(settings.services.defaultEventType !== undefined
+              ? { defaultEventType: settings.services.defaultEventType }
+              : {}),
             showNotes: settings.services.showNotes,
             showServiceDuration: settings.services.showServiceDuration,
             autoSave: settings.services.autoSave,
+          },
+          agenda: {
+            ...currentMetadata.settings?.agenda,
+            ...(settings.agenda.eventTypes !== undefined
+              ? { eventTypes: settings.agenda.eventTypes }
+              : {}),
           },
         },
       });

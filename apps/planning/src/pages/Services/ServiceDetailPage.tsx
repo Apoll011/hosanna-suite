@@ -6,6 +6,11 @@
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "@/src/lib/eventTypes";
 import { parseRoles } from "@hosanna/auth";
 import { parseChordPro } from "@hosanna/chordpro";
 import {
@@ -1331,7 +1336,16 @@ export const ServiceDetailPage: React.FC = () => {
       await agenda.addEvent(
         eventDefaultsForService(service, {
           usualStartTime: orgSettings.services.usualStartTime,
-          defaultType: t("agenda.eventTypes.sundayService"),
+          defaultType: resolveDefaultEventType(
+            orgSettings.services.defaultEventType,
+            resolveEventTypes(
+              orgSettings.agenda.eventTypes,
+              getDefaultEventTypes(t),
+              orgSettings.agenda.eventTypes === undefined
+                ? [orgSettings.services.defaultEventType]
+                : [],
+            ),
+          ),
           location: linkedEvent?.location ?? null,
         }),
       );

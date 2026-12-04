@@ -15,10 +15,20 @@ import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentM
 import { useAuth } from "@/src/contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
+import {
+  useAgenda,
+  useAgendaNotifications,
+  useOrgSettings,
+  useServices,
+} from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "@/src/lib/eventTypes";
 import { assigneeKey, collectEventMembers, groupAssignees } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 
@@ -37,8 +47,20 @@ export function CalendarPage() {
   const { organization, teams } = useAuth();
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
+  const { settings: organizationSettings } = useOrgSettings();
   const { settings: planningSettings } = usePlanningSettings();
+  const defaultEventTypes = getDefaultEventTypes(t);
   const store = useAgenda();
+  const eventTypes = resolveEventTypes(organizationSettings.agenda.eventTypes, defaultEventTypes, [
+    ...store.events.map((event) => event.type),
+    ...(organizationSettings.agenda.eventTypes === undefined
+      ? [organizationSettings.services.defaultEventType]
+      : []),
+  ]);
+  const defaultEventType = resolveDefaultEventType(
+    organizationSettings.services.defaultEventType,
+    eventTypes,
+  );
   const { printEvent } = usePrint();
   const { granted: canCreateAgenda } = useCan("agenda.create");
   const { granted: canUpdateAgenda } = useCan("agenda.update");
@@ -300,6 +322,9 @@ export function CalendarPage() {
         submitLabel={t("agenda.createEvent")}
         services={servicesQuery.data ?? []}
         servicesLoading={servicesQuery.isLoading}
+        eventTypes={eventTypes}
+        defaultType={defaultEventType}
+        usualStartTime={organizationSettings.services.usualStartTime}
         initial={eventFormInitial}
       />
 
@@ -333,6 +358,9 @@ export function CalendarPage() {
           submitLabel={t("common.save")}
           services={servicesQuery.data ?? []}
           servicesLoading={servicesQuery.isLoading}
+          eventTypes={eventTypes}
+          defaultType={defaultEventType}
+          usualStartTime={organizationSettings.services.usualStartTime}
           initial={selectedEvent as unknown as EventFormValue}
         />
       )}

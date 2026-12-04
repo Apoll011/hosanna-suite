@@ -195,6 +195,7 @@ test("Planning settings scope does not leak into other apps", () => {
 
 test("Planning settings tabs enforce role and connection scope", () => {
   assert.equal(canEditPlanningSettingsTab("services", { canManage: false }), false);
+  assert.equal(canEditPlanningSettingsTab("eventTypes", { canManage: false }), false);
   assert.equal(canEditPlanningSettingsTab("responsibilities", { canManage: false }), false);
   assert.equal(canEditPlanningSettingsTab("services", { canManage: true }), true);
   assert.equal(canEditPlanningSettingsTab("app", { canManage: false }), true);
@@ -202,6 +203,7 @@ test("Planning settings tabs enforce role and connection scope", () => {
   assert.equal(canEditPlanningSettingsTab("about", { canManage: false }), true);
 
   assert.equal(isPlanningSettingsTabDisabled("services", { online: false }), true);
+  assert.equal(isPlanningSettingsTabDisabled("eventTypes", { online: false }), true);
   assert.equal(isPlanningSettingsTabDisabled("app", { online: false }), false);
   assert.equal(isPlanningSettingsTabDisabled("services", { online: true }), false);
 });

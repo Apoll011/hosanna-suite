@@ -6,9 +6,14 @@
 import { useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
-import { Button, Input, Modal } from "@hosanna/ui";
+import { Button, Input, Modal, SpringDropdown } from "@hosanna/ui";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "@/src/lib/eventTypes";
 import {
   Calendar,
   CheckCircle2,
@@ -23,7 +28,6 @@ import {
   MapPin,
   Minus,
   Plus,
-  Tag,
   Trash2,
   Users,
 } from "lucide-react";
@@ -163,16 +167,12 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   const servicesLoading = servicesQuery.isLoading;
   const usualStartTime = settings.services.usualStartTime || "10:00";
 
-  const eventTypeOptions = [
-    t("agenda.eventTypes.sundayService"),
-    t("agenda.eventTypes.prayerService"),
-    t("agenda.eventTypes.worshipRehearsal"),
-    t("agenda.eventTypes.bibleStudy"),
-    t("agenda.eventTypes.teamMeeting"),
-    t("agenda.eventTypes.specialEvent"),
-  ];
-  const sundayServiceType = eventTypeOptions[0] ?? "";
-  const defaultType = sundayServiceType;
+  const defaultTypes = getDefaultEventTypes(t);
+  const eventTypeOptions = resolveEventTypes(settings.agenda.eventTypes, defaultTypes, [
+    initial?.type,
+    settings.services.defaultEventType,
+  ]);
+  const defaultType = resolveDefaultEventType(settings.services.defaultEventType, eventTypeOptions);
 
   const [form, setForm] = useState<EventFormValue>(() =>
     emptyEventForm(initial, defaultType, usualStartTime),
@@ -199,7 +199,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       type,
       // Propose the org's usual start when picking Sunday Service (create flow
       // or when the user hasn't already typed a different time for this draft).
-      time: type === sundayServiceType ? usualStartTime : f.time,
+      time: type === defaultType ? usualStartTime : f.time,
     }));
   };
 
@@ -295,35 +295,16 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             )}
           </div>
           <div>
-            <FieldLabel>{t("agenda.type")}</FieldLabel>
-            <div className="relative">
-              <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
-              <input
-                list="agenda-event-types"
-                value={form.type}
-                onChange={(e) => applyEventType(e.target.value)}
-                placeholder={t("agenda.typePlaceholder")}
-                className={fieldInputClass}
+            <div className="space-y-1.5">
+              <FieldLabel>{t("agenda.type")}</FieldLabel>
+              <SpringDropdown
+                ariaLabel={t("agenda.type")}
+                options={eventTypeOptions.map((type) => ({ id: type, label: type }))}
+                mode="single"
+                selected={form.type}
+                onChange={applyEventType}
+                className="w-full"
               />
-            </div>
-            <datalist id="agenda-event-types">
-              {eventTypeOptions.map((opt) => (
-                <option key={opt} value={opt} />
-              ))}
-            </datalist>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {eventTypeOptions
-                .filter((opt) => opt !== form.type)
-                .map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => applyEventType(opt)}
-                    className="px-2.5 h-7 rounded-md text-[11px] font-semibold border border-m3-border text-m3-secondary hover:border-m3-primary/50 hover:text-m3-primary transition-colors cursor-pointer"
-                  >
-                    {opt}
-                  </button>
-                ))}
             </div>
           </div>
           <div>

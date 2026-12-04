@@ -4,12 +4,14 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Badge, Button, Input } from "@hosanna/ui";
+import { Badge, Button, Input, SpringDropdown } from "@hosanna/ui";
 import { formatLongDate } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, Service, TEventColor } from "@hosanna/workspace-data/types";
 import { CalendarDays, ExternalLink, MapPin, Users } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toDateKey } from "../../utils/serviceListModel";
+import { getDefaultEventTypes, resolveEventTypes } from "../../lib/eventTypes";
+import { useOrgSettings } from "@hosanna/workspace-data/react";
 import { AvatarStack } from "../agenda/AvatarStack";
 import {
   addMinutesToClock,
@@ -89,6 +91,7 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
   onOpenResponsibilities,
 }) => {
   const { t } = useI18n();
+  const { settings } = useOrgSettings();
   const [draft, setDraft] = useState<EventDraft | null>(() => (event ? eventToDraft(event) : null));
   const [error, setError] = useState<string | null>(null);
   const lastEventIdRef = useRef<string | null>(event?.id ?? null);
@@ -230,6 +233,9 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
   }
   const titleMissing = !draft.title.trim();
   const durationInvalid = !(Number(draft.durationMinutes) > 0);
+  const eventTypes = resolveEventTypes(settings.agenda.eventTypes, getDefaultEventTypes(t), [
+    draft.type,
+  ]);
 
   const update = (patch: Partial<EventDraft>) => {
     if (!draft) return;
@@ -263,12 +269,18 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
                   error={titleMissing ? t("serviceDetail.eventTitleRequired") : undefined}
                 />
               </div>
-              <Input
-                label={t("serviceDetail.eventTypeLabel")}
-                value={draft.type}
-                onChange={(event_) => update({ type: event_.target.value })}
-                disabled={!canEditEvent}
-              />
+              <div className="space-y-1.5">
+                <span className="text-label">{t("serviceDetail.eventTypeLabel")}</span>
+                <SpringDropdown
+                  ariaLabel={t("serviceDetail.eventTypeLabel")}
+                  options={eventTypes.map((type) => ({ id: type, label: type }))}
+                  mode="single"
+                  selected={draft.type}
+                  onChange={(type) => update({ type })}
+                  disabled={!canEditEvent || eventTypes.length === 0}
+                  className="w-full"
+                />
+              </div>
               <div className="flex flex-col gap-1.5">
                 <span className="text-label ml-0.5">{t("serviceDetail.eventColorLabel")}</span>
                 <div className="flex min-h-10 items-center gap-1.5">

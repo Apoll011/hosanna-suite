@@ -4,6 +4,7 @@
  */
 
 import { ApplicationTab } from "@/src/components/settings/ApplicationTab";
+import { EventTypesTab } from "@/src/components/settings/EventTypesTab";
 import { ResponsibilitiesTab } from "@/src/components/settings/ResponsibilitiesTab";
 import { ServiceBehaviorTab } from "@/src/components/settings/ServiceBehaviorTab";
 import { useAuth } from "@/src/contexts/AuthContext";
@@ -22,7 +23,7 @@ import {
   useOnline,
   type SettingsAboutDependency,
 } from "@hosanna/ui";
-import { AppWindow, Church, CloudOff, Info, Users, Zap } from "lucide-react";
+import { AppWindow, CalendarDays, Church, CloudOff, Info, Users, Zap } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 const PLANNING_DEPENDENCIES: SettingsAboutDependency[] = [
@@ -68,6 +69,11 @@ export function SettingsPage() {
       icon: <Church className="w-4 h-4" />,
     },
     {
+      id: "eventTypes" as const,
+      label: t("settings.tabs.eventTypes"),
+      icon: <CalendarDays className="w-4 h-4" />,
+    },
+    {
       id: "responsibilities" as const,
       label: t("settings.tabs.responsibilities"),
       icon: <Users className="w-4 h-4" />,
@@ -92,7 +98,8 @@ export function SettingsPage() {
   }));
 
   const orgTabReadOnly =
-    !canManage && (activeTab === "services" || activeTab === "responsibilities");
+    !canManage &&
+    (activeTab === "services" || activeTab === "eventTypes" || activeTab === "responsibilities");
 
   return (
     <div className="h-full w-full overflow-y-auto bg-m3-bg text-m3-text p-6">
@@ -129,6 +136,7 @@ export function SettingsPage() {
         <div className="pt-2 pb-12">
           <ApplicationTab active={activeTab === "app"} />
           <ServiceBehaviorTab active={activeTab === "services"} />
+          <EventTypesTab active={activeTab === "eventTypes"} />
           <ResponsibilitiesTab active={activeTab === "responsibilities"} />
           <SettingsFeaturesTab
             active={activeTab === "features"}

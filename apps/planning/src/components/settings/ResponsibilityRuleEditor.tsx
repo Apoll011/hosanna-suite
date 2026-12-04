@@ -33,6 +33,7 @@ interface AssignmentRuleEditorProps {
   expanded: boolean;
   disabled: boolean;
   members: Array<{ id: string; name: string }>;
+  eventTypes: string[];
   defaultPool: ResponsibilityRulePool;
   onToggle: () => void;
   onChange: (rule: ResponsibilityAssignmentRule) => void;
@@ -47,6 +48,7 @@ export function ResponsibilityRuleEditor({
   expanded,
   disabled,
   members,
+  eventTypes,
   defaultPool,
   onToggle,
   onChange,
@@ -290,19 +292,26 @@ export function ResponsibilityRuleEditor({
                   </div>
                 )}
                 {rule.conditionType === "eventType" && (
-                  <Input
-                    label={t("settings.responsibilities.ruleEventTypes")}
-                    value={rule.conditions.eventTypes?.join(", ") ?? ""}
-                    placeholder={t("settings.responsibilities.eventTypePlaceholder")}
-                    onChange={(event) => {
-                      const eventTypes = event.target.value
-                        .split(",")
-                        .map((value) => value.trim())
-                        .filter(Boolean);
-                      updateConditions({ eventTypes: eventTypes.length ? eventTypes : undefined });
-                    }}
-                    disabled={disabled}
-                  />
+                  <div className="space-y-1.5">
+                    <span className="text-label">
+                      {t("settings.responsibilities.ruleEventTypes")}
+                    </span>
+                    <SpringDropdown
+                      ariaLabel={t("settings.responsibilities.ruleEventTypes")}
+                      options={eventTypes.map((type) => ({ id: type, label: type }))}
+                      mode="multiple"
+                      selected={rule.conditions.eventTypes ?? []}
+                      allLabel={t("settings.responsibilities.chooseEventType")}
+                      onChange={(selected) =>
+                        updateConditions({ eventTypes: selected.length ? selected : undefined })
+                      }
+                      disabled={disabled || eventTypes.length === 0}
+                      className="w-full"
+                    />
+                    {eventTypes.length === 0 && (
+                      <p className="text-caption">{t("settings.responsibilities.noEventTypes")}</p>
+                    )}
+                  </div>
                 )}
                 {rule.conditionType === "dateRange" && (
                   <div className="grid gap-3 sm:grid-cols-2">

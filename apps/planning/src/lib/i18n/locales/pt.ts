@@ -91,10 +91,11 @@ export const pt = {
     },
   },
   settings: {
-    pageDesc: "Preferências da aplicação, valores dos cultos e responsabilidades da agenda.",
+    pageDesc: "Preferências da aplicação, tipos de evento, valores dos cultos e responsabilidades.",
     tabs: {
       app: "Aplicação",
       services: "Cultos",
+      eventTypes: "Tipos de evento",
       responsibilities: "Responsabilidades",
       features: "Funcionalidades & Suporte",
       about: "Sobre",
@@ -149,7 +150,10 @@ export const pt = {
       pageDesc: "Hora habitual, semana e comportamento ao editar cultos.",
       usualStartTime: "Hora habitual de início do culto",
       usualStartTimeDesc:
-        "Hora proposta para eventos do tipo Culto Dominical e usada na impressão quando não há evento de agenda ligado.",
+        "Hora proposta para eventos com o tipo predefinido do culto e usada na impressão quando não há evento de agenda ligado.",
+      defaultEventType: "Tipo de evento predefinido para cultos",
+      defaultEventTypeDesc:
+        "Usado ao criar um evento associado ao culto. Pode alterá-lo no evento individual.",
       timingTitle: "Horário e Durações do Culto",
       timingDesc: "Hora de início e durações predefinidas ao criar cultos.",
       behaviorTitle: "Comportamento do Alinhamento e Culto",
@@ -169,6 +173,14 @@ export const pt = {
       durationsDesc:
         "Introduza os tempos médios em minutos e segundos para estimar a duração dos cultos.",
       sermonDesc: "Duração predefinida do momento de pregação ao montar um culto.",
+    },
+    eventTypes: {
+      title: "Tipos de evento",
+      description: "Gira as opções usadas nos eventos, predefinições de culto, regras e filtros.",
+      newType: "Novo tipo de evento",
+      add: "Adicionar tipo",
+      duplicate: "Este tipo de evento já existe.",
+      remove: "Remover {name}",
     },
     responsibilities: {
       pageDesc: "Funções da agenda que pode atribuir ao planear cultos.",
@@ -241,6 +253,7 @@ export const pt = {
       ruleEventTypes: "Tipo de evento",
       ruleEventTypesHint: "Corresponde a este tipo de evento.",
       eventTypePlaceholder: "Ex.: Culto dominical",
+      noEventTypes: "Adicione tipos de evento nas definições antes de criar esta regra.",
       chooseEventType: "Escolha um tipo de evento",
       chooseWeekdays: "Escolha os dias",
       chooseDateRange: "Defina um intervalo de datas",

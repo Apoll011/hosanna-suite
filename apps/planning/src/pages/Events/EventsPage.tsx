@@ -22,7 +22,12 @@ import {
 } from "@hosanna/ui";
 import { collectEventMembers } from "@hosanna/workspace-data";
 import type { AgendaEvent, ResponsibilityCategory } from "@hosanna/workspace-data/types";
-import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
+import {
+  useAgenda,
+  useAgendaNotifications,
+  useOrgSettings,
+  useServices,
+} from "@hosanna/workspace-data/react";
 import {
   AlertTriangle,
   Calendar,
@@ -41,6 +46,11 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { DeleteEventModal } from "../../components/agenda/DeleteEventModal";
 import { todayKey, toDateKey } from "../../utils/serviceListModel";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "../../lib/eventTypes";
 import {
   buildEventListEntries,
   filterEventEntries,
@@ -83,6 +93,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   const setSearchQuery = context.setSearchQuery;
 
   const agenda = useAgenda();
+  const { settings: organizationSettings } = useOrgSettings();
   const { servicesQuery, updateService } = useServices(true);
   const { printEvent, printEvents } = usePrint();
   const { granted: canCreateEvent } = useCan("agenda.create");
@@ -201,7 +212,21 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     [allEntries, scope],
   );
   const summary = useMemo(() => summarizeEventEntries(scopeEntries, now), [now, scopeEntries]);
-  const eventTypes = useMemo(() => getEventTypes(scopeEntries), [scopeEntries]);
+  const eventTypes = useMemo(
+    () =>
+      resolveEventTypes(organizationSettings.agenda.eventTypes, getDefaultEventTypes(t), [
+        ...getEventTypes(allEntries),
+        ...agenda.events.map((event) => event.type),
+        ...(organizationSettings.agenda.eventTypes === undefined
+          ? [organizationSettings.services.defaultEventType]
+          : []),
+      ]),
+    [agenda.events, allEntries, organizationSettings.agenda.eventTypes, t],
+  );
+  const defaultEventType = resolveDefaultEventType(
+    organizationSettings.services.defaultEventType,
+    eventTypes,
+  );
 
   const filteredEntries = useMemo(
     () =>
@@ -855,6 +880,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         submitLabel={t("agenda.createEvent")}
         services={servicesQuery.data ?? []}
         servicesLoading={servicesQuery.isLoading}
+        eventTypes={eventTypes}
+        defaultType={defaultEventType}
+        usualStartTime={organizationSettings.services.usualStartTime}
         initial={{ date: todayKey(now) }}
         locale={locale}
       />
@@ -867,6 +895,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         submitLabel={t("common.save")}
         services={servicesQuery.data ?? []}
         servicesLoading={servicesQuery.isLoading}
+        eventTypes={eventTypes}
+        defaultType={defaultEventType}
+        usualStartTime={organizationSettings.services.usualStartTime}
         initial={
           editTarget
             ? {

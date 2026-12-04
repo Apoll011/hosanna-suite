@@ -18,7 +18,7 @@ import {
   Surface,
   useCan,
 } from "@hosanna/ui";
-import { useResponsibilities } from "@hosanna/workspace-data/react";
+import { useOrgSettings, useResponsibilities } from "@hosanna/workspace-data/react";
 import type {
   DelegationStrategyId,
   ResponsibilityAssignmentRule,
@@ -43,6 +43,7 @@ import React, { useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 import { getEligibleResponsibilityMemberIds } from "../../lib/responsibilityEligibility";
+import { getDefaultEventTypes, resolveEventTypes } from "../../lib/eventTypes";
 import { AvoidTogetherEditor } from "./AvoidTogetherEditor";
 import { ResponsibilityPoolDrawer } from "./ResponsibilityPoolDrawer";
 import { ResponsibilityRuleEditor } from "./ResponsibilityRuleEditor";
@@ -80,6 +81,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const { organization, teams } = useAuth();
   const { t, tc } = useI18n();
   const { showToast } = useSync();
+  const { settings: organizationSettings } = useOrgSettings();
   const [showArchived, setShowArchived] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("");
@@ -97,6 +99,11 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const [poolDrawerOpen, setPoolDrawerOpen] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [attemptedSave, setAttemptedSave] = useState(false);
+  const eventTypes = resolveEventTypes(
+    organizationSettings.agenda.eventTypes,
+    getDefaultEventTypes(t),
+    assignmentRules.flatMap((rule) => rule.conditions.eventTypes ?? []),
+  );
   const { responsibilities, isLoading, isSaving, create, update, archive, restore, reorder } =
     useResponsibilities({ includeArchived: showArchived });
   const { granted: canUpdateResponsibilities, loading: updateLoading } =
@@ -839,6 +846,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                         disabled={editorDisabled}
                         members={eligibleMembers}
                         defaultPool={defaultPool}
+                        eventTypes={eventTypes}
                         onToggle={() =>
                           setExpandedRuleId((current) => (current === rule.id ? null : rule.id))
                         }

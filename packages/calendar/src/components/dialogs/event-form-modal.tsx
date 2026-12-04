@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Button, Input, Modal } from "@hosanna/ui";
+import { Button, Input, Modal, SpringDropdown } from "@hosanna/ui";
 import {
   Calendar,
   Clock,
@@ -10,7 +10,6 @@ import {
   MapPin,
   Minus,
   Plus,
-  Tag,
   Trash2,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
@@ -106,6 +105,8 @@ export interface EventFormModalProps {
   services?: Service[];
   servicesLoading?: boolean;
   usualStartTime?: string;
+  defaultType?: string;
+  eventTypes?: string[];
   locale?: string;
 }
 
@@ -138,12 +139,15 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   services = [],
   servicesLoading = false,
   usualStartTime = "10:00",
+  defaultType: configuredDefaultType,
+  eventTypes: configuredEventTypes,
   locale,
 }) => {
   const t = calendarT(locale);
   const resolvedTitle = title ?? t("agenda.newEvent");
   const resolvedSubmitLabel = submitLabel ?? t("common.save");
-  const defaultType = t("agenda.eventTypes.sundayService");
+  const defaultType = configuredDefaultType ?? t("agenda.eventTypes.sundayService");
+  const eventTypes = configuredEventTypes ?? EVENT_TYPE_PRESET_KEYS.map((key) => t(key));
   const [form, setForm] = useState<EventFormValue>(() =>
     emptyEventForm(initial, usualStartTime, defaultType),
   );
@@ -159,6 +163,9 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
 
   const titleIsEmpty = form.title.trim().length === 0;
   const showTitleError = titleTouched && titleIsEmpty;
+  const eventTypeOptions = Array.from(
+    new Set([...eventTypes, defaultType, form.type].filter(Boolean)),
+  );
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -265,25 +272,16 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             )}
           </div>
 
-          <div>
-            <FieldLabel htmlFor="event-type">{t("agenda.type")}</FieldLabel>
-            <div className="relative">
-              <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
-              <input
-                id="event-type"
-                list="agenda-event-types"
-                value={form.type}
-                onChange={(e) => setForm((f) => ({ ...f, type: e.target.value }))}
-                placeholder={t("agenda.typePlaceholder")}
-                className={fieldInputClass}
-              />
-              <datalist id="agenda-event-types">
-                {EVENT_TYPE_PRESET_KEYS.map((key) => {
-                  const label = t(key);
-                  return <option key={key} value={label} />;
-                })}
-              </datalist>
-            </div>
+          <div className="space-y-1.5">
+            <span className="text-label">{t("agenda.type")}</span>
+            <SpringDropdown
+              ariaLabel={t("agenda.type")}
+              options={eventTypeOptions.map((type) => ({ id: type, label: type }))}
+              mode="single"
+              selected={form.type}
+              onChange={(type) => setForm((current) => ({ ...current, type }))}
+              className="w-full"
+            />
           </div>
 
           {/* Color Picker */}
