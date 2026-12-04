@@ -9,8 +9,9 @@ import type {
   ResponsibilityAssignmentRule,
   ResponsibilityRulePool,
 } from "@hosanna/workspace-data/types";
-import { ArrowDown, ArrowUp, ChevronDown, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, UserPlus, X } from "lucide-react";
 import React, { useEffect, useId, useRef } from "react";
+import { AvoidTogetherEditor } from "./AvoidTogetherEditor";
 
 type Strategy = ResponsibilityAssignmentRule["strategy"];
 
@@ -32,7 +33,6 @@ interface AssignmentRuleEditorProps {
   expanded: boolean;
   disabled: boolean;
   members: Array<{ id: string; name: string }>;
-  teams: Array<{ id: string; name: string }>;
   defaultPool: ResponsibilityRulePool;
   onToggle: () => void;
   onChange: (rule: ResponsibilityAssignmentRule) => void;
@@ -47,7 +47,6 @@ export function ResponsibilityRuleEditor({
   expanded,
   disabled,
   members,
-  teams,
   defaultPool,
   onToggle,
   onChange,
@@ -74,22 +73,32 @@ export function ResponsibilityRuleEditor({
   }, [expanded, onToggle]);
 
   const setStrategy = (strategy: Strategy) => {
+    const avoidTogether = Array.isArray(rule.strategyConfig.avoidTogether)
+      ? rule.strategyConfig.avoidTogether
+      : undefined;
     const strategyConfig: ResponsibilityAssignmentRule["strategyConfig"] =
       strategy === "rotate"
-        ? { count: 1 }
-        : strategy === "fixed"
-          ? { memberId: "" }
-          : strategy === "periodRotate"
-            ? {
-                period: "month" as const,
-                interval: 1,
-                anchorDate: new Date().toISOString().slice(0, 10),
-                sequence: [],
-              }
-            : {};
+        ? { count: 1, ...(avoidTogether ? { avoidTogether } : {}) }
+        : strategy === "all"
+          ? avoidTogether
+            ? { avoidTogether }
+            : {}
+          : strategy === "fixed"
+            ? { memberId: members[0]?.id ?? "" }
+            : strategy === "periodRotate"
+              ? {
+                  period: "month" as const,
+                  interval: 1,
+                  anchorDate: new Date().toISOString().slice(0, 10),
+                  sequence: [],
+                }
+              : {};
     const pool =
       strategy === "fixed" || strategy === "periodRotate"
-        ? { teamIds: [], memberIds: [] }
+        ? {
+            teamIds: [],
+            memberIds: strategy === "fixed" && members[0] ? [members[0].id] : [],
+          }
         : rule.strategy === "fixed" || rule.strategy === "periodRotate"
           ? undefined
           : rule.pool;
@@ -215,7 +224,10 @@ export function ResponsibilityRuleEditor({
           >
             <header className="flex items-start justify-between gap-3 border-b border-m3-border px-5 py-4 sm:px-6">
               <div className="min-w-0">
-                <p className="text-label">{t("settings.responsibilities.rulesTitle")}</p>
+                <p className="flex items-center gap-1.5 text-label">
+                  <UserPlus className="h-3.5 w-3.5 shrink-0 text-m3-primary" aria-hidden="true" />
+                  <span>{t("settings.responsibilities.rulesTitle")}</span>
+                </p>
                 <h2 id={titleId} className="mt-1 truncate text-title text-m3-text">
                   {rule.name || t("settings.responsibilities.newRule")}
                 </h2>
@@ -350,137 +362,34 @@ export function ResponsibilityRuleEditor({
                       }
                       disabled={disabled}
                     />
-                    <div className="space-y-2 border-t border-m3-border pt-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-medium text-m3-text">
-                            {t("settings.responsibilities.avoidTogether")}
-                          </p>
-                          <p className="mt-0.5 text-caption">
-                            {t("settings.responsibilities.avoidTogetherHint")}
-                          </p>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={
-                            disabled ||
-                            members.length < 2 ||
-                            Number(rule.strategyConfig.count ?? 1) < 2
-                          }
-                          onClick={() => {
-                            const existing = avoidTogether;
-                            const candidates = members.filter(
-                              (member) => !existing.some((pair) => pair.includes(member.id)),
-                            );
-                            const available = candidates.length >= 2 ? candidates : members;
-                            if (available.length < 2) return;
-                            onChange({
-                              ...rule,
-                              strategyConfig: {
-                                ...rule.strategyConfig,
-                                avoidTogether: [...existing, [available[0]!.id, available[1]!.id]],
-                              },
-                            });
-                          }}
-                        >
-                          {t("settings.responsibilities.addAvoidPair")}
-                        </Button>
-                      </div>
-                      {avoidTogether.map((pair, index) => {
-                        const pairs = avoidTogether;
-                        return (
-                          <div
-                            key={`avoid-pair-${index}`}
-                            className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2"
-                          >
-                            {[0, 1].map((side) => {
-                              const selectedId = pair[side];
-                              const excludedId = pair[side === 0 ? 1 : 0];
-                              return (
-                                <React.Fragment key={side}>
-                                  {side === 1 && (
-                                    <span className="text-xs text-m3-secondary">
-                                      {t("settings.responsibilities.notWith")}
-                                    </span>
-                                  )}
-                                  <SpringDropdown
-                                    ariaLabel={`${t("settings.responsibilities.avoidTogether")} ${side + 1}`}
-                                    options={members
-                                      .filter(
-                                        (member) =>
-                                          member.id === selectedId || member.id !== excludedId,
-                                      )
-                                      .map((member) => ({
-                                        id: member.id,
-                                        label: member.name,
-                                      }))}
-                                    mode="single"
-                                    selected={selectedId}
-                                    onChange={(memberId) => {
-                                      const next = [...pairs];
-                                      const updated: [string, string] = [...pair];
-                                      updated[side as 0 | 1] = memberId;
-                                      next[index] = updated;
-                                      onChange({
-                                        ...rule,
-                                        strategyConfig: {
-                                          ...rule.strategyConfig,
-                                          avoidTogether: next,
-                                        },
-                                      });
-                                    }}
-                                    disabled={disabled || members.length < 2}
-                                  />
-                                </React.Fragment>
-                              );
-                            })}
-                            <button
-                              type="button"
-                              aria-label={t("settings.responsibilities.removeAvoidPair")}
-                              disabled={disabled}
-                              onClick={() =>
-                                onChange({
-                                  ...rule,
-                                  strategyConfig: {
-                                    ...rule.strategyConfig,
-                                    avoidTogether: pairs.filter(
-                                      (_, pairIndex) => pairIndex !== index,
-                                    ),
-                                  },
-                                })
-                              }
-                              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-m3-secondary hover:bg-m3-danger/10 hover:text-m3-danger focus-visible:outline-2 focus-visible:outline-m3-danger disabled:cursor-not-allowed disabled:opacity-40"
-                            >
-                              <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
                   </>
                 )}
-                {rule.strategy === "fixed" && (
-                  <SpringDropdown
-                    ariaLabel={t("settings.responsibilities.fixedPerson")}
-                    options={members.map((member) => ({ id: member.id, label: member.name }))}
-                    mode="single"
-                    selected={
-                      typeof rule.strategyConfig.memberId === "string"
-                        ? rule.strategyConfig.memberId
-                        : (members[0]?.id ?? "")
-                    }
-                    onChange={(memberId) =>
-                      onChange({
-                        ...rule,
-                        pool: { teamIds: [], memberIds: [memberId] },
-                        strategyConfig: { memberId },
-                      })
-                    }
-                    disabled={disabled || members.length === 0}
-                  />
-                )}
+                {rule.strategy === "fixed" &&
+                  (members.length > 0 ? (
+                    <SpringDropdown
+                      ariaLabel={t("settings.responsibilities.fixedPerson")}
+                      options={members.map((member) => ({ id: member.id, label: member.name }))}
+                      mode="single"
+                      selected={
+                        typeof rule.strategyConfig.memberId === "string" &&
+                        members.some((member) => member.id === rule.strategyConfig.memberId)
+                          ? rule.strategyConfig.memberId
+                          : members[0]!.id
+                      }
+                      onChange={(memberId) =>
+                        onChange({
+                          ...rule,
+                          pool: { teamIds: [], memberIds: [memberId] },
+                          strategyConfig: { memberId },
+                        })
+                      }
+                      disabled={disabled}
+                    />
+                  ) : (
+                    <p className="text-sm text-m3-secondary">
+                      {t("settings.responsibilities.noEligibleMembers")}
+                    </p>
+                  ))}
                 {rule.strategy === "periodRotate" && (
                   <>
                     <SpringDropdown
@@ -604,74 +513,48 @@ export function ResponsibilityRuleEditor({
                         </p>
                       </div>
                     </div>
-                    <div className="mt-3 space-y-3">
-                      {[
-                        {
-                          kind: "member" as const,
-                          label: t("settings.responsibilities.poolTab.people"),
-                          items: members,
-                          selectedIds: (rule.pool ?? defaultPool).memberIds,
-                        },
-                        {
-                          kind: "team" as const,
-                          label: t("settings.responsibilities.poolTab.teams"),
-                          items: teams,
-                          selectedIds: (rule.pool ?? defaultPool).teamIds,
-                        },
-                      ].map((group) => (
-                        <div key={group.kind}>
-                          <p className="mb-1.5 text-xs font-medium text-m3-secondary">
-                            {group.label}
-                          </p>
-                          {group.items.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5">
-                              {group.items.map((item) => {
-                                const selected = group.selectedIds.includes(item.id);
-                                return (
-                                  <button
-                                    key={item.id}
-                                    type="button"
-                                    aria-pressed={selected}
-                                    disabled={disabled}
-                                    onClick={() => {
-                                      const source = rule.pool ?? {
-                                        teamIds: [...defaultPool.teamIds],
-                                        memberIds: [...defaultPool.memberIds],
-                                      };
-                                      const ids =
-                                        group.kind === "member" ? source.memberIds : source.teamIds;
-                                      const nextIds = selected
-                                        ? ids.filter((id) => id !== item.id)
-                                        : [...ids, item.id];
-                                      onChange({
-                                        ...rule,
-                                        pool:
-                                          group.kind === "member"
-                                            ? { ...source, memberIds: nextIds }
-                                            : { ...source, teamIds: nextIds },
-                                      });
-                                    }}
-                                    className={`min-h-9 cursor-pointer rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-                                      selected
-                                        ? "border-m3-primary/50 bg-m3-primary/10 text-m3-primary"
-                                        : "border-m3-border text-m3-secondary hover:bg-m3-hover"
-                                    }`}
-                                  >
-                                    {item.name}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          ) : (
-                            <p className="text-xs text-m3-secondary">
-                              {group.kind === "member"
-                                ? t("settings.responsibilities.noMembers")
-                                : t("settings.responsibilities.noTeams")}
-                            </p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
+                    <p className="mb-1.5 mt-3 text-xs font-medium text-m3-secondary">
+                      {t("settings.responsibilities.poolTab.people")}
+                    </p>
+                    {members.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {members.map((member) => {
+                          const selected = (rule.pool ?? defaultPool).memberIds.includes(member.id);
+                          return (
+                            <button
+                              key={member.id}
+                              type="button"
+                              aria-pressed={selected}
+                              disabled={disabled}
+                              onClick={() => {
+                                const source = rule.pool ?? {
+                                  teamIds: [],
+                                  memberIds: [...defaultPool.memberIds],
+                                };
+                                const nextIds = selected
+                                  ? source.memberIds.filter((id) => id !== member.id)
+                                  : [...source.memberIds, member.id];
+                                onChange({
+                                  ...rule,
+                                  pool: { teamIds: [], memberIds: nextIds },
+                                });
+                              }}
+                              className={`min-h-9 cursor-pointer rounded-md border px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
+                                selected
+                                  ? "border-m3-primary/50 bg-m3-primary/10 text-m3-primary"
+                                  : "border-m3-border text-m3-secondary hover:bg-m3-hover"
+                              }`}
+                            >
+                              {member.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-m3-secondary">
+                        {t("settings.responsibilities.noEligibleMembers")}
+                      </p>
+                    )}
                     {rule.pool && (
                       <Button
                         type="button"
@@ -685,6 +568,20 @@ export function ResponsibilityRuleEditor({
                       </Button>
                     )}
                   </div>
+                )}
+                {(rule.strategy === "all" || rule.strategy === "rotate") && (
+                  <AvoidTogetherEditor
+                    pairs={avoidTogether}
+                    members={members}
+                    disabled={disabled}
+                    enabled={rule.strategy === "all" || Number(rule.strategyConfig.count ?? 1) > 1}
+                    onChange={(pairs) =>
+                      onChange({
+                        ...rule,
+                        strategyConfig: { ...rule.strategyConfig, avoidTogether: pairs },
+                      })
+                    }
+                  />
                 )}
               </section>
             </div>

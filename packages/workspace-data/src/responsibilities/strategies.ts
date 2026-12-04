@@ -339,7 +339,14 @@ export function suggestAssignment(input: {
   const rule = findMatchingAssignmentRule(input.definition.assignmentRules, input.event);
   const strategyId = rule?.strategy ?? input.definition.strategy;
   const strategyConfig = rule?.strategyConfig ?? input.definition.strategyConfig;
-  const pool = rule?.pool ? (input.resolveRulePool?.(rule) ?? input.pool) : input.pool;
+  const resolvedRulePool = rule?.pool ? input.resolveRulePool?.(rule) : undefined;
+  const allowedMemberIds = new Set(input.pool.members.map((member) => member.memberId));
+  const pool = resolvedRulePool
+    ? {
+        ...resolvedRulePool,
+        members: resolvedRulePool.members.filter((member) => allowedMemberIds.has(member.memberId)),
+      }
+    : input.pool;
   const strategy = getDelegationStrategy(strategyId);
   const result = strategy.resolve({
     definition: { ...input.definition, strategy: strategyId, strategyConfig },
@@ -348,7 +355,36 @@ export function suggestAssignment(input: {
     history: input.history,
     unavailableMemberIds: input.unavailableMemberIds ?? [],
   });
-  return { ...result, strategy: strategyId, ...(rule ? { ruleId: rule.id } : {}) };
+  const avoidTogether = Array.isArray(strategyConfig.avoidTogether)
+    ? strategyConfig.avoidTogether.filter(
+        (pair): pair is [string, string] =>
+          Array.isArray(pair) &&
+          pair.length === 2 &&
+          typeof pair[0] === "string" &&
+          typeof pair[1] === "string",
+      )
+    : [];
+  const memberIds: string[] = [];
+  for (const memberId of result.memberIds) {
+    if (
+      memberIds.some((selectedId) =>
+        avoidTogether.some(
+          ([left, right]) =>
+            (left === memberId && right === selectedId) ||
+            (right === memberId && left === selectedId),
+        ),
+      )
+    ) {
+      continue;
+    }
+    memberIds.push(memberId);
+  }
+  return {
+    ...result,
+    memberIds,
+    strategy: strategyId,
+    ...(rule ? { ruleId: rule.id } : {}),
+  };
 }
 
 export function findMatchingAssignmentRule(

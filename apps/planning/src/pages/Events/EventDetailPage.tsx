@@ -5,6 +5,7 @@
 
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import { usePrint } from "@hosanna/print";
 import { Badge, Button, Spinner, Surface, Tabs, useCan } from "@hosanna/ui";
 import {
@@ -75,7 +76,7 @@ const EVENT_COLOR_CLASSES: Record<string, string> = {
 export const EventDetailPage: React.FC = () => {
   const { t, tc } = useI18n();
   const { id } = useParams<{ id: string }>();
-  const { organization } = useAuth();
+  const { organization, teams } = useAuth();
   const { navigate } = useAppNavigate();
   const agenda = useAgenda();
   const { servicesQuery, updateService } = useServices(true);
@@ -721,6 +722,14 @@ export const EventDetailPage: React.FC = () => {
           isOpen={Boolean(editingAssigneesFor)}
           onClose={() => setEditingAssigneesFor(null)}
           categoryLabel={categoriesById[editingAssigneesResponsibility.definitionId]?.label ?? ""}
+          eligibleMemberIds={getEligibleResponsibilityMemberIds(
+            categoriesById[editingAssigneesResponsibility.definitionId] ?? {
+              memberIds: [],
+              teamIds: [],
+            },
+            organization,
+            teams,
+          )}
           assignees={editingAssigneesResponsibility.assignees}
           manualSuggestions={agenda.manualAssignees}
           onSubmit={async (assignees) => {

@@ -137,6 +137,79 @@ describe("responsibility strategies", () => {
     assert.equal(result.reason, "rotate_limited_by_pair_rules");
   });
 
+  it("applies avoid-together pairs to the all strategy", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        strategy: "all",
+        strategyConfig: { avoidTogether: [["member-a", "member-c"]] },
+      },
+      pool: {
+        members: ["member-a", "member-b", "member-c"].map((memberId) => ({
+          memberId,
+          teamIds: [],
+        })),
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "event",
+        title: "Service",
+        date: "2026-12-13",
+        time: "10:00",
+        durationMinutes: 60,
+      },
+      history: [],
+    });
+
+    assert.deepEqual(result.memberIds, ["member-a", "member-b"]);
+  });
+
+  it("keeps a rule-specific pool within the responsibility's eligible pool", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              id: "weekday",
+              name: "Sunday",
+              conditionType: "weekday",
+              conditions: { weekdays: [0] },
+              pool: { teamIds: [], memberIds: ["member-b", "outside-pool"] },
+              strategy: "all",
+              strategyConfig: {},
+            },
+          ],
+        },
+      },
+      pool: {
+        members: ["member-a", "member-b"].map((memberId) => ({ memberId, teamIds: [] })),
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "event",
+        title: "Sunday",
+        date: "2026-12-13",
+        time: "10:00",
+        durationMinutes: 60,
+      },
+      history: [],
+      resolveRulePool: () => ({
+        members: ["member-b", "outside-pool"].map((memberId) => ({
+          memberId,
+          teamIds: [],
+        })),
+        missingTeamIds: [],
+        missingMemberIds: [],
+      }),
+    });
+
+    assert.deepEqual(result.memberIds, ["member-b"]);
+  });
+
   it("uses the first matching weekday rule and resolves its strategy and pool", () => {
     const result = suggestAssignment({
       definition: {

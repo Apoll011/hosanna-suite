@@ -14,6 +14,7 @@ interface AssigneeTagInputProps {
   assignees: Assignee[];
   onChange: (assignees: Assignee[]) => void;
   manualSuggestions?: Assignee[];
+  eligibleMemberIds?: string[];
 }
 
 type AssigneeView = {
@@ -28,6 +29,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   assignees,
   onChange,
   manualSuggestions = [],
+  eligibleMemberIds,
 }) => {
   const { organization } = useAuth();
   const { t } = useI18n();
@@ -60,13 +62,16 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   };
 
   const suggestions = useMemo(() => {
-    const members: AssigneeView[] = (organization?.members ?? []).map((member) => ({
-      value: { type: "member", memberId: member.id },
-      key: `member:${member.id}`,
-      name: member.user.name,
-      avatarUrl: member.user.image ?? undefined,
-      member: true,
-    }));
+    const eligible = eligibleMemberIds ? new Set(eligibleMemberIds) : null;
+    const members: AssigneeView[] = (organization?.members ?? [])
+      .filter((member) => !eligible || eligible.has(member.id))
+      .map((member) => ({
+        value: { type: "member", memberId: member.id },
+        key: `member:${member.id}`,
+        name: member.user.name,
+        avatarUrl: member.user.image ?? undefined,
+        member: true,
+      }));
     const knownNames = new Set(members.map((member) => member.name.trim().toLowerCase()));
     const external = manualSuggestions
       .filter(
@@ -75,7 +80,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
       )
       .map(toView);
     return [...members, ...external];
-  }, [manualSuggestions, memberById, organization?.members]);
+  }, [eligibleMemberIds, manualSuggestions, memberById, organization?.members]);
 
   const query = draft.trim().toLowerCase();
   const filtered = useMemo(
@@ -99,7 +104,9 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
     const name = draft.trim();
     if (!name) return;
     const member = (organization?.members ?? []).find(
-      (entry) => entry.user.name.trim().toLowerCase() === name.toLowerCase(),
+      (entry) =>
+        (!eligibleMemberIds || eligibleMemberIds.includes(entry.id)) &&
+        entry.user.name.trim().toLowerCase() === name.toLowerCase(),
     );
     addAssignee(member ? { type: "member", memberId: member.id } : { type: "external", name });
   };

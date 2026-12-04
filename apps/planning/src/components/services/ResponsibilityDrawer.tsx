@@ -4,11 +4,13 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import { Button, useFocusTrap, usePresence } from "@hosanna/ui";
 import type { Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { CheckCircle2, Plus, UserPlus, X } from "lucide-react";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useAuth } from "../../contexts/AuthContext";
 import { AssigneeTagInput } from "../agenda/AssigneeTagInput";
 
 interface ResponsibilityDrawerProps {
@@ -41,6 +43,7 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
+  const { organization, teams } = useAuth();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -91,6 +94,9 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
     ? preferredCategoryId
     : (available[0]?.id ?? "");
   const selectedCategory = available.find((category) => category.id === categoryId);
+  const eligibleMemberIds = selectedCategory
+    ? getEligibleResponsibilityMemberIds(selectedCategory, organization, teams)
+    : [];
   const SelectedIcon = ICON_MAP[selectedCategory?.icon ?? "custom"];
   const selectedColors = COLOR_MAP[selectedCategory?.color ?? "slate"];
 
@@ -225,6 +231,7 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
                       assignees={assignees}
                       onChange={setAssignees}
                       manualSuggestions={manualSuggestions}
+                      eligibleMemberIds={eligibleMemberIds}
                     />
                   </div>
                 </section>

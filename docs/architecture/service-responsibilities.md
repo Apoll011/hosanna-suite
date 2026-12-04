@@ -101,7 +101,8 @@ Field notes:
   church-authored code, only built-in strategy ids.
 - `assignmentRules` is a versioned JSON rule set. Rules are evaluated in stored
   order, and the first match supplies the strategy and optional pool. The
-  definition strategy is the fallback when no rule matches.
+  definition strategy is the default for all events when no conditional rule
+  matches.
 
 Uniqueness: enforce case-insensitive duplicate labels in the service layer
 among non-archived definitions. A database unique index on `(orgId, label)`
@@ -303,9 +304,16 @@ Built-ins:
 
 Assignment rules are version 1 and have one condition kind: weekday, event
 type, or date range. Weekdays use Sunday = 0 through Saturday = 6. A rule can
-choose its own member/team pool; otherwise it inherits the definition pool.
-The settings editor keeps conditions and assignment behavior separate: first
-choose when the rule applies, then the strategy and its options.
+narrow the definition's eligible people; it cannot add people outside that
+pool. Otherwise it inherits the definition pool. The settings editor keeps
+conditions and assignment behavior separate: first choose when the rule
+applies, then the strategy and its options. The definition-level strategy is
+the unconditional default, so a separate always-matching rule is unnecessary.
+
+`strategyConfig.avoidTogether` stores pairs of member ids excluded from the
+same multi-person suggestion. It applies to both `all` and `rotate`, at the
+definition default or on a matching conditional rule. The resolver never
+returns both members of a pair; it may return fewer people than requested.
 
 Rotation history remains derived from confirmed event assignments. Suggestions
 are transient, and a leader must confirm them. Confirmed assignments retain
@@ -331,9 +339,9 @@ Auto-fill flow:
 1. The event tab expands the definition pool from the member and team
    directory, filters out archived members and deleted teams.
 2. It awaits the availability provider (no-op today) for the event window.
-   3. It selects the first matching assignment rule, or uses the definition
-      strategy when no rule matches. A rule-specific pool replaces the
-      definition pool for that suggestion.
+    3. It selects the first matching assignment rule, or uses the definition
+       strategy when no rule matches. A rule-specific pool is intersected with
+       the definition pool for that suggestion.
 4. Suggestions are shown as unreviewed cards with the reason and the pool
    status. Nothing is written to the event and nothing is notified.
    5. The leader confirms one slot or all slots. Confirmation appends assignments

@@ -12,7 +12,32 @@ export const responsibilityStrategySchema = z.enum([
 
 const poolIdSchema = z.string().trim().min(1);
 
-const strategyConfigSchema = z.record(z.string(), z.unknown()).default({});
+const strategyConfigSchema = z
+  .record(z.string(), z.unknown())
+  .default({})
+  .superRefine((config, context) => {
+    if (
+      config.avoidTogether !== undefined &&
+      (!Array.isArray(config.avoidTogether) ||
+        config.avoidTogether.length > 100 ||
+        config.avoidTogether.some(
+          (pair) =>
+            !Array.isArray(pair) ||
+            pair.length !== 2 ||
+            typeof pair[0] !== "string" ||
+            !pair[0].trim() ||
+            typeof pair[1] !== "string" ||
+            !pair[1].trim() ||
+            pair[0] === pair[1],
+        ))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["avoidTogether"],
+        message: "avoidTogether must contain pairs of distinct member ids.",
+      });
+    }
+  });
 const dateSchema = z.iso.date();
 const rulePoolSchema = z.object({
   teamIds: z.array(poolIdSchema).max(500).default([]),
@@ -71,19 +96,8 @@ const assignmentRuleSchema = z
     }
     if (
       config.avoidTogether !== undefined &&
-      (rule.strategy !== "rotate" ||
-        !Array.isArray(config.avoidTogether) ||
-        config.avoidTogether.length > 100 ||
-        config.avoidTogether.some(
-          (pair) =>
-            !Array.isArray(pair) ||
-            pair.length !== 2 ||
-            typeof pair[0] !== "string" ||
-            !pair[0].trim() ||
-            typeof pair[1] !== "string" ||
-            !pair[1].trim() ||
-            pair[0] === pair[1],
-        ))
+      rule.strategy !== "rotate" &&
+      rule.strategy !== "all"
     ) {
       context.addIssue({
         code: "custom",

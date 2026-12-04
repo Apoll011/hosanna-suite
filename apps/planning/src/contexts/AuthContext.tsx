@@ -196,7 +196,13 @@ const DemoAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children })
     () => ({
       user,
       organization,
-      teams: [],
+      teams: (organization.teams ?? []).map((team) => ({
+        id: team.id,
+        name: team.name,
+        userIds: (organization.members ?? [])
+          .filter((member) => member.teamId === team.id)
+          .map((member) => member.userId),
+      })),
       organizations: [organization],
       hasAcceptedTrial: true,
       isAuthenticated: true,

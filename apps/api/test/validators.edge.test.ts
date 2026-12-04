@@ -134,7 +134,7 @@ describe("responsibility assignment rules", () => {
     );
   });
 
-  it("accepts distinct rotate exclusions and rejects a person paired with themself", () => {
+  it("accepts avoid-together pairs for multi-person rules and rejects self-pairs", () => {
     const rotateRule = base.assignmentRules.rules[0];
     assert.equal(
       createResponsibilitySchema.safeParse({
@@ -151,6 +151,22 @@ describe("responsibility assignment rules", () => {
                   ["member-d", "member-e"],
                 ],
               },
+            },
+          ],
+        },
+      }).success,
+      true,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...rotateRule,
+              strategy: "all",
+              strategyConfig: { avoidTogether: [["member-b", "member-c"]] },
             },
           ],
         },

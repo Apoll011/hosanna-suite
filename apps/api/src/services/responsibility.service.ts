@@ -64,11 +64,43 @@ function uniqueIds(ids: string[]): string[] {
   return [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
 }
 
+function normalizeAvoidTogether(config: Record<string, unknown>) {
+  const raw = config.avoidTogether;
+  if (raw === undefined) return {};
+  if (
+    !Array.isArray(raw) ||
+    raw.length > 100 ||
+    raw.some(
+      (pair) =>
+        !Array.isArray(pair) ||
+        pair.length !== 2 ||
+        typeof pair[0] !== "string" ||
+        !pair[0].trim() ||
+        typeof pair[1] !== "string" ||
+        !pair[1].trim() ||
+        pair[0] === pair[1],
+    )
+  ) {
+    throw AppError.badRequest("strategyConfig.avoidTogether must contain distinct member pairs.", {
+      field: "strategyConfig.avoidTogether",
+    });
+  }
+  const seen = new Set<string>();
+  const pairs = (raw as [string, string][]).filter(([left, right]) => {
+    const key = [left, right].sort().join("\u0000");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  return { avoidTogether: pairs };
+}
+
 function normalizeStrategyConfig(strategy: string, config: unknown): Record<string, unknown> {
   if (!config || typeof config !== "object") return {};
 
   const rawConfig = config as Record<string, unknown>;
-  if (strategy === "manual" || strategy === "all") return {};
+  if (strategy === "manual") return {};
+  if (strategy === "all") return normalizeAvoidTogether(rawConfig);
   if (strategy === "fixed") {
     if (typeof rawConfig.memberId !== "string" || !rawConfig.memberId.trim()) {
       throw AppError.badRequest("strategyConfig.memberId is required for fixed assignment.", {
@@ -103,7 +135,7 @@ function normalizeStrategyConfig(strategy: string, config: unknown): Record<stri
   if (strategy !== "rotate") return {};
 
   const raw = rawConfig.count;
-  if (raw === undefined || raw === null || raw === "") return {};
+  if (raw === undefined || raw === null || raw === "") return normalizeAvoidTogether(rawConfig);
 
   const count = Number(raw);
   if (!Number.isInteger(count) || count < 1 || count > MAX_ROTATE_COUNT) {
@@ -112,7 +144,7 @@ function normalizeStrategyConfig(strategy: string, config: unknown): Record<stri
       { field: "strategyConfig.count" },
     );
   }
-  return { count };
+  return { count, ...normalizeAvoidTogether(rawConfig) };
 }
 
 export class ResponsibilityService {
@@ -370,13 +402,24 @@ export class ResponsibilityService {
         ? [rule.strategyConfig.memberId]
         : []),
       ...(rule.strategy === "periodRotate" ? (rule.strategyConfig?.sequence ?? []) : []),
-      ...(rule.strategy === "rotate" ? (rule.strategyConfig?.avoidTogether ?? []).flat() : []),
+      ...(rule.strategy === "rotate" || rule.strategy === "all"
+        ? (rule.strategyConfig?.avoidTogether ?? []).flat()
+        : []),
     ]);
   }
 
   private strategyMemberIds(strategy: string, config: unknown): string[] {
-    if (strategy !== "fixed" || !config || typeof config !== "object") return [];
-    const memberId = (config as { memberId?: unknown }).memberId;
-    return typeof memberId === "string" ? [memberId] : [];
+    if (!config || typeof config !== "object") return [];
+    const raw = config as { memberId?: unknown; avoidTogether?: unknown };
+    return [
+      ...(strategy === "fixed" && typeof raw.memberId === "string" ? [raw.memberId] : []),
+      ...(strategy === "all" || strategy === "rotate"
+        ? Array.isArray(raw.avoidTogether)
+          ? raw.avoidTogether.flatMap((pair) =>
+              Array.isArray(pair) ? pair.filter((id): id is string => typeof id === "string") : [],
+            )
+          : []
+        : []),
+    ];
   }
 }

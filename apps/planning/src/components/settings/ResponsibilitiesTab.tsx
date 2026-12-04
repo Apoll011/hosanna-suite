@@ -13,6 +13,7 @@ import {
   ContextMenuSeparator,
   ContextMenuSurface,
   Input,
+  SpringDropdown,
   Spinner,
   Surface,
   useCan,
@@ -24,6 +25,7 @@ import type {
   ResponsibilityCategory,
   ResponsibilityColor,
   ResponsibilityIconKey,
+  ResponsibilityStrategyConfig,
 } from "@hosanna/workspace-data/types";
 import {
   Archive,
@@ -40,6 +42,8 @@ import {
 import React, { useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
+import { getEligibleResponsibilityMemberIds } from "../../lib/responsibilityEligibility";
+import { AvoidTogetherEditor } from "./AvoidTogetherEditor";
 import { ResponsibilityPoolDrawer } from "./ResponsibilityPoolDrawer";
 import { ResponsibilityRuleEditor } from "./ResponsibilityRuleEditor";
 
@@ -48,6 +52,7 @@ export interface ResponsibilitiesTabProps {
 }
 
 type ResponsibilityStrategy = DelegationStrategyId;
+const STRATEGIES: ResponsibilityStrategy[] = ["manual", "all", "rotate", "fixed", "periodRotate"];
 const ICON_OPTIONS: ResponsibilityIconKey[] = [
   "mic",
   "music",
@@ -71,9 +76,8 @@ const COLOR_OPTIONS: ResponsibilityColor[] = [
   "slate",
 ];
 
-const STRATEGIES: ResponsibilityStrategy[] = ["manual", "all", "rotate"];
 export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active }) => {
-  const { organization } = useAuth();
+  const { organization, teams } = useAuth();
   const { t, tc } = useI18n();
   const { showToast } = useSync();
   const [showArchived, setShowArchived] = useState(false);
@@ -86,7 +90,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const [teamIds, setTeamIds] = useState<string[]>([]);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [strategy, setStrategy] = useState<ResponsibilityStrategy>("manual");
-  const [rotateCount, setRotateCount] = useState(1);
+  const [strategyConfig, setStrategyConfig] = useState<ResponsibilityStrategyConfig>({});
   const [assignmentRules, setAssignmentRules] = useState<ResponsibilityAssignmentRule[]>([]);
   const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
   const [choosingRuleType, setChoosingRuleType] = useState(false);
@@ -129,10 +133,45 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
         (!Array.isArray(rule.strategyConfig.sequence) ||
           rule.strategyConfig.sequence.length === 0)),
   );
+  const selectedTeamUserIds = new Set(
+    teams.filter((team) => teamIds.includes(team.id)).flatMap((team) => team.userIds),
+  );
+  const eligibleMembers = (organization.members ?? [])
+    .filter((member) => memberIds.includes(member.id) || selectedTeamUserIds.has(member.userId))
+    .map((member) => ({ id: member.id, name: member.user.name }));
+  const eligibleMemberIds = new Set(eligibleMembers.map((member) => member.id));
+  const defaultPool = { teamIds: [], memberIds: eligibleMembers.map((member) => member.id) };
+  const hasIncompleteDefaultStrategy =
+    (strategy === "fixed" &&
+      (typeof strategyConfig.memberId !== "string" ||
+        !eligibleMemberIds.has(strategyConfig.memberId))) ||
+    (strategy === "periodRotate" &&
+      strategyConfig.period !== "week" &&
+      strategyConfig.period !== "month" &&
+      strategyConfig.period !== "days") ||
+    (strategy === "periodRotate" &&
+      (typeof strategyConfig.anchorDate !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(strategyConfig.anchorDate))) ||
+    (strategy === "periodRotate" &&
+      (!Number.isInteger(strategyConfig.interval) ||
+        Number(strategyConfig.interval) < 1 ||
+        Number(strategyConfig.interval) > 366)) ||
+    (strategy === "periodRotate" &&
+      (!Array.isArray(strategyConfig.sequence) ||
+        !strategyConfig.sequence.some((id) => eligibleMemberIds.has(id))));
+  const hasIneligibleRuleStrategy = assignmentRules.some(
+    (rule) =>
+      (rule.strategy === "fixed" &&
+        (typeof rule.strategyConfig.memberId !== "string" ||
+          !eligibleMemberIds.has(rule.strategyConfig.memberId))) ||
+      (rule.strategy === "periodRotate" &&
+        (!Array.isArray(rule.strategyConfig.sequence) ||
+          !rule.strategyConfig.sequence.some((id) => eligibleMemberIds.has(id)))),
+  );
   const Icon = ICON_MAP[icon];
   const selectedColors = COLOR_MAP[color];
   const selectedPoolItems = [
-    ...(organization.teams ?? [])
+    ...teams
       .filter((team) => teamIds.includes(team.id))
       .map((team) => ({ id: team.id, name: team.name, kind: "team" as const })),
     ...(organization.members ?? [])
@@ -154,7 +193,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setTeamIds([]);
     setMemberIds([]);
     setStrategy("manual");
-    setRotateCount(1);
+    setStrategyConfig({});
     setAssignmentRules([]);
     setExpandedRuleId(null);
     setChoosingRuleType(false);
@@ -173,8 +212,72 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setTeamIds(entry.teamIds);
     setMemberIds(entry.memberIds);
     setStrategy(entry.strategy);
-    setRotateCount(entry.strategyConfig.count ?? 1);
-    setAssignmentRules(entry.assignmentRules?.version === 1 ? entry.assignmentRules.rules : []);
+    const eligible = new Set(getEligibleResponsibilityMemberIds(entry, organization, teams));
+    setStrategyConfig({
+      ...entry.strategyConfig,
+      ...(Array.isArray(entry.strategyConfig.sequence)
+        ? { sequence: entry.strategyConfig.sequence.filter((id) => eligible.has(id)) }
+        : {}),
+      ...(Array.isArray(entry.strategyConfig.avoidTogether)
+        ? {
+            avoidTogether: entry.strategyConfig.avoidTogether.filter(
+              (pair): pair is [string, string] =>
+                Array.isArray(pair) &&
+                pair.length === 2 &&
+                typeof pair[0] === "string" &&
+                typeof pair[1] === "string" &&
+                eligible.has(pair[0]) &&
+                eligible.has(pair[1]),
+            ),
+          }
+        : {}),
+      ...(typeof entry.strategyConfig.memberId === "string" &&
+      !eligible.has(entry.strategyConfig.memberId)
+        ? { memberId: "" }
+        : {}),
+    });
+    setAssignmentRules(
+      entry.assignmentRules?.version === 1
+        ? entry.assignmentRules.rules.map((rule) => ({
+            ...rule,
+            pool: rule.pool
+              ? {
+                  teamIds: [],
+                  memberIds: getEligibleResponsibilityMemberIds(
+                    rule.pool,
+                    organization,
+                    teams,
+                  ).filter((id) => eligible.has(id)),
+                }
+              : undefined,
+            strategyConfig: {
+              ...rule.strategyConfig,
+              ...(Array.isArray(rule.strategyConfig.sequence)
+                ? {
+                    sequence: rule.strategyConfig.sequence.filter((id) => eligible.has(id)),
+                  }
+                : {}),
+              ...(Array.isArray(rule.strategyConfig.avoidTogether)
+                ? {
+                    avoidTogether: rule.strategyConfig.avoidTogether.filter(
+                      (pair): pair is [string, string] =>
+                        Array.isArray(pair) &&
+                        pair.length === 2 &&
+                        typeof pair[0] === "string" &&
+                        typeof pair[1] === "string" &&
+                        eligible.has(pair[0]) &&
+                        eligible.has(pair[1]),
+                    ),
+                  }
+                : {}),
+              ...(typeof rule.strategyConfig.memberId === "string" &&
+              !eligible.has(rule.strategyConfig.memberId)
+                ? { memberId: "" }
+                : {}),
+            },
+          }))
+        : [],
+    );
     setExpandedRuleId(null);
     setPoolDrawerOpen(false);
     setShowAdvanced(Boolean(entry.description || entry.instructions));
@@ -219,6 +322,26 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setAttemptedSave(true);
     if (!label.trim() || editorDisabled) return;
     try {
+      const eligibleIds = new Set(eligibleMembers.map((member) => member.id));
+      const savedStrategyConfig = {
+        ...strategyConfig,
+        ...(Array.isArray(strategyConfig.sequence)
+          ? { sequence: strategyConfig.sequence.filter((id) => eligibleIds.has(id)) }
+          : {}),
+        ...(Array.isArray(strategyConfig.avoidTogether)
+          ? {
+              avoidTogether: strategyConfig.avoidTogether.filter(
+                (pair): pair is [string, string] =>
+                  Array.isArray(pair) &&
+                  pair.length === 2 &&
+                  typeof pair[0] === "string" &&
+                  typeof pair[1] === "string" &&
+                  eligibleIds.has(pair[0]) &&
+                  eligibleIds.has(pair[1]),
+              ),
+            }
+          : {}),
+      };
       const payload = {
         label: label.trim(),
         icon,
@@ -228,7 +351,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
         teamIds,
         memberIds,
         strategy,
-        strategyConfig: strategy === "rotate" ? { count: rotateCount } : {},
+        strategyConfig: savedStrategyConfig,
         assignmentRules: { version: 1 as const, rules: assignmentRules },
       };
       if (editingId) {
@@ -284,7 +407,13 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
               size="sm"
               type="submit"
               form="responsibility-definition-form"
-              disabled={!label.trim() || editorDisabled || hasIncompleteRule}
+              disabled={
+                !label.trim() ||
+                editorDisabled ||
+                hasIncompleteRule ||
+                hasIncompleteDefaultStrategy ||
+                hasIneligibleRuleStrategy
+              }
               isLoading={isSaving}
               icon={
                 editing ? (
@@ -440,6 +569,208 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                 )}
               </section>
 
+              <section className="space-y-3 border-t border-m3-border pt-6">
+                <div>
+                  <h4 className="text-sm font-semibold text-m3-text">
+                    {t("settings.responsibilities.defaultStrategyTitle")}
+                  </h4>
+                  <p className="mt-1 text-caption">
+                    {t("settings.responsibilities.defaultStrategyHint")}
+                  </p>
+                </div>
+                <SpringDropdown
+                  ariaLabel={t("settings.responsibilities.defaultStrategyTitle")}
+                  options={STRATEGIES.map((value) => ({
+                    id: value,
+                    label: t(`settings.responsibilities.strategy.${value}`),
+                  }))}
+                  mode="single"
+                  selected={strategy}
+                  onChange={(value) => {
+                    setStrategy(value);
+                    setStrategyConfig((current) => ({
+                      ...current,
+                      ...(value === "rotate" ? { count: current.count ?? 1 } : {}),
+                      ...(value === "fixed"
+                        ? { memberId: current.memberId ?? eligibleMembers[0]?.id ?? "" }
+                        : {}),
+                      ...(value === "periodRotate"
+                        ? {
+                            period: current.period ?? "month",
+                            interval: current.interval ?? 1,
+                            anchorDate: current.anchorDate ?? new Date().toISOString().slice(0, 10),
+                            sequence: current.sequence ?? [],
+                          }
+                        : {}),
+                    }));
+                  }}
+                  disabled={editorDisabled}
+                />
+                {strategy === "rotate" && (
+                  <Input
+                    type="number"
+                    min={1}
+                    max={50}
+                    label={t("settings.responsibilities.rotateCount")}
+                    value={Number(strategyConfig.count ?? 1)}
+                    onChange={(event) =>
+                      setStrategyConfig((current) => ({
+                        ...current,
+                        count: Math.min(50, Math.max(1, Number(event.target.value) || 1)),
+                      }))
+                    }
+                    disabled={editorDisabled}
+                  />
+                )}
+                {(strategy === "all" || strategy === "rotate") && (
+                  <AvoidTogetherEditor
+                    pairs={
+                      Array.isArray(strategyConfig.avoidTogether)
+                        ? strategyConfig.avoidTogether.filter(
+                            (pair): pair is [string, string] =>
+                              Array.isArray(pair) &&
+                              pair.length === 2 &&
+                              typeof pair[0] === "string" &&
+                              typeof pair[1] === "string",
+                          )
+                        : []
+                    }
+                    members={eligibleMembers}
+                    disabled={editorDisabled}
+                    enabled={strategy === "all" || Number(strategyConfig.count ?? 1) > 1}
+                    onChange={(pairs) =>
+                      setStrategyConfig((current) => ({ ...current, avoidTogether: pairs }))
+                    }
+                  />
+                )}
+                {strategy === "fixed" &&
+                  (eligibleMembers.length > 0 ? (
+                    <SpringDropdown
+                      ariaLabel={t("settings.responsibilities.fixedPerson")}
+                      options={eligibleMembers.map((member) => ({
+                        id: member.id,
+                        label: member.name,
+                      }))}
+                      mode="single"
+                      selected={
+                        typeof strategyConfig.memberId === "string" &&
+                        eligibleMemberIds.has(strategyConfig.memberId)
+                          ? strategyConfig.memberId
+                          : eligibleMembers[0]!.id
+                      }
+                      onChange={(memberId) =>
+                        setStrategyConfig((current) => ({ ...current, memberId }))
+                      }
+                      disabled={editorDisabled}
+                    />
+                  ) : (
+                    <p className="text-sm text-m3-secondary">
+                      {t("settings.responsibilities.noEligibleMembers")}
+                    </p>
+                  ))}
+                {strategy === "periodRotate" && (
+                  <>
+                    <SpringDropdown
+                      ariaLabel={t("settings.responsibilities.period")}
+                      options={[
+                        { id: "month", label: t("settings.responsibilities.month") },
+                        { id: "week", label: t("settings.responsibilities.week") },
+                        { id: "days", label: t("settings.responsibilities.days") },
+                      ]}
+                      mode="single"
+                      selected={
+                        strategyConfig.period === "week" || strategyConfig.period === "days"
+                          ? strategyConfig.period
+                          : "month"
+                      }
+                      onChange={(period) =>
+                        setStrategyConfig((current) => ({ ...current, period }))
+                      }
+                      disabled={editorDisabled}
+                    />
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Input
+                        type="date"
+                        label={t("settings.responsibilities.anchorDate")}
+                        value={
+                          typeof strategyConfig.anchorDate === "string"
+                            ? strategyConfig.anchorDate
+                            : new Date().toISOString().slice(0, 10)
+                        }
+                        onChange={(event) =>
+                          setStrategyConfig((current) => ({
+                            ...current,
+                            anchorDate: event.target.value,
+                          }))
+                        }
+                        disabled={editorDisabled}
+                      />
+                      <Input
+                        type="number"
+                        min={1}
+                        max={366}
+                        label={t("settings.responsibilities.interval")}
+                        value={Number(strategyConfig.interval ?? 1)}
+                        onChange={(event) =>
+                          setStrategyConfig((current) => ({
+                            ...current,
+                            interval: Math.max(1, Number(event.target.value) || 1),
+                          }))
+                        }
+                        disabled={editorDisabled}
+                      />
+                    </div>
+                    <div>
+                      <span className="mb-1.5 block text-label">
+                        {t("settings.responsibilities.sequence")}
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {eligibleMembers.map((member) => {
+                          const sequence = Array.isArray(strategyConfig.sequence)
+                            ? strategyConfig.sequence
+                            : [];
+                          const selected = sequence.includes(member.id);
+                          const position = sequence.indexOf(member.id);
+                          return (
+                            <button
+                              key={member.id}
+                              type="button"
+                              aria-pressed={selected}
+                              disabled={editorDisabled}
+                              onClick={() =>
+                                setStrategyConfig((current) => {
+                                  const currentSequence = Array.isArray(current.sequence)
+                                    ? current.sequence
+                                    : [];
+                                  return {
+                                    ...current,
+                                    sequence: selected
+                                      ? currentSequence.filter((id) => id !== member.id)
+                                      : [...currentSequence, member.id],
+                                  };
+                                })
+                              }
+                              className={`min-h-9 cursor-pointer rounded-md border px-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
+                                selected
+                                  ? "border-m3-primary/50 bg-m3-primary/10 text-m3-primary"
+                                  : "border-m3-border text-m3-secondary hover:bg-m3-hover"
+                              }`}
+                            >
+                              {selected ? `${position + 1}. ${member.name}` : member.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+                {hasIncompleteDefaultStrategy && (
+                  <p role="status" className="text-xs text-m3-secondary">
+                    {t("settings.responsibilities.completeDefaultStrategy")}
+                  </p>
+                )}
+              </section>
+
               <section className="space-y-4 border-t border-m3-border pt-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -491,7 +822,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                     ))}
                   </div>
                 )}
-                {hasIncompleteRule && (
+                {(hasIncompleteRule || hasIneligibleRuleStrategy) && (
                   <p role="status" className="text-xs text-m3-secondary">
                     {t("settings.responsibilities.completeRule")}
                   </p>
@@ -506,15 +837,8 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                         count={assignmentRules.length}
                         expanded={expandedRuleId === rule.id}
                         disabled={editorDisabled}
-                        members={(organization.members ?? []).map((member) => ({
-                          id: member.id,
-                          name: member.user.name,
-                        }))}
-                        teams={(organization.teams ?? []).map((team) => ({
-                          id: team.id,
-                          name: team.name,
-                        }))}
-                        defaultPool={{ teamIds, memberIds }}
+                        members={eligibleMembers}
+                        defaultPool={defaultPool}
                         onToggle={() =>
                           setExpandedRuleId((current) => (current === rule.id ? null : rule.id))
                         }
@@ -545,11 +869,6 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                     {t("settings.responsibilities.noRules")}
                   </p>
                 )}
-                <p className="text-caption">
-                  {t("settings.responsibilities.fallbackForRules", {
-                    strategy: t(`settings.responsibilities.strategy.${strategy}`),
-                  })}
-                </p>
               </section>
 
               <section className="border-t border-m3-border pt-5">
@@ -632,7 +951,10 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                 <div className="mt-5 border-t border-m3-border/70 pt-4">
                   <p className="text-label">{t("settings.responsibilities.rotateCount")}</p>
                   <p className="mt-1 text-sm font-medium tabular-nums text-m3-text">
-                    {tc("settings.responsibilities.peopleToSuggest", rotateCount)}
+                    {tc(
+                      "settings.responsibilities.peopleToSuggest",
+                      Number(strategyConfig.count ?? 1),
+                    )}
                   </p>
                 </div>
               )}
@@ -657,7 +979,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
           id: member.id,
           name: member.user.name,
         }))}
-        teams={(organization.teams ?? []).map((team) => ({ id: team.id, name: team.name }))}
+        teams={teams.map((team) => ({ id: team.id, name: team.name }))}
         disabled={editorDisabled}
         onChange={(pool) => {
           setTeamIds(pool.teamIds);
@@ -701,6 +1023,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                   key={entry.id}
                   entry={entry}
                   organization={organization}
+                  teams={teams}
                   selected={entry.id === editingId}
                   canUpdate={canUpdateResponsibilities}
                   disabled={isSaving}
@@ -735,6 +1058,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
 interface ResponsibilityDefinitionRowProps {
   entry: ResponsibilityCategory;
   organization: NonNullable<ReturnType<typeof useAuth>["organization"]>;
+  teams: NonNullable<ReturnType<typeof useAuth>["teams"]>;
   selected: boolean;
   canUpdate: boolean;
   disabled: boolean;
@@ -747,6 +1071,7 @@ interface ResponsibilityDefinitionRowProps {
 const ResponsibilityDefinitionRow: React.FC<ResponsibilityDefinitionRowProps> = ({
   entry,
   organization,
+  teams,
   selected,
   canUpdate,
   disabled,
@@ -763,7 +1088,7 @@ const ResponsibilityDefinitionRow: React.FC<ResponsibilityDefinitionRowProps> = 
   const pool = useMemo(
     () => [
       ...entry.teamIds.flatMap((id) => {
-        const team = organization.teams?.find((candidate) => candidate.id === id);
+        const team = teams.find((candidate) => candidate.id === id);
         return team ? [{ id, label: team.name, kind: "team" as const }] : [];
       }),
       ...entry.memberIds.flatMap((id) => {
@@ -771,7 +1096,7 @@ const ResponsibilityDefinitionRow: React.FC<ResponsibilityDefinitionRowProps> = 
         return member ? [{ id, label: member.user.name, kind: "member" as const }] : [];
       }),
     ],
-    [entry.memberIds, entry.teamIds, organization.members, organization.teams],
+    [entry.memberIds, entry.teamIds, organization.members, teams],
   );
 
   return (

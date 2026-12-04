@@ -7,6 +7,8 @@ import { useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
 import { Button, Input, Modal } from "@hosanna/ui";
+import { useAuth } from "@/src/contexts/AuthContext";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
   Calendar,
   CheckCircle2,
@@ -513,6 +515,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
+  const { organization, teams } = useAuth();
   const available = useMemo(
     () => categories.filter((c) => !existingCategoryIds.includes(c.id)),
     [categories, existingCategoryIds],
@@ -521,6 +524,10 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   const [assignees, setAssignees] = useState<Assignee[]>([]);
   const [prevOpen, setPrevOpen] = useState(isOpen);
   const [prevAvailable, setPrevAvailable] = useState(available);
+  const selectedCategory = available.find((category) => category.id === categoryId);
+  const eligibleMemberIds = selectedCategory
+    ? getEligibleResponsibilityMemberIds(selectedCategory, organization, teams)
+    : [];
   if (isOpen !== prevOpen || available !== prevAvailable) {
     setPrevOpen(isOpen);
     setPrevAvailable(available);
@@ -602,6 +609,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
                 assignees={assignees}
                 onChange={setAssignees}
                 manualSuggestions={manualSuggestions}
+                eligibleMemberIds={eligibleMemberIds}
               />
             </section>
           </>
@@ -626,6 +634,7 @@ interface EditAssigneesModalProps {
   categoryLabel: string;
   assignees: Assignee[];
   manualSuggestions?: Assignee[];
+  eligibleMemberIds: string[];
   onSubmit: (assignees: Assignee[]) => void;
 }
 
@@ -635,6 +644,7 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
   categoryLabel,
   assignees,
   manualSuggestions,
+  eligibleMemberIds,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -669,6 +679,7 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
           assignees={value}
           onChange={setValue}
           manualSuggestions={manualSuggestions}
+          eligibleMemberIds={eligibleMemberIds}
         />
         <div className="flex justify-end gap-2 pt-2 border-t border-m3-border/40">
           <Button variant="outline" type="button" onClick={onClose}>

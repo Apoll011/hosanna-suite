@@ -5,6 +5,7 @@
 
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import { parseRoles } from "@hosanna/auth";
 import { parseChordPro } from "@hosanna/chordpro";
 import {
@@ -726,7 +727,7 @@ export const ServiceDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { navigate } = useAppNavigate();
   const { t } = useI18n();
-  const { user, organization } = useAuth();
+  const { user, organization, teams } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { data: service, isLoading, isError } = useService(id || null);
@@ -2164,6 +2165,14 @@ export const ServiceDetailPage: React.FC = () => {
           isOpen={Boolean(editingAssigneesFor)}
           onClose={() => setEditingAssigneesFor(null)}
           categoryLabel={categoriesById[editingAssigneesResponsibility.definitionId]?.label ?? ""}
+          eligibleMemberIds={getEligibleResponsibilityMemberIds(
+            categoriesById[editingAssigneesResponsibility.definitionId] ?? {
+              memberIds: [],
+              teamIds: [],
+            },
+            organization,
+            teams,
+          )}
           assignees={editingAssigneesResponsibility.assignees}
           manualSuggestions={agenda.manualAssignees}
           onSubmit={async (assignees: Assignee[]) => {

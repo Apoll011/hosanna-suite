@@ -18,6 +18,7 @@ import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import { assigneeKey, collectEventMembers, groupAssignees } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 
@@ -33,7 +34,7 @@ type PendingRemoval =
 
 export function CalendarPage() {
   const { t, locale } = useI18n();
-  const { organization } = useAuth();
+  const { organization, teams } = useAuth();
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
   const { settings: planningSettings } = usePlanningSettings();
@@ -357,6 +358,14 @@ export function CalendarPage() {
           categoryLabel={
             categoriesById[editingAssigneesResp.responsibility.definitionId]?.label ?? ""
           }
+          eligibleMemberIds={getEligibleResponsibilityMemberIds(
+            categoriesById[editingAssigneesResp.responsibility.definitionId] ?? {
+              memberIds: [],
+              teamIds: [],
+            },
+            organization,
+            teams,
+          )}
           assignees={editingAssigneesResp.responsibility.assignees}
           manualSuggestions={store.manualAssignees}
           onSubmit={async (assignees) => {
