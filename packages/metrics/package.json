@@ -6,7 +6,7 @@
   "description": "Hosanna monorepo LOC, test-to-code ratio, and coverage reporting CLI",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24 <25"
   },
   "bin": {
     "metrics": "./dist/cli.js"
