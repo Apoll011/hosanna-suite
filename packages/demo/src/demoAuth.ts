@@ -84,17 +84,6 @@ export function getDemoOrganization(role = getInteractiveOnboardingRole()): Demo
           showServiceDuration: true,
           autoSave: true,
         },
-        agenda: {
-          responsibilityCategories: [
-            { id: "leader", label: "Liderança de Louvor", icon: "music", color: "violet" },
-            { id: "preacher", label: "Pregação", icon: "mic", color: "amber" },
-            { id: "sound", label: "Som", icon: "volume", color: "sky" },
-            { id: "projection", label: "Projeção", icon: "monitor", color: "emerald" },
-            { id: "welcome", label: "Recepção", icon: "heart", color: "rose" },
-            { id: "lighting", label: "Iluminação", icon: "light", color: "indigo" },
-            { id: "media", label: "Transmissão", icon: "camera", color: "cyan" },
-          ],
-        },
         appearance: {
           accentColor: "#6750A4",
           showBranding: true,

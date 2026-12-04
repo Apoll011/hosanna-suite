@@ -14,10 +14,11 @@ import type {
   AgendaEventDocType,
   CollectionDocType,
   FolderDocType,
+  ResponsibilityDefinitionDocType,
   ServiceDocType,
   SongDocType,
 } from "@hosanna/workspace-data/db/schemas";
-import type { Responsibility, ServiceElement } from "@hosanna/workspace-data/types";
+import type { ResponsibilityAssignment, ServiceElement } from "@hosanna/workspace-data/types";
 import { DEMO_PEOPLE } from "./people";
 
 export interface DemoData {
@@ -26,6 +27,7 @@ export interface DemoData {
   collections: CollectionDocType[];
   services: ServiceDocType[];
   agendaEvents: AgendaEventDocType[];
+  responsibilityDefinitions: ResponsibilityDefinitionDocType[];
 }
 
 type DemoLocale = "pt" | "en" | "es";
@@ -930,7 +932,7 @@ interface EventBlueprint {
   reminder: { enabled: boolean; label: string };
   linkedServiceOffset?: number;
   color: AgendaEventDocType["color"];
-  responsibilities: Array<{ categoryId: string; memberIndexes: number[] }>;
+  responsibilities: Array<{ definitionId: string; memberIndexes: number[] }>;
 }
 
 const EVENT_BLUEPRINTS: EventBlueprint[] = [
@@ -945,9 +947,9 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: -21,
     color: "blue",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [1] },
-      { categoryId: "preacher", memberIndexes: [0] },
-      { categoryId: "sound", memberIndexes: [4] },
+      { definitionId: "leader", memberIndexes: [1] },
+      { definitionId: "preacher", memberIndexes: [0] },
+      { definitionId: "sound", memberIndexes: [4] },
     ],
   },
   {
@@ -961,9 +963,9 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: -14,
     color: "blue",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [2] },
-      { categoryId: "preacher", memberIndexes: [6] },
-      { categoryId: "projection", memberIndexes: [5] },
+      { definitionId: "leader", memberIndexes: [2] },
+      { definitionId: "preacher", memberIndexes: [6] },
+      { definitionId: "projection", memberIndexes: [5] },
     ],
   },
   {
@@ -976,8 +978,8 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     reminder: { enabled: true, label: "1 dia antes" },
     color: "purple",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [0] },
-      { categoryId: "welcome", memberIndexes: [9] },
+      { definitionId: "leader", memberIndexes: [0] },
+      { definitionId: "welcome", memberIndexes: [9] },
     ],
   },
   {
@@ -991,9 +993,9 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: -7,
     color: "blue",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [1, 3] },
-      { categoryId: "preacher", memberIndexes: [6] },
-      { categoryId: "sound", memberIndexes: [4] },
+      { definitionId: "leader", memberIndexes: [1, 3] },
+      { definitionId: "preacher", memberIndexes: [6] },
+      { definitionId: "sound", memberIndexes: [4] },
     ],
   },
   {
@@ -1007,8 +1009,8 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: -3,
     color: "yellow",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [2] },
-      { categoryId: "welcome", memberIndexes: [9] },
+      { definitionId: "leader", memberIndexes: [2] },
+      { definitionId: "welcome", memberIndexes: [9] },
     ],
   },
   {
@@ -1022,11 +1024,11 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: 0,
     color: "blue",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [1] },
-      { categoryId: "preacher", memberIndexes: [0] },
-      { categoryId: "sound", memberIndexes: [4] },
-      { categoryId: "projection", memberIndexes: [5] },
-      { categoryId: "welcome", memberIndexes: [9] },
+      { definitionId: "leader", memberIndexes: [1] },
+      { definitionId: "preacher", memberIndexes: [0] },
+      { definitionId: "sound", memberIndexes: [4] },
+      { definitionId: "projection", memberIndexes: [5] },
+      { definitionId: "welcome", memberIndexes: [9] },
     ],
   },
   {
@@ -1039,9 +1041,9 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     reminder: { enabled: true, label: "30 min antes" },
     color: "green",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [1] },
-      { categoryId: "sound", memberIndexes: [4] },
-      { categoryId: "lighting", memberIndexes: [5] },
+      { definitionId: "leader", memberIndexes: [1] },
+      { definitionId: "sound", memberIndexes: [4] },
+      { definitionId: "lighting", memberIndexes: [5] },
     ],
   },
   {
@@ -1054,8 +1056,8 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     reminder: { enabled: true, label: "1 hora antes" },
     color: "orange",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [2] },
-      { categoryId: "media", memberIndexes: [5] },
+      { definitionId: "leader", memberIndexes: [2] },
+      { definitionId: "media", memberIndexes: [5] },
     ],
   },
   {
@@ -1069,10 +1071,10 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: 7,
     color: "blue",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [3] },
-      { categoryId: "preacher", memberIndexes: [6] },
-      { categoryId: "sound", memberIndexes: [4] },
-      { categoryId: "projection", memberIndexes: [5] },
+      { definitionId: "leader", memberIndexes: [3] },
+      { definitionId: "preacher", memberIndexes: [6] },
+      { definitionId: "sound", memberIndexes: [4] },
+      { definitionId: "projection", memberIndexes: [5] },
     ],
   },
   {
@@ -1085,8 +1087,8 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     reminder: { enabled: true, label: "1 dia antes" },
     color: "purple",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [0] },
-      { categoryId: "welcome", memberIndexes: [7] },
+      { definitionId: "leader", memberIndexes: [0] },
+      { definitionId: "welcome", memberIndexes: [7] },
     ],
   },
   {
@@ -1100,10 +1102,10 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: 14,
     color: "blue",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [1, 8] },
-      { categoryId: "preacher", memberIndexes: [0] },
-      { categoryId: "sound", memberIndexes: [4] },
-      { categoryId: "welcome", memberIndexes: [9] },
+      { definitionId: "leader", memberIndexes: [1, 8] },
+      { definitionId: "preacher", memberIndexes: [0] },
+      { definitionId: "sound", memberIndexes: [4] },
+      { definitionId: "welcome", memberIndexes: [9] },
     ],
   },
   {
@@ -1117,11 +1119,11 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: 21,
     color: "red",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [1, 3, 8] },
-      { categoryId: "preacher", memberIndexes: [6] },
-      { categoryId: "sound", memberIndexes: [4] },
-      { categoryId: "projection", memberIndexes: [5] },
-      { categoryId: "welcome", memberIndexes: [7, 9] },
+      { definitionId: "leader", memberIndexes: [1, 3, 8] },
+      { definitionId: "preacher", memberIndexes: [6] },
+      { definitionId: "sound", memberIndexes: [4] },
+      { definitionId: "projection", memberIndexes: [5] },
+      { definitionId: "welcome", memberIndexes: [7, 9] },
     ],
   },
   {
@@ -1135,29 +1137,71 @@ const EVENT_BLUEPRINTS: EventBlueprint[] = [
     linkedServiceOffset: 28,
     color: "blue",
     responsibilities: [
-      { categoryId: "leader", memberIndexes: [2] },
-      { categoryId: "preacher", memberIndexes: [0] },
-      { categoryId: "sound", memberIndexes: [5] },
+      { definitionId: "leader", memberIndexes: [2] },
+      { definitionId: "preacher", memberIndexes: [0] },
+      { definitionId: "sound", memberIndexes: [5] },
     ],
   },
 ];
 
-function buildResponsibilities(eventIndex: number, blueprint: EventBlueprint): Responsibility[] {
+const DEMO_RESPONSIBILITY_DEFINITIONS: Array<{
+  id: string;
+  label: string;
+  icon: string;
+  color: string;
+}> = [
+  { id: "leader", label: "Liderança de Louvor", icon: "mic", color: "violet" },
+  { id: "preacher", label: "Pregação", icon: "book", color: "amber" },
+  { id: "sound", label: "Som", icon: "volume", color: "sky" },
+  { id: "projection", label: "Projeção", icon: "monitor", color: "emerald" },
+  { id: "welcome", label: "Recepção", icon: "heart", color: "rose" },
+  { id: "lighting", label: "Iluminação", icon: "light", color: "indigo" },
+  { id: "media", label: "Transmissão", icon: "camera", color: "cyan" },
+];
+
+function buildResponsibilityDefinitions(nowIso: string): ResponsibilityDefinitionDocType[] {
+  return DEMO_RESPONSIBILITY_DEFINITIONS.map((definition, index) => ({
+    id: `demo-responsibility-definition-${definition.id}`,
+    label: definition.label,
+    icon: definition.icon,
+    color: definition.color,
+    description: null,
+    instructions: null,
+    sortOrder: index,
+    teamIds: [],
+    memberIds: [],
+    strategy: "manual",
+    strategyConfig: {},
+    archivedAt: null,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    isDeleted: false,
+    _deleted: false,
+  }));
+}
+
+function buildResponsibilities(
+  eventIndex: number,
+  blueprint: EventBlueprint,
+  definitionIdByKey: Map<string, string>,
+): ResponsibilityAssignment[] {
   return blueprint.responsibilities.map((responsibility, responsibilityIndex) => {
     const id = `demo-responsibility-s${eventIndex + 1}-${responsibilityIndex + 1}`;
     return {
       id,
-      categoryId: responsibility.categoryId,
+      definitionId:
+        definitionIdByKey.get(responsibility.definitionId) ??
+        responsibility.definitionId,
       assignees: responsibility.memberIndexes.map((memberIndex, assigneeIndex) => {
         const person = DEMO_PEOPLE[memberIndex] ?? DEMO_PEOPLE[0]!;
         return {
-          id: `demo-assignee-s${eventIndex + 1}-${responsibilityIndex + 1}-${assigneeIndex + 1}`,
-          name: person.name,
+          type: "member" as const,
           memberId: person.memberId,
-          avatarUrl: null,
           notified: eventIndex < 5,
         };
       }),
+      source: "manual" as const,
+      status: "accepted" as const,
     };
   });
 }
@@ -1339,6 +1383,14 @@ export function generateDemoData(locale: string, now: Date = new Date()): DemoDa
     };
   });
 
+  const responsibilityDefinitions = buildResponsibilityDefinitions(nowIso);
+  const definitionIdByKey = new Map(
+    responsibilityDefinitions.map((definition) => [
+      definition.id.replace("demo-responsibility-definition-", ""),
+      definition.id,
+    ]),
+  );
+
   const agendaEvents: AgendaEventDocType[] = EVENT_BLUEPRINTS.map((blueprint, index) => {
     const date = toLocalDate(addDays(sunday, blueprint.offsetDays));
     return {
@@ -1358,7 +1410,7 @@ export function generateDemoData(locale: string, now: Date = new Date()): DemoDa
         blueprint.linkedServiceOffset === undefined
           ? null
           : (serviceIdByOffset.get(blueprint.linkedServiceOffset) ?? null),
-      responsibilities: buildResponsibilities(index, blueprint),
+      responsibilities: buildResponsibilities(index, blueprint, definitionIdByKey),
       createdAt: nowIso,
       updatedAt: nowIso,
       isDeleted: false,
@@ -1367,7 +1419,7 @@ export function generateDemoData(locale: string, now: Date = new Date()): DemoDa
     };
   });
 
-  return { folders, songs, collections, services, agendaEvents };
+  return { folders, songs, collections, services, agendaEvents, responsibilityDefinitions };
 }
 
 export function getDemoDataCounts(data: DemoData): Record<string, number> {
