@@ -71,7 +71,8 @@ const assignmentRuleSchema = z
     }
     if (
       config.avoidTogether !== undefined &&
-      (!Array.isArray(config.avoidTogether) ||
+      (rule.strategy !== "rotate" ||
+        !Array.isArray(config.avoidTogether) ||
         config.avoidTogether.length > 100 ||
         config.avoidTogether.some(
           (pair) =>

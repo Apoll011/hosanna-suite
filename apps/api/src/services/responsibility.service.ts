@@ -370,9 +370,7 @@ export class ResponsibilityService {
         ? [rule.strategyConfig.memberId]
         : []),
       ...(rule.strategy === "periodRotate" ? (rule.strategyConfig?.sequence ?? []) : []),
-      ...(rule.strategy === "rotate"
-        ? (rule.strategyConfig?.avoidTogether ?? []).flat()
-        : []),
+      ...(rule.strategy === "rotate" ? (rule.strategyConfig?.avoidTogether ?? []).flat() : []),
     ]);
   }
 

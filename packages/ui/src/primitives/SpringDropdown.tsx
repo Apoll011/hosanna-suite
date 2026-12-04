@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   clamp,
   createSpring,
@@ -53,6 +54,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
   const selected = multiple ? props.selected : [props.selected];
   const selectedKey = selected.join("\u0000");
   const [open, setOpen] = useState(false);
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const [hoveredIndex, setHoveredIndex] = useState(-1);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -64,6 +66,10 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
   const hoveredIndexRef = useRef(-1);
   const selectedRef = useRef<T[]>([...selected]);
   selectedRef.current = [...selected];
+
+  useEffect(() => {
+    setPortalRoot(document.body);
+  }, []);
 
   const menuHeight = MENU_PADDING * 2 + ROW_HEIGHT * options.length;
   const springsRef = useRef<{
@@ -386,74 +392,78 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
         />
       </button>
 
-      <div
-        ref={menuRef}
-        id={listboxId}
-        role="listbox"
-        aria-multiselectable={props.mode === "multiple" || undefined}
-        aria-label={ariaLabel}
-        className="fixed z-50 overflow-hidden rounded-xl border border-m3-border bg-m3-card shadow-lg"
-        style={{ height: 0, opacity: 0, visibility: "hidden", padding: `${MENU_PADDING}px` }}
-      >
-        <span
-          ref={highlightRef}
-          aria-hidden
-          className="pointer-events-none absolute left-1.25 right-1.25 top-0 rounded-lg bg-m3-hover"
-          style={{ opacity: 0 }}
-        />
-        {options.map((option, index) => {
-          const isSelected = selected.includes(option.id);
-          return (
-            <button
-              key={option.id}
-              id={`${listboxId}-option-${index}`}
-              ref={(element) => {
-                optionRefs.current[index] = element;
-              }}
-              type="button"
-              role="option"
-              aria-selected={isSelected}
-              onPointerEnter={() => open && hoverIndex(index)}
-              onPointerMove={() => open && hoverIndex(index)}
-              onClick={() => selectOption(option.id)}
-              className="relative z-10 flex w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-medium text-m3-text cursor-pointer select-none"
-              style={{ height: `${ROW_HEIGHT}px`, opacity: 0 }}
-            >
-              {option.dotColor ? (
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: option.dotColor }}
-                  aria-hidden
-                />
-              ) : null}
-              {option.icon ? (
-                <span className="shrink-0 text-m3-secondary" aria-hidden>
-                  {option.icon}
-                </span>
-              ) : null}
-              <span className="flex-1 truncate">{option.label}</span>
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4 shrink-0 text-m3-primary"
-                aria-hidden
-              >
-                <path
+      {portalRoot &&
+        createPortal(
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            aria-multiselectable={props.mode === "multiple" || undefined}
+            aria-label={ariaLabel}
+            className="fixed z-[60] overflow-hidden rounded-xl border border-m3-border bg-m3-card shadow-lg"
+            style={{ height: 0, opacity: 0, visibility: "hidden", padding: `${MENU_PADDING}px` }}
+          >
+            <span
+              ref={highlightRef}
+              aria-hidden
+              className="pointer-events-none absolute left-1.25 right-1.25 top-0 rounded-lg bg-m3-hover"
+              style={{ opacity: 0 }}
+            />
+            {options.map((option, index) => {
+              const isSelected = selected.includes(option.id);
+              return (
+                <button
+                  key={option.id}
+                  id={`${listboxId}-option-${index}`}
                   ref={(element) => {
-                    checkRefs.current[index] = element;
+                    optionRefs.current[index] = element;
                   }}
-                  d="M5 12.5l4.5 4.5L19 7.5"
-                  style={{ strokeDasharray: 22, strokeDashoffset: isSelected ? 0 : 22 }}
-                />
-              </svg>
-            </button>
-          );
-        })}
-      </div>
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onPointerEnter={() => open && hoverIndex(index)}
+                  onPointerMove={() => open && hoverIndex(index)}
+                  onClick={() => selectOption(option.id)}
+                  className="relative z-10 flex w-full cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 text-left text-xs font-medium text-m3-text"
+                  style={{ height: `${ROW_HEIGHT}px`, opacity: 0 }}
+                >
+                  {option.dotColor ? (
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: option.dotColor }}
+                      aria-hidden
+                    />
+                  ) : null}
+                  {option.icon ? (
+                    <span className="shrink-0 text-m3-secondary" aria-hidden>
+                      {option.icon}
+                    </span>
+                  ) : null}
+                  <span className="flex-1 truncate">{option.label}</span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4 shrink-0 text-m3-primary"
+                    aria-hidden
+                  >
+                    <path
+                      ref={(element) => {
+                        checkRefs.current[index] = element;
+                      }}
+                      d="M5 12.5l4.5 4.5L19 7.5"
+                      style={{ strokeDasharray: 22, strokeDashoffset: isSelected ? 0 : 22 }}
+                    />
+                  </svg>
+                </button>
+              );
+            })}
+          </div>,
+          portalRoot,
+        )}
     </>
   );
 }

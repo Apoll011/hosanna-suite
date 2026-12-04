@@ -224,6 +224,9 @@ const fixedStrategy: DelegationStrategy = {
     if (typeof memberId !== "string" || !memberId) {
       return { memberIds: [], reason: "fixed_member_missing" };
     }
+    if (!pool.members.some((member) => member.memberId === memberId)) {
+      return { memberIds: [], reason: "fixed_member_ineligible" };
+    }
     if (unavailableMemberIds.includes(memberId)) {
       return { memberIds: [], reason: "fixed_member_unavailable" };
     }
@@ -262,15 +265,16 @@ const periodRotateStrategy: DelegationStrategy = {
     const index = periodIndex(event.date, anchorDate, config.period, config.interval);
     if (index === null) return { memberIds: [], reason: "invalid_period" };
     const unavailable = new Set(unavailableMemberIds);
+    const eligible = new Set(pool.members.map((member) => member.memberId));
     const configuredSequence = Array.isArray(config.sequence)
       ? config.sequence.filter(
-          (memberId): memberId is string => typeof memberId === "string",
+          (memberId): memberId is string => typeof memberId === "string" && eligible.has(memberId),
         )
       : [];
     const sequence =
       configuredSequence.length > 0
         ? [...new Set(configuredSequence)]
-        : pool.members.map((member) => member.memberId).sort((a, b) => a.localeCompare(b));
+        : [...eligible].sort((a, b) => a.localeCompare(b));
     if (sequence.length === 0) return { memberIds: [], reason: "empty_pool" };
     const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
     if (unavailable.has(memberId)) {

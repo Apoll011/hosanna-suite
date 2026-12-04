@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import {
   Badge,
   Button,
@@ -17,13 +18,12 @@ import {
   useCan,
 } from "@hosanna/ui";
 import { useResponsibilities } from "@hosanna/workspace-data/react";
-import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import type {
-  ResponsibilityCategory,
+  DelegationStrategyId,
   ResponsibilityAssignmentRule,
+  ResponsibilityCategory,
   ResponsibilityColor,
   ResponsibilityIconKey,
-  DelegationStrategyId,
 } from "@hosanna/workspace-data/types";
 import {
   Archive,
@@ -32,18 +32,15 @@ import {
   ArrowUp,
   Check,
   ChevronDown,
-  Lock,
   MoreHorizontal,
   Plus,
-  Search,
-  Sparkles,
-  Users,
   UserRound,
-  X,
+  Users,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
+import { ResponsibilityPoolDrawer } from "./ResponsibilityPoolDrawer";
 import { ResponsibilityRuleEditor } from "./ResponsibilityRuleEditor";
 
 export interface ResponsibilitiesTabProps {
@@ -51,8 +48,6 @@ export interface ResponsibilitiesTabProps {
 }
 
 type ResponsibilityStrategy = DelegationStrategyId;
-type PoolTab = "people" | "teams";
-
 const ICON_OPTIONS: ResponsibilityIconKey[] = [
   "mic",
   "music",
@@ -95,8 +90,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const [assignmentRules, setAssignmentRules] = useState<ResponsibilityAssignmentRule[]>([]);
   const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
   const [choosingRuleType, setChoosingRuleType] = useState(false);
-  const [poolTab, setPoolTab] = useState<PoolTab>("people");
-  const [poolSearch, setPoolSearch] = useState("");
+  const [poolDrawerOpen, setPoolDrawerOpen] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [attemptedSave, setAttemptedSave] = useState(false);
   const { responsibilities, isLoading, isSaving, create, update, archive, restore, reorder } =
@@ -126,17 +120,17 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     (rule) =>
       (rule.conditionType === "weekday" && !rule.conditions.weekdays?.length) ||
       (rule.conditionType === "eventType" && !rule.conditions.eventTypes?.length) ||
-      (rule.conditionType === "dateRange" && !rule.conditions.startsOn && !rule.conditions.endsOn),
+      (rule.conditionType === "dateRange" &&
+        !rule.conditions.startsOn &&
+        !rule.conditions.endsOn) ||
+      (rule.strategy === "fixed" &&
+        (typeof rule.strategyConfig.memberId !== "string" || !rule.strategyConfig.memberId)) ||
+      (rule.strategy === "periodRotate" &&
+        (!Array.isArray(rule.strategyConfig.sequence) ||
+          rule.strategyConfig.sequence.length === 0)),
   );
   const Icon = ICON_MAP[icon];
   const selectedColors = COLOR_MAP[color];
-  const search = poolSearch.trim().toLocaleLowerCase();
-  const filteredTeams = (organization.teams ?? []).filter((team) =>
-    team.name.toLocaleLowerCase().includes(search),
-  );
-  const filteredMembers = (organization.members ?? []).filter((member) =>
-    member.user.name.toLocaleLowerCase().includes(search),
-  );
   const selectedPoolItems = [
     ...(organization.teams ?? [])
       .filter((team) => teamIds.includes(team.id))
@@ -164,8 +158,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setAssignmentRules([]);
     setExpandedRuleId(null);
     setChoosingRuleType(false);
-    setPoolSearch("");
-    setPoolTab("people");
+    setPoolDrawerOpen(false);
     setShowAdvanced(false);
     setAttemptedSave(false);
   };
@@ -183,8 +176,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setRotateCount(entry.strategyConfig.count ?? 1);
     setAssignmentRules(entry.assignmentRules?.version === 1 ? entry.assignmentRules.rules : []);
     setExpandedRuleId(null);
-    setPoolSearch("");
-    setPoolTab(entry.teamIds.length > 0 ? "teams" : "people");
+    setPoolDrawerOpen(false);
     setShowAdvanced(Boolean(entry.description || entry.instructions));
     setAttemptedSave(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -241,11 +233,12 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
       };
       if (editingId) {
         await update(editingId, payload);
+        setAttemptedSave(false);
       } else {
         await create(payload);
+        resetEditor();
       }
       showToast({ type: "success", title: t("settings.toast.orgSaved") });
-      resetEditor();
     } catch {
       showToast({
         type: "error",
@@ -255,39 +248,10 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     }
   };
 
-  const toggleTeam = (id: string) => {
-    setTeamIds((current) =>
-      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
-    );
-  };
-  const toggleMember = (id: string) => {
-    setMemberIds((current) =>
-      current.includes(id) ? current.filter((value) => value !== id) : [...current, id],
-    );
-  };
-
   return (
     <div className="w-full space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-title text-m3-text">{t("settings.responsibilities.title")}</h2>
-          <p className="mt-1 max-w-2xl text-muted">{t("settings.responsibilities.pageDesc")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="neutral">
-            {tc("settings.responsibilities.count", activeResponsibilities.length)}
-          </Badge>
-          {!canManageOrg && (
-            <Badge variant="warning">
-              <Lock className="mr-1 h-3 w-3" aria-hidden="true" />
-              {t("settings.readOnly")}
-            </Badge>
-          )}
-        </div>
-      </div>
-
       <Surface padding="none" className="overflow-hidden">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-m3-border px-5 py-5 sm:px-7">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-4 border-b border-m3-border bg-m3-card/95 px-5 py-4 backdrop-blur-sm sm:px-7">
           <div className="flex items-start gap-3">
             <span
               className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${selectedColors.bg} ${selectedColors.text}`}
@@ -303,21 +267,43 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
               <p className="mt-1 text-muted">{t("settings.responsibilities.editorHint")}</p>
             </div>
           </div>
-          {editing && (
+          <div className="flex shrink-0 items-center gap-2">
+            {editing && (
+              <Button
+                variant="ghost"
+                size="sm"
+                type="button"
+                onClick={resetEditor}
+                disabled={isSaving}
+              >
+                {t("common.cancel")}
+              </Button>
+            )}
             <Button
-              variant="ghost"
+              variant="primary"
               size="sm"
-              type="button"
-              onClick={resetEditor}
-              disabled={isSaving}
-              icon={<X className="h-4 w-4" aria-hidden="true" />}
+              type="submit"
+              form="responsibility-definition-form"
+              disabled={!label.trim() || editorDisabled || hasIncompleteRule}
+              isLoading={isSaving}
+              icon={
+                editing ? (
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                )
+              }
             >
-              {t("common.cancel")}
+              {isSaving
+                ? t("settings.saving")
+                : editing
+                  ? t("common.save")
+                  : t("settings.responsibilities.add")}
             </Button>
-          )}
+          </div>
         </header>
 
-        <form onSubmit={(event) => void handleSave(event)}>
+        <form id="responsibility-definition-form" onSubmit={(event) => void handleSave(event)}>
           <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="min-w-0 space-y-7 px-5 py-6 sm:px-7">
               <section className="space-y-4">
@@ -416,251 +402,41 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                 </div>
               </section>
 
-              <section className="space-y-4 border-t border-m3-border pt-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <section className="space-y-3 border-t border-m3-border pt-6">
+                <div className="flex items-center justify-between gap-3">
                   <div>
                     <h4 className="text-sm font-semibold text-m3-text">
                       {t("settings.responsibilities.pool")}
                     </h4>
-                    <p className="mt-1 text-caption">{t("settings.responsibilities.poolHint")}</p>
+                    <p className="mt-1 text-caption">
+                      {tc("settings.responsibilities.poolCount", selectedPoolItems.length)}
+                    </p>
                   </div>
-                  <Badge variant={selectedPoolItems.length > 0 ? "accent" : "neutral"}>
-                    {tc("settings.responsibilities.poolCount", selectedPoolItems.length)}
-                  </Badge>
-                </div>
-
-                {selectedPoolItems.length > 0 && (
-                  <div
-                    className="flex flex-wrap gap-1.5"
-                    aria-label={t("settings.responsibilities.selectedPool")}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={editorDisabled}
+                    onClick={() => setPoolDrawerOpen(true)}
                   >
-                    {selectedPoolItems.map((item) => (
-                      <span
-                        key={`${item.kind}:${item.id}`}
-                        className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-m3-sidebar px-2.5 py-1.5 text-xs font-medium text-m3-text"
-                      >
-                        {item.kind === "team" ? (
-                          <Users
-                            className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <UserRound
-                            className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="max-w-40 truncate">{item.name}</span>
-                        <button
-                          type="button"
-                          className="ml-0.5 flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-m3-secondary hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-m3-primary"
-                          aria-label={t("settings.responsibilities.removePoolItem", {
-                            name: item.name,
-                          })}
-                          onClick={() =>
-                            item.kind === "team" ? toggleTeam(item.id) : toggleMember(item.id)
-                          }
-                          disabled={editorDisabled}
-                        >
-                          <X className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      </span>
+                    {t("settings.responsibilities.editPool")}
+                  </Button>
+                </div>
+                {selectedPoolItems.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {selectedPoolItems.slice(0, 5).map((item) => (
+                      <Badge key={`${item.kind}:${item.id}`} variant="neutral">
+                        {item.name}
+                      </Badge>
                     ))}
-                  </div>
-                )}
-
-                <div className="overflow-hidden rounded-xl border border-m3-border">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-m3-border bg-m3-sidebar/40 p-3">
-                    <div className="inline-flex rounded-lg bg-m3-hover p-1" role="tablist">
-                      {(["people", "teams"] as const).map((tab) => {
-                        const selected = poolTab === tab;
-                        const count = tab === "people" ? memberIds.length : teamIds.length;
-                        return (
-                          <button
-                            key={tab}
-                            type="button"
-                            role="tab"
-                            aria-selected={selected}
-                            onClick={() => {
-                              setPoolTab(tab);
-                              setPoolSearch("");
-                            }}
-                            className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary ${
-                              selected
-                                ? "bg-m3-card text-m3-text shadow-sm"
-                                : "text-m3-secondary hover:text-m3-text"
-                            }`}
-                          >
-                            {tab === "people" ? (
-                              <UserRound className="h-3.5 w-3.5" aria-hidden="true" />
-                            ) : (
-                              <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                            )}
-                            {t(`settings.responsibilities.poolTab.${tab}`)}
-                            {count > 0 && <span className="tabular-nums">{count}</span>}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div className="w-full sm:w-56">
-                      <Input
-                        value={poolSearch}
-                        onChange={(event) => setPoolSearch(event.target.value)}
-                        placeholder={t("settings.responsibilities.poolSearch")}
-                        aria-label={t("settings.responsibilities.poolSearch")}
-                        icon={<Search className="h-4 w-4" />}
-                        disabled={editorDisabled}
-                      />
-                    </div>
-                  </div>
-                  <div role="tabpanel" className="custom-scrollbar max-h-64 overflow-y-auto p-2">
-                    {poolTab === "teams" ? (
-                      filteredTeams.length > 0 ? (
-                        filteredTeams.map((team) => {
-                          const selected = teamIds.includes(team.id);
-                          return (
-                            <button
-                              key={team.id}
-                              type="button"
-                              aria-pressed={selected}
-                              onClick={() => toggleTeam(team.id)}
-                              disabled={editorDisabled}
-                              className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-                                selected ? "bg-m3-primary/5" : ""
-                              }`}
-                            >
-                              <span
-                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                                  selected
-                                    ? "bg-m3-primary/10 text-m3-primary"
-                                    : "bg-m3-sidebar text-m3-secondary"
-                                }`}
-                              >
-                                <Users className="h-4 w-4" aria-hidden="true" />
-                              </span>
-                              <span className="min-w-0 flex-1 truncate text-sm font-medium text-m3-text">
-                                {team.name}
-                              </span>
-                              {selected && (
-                                <Check className="h-4 w-4 text-m3-primary" aria-hidden="true" />
-                              )}
-                            </button>
-                          );
-                        })
-                      ) : (
-                        <p className="px-3 py-8 text-center text-sm text-m3-secondary">
-                          {search
-                            ? t("settings.responsibilities.poolNoResults")
-                            : t("settings.responsibilities.noTeams")}
-                        </p>
-                      )
-                    ) : filteredMembers.length > 0 ? (
-                      filteredMembers.map((member) => {
-                        const selected = memberIds.includes(member.id);
-                        return (
-                          <button
-                            key={member.id}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => toggleMember(member.id)}
-                            disabled={editorDisabled}
-                            className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-                              selected ? "bg-m3-primary/5" : ""
-                            }`}
-                          >
-                            <span
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-                                selected
-                                  ? "bg-m3-primary/10 text-m3-primary"
-                                  : "bg-m3-sidebar text-m3-secondary"
-                              }`}
-                            >
-                              {member.user.name
-                                .split(/\s+/)
-                                .filter(Boolean)
-                                .slice(0, 2)
-                                .map((part) => part[0])
-                                .join("")
-                                .toLocaleUpperCase()}
-                            </span>
-                            <span className="min-w-0 flex-1 truncate text-sm font-medium text-m3-text">
-                              {member.user.name}
-                            </span>
-                            {selected && (
-                              <Check className="h-4 w-4 text-m3-primary" aria-hidden="true" />
-                            )}
-                          </button>
-                        );
-                      })
-                    ) : (
-                      <p className="px-3 py-8 text-center text-sm text-m3-secondary">
-                        {search
-                          ? t("settings.responsibilities.poolNoResults")
-                          : t("settings.responsibilities.noMembers")}
-                      </p>
+                    {selectedPoolItems.length > 5 && (
+                      <Badge variant="neutral">+{selectedPoolItems.length - 5}</Badge>
                     )}
                   </div>
-                </div>
-              </section>
-
-              <section className="space-y-4 border-t border-m3-border pt-6">
-                <div>
-                  <h4 className="text-sm font-semibold text-m3-text">
-                    {t("settings.responsibilities.fallbackTitle")}
-                  </h4>
-                  <p className="mt-1 text-caption">{t("settings.responsibilities.fallbackHint")}</p>
-                </div>
-                <div className="grid gap-2 md:grid-cols-3">
-                  {STRATEGIES.map((option) => {
-                    const selected = strategy === option;
-                    const OptionIcon = option === "manual" ? UserRound : Sparkles;
-                    return (
-                      <button
-                        key={option}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setStrategy(option)}
-                        disabled={editorDisabled}
-                        className={`flex min-h-24 cursor-pointer flex-col items-start rounded-xl border p-3 text-left transition-[background-color,border-color,box-shadow,transform] hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${
-                          selected
-                            ? "border-m3-primary/50 bg-m3-primary/[0.045] shadow-sm"
-                            : "border-m3-border bg-m3-card"
-                        }`}
-                      >
-                        <span className="flex w-full items-center justify-between gap-2">
-                          <OptionIcon
-                            className={`h-4 w-4 ${selected ? "text-m3-primary" : "text-m3-secondary"}`}
-                            aria-hidden="true"
-                          />
-                          {selected && (
-                            <Check className="h-4 w-4 text-m3-primary" aria-hidden="true" />
-                          )}
-                        </span>
-                        <span className="mt-2 text-sm font-semibold text-m3-text">
-                          {t(`settings.responsibilities.strategy.${option}`)}
-                        </span>
-                        <span className="mt-1 text-caption">
-                          {t(`settings.responsibilities.strategyDescription.${option}`)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-                {strategy === "rotate" && (
-                  <div className="max-w-xs">
-                    <Input
-                      type="number"
-                      min={1}
-                      max={50}
-                      label={t("settings.responsibilities.rotateCount")}
-                      helperText={t("settings.responsibilities.rotateCountHint")}
-                      value={rotateCount}
-                      onChange={(event) =>
-                        setRotateCount(Math.min(50, Math.max(1, Number(event.target.value) || 1)))
-                      }
-                      disabled={editorDisabled}
-                    />
-                  </div>
+                ) : (
+                  <p className="text-sm text-m3-secondary">
+                    {t("settings.responsibilities.poolEmpty")}
+                  </p>
                 )}
               </section>
 
@@ -703,9 +479,14 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                           setExpandedRuleId(rule.id);
                           setChoosingRuleType(false);
                         }}
-                        className="min-h-10 cursor-pointer rounded-lg border border-m3-border bg-m3-card px-3 text-sm font-medium text-m3-text transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex min-h-14 min-w-36 cursor-pointer flex-col items-start justify-center rounded-lg border border-m3-border bg-m3-card px-3 py-2 text-left transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        {t(`settings.responsibilities.ruleType.${conditionType}`)}
+                        <span className="text-sm font-semibold text-m3-text">
+                          {t(`settings.responsibilities.ruleType.${conditionType}`)}
+                        </span>
+                        <span className="mt-0.5 text-xs text-m3-secondary">
+                          {t(`settings.responsibilities.ruleTypeHint.${conditionType}`)}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -806,27 +587,6 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                   </div>
                 )}
               </section>
-
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-m3-border pt-5">
-                {editing && (
-                  <Button variant="ghost" type="button" onClick={resetEditor} disabled={isSaving}>
-                    {t("common.cancel")}
-                  </Button>
-                )}
-                <Button
-                  variant="primary"
-                  type="submit"
-                  disabled={!label.trim() || editorDisabled || hasIncompleteRule}
-                  isLoading={isSaving}
-                  icon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                >
-                  {isSaving
-                    ? t("settings.saving")
-                    : editing
-                      ? t("common.save")
-                      : t("settings.responsibilities.add")}
-                </Button>
-              </div>
             </div>
 
             <aside className="border-t border-m3-border bg-m3-sidebar/25 px-5 py-6 sm:px-7 xl:border-l xl:border-t-0">
@@ -888,6 +648,23 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
           </div>
         </form>
       </Surface>
+
+      <ResponsibilityPoolDrawer
+        isOpen={poolDrawerOpen}
+        title={t("settings.responsibilities.editPool")}
+        pool={{ teamIds, memberIds }}
+        members={(organization.members ?? []).map((member) => ({
+          id: member.id,
+          name: member.user.name,
+        }))}
+        teams={(organization.teams ?? []).map((team) => ({ id: team.id, name: team.name }))}
+        disabled={editorDisabled}
+        onChange={(pool) => {
+          setTeamIds(pool.teamIds);
+          setMemberIds(pool.memberIds);
+        }}
+        onClose={() => setPoolDrawerOpen(false)}
+      />
 
       <section aria-labelledby="responsibility-list-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">

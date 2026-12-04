@@ -133,6 +133,49 @@ describe("responsibility assignment rules", () => {
       false,
     );
   });
+
+  it("accepts distinct rotate exclusions and rejects a person paired with themself", () => {
+    const rotateRule = base.assignmentRules.rules[0];
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...rotateRule,
+              strategyConfig: {
+                count: 3,
+                avoidTogether: [
+                  ["member-b", "member-c"],
+                  ["member-d", "member-e"],
+                ],
+              },
+            },
+          ],
+        },
+      }).success,
+      true,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...rotateRule,
+              strategyConfig: {
+                count: 3,
+                avoidTogether: [["member-b", "member-b"]],
+              },
+            },
+          ],
+        },
+      }).success,
+      false,
+    );
+  });
 });
 
 describe("common and song validators", () => {

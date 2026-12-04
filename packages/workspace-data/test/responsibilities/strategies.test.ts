@@ -88,9 +88,10 @@ describe("responsibility strategies", () => {
         },
       },
       pool: {
-        members: ["member-a", "member-b", "member-c", "member-d", "member-e"].map(
-          (memberId) => ({ memberId, teamIds: [] }),
-        ),
+        members: ["member-a", "member-b", "member-c", "member-d", "member-e"].map((memberId) => ({
+          memberId,
+          teamIds: [],
+        })),
         missingTeamIds: [],
         missingMemberIds: [],
       },
