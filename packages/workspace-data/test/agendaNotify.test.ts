@@ -130,10 +130,7 @@ test("a newly assigned person starts pending, even if notified elsewhere", () =>
 });
 
 test("people who stay keep their notification state", () => {
-  const merged = mergeAssigneeNotificationState([member("m1", true)], [
-    member("m1"),
-    member("m2"),
-  ]);
+  const merged = mergeAssigneeNotificationState([member("m1", true)], [member("m1"), member("m2")]);
 
   assert.equal(merged[0].notified, true);
   assert.equal(merged[1].notified, false);

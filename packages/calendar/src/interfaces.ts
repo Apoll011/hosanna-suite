@@ -30,10 +30,7 @@ export interface Responsibility {
   status: "pending" | "accepted" | "declined";
 }
 
-export function assigneeName(
-  assignee: Assignee,
-  usersById?: Map<string, IUser>,
-): string {
+export function assigneeName(assignee: Assignee, usersById?: Map<string, IUser>): string {
   if (assignee.type === "external") return assignee.name;
   return usersById?.get(assignee.memberId)?.name ?? "";
 }

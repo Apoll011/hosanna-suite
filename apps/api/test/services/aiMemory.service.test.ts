@@ -30,8 +30,12 @@ function restore() {
 }
 
 beforeEach(() => {
-  orgRows = [{ id: "o1", content: "Loves hymns", source: "admin", createdAt: new Date("2026-01-01") }];
-  personalRows = [{ id: "p1", content: "Prefers keys", source: "user", createdAt: new Date("2026-01-02") }];
+  orgRows = [
+    { id: "o1", content: "Loves hymns", source: "admin", createdAt: new Date("2026-01-01") },
+  ];
+  personalRows = [
+    { id: "p1", content: "Prefers keys", source: "user", createdAt: new Date("2026-01-02") },
+  ];
   deletedWhere = null;
   createdData = null;
 
@@ -67,7 +71,10 @@ describe("normalizeMemoryContent", () => {
   it("collapses whitespace, trims, and caps length", () => {
     assert.equal(normalizeMemoryContent("  hello \n world  "), "hello world");
     assert.equal(normalizeMemoryContent("   \n\t "), null);
-    assert.equal(normalizeMemoryContent("x".repeat(AI_LIMITS.memoryEntryMaxChars + 10))?.length, AI_LIMITS.memoryEntryMaxChars);
+    assert.equal(
+      normalizeMemoryContent("x".repeat(AI_LIMITS.memoryEntryMaxChars + 10))?.length,
+      AI_LIMITS.memoryEntryMaxChars,
+    );
   });
 });
 
@@ -81,13 +88,19 @@ describe("AiMemoryService", () => {
 
     assert.equal(org[0]!.scope, "organization");
     assert.equal(personal[0]!.scope, "personal");
-    assert.deepEqual(combined.map((row) => row.scope), ["organization", "personal"]);
+    assert.deepEqual(
+      combined.map((row) => row.scope),
+      ["organization", "personal"],
+    );
     assert.equal(legacy[0]!.id, "o1");
   });
 
   it("adds org entries, detects case-insensitive duplicates, and enforces the cap", async () => {
     const service = new AiMemoryService();
-    const added = await service.addOrg("org-crud-1", "  New fact  ", { source: "admin", userId: "u1" });
+    const added = await service.addOrg("org-crud-1", "  New fact  ", {
+      source: "admin",
+      userId: "u1",
+    });
     assert.equal(added.duplicate, false);
     assert.equal(added.content, "New fact");
     assert.deepEqual(createdData, {

@@ -65,12 +65,7 @@ export interface PushRequest<T> {
 }
 
 export type ReplicatedCollection =
-  | "songs"
-  | "folders"
-  | "collections"
-  | "services"
-  | "agendaEvents"
-  | "responsibilityDefinitions";
+  "songs" | "folders" | "collections" | "services" | "agendaEvents" | "responsibilityDefinitions";
 
 export const ALL_COLLECTIONS: readonly ReplicatedCollection[] = [
   "songs",

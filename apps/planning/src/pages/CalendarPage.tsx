@@ -140,8 +140,8 @@ export function CalendarPage() {
             .map((assignee) =>
               assignee.type === "external"
                 ? assignee.name
-                : organization?.members?.find((member) => member.id === assignee.memberId)?.user.name ??
-                  assignee.memberId,
+                : (organization?.members?.find((member) => member.id === assignee.memberId)?.user
+                    .name ?? assignee.memberId),
             )
             .join(", "),
           count: pendingRemoval.removed.length,

@@ -25,8 +25,7 @@ const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localS
 
 afterEach(() => {
   clearCheckpointDbHandle();
-  if (originalLocalStorage)
-    Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
+  if (originalLocalStorage) Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
   else delete (globalThis as { localStorage?: unknown }).localStorage;
 });
 

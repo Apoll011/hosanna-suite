@@ -28,8 +28,7 @@ const en = {
     song: "This song was modified by someone else since you last loaded it.",
     folder: "This folder was modified by someone else since you last loaded it.",
     service: "This service was modified by someone else since you last loaded it.",
-    responsibility:
-      "This responsibility was modified by someone else since you last loaded it.",
+    responsibility: "This responsibility was modified by someone else since you last loaded it.",
   },
 
   // ── songs ───────────────────────────────────────────────────────────────

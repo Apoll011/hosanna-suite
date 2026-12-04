@@ -6,10 +6,7 @@ import { injectChordProDirective } from "../../src/lib/libraryHealth/autoFixes/c
 import { extractYouTubeVideoId } from "../../src/lib/libraryHealth/autoFixes/youtubeId";
 import { keyAutoFix } from "../../src/lib/libraryHealth/autoFixes/key";
 import { durationAutoFix } from "../../src/lib/libraryHealth/autoFixes/duration";
-import {
-  extractZipTextFile,
-  isZipBuffer,
-} from "../../src/lib/import/songbook/zip";
+import { extractZipTextFile, isZipBuffer } from "../../src/lib/import/songbook/zip";
 import {
   buildHosannaExportDocument,
   downloadHosannaExport,
@@ -53,14 +50,8 @@ describe("chordpro directive injection", () => {
       injectChordProDirective("{title: T}\n{artist: A}\n\n[G]x", "duration", "3:45"),
       "{title: T}\n{artist: A}\n{duration: 3:45}\n\n[G]x",
     );
-    assert.equal(
-      injectChordProDirective("[G]x", "key", "G"),
-      "{key: G}\n[G]x",
-    );
-    assert.equal(
-      injectChordProDirective("\n[G]x", "key", "G"),
-      "{key: G}\n\n[G]x",
-    );
+    assert.equal(injectChordProDirective("[G]x", "key", "G"), "{key: G}\n[G]x");
+    assert.equal(injectChordProDirective("\n[G]x", "key", "G"), "{key: G}\n\n[G]x");
   });
 
   it("is case-insensitive and never duplicates an existing directive", () => {
@@ -78,22 +69,10 @@ describe("youtube id extraction", () => {
       extractYouTubeVideoId("https://www.youtube.com/watch?feature=x&v=dQw4w9WgXcQ"),
       "dQw4w9WgXcQ",
     );
-    assert.equal(
-      extractYouTubeVideoId("https://youtube.com/embed/dQw4w9WgXcQ"),
-      "dQw4w9WgXcQ",
-    );
-    assert.equal(
-      extractYouTubeVideoId("https://youtube.com/shorts/dQw4w9WgXcQ"),
-      "dQw4w9WgXcQ",
-    );
-    assert.equal(
-      extractYouTubeVideoId("https://youtube.com/live/dQw4w9WgXcQ"),
-      "dQw4w9WgXcQ",
-    );
-    assert.equal(
-      extractYouTubeVideoId("https://youtube.com/v/dQw4w9WgXcQ"),
-      "dQw4w9WgXcQ",
-    );
+    assert.equal(extractYouTubeVideoId("https://youtube.com/embed/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+    assert.equal(extractYouTubeVideoId("https://youtube.com/shorts/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+    assert.equal(extractYouTubeVideoId("https://youtube.com/live/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
+    assert.equal(extractYouTubeVideoId("https://youtube.com/v/dQw4w9WgXcQ"), "dQw4w9WgXcQ");
   });
 
   it("rejects empty and malformed values", () => {
@@ -226,10 +205,7 @@ describe("songbook zip extraction", () => {
       const buffer = buildZip([
         { name: "songs.json", data: new Uint8Array([1, 2, 3]), compression: 8 },
       ]);
-      await assert.rejects(
-        () => extractZipTextFile(buffer, ["songs.json"]),
-        /cannot decompress/,
-      );
+      await assert.rejects(() => extractZipTextFile(buffer, ["songs.json"]), /cannot decompress/);
     } finally {
       Object.defineProperty(globalThis, "DecompressionStream", descriptor);
     }
@@ -301,12 +277,10 @@ describe("hosanna export edges", () => {
   });
 
   it("formats filenames, downloads JSON, and reads the database", () => {
-    assert.equal(
-      formatExportFilename(new Date(2026, 2, 4)),
-      "hosanna-export-2026-03-04.json",
-    );
+    assert.equal(formatExportFilename(new Date(2026, 2, 4)), "hosanna-export-2026-03-04.json");
 
-    const created: Array<{ href: string; download: string; clicked: boolean; removed: boolean }> = [];
+    const created: Array<{ href: string; download: string; clicked: boolean; removed: boolean }> =
+      [];
     const appended: unknown[] = [];
     Object.defineProperty(globalThis, "document", {
       configurable: true,

@@ -34,7 +34,10 @@ import {
   secondsToDurationInput,
 } from "../src/workspace/DurationField.js";
 import { SyncStatusBadge } from "../src/workspace/SyncStatusBadge.js";
-import { ServiceGridCard, ServiceTableRow } from "../src/workspace/services/ServiceExplorerItems.js";
+import {
+  ServiceGridCard,
+  ServiceTableRow,
+} from "../src/workspace/services/ServiceExplorerItems.js";
 import { AnnouncementModal } from "../src/workspace/services/service-modals/Announcement.js";
 import { CustomModal } from "../src/workspace/services/service-modals/Custom.js";
 import { MessageModal } from "../src/workspace/services/service-modals/Message.js";
@@ -159,9 +162,7 @@ describe("Input and GoogleTextField", () => {
     const helper = render(el(Input, { helperText: "We never share it", id: "helper" }));
     assert.match(helper, /We never share it/);
     assert.match(helper, /helper-helper/);
-    const errorWins = render(
-      el(Input, { helperText: "helper", error: "error", id: "both" }),
-    );
+    const errorWins = render(el(Input, { helperText: "helper", error: "error", id: "both" }));
     assert.doesNotMatch(errorWins, /aria-describedby="both-helper"/);
     assert.match(errorWins, /both-error/);
   });
@@ -374,7 +375,13 @@ describe("Tabs", () => {
 
   it("supports pill variants and a custom accessible name", () => {
     const html = render(
-      el(Tabs, { items, value: "general", onChange: noop, variant: "pill", "aria-label": "Sections" }),
+      el(Tabs, {
+        items,
+        value: "general",
+        onChange: noop,
+        variant: "pill",
+        "aria-label": "Sections",
+      }),
     );
     assert.match(html, /bg-m3-sidebar\/80/);
     assert.match(html, /aria-label="Sections"/);
@@ -434,9 +441,7 @@ describe("LoadingBar and MarqueeSelectionBox", () => {
 
   it("renders the marquee rectangle only when a box exists", () => {
     assert.equal(render(el(MarqueeSelectionBox, { box: null })), "");
-    const html = render(
-      el(MarqueeSelectionBox, { box: { x: 1, y: 2, width: 30, height: 40 } }),
-    );
+    const html = render(el(MarqueeSelectionBox, { box: { x: 1, y: 2, width: 30, height: 40 } }));
     assert.match(html, /border-2 border-m3-primary/);
     assert.match(html, /width:30px/);
     assert.match(html, /height:40px/);

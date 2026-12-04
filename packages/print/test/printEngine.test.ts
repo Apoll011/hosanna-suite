@@ -97,7 +97,8 @@ function installDom(options: {
   });
 
   const originalSetTimeout = globalThis.setTimeout;
-  globalThis.setTimeout = ((handler: () => void) => originalSetTimeout(handler, 0)) as typeof setTimeout;
+  globalThis.setTimeout = ((handler: () => void) =>
+    originalSetTimeout(handler, 0)) as typeof setTimeout;
   cleanup.push(() => {
     globalThis.setTimeout = originalSetTimeout;
   });

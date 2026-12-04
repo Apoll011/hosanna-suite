@@ -45,7 +45,10 @@ before(() => {
     calls.push({ url, init });
     if (url.includes("oauth2.googleapis.com")) {
       if (tokenResponse instanceof Error) throw tokenResponse;
-      return reply({ ...tokenResponse, body: { access_token: "access-token", expires_in: 3600 } }) as never;
+      return reply({
+        ...tokenResponse,
+        body: { access_token: "access-token", expires_in: 3600 },
+      }) as never;
     }
     const next = firestoreResponses.shift() ?? { ok: true, status: 200, body: {} };
     return reply(next) as never;
@@ -288,7 +291,10 @@ describe("publishAnnotation", () => {
       fields: Record<string, { stringValue?: string }>;
     };
     assert.equal(body.fields.payloadLocation!.stringValue, "firestore");
-    assert.equal(body.fields.canvasDataBase64!.stringValue, Buffer.from("hello").toString("base64"));
+    assert.equal(
+      body.fields.canvasDataBase64!.stringValue,
+      Buffer.from("hello").toString("base64"),
+    );
   });
 
   it("stores metadata only for oversized canvases", async () => {

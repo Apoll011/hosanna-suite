@@ -80,11 +80,10 @@ describe("AI adapter", () => {
   });
 
   it("uses the planning app and surfaces stream errors", async () => {
-    installApi([Response.json({ error: { message: "Denied", code: "FORBIDDEN" } }, { status: 403 })]);
-    await assert.rejects(
-      () => aiApi.streamChat({ messages: [], appId: "planning" }),
-      /Denied/,
-    );
+    installApi([
+      Response.json({ error: { message: "Denied", code: "FORBIDDEN" } }, { status: 403 }),
+    ]);
+    await assert.rejects(() => aiApi.streamChat({ messages: [], appId: "planning" }), /Denied/);
   });
 });
 
@@ -177,10 +176,9 @@ describe("song parsing and adapters", () => {
     assert.equal(deep.folder, "Worship/Hymns");
     assert.equal(deep.fileName, "Grace.pro");
 
-    const noPath = parseSong(
-      { ...song, path: "", title: "Amazing/Grace", folderId: "missing" },
-      [folder],
-    );
+    const noPath = parseSong({ ...song, path: "", title: "Amazing/Grace", folderId: "missing" }, [
+      folder,
+    ]);
     assert.equal(noPath.folder, "");
     assert.equal(noPath.fileName, "Amazing_Grace.chopro");
 
@@ -223,7 +221,12 @@ describe("song parsing and adapters", () => {
   });
 
   it("normalizes array and object batch-create responses", async () => {
-    installApi([Response.json([song]), Response.json({ created: [song], count: 1 }), Response.json({ created: [song] }), Response.json({})]);
+    installApi([
+      Response.json([song]),
+      Response.json({ created: [song], count: 1 }),
+      Response.json({ created: [song] }),
+      Response.json({}),
+    ]);
     assert.deepEqual(await songsApi.createSongsBatch([{ title: "A" }]), {
       created: [song],
       count: 1,
@@ -248,7 +251,10 @@ describe("song parsing and adapters", () => {
       Response.json({ id: "job" }),
       Response.json({ id: "job" }),
     ]);
-    assert.equal((await songsApi.createImportJob({ sourceType: "photo", imageBase64: "abc" })).id, "job");
+    assert.equal(
+      (await songsApi.createImportJob({ sourceType: "photo", imageBase64: "abc" })).id,
+      "job",
+    );
     assert.equal((await songsApi.getImportJob("job")).id, "job");
     assert.equal((await songsApi.cancelImportJob("job")).id, "job");
   });

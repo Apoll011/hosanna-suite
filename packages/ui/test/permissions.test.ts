@@ -92,10 +92,7 @@ describe("permission gates", () => {
   it("renders Can, Cannot, CanAll, and CanAny for an owner", () => {
     clearPermissionCache();
     assert.match(render(createElement(Can, { permission: "song.access", children: "yes" })), /yes/);
-    assert.equal(
-      render(createElement(Cannot, { permission: "song.access", children: "no" })),
-      "",
-    );
+    assert.equal(render(createElement(Cannot, { permission: "song.access", children: "no" })), "");
     assert.match(
       render(
         createElement(CanAll, {
@@ -156,10 +153,7 @@ describe("permission gates", () => {
 
   it("gates on roles and chooses the highest-priority matching role", () => {
     clearPermissionCache();
-    assert.match(
-      render(createElement(RoleGate, { role: "owner", children: "owner" })),
-      /owner/,
-    );
+    assert.match(render(createElement(RoleGate, { role: "owner", children: "owner" })), /owner/);
     assert.match(
       render(createElement(AnyRoleGate, { roles: ["admin", "owner"], children: "matched" })),
       /matched/,
@@ -173,10 +167,7 @@ describe("permission gates", () => {
       ),
       /owner dashboard/,
     );
-    assert.match(
-      render(createElement(RoleSwitch, { roles: {}, fallback: "guest" })),
-      /guest/,
-    );
+    assert.match(render(createElement(RoleSwitch, { roles: {}, fallback: "guest" })), /guest/);
     assert.match(
       render(
         createElement(RoleSwitch, {

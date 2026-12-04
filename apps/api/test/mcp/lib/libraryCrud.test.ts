@@ -245,7 +245,10 @@ describe("MCP collection writes", () => {
     assert.deepEqual((lastQuery.data as Row).songs, { disconnect: [{ id: "s1" }] });
 
     collections = [];
-    await assert.rejects(() => updateCollection(ctx(), { collectionId: "x", updatedAt: "2026-01-01" }), /not found/);
+    await assert.rejects(
+      () => updateCollection(ctx(), { collectionId: "x", updatedAt: "2026-01-01" }),
+      /not found/,
+    );
     await assert.rejects(() => deleteCollection(ctx(), "x"), /not found/);
     await assert.rejects(
       () => collectionAddSongs(ctx(), { collectionId: "x", songIds: [] }),
@@ -283,9 +286,7 @@ describe("MCP agenda", () => {
       date: "2026-03-01",
       time: "10:00",
       type: " Service ",
-      responsibilities: [
-        { categoryId: "worship", assignees: [{ name: "Ada" }] },
-      ],
+      responsibilities: [{ categoryId: "worship", assignees: [{ name: "Ada" }] }],
     });
     assert.equal(result.created, true);
     assert.equal(result.event.title, "Service");

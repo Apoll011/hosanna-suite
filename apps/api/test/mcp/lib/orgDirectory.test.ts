@@ -171,9 +171,18 @@ describe("listMembers", () => {
 
 describe("resolveMembers", () => {
   const rows = [
-    memberRow({ id: "m1", user: { id: "u1", name: "Ada Lovelace", email: "ada@x.com", image: null } }),
-    memberRow({ id: "m2", user: { id: "u2", name: "Ada Jones", email: "jones@x.com", image: null } }),
-    memberRow({ id: "m3", user: { id: "u3", name: "Grace Hopper", email: "grace@x.com", image: null } }),
+    memberRow({
+      id: "m1",
+      user: { id: "u1", name: "Ada Lovelace", email: "ada@x.com", image: null },
+    }),
+    memberRow({
+      id: "m2",
+      user: { id: "u2", name: "Ada Jones", email: "jones@x.com", image: null },
+    }),
+    memberRow({
+      id: "m3",
+      user: { id: "u3", name: "Grace Hopper", email: "grace@x.com", image: null },
+    }),
   ];
 
   it("prefers exact names and reports ambiguous or missing names", async () => {

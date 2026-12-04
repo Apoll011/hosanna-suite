@@ -105,7 +105,7 @@ export function DocsHome() {
             );
           })}
 
-          <div className="flex flex-col gap-3 rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-6 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 rounded-3xl border border-dashed border-white/15 bg-white/3 p-6 sm:flex-row sm:items-center">
             <div className="inline-flex rounded-2xl border border-white/15 bg-white/5 p-3 text-white/60">
               <Sparkles className="h-5 w-5" aria-hidden="true" />
             </div>

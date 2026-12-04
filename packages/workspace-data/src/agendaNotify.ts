@@ -102,7 +102,9 @@ export function mergeAssigneeNotificationState(
   previous: ResponsibilityAssignee[],
   incoming: ResponsibilityAssignee[],
 ): ResponsibilityAssignee[] {
-  const stateByKey = new Map(previous.map((assignee) => [assigneeKey(assignee), assignee.notified]));
+  const stateByKey = new Map(
+    previous.map((assignee) => [assigneeKey(assignee), assignee.notified]),
+  );
   return incoming.map((assignee) => {
     const notified = stateByKey.get(assigneeKey(assignee));
     if (notified === undefined) {

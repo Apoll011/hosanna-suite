@@ -67,11 +67,7 @@ describe("getYouTubeDuration", () => {
     mockFetch((url) => {
       if (url.includes("googleapis.com")) return jsonResponse({ items: [] });
       call += 1;
-      return new Response(
-        call === 1
-          ? '{"lengthSeconds": 3723}'
-          : '{"approxDurationMs":"275000"}',
-      );
+      return new Response(call === 1 ? '{"lengthSeconds": 3723}' : '{"approxDurationMs":"275000"}');
     });
 
     assert.equal((await youtube.getYouTubeDuration("AAAAAAAAAAA")).duration, "1:02:03");
@@ -172,7 +168,10 @@ describe("searchYouTube", () => {
     assert.equal(result.query, "Amazing Grace");
     assert.equal(result.hits.length, 1);
     assert.equal(result.hits[0]!.videoId, "dQw4w9WgXcQ");
-    assert.equal(result.hits[0]!.directive, "{youtube: https://www.youtube.com/watch?v=dQw4w9WgXcQ}");
+    assert.equal(
+      result.hits[0]!.directive,
+      "{youtube: https://www.youtube.com/watch?v=dQw4w9WgXcQ}",
+    );
     assert.equal(result.hits[0]!.description?.length, 240);
     assert.match(String(result.note), /Use hits\[\]\.directive/);
   });

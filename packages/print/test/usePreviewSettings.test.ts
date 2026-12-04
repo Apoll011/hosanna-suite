@@ -8,7 +8,8 @@ type Store = Map<string, string>;
 let store: Store;
 let failReads = false;
 let failWrites = false;
-let storageHandler: ((event: { key: string | null; newValue: string | null }) => void) | null = null;
+let storageHandler: ((event: { key: string | null; newValue: string | null }) => void) | null =
+  null;
 let mod: typeof import("../src/usePreviewSettings");
 
 before(async () => {

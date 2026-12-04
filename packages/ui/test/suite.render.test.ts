@@ -71,9 +71,7 @@ function permissionGateWithRole(roles: string[], ui: ReactNode) {
 
 describe("permission gates", () => {
   it("renders children when the local role grants a permission", () => {
-    const html = permissionsGate(
-      el(Can, { permission: "song.access" }, "can-edit"),
-    );
+    const html = permissionsGate(el(Can, { permission: "song.access" }, "can-edit"));
     assert.match(html, /can-edit/);
   });
 
@@ -116,8 +114,10 @@ describe("permission gates", () => {
       el(
         PermissionsProvider,
         { roles: ["org.member"], roleLoading: true, checkPermissions: never },
-        el(Can, { permission: "song.access", loading: "loading" }, (status: { loading: boolean }) =>
-          status.loading ? "prop-loading" : "prop-ready",
+        el(
+          Can,
+          { permission: "song.access", loading: "loading" },
+          (status: { loading: boolean }) => (status.loading ? "prop-loading" : "prop-ready"),
         ),
       ),
     );
@@ -150,10 +150,7 @@ describe("permission gates", () => {
   });
 
   it("gates on RoleGate, AnyRoleGate, and RoleSwitch", () => {
-    assert.match(
-      permissionsGate(el(RoleGate, { role: "org.member" }, "role-ok")),
-      /role-ok/,
-    );
+    assert.match(permissionsGate(el(RoleGate, { role: "org.member" }, "role-ok")), /role-ok/);
     assert.match(
       permissionsGate(el(RoleGate, { role: "owner", fallback: "role-denied" }, "role-ok")),
       /role-denied/,
@@ -271,8 +268,7 @@ describe("AccountMenu", () => {
         ],
         theme: { value: "light", onChange: noop },
         languageControl: el("span", {}, "language-control"),
-        sections: (close: () => void) =>
-          el("span", { onClick: close }, "custom-section"),
+        sections: (close: () => void) => el("span", { onClick: close }, "custom-section"),
         onSignOut: noop,
       }),
     );

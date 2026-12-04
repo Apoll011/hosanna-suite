@@ -17,10 +17,14 @@ const auth: NativeWebAuth = {
 };
 
 function mockFetch(handler: (url: string, init?: RequestInit) => Response | Promise<Response>) {
-  return mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
-    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-    return handler(url, init);
-  });
+  return mock.method(
+    globalThis,
+    "fetch",
+    async (input: string | URL | Request, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      return handler(url, init);
+    },
+  );
 }
 
 describe("nativeWebAuthFromRuntime", () => {
@@ -139,16 +143,10 @@ describe("nativeWebSearch", () => {
 
   it("falls back to raw text or the status text for non-JSON errors", async () => {
     mockFetch(() => new Response("plain failure", { status: 500 }));
-    await assert.rejects(
-      () => nativeWebSearch(auth, { query: "q" }),
-      /error 500: plain failure/,
-    );
+    await assert.rejects(() => nativeWebSearch(auth, { query: "q" }), /error 500: plain failure/);
 
     mockFetch(() => new Response("", { status: 502, statusText: "Bad Gateway" }));
-    await assert.rejects(
-      () => nativeWebSearch(auth, { query: "q" }),
-      /error 502: Bad Gateway/,
-    );
+    await assert.rejects(() => nativeWebSearch(auth, { query: "q" }), /error 502: Bad Gateway/);
   });
 });
 
@@ -174,10 +172,7 @@ describe("nativeWebFetch", () => {
       title: "",
       content: "",
     });
-    await assert.rejects(
-      () => nativeWebFetch(auth, "file:///etc/passwd"),
-      /must be http\(s\)/,
-    );
+    await assert.rejects(() => nativeWebFetch(auth, "file:///etc/passwd"), /must be http\(s\)/);
     await assert.rejects(
       () => nativeWebFetch({ ...auth, provider: "anthropic" }, "https://example.com"),
       /has no native web fetch API/,

@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import type { AuthInfo, McpServer } from "@modelcontextprotocol/server";
-import { getChordProCapabilities, explainChordProDirective } from "../../../src/mcp/lib/capabilities.js";
+import {
+  getChordProCapabilities,
+  explainChordProDirective,
+} from "../../../src/mcp/lib/capabilities.js";
 import { keyCanonicalWarning } from "../../../src/mcp/lib/keyCanonical.js";
 import {
   getCompletedPublish,
@@ -56,7 +59,22 @@ describe("ChordPro capability manifest", () => {
 
 describe("keyCanonicalWarning", () => {
   it("accepts every canonical major and minor key", () => {
-    for (const key of ["C", "C#", "Db", "D", "Eb", "E", "F", "F#", "Gb", "G", "Ab", "A", "Bb", "B"]) {
+    for (const key of [
+      "C",
+      "C#",
+      "Db",
+      "D",
+      "Eb",
+      "E",
+      "F",
+      "F#",
+      "Gb",
+      "G",
+      "Ab",
+      "A",
+      "Bb",
+      "B",
+    ]) {
       assert.equal(keyCanonicalWarning(key), null, key);
       assert.equal(keyCanonicalWarning(`${key}m`), null, `${key}m`);
     }
@@ -132,9 +150,12 @@ describe("Studio directives", () => {
       reason: "print",
       note: "Studio will open the print/PDF modal. Not used on MCP hosts.",
     });
-    assert.deepEqual(studioPrintDirective({ kind: "event", ids: ["e"], options: { a: 1 } }).options, {
-      a: 1,
-    });
+    assert.deepEqual(
+      studioPrintDirective({ kind: "event", ids: ["e"], options: { a: 1 } }).options,
+      {
+        a: 1,
+      },
+    );
     assert.ok(STUDIO_PRINT_KINDS.includes("event"));
   });
 });

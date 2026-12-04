@@ -35,12 +35,14 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({ assignees, max = 4, si
     }
     const record = memberById.get(assignee.memberId);
     if (!record) return [];
-    return [{
-      key: `member:${assignee.memberId}`,
-      name: record.user.name,
-      avatarUrl: record.user.image ?? undefined,
-      member: true,
-    }];
+    return [
+      {
+        key: `member:${assignee.memberId}`,
+        name: record.user.name,
+        avatarUrl: record.user.image ?? undefined,
+        member: true,
+      },
+    ];
   });
   const dim = size === "sm" ? "w-7 h-7 text-[10px]" : "w-9 h-9 text-xs";
   const visible = entries.slice(0, max);
@@ -65,8 +67,14 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({ assignees, max = 4, si
           } bg-linear-to-tr font-extrabold text-white dark:ring-slate-900 ${getAvatarGradient(entry.name)}`}
         >
           {entry.avatarUrl ? (
-            <img src={entry.avatarUrl} alt={entry.name} className="h-full w-full rounded-full object-cover" />
-          ) : getInitials(entry.name)}
+            <img
+              src={entry.avatarUrl}
+              alt={entry.name}
+              className="h-full w-full rounded-full object-cover"
+            />
+          ) : (
+            getInitials(entry.name)
+          )}
         </div>
         <span className="min-w-0 truncate text-xs font-bold text-m3-text">{entry.name}</span>
       </div>
@@ -84,12 +92,20 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({ assignees, max = 4, si
           } bg-linear-to-tr font-extrabold text-white dark:ring-slate-900 ${getAvatarGradient(entry.name)}`}
         >
           {entry.avatarUrl ? (
-            <img src={entry.avatarUrl} alt={entry.name} className="h-full w-full rounded-full object-cover" />
-          ) : getInitials(entry.name)}
+            <img
+              src={entry.avatarUrl}
+              alt={entry.name}
+              className="h-full w-full rounded-full object-cover"
+            />
+          ) : (
+            getInitials(entry.name)
+          )}
         </div>
       ))}
       {overflow > 0 && (
-        <div className={`${dim} flex shrink-0 items-center justify-center rounded-full ring-2 ring-white bg-slate-100 font-extrabold text-slate-500 dark:bg-slate-800 dark:ring-slate-900`}>
+        <div
+          className={`${dim} flex shrink-0 items-center justify-center rounded-full ring-2 ring-white bg-slate-100 font-extrabold text-slate-500 dark:bg-slate-800 dark:ring-slate-900`}
+        >
           +{overflow}
         </div>
       )}

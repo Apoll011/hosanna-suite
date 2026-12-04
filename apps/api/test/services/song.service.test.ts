@@ -160,7 +160,12 @@ describe("SongService.list", () => {
 
   beforeEach(() => {
     harness = service([
-      song({ id: "b", title: "be still", content: "{title: Be Still}\n\n[G]Be still", tags: ["calm"] }),
+      song({
+        id: "b",
+        title: "be still",
+        content: "{title: Be Still}\n\n[G]Be still",
+        tags: ["calm"],
+      }),
       song({ id: "a", title: "Amazing Grace", folderId: "folder-1", tags: ["grace"] }),
       song({
         id: "c",
@@ -268,10 +273,7 @@ describe("SongService.list", () => {
   });
 
   it("filters by the {key:} directive", async () => {
-    harness.rows.set(
-      "a",
-      harness.rows.get("a")!,
-    );
+    harness.rows.set("a", harness.rows.get("a")!);
     const keyed = await harness.service.list({ key: "g" });
     assert.deepEqual(
       keyed.songs.map((s) => s.id),
@@ -286,10 +288,7 @@ describe("SongService.list", () => {
 
 describe("SongService reads", () => {
   it("returns live songs and rejects deleted or missing ones", async () => {
-    const harness = service([
-      song({ id: "live" }),
-      song({ id: "deleted", deleted: true }),
-    ]);
+    const harness = service([song({ id: "live" }), song({ id: "deleted", deleted: true })]);
     const found = await harness.service.getById("live");
     assert.equal(found.id, "live");
 
@@ -388,9 +387,7 @@ describe("SongService writes", () => {
       { title: "Two", folderId: null, artist: "Ada" },
     ]);
     assert.equal(result.count, 2);
-    const folderCall = harness.calls.find(
-      (c) => c.model === "folder" && c.method === "updateMany",
-    );
+    const folderCall = harness.calls.find((c) => c.model === "folder" && c.method === "updateMany");
     assert.deepEqual(folderCall?.args.where, { id: { in: ["folder-1", null] } });
   });
 
@@ -473,10 +470,7 @@ describe("SongService writes", () => {
   });
 
   it("lists trashed songs", async () => {
-    const harness = service([
-      song({ id: "live" }),
-      song({ id: "trash", deleted: true }),
-    ]);
+    const harness = service([song({ id: "live" }), song({ id: "trash", deleted: true })]);
     const trashed = await harness.service.listTrashed();
     assert.deepEqual(
       trashed.map((s) => s.id),

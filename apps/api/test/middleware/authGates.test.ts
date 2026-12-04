@@ -13,10 +13,7 @@ import {
   requirePermission,
   requireRole,
 } from "../../src/middleware/auth.js";
-import {
-  isEntitledSubscription,
-  requireSubscription,
-} from "../../src/middleware/subscription.js";
+import { isEntitledSubscription, requireSubscription } from "../../src/middleware/subscription.js";
 import {
   recordAuthenticationDuration,
   recordDatabaseAcquireDuration,
@@ -61,7 +58,10 @@ function responseRecorder() {
   };
 }
 
-function run(middleware: (req: Request, res: Response, next: NextFunction) => unknown, req: Metadata) {
+function run(
+  middleware: (req: Request, res: Response, next: NextFunction) => unknown,
+  req: Metadata,
+) {
   const recorder = responseRecorder();
   const nextCalls: unknown[] = [];
   middleware(req as unknown as Request, recorder.res, ((error?: unknown) => {
@@ -146,10 +146,9 @@ describe("requirePermission gates", () => {
   });
 
   it("defaults to 403 with an empty body object when a denied response omits them", () => {
-    const result = run(
-      requirePermission("song.create", { onForbidden: { body: undefined } }),
-      { user: user("org.member") },
-    );
+    const result = run(requirePermission("song.create", { onForbidden: { body: undefined } }), {
+      user: user("org.member"),
+    });
     assert.equal(result.statusCode, 403);
     assert.deepEqual(result.body, { error: "Forbidden" });
   });

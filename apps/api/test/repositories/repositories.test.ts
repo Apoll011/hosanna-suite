@@ -17,11 +17,13 @@ function recordingDb(response: unknown = {}) {
     new Proxy(
       {},
       {
-        get: (_target, method) => async (args: Record<string, unknown> = {}) => {
-          calls.push({ model: name, method: String(method), args });
-          if (typeof response === "function") return response(name, String(method), args);
-          return response;
-        },
+        get:
+          (_target, method) =>
+          async (args: Record<string, unknown> = {}) => {
+            calls.push({ model: name, method: String(method), args });
+            if (typeof response === "function") return response(name, String(method), args);
+            return response;
+          },
       },
     );
 
@@ -101,11 +103,13 @@ describe("FolderRepository", () => {
 
   it("walks ancestors when touching a folder", async () => {
     const parents: Record<string, string | null> = { f1: "f2", f2: "f3", f3: null };
-    const { db, calls } = recordingDb((name: string, _method: string, args: Record<string, unknown>) => {
-      assert.equal(name, "folder");
-      const id = (args.where as { id: string }).id;
-      return { parentId: parents[id] ?? null };
-    });
+    const { db, calls } = recordingDb(
+      (name: string, _method: string, args: Record<string, unknown>) => {
+        assert.equal(name, "folder");
+        const id = (args.where as { id: string }).id;
+        return { parentId: parents[id] ?? null };
+      },
+    );
     const repo = new FolderRepository(db as never);
     await repo.touch("f1");
 

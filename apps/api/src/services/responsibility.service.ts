@@ -146,16 +146,15 @@ export class ResponsibilityService {
 
     const label = patch.label?.trim();
     const restoring = patch.archived === false && current.archivedAt !== null;
-    const remainsActive = patch.archived === false || (patch.archived === undefined && !current.archivedAt);
+    const remainsActive =
+      patch.archived === false || (patch.archived === undefined && !current.archivedAt);
 
     if (label && (remainsActive || restoring)) {
       await this.assertLabelAvailable(label, id);
     }
 
-    const teamIds =
-      patch.teamIds !== undefined ? uniqueIds(patch.teamIds) : undefined;
-    const memberIds =
-      patch.memberIds !== undefined ? uniqueIds(patch.memberIds) : undefined;
+    const teamIds = patch.teamIds !== undefined ? uniqueIds(patch.teamIds) : undefined;
+    const memberIds = patch.memberIds !== undefined ? uniqueIds(patch.memberIds) : undefined;
     if (teamIds !== undefined || memberIds !== undefined) {
       await this.assertPoolBelongsToOrganization(
         teamIds ?? current.teamIds,

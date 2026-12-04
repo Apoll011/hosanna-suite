@@ -259,10 +259,7 @@ describe("PrintSongBody", () => {
       {
         type: "chord-section",
         startBarline: "|",
-        measures: [
-          { chords: [{ chord: "G" }], endBarline: "|" },
-          { chords: [{ chord: "C" }] },
-        ],
+        measures: [{ chords: [{ chord: "G" }], endBarline: "|" }, { chords: [{ chord: "C" }] }],
       } as unknown as LineAST,
       {
         type: "lyrics",
@@ -280,7 +277,11 @@ describe("PrintSongBody", () => {
         numbered: true,
         lines,
       },
-      { kind: "verse", label: "Coro", lines: [{ type: "lyrics", segments: [] } as unknown as LineAST] },
+      {
+        kind: "verse",
+        label: "Coro",
+        lines: [{ type: "lyrics", segments: [] } as unknown as LineAST],
+      },
       { kind: "bridge", lines: [] },
       { kind: "grid", lines: [] },
       { kind: "chorus", lines: [] },
@@ -349,7 +350,9 @@ describe("headers and footers", () => {
   });
 
   it("uses custom footers and church name fallback, plus song credits", () => {
-    const custom = render(h(TemplateFooter, { options: { ...options, customFooter: "Custom" }, brand }));
+    const custom = render(
+      h(TemplateFooter, { options: { ...options, customFooter: "Custom" }, brand }),
+    );
     assert.match(custom, /Custom/);
     const fallback = render(h(TemplateFooter, { options, brand }));
     assert.match(fallback, /Grace Church/);

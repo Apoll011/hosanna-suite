@@ -34,22 +34,19 @@ export function useResponsibilities(options: { includeArchived?: boolean } = {})
     void load();
   }, [load]);
 
-  const run = useCallback(
-    async <T,>(action: () => Promise<T>): Promise<T> => {
-      setIsSaving(true);
-      setError(null);
-      try {
-        return await action();
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        setError(message);
-        throw err;
-      } finally {
-        setIsSaving(false);
-      }
-    },
-    [],
-  );
+  const run = useCallback(async <T>(action: () => Promise<T>): Promise<T> => {
+    setIsSaving(true);
+    setError(null);
+    try {
+      return await action();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      setError(message);
+      throw err;
+    } finally {
+      setIsSaving(false);
+    }
+  }, []);
 
   const create = useCallback(
     async (input: ResponsibilityDefinitionInput) => {

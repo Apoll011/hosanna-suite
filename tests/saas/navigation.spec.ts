@@ -16,7 +16,10 @@ test.describe("SaaS navigation", () => {
   });
 
   test("footer docs link opens the documentation hub", async ({ page }) => {
-    await page.getByRole("link", { name: /^docs$/i }).first().click();
+    await page
+      .getByRole("link", { name: /^docs$/i })
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/docs$/);
     await expect(page).toHaveTitle(/Documentation/i);
   });

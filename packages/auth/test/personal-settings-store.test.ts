@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
-import { DEFAULT_PERSONAL_SETTINGS, PERSONAL_SETTINGS_KEY } from "../src/personal-settings/types.js";
+import {
+  DEFAULT_PERSONAL_SETTINGS,
+  PERSONAL_SETTINGS_KEY,
+} from "../src/personal-settings/types.js";
 
 type StoreModule = typeof import("../src/personal-settings/store.js");
 
@@ -17,8 +20,7 @@ afterEach(() => {
   else delete (globalThis as { document?: unknown }).document;
   if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
   else delete (globalThis as { window?: unknown }).window;
-  if (originalLocalStorage)
-    Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
+  if (originalLocalStorage) Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
   else delete (globalThis as { localStorage?: unknown }).localStorage;
 });
 
@@ -270,7 +272,9 @@ describe("metadata sync", () => {
 });
 
 describe("updates", () => {
-  async function readyStore(overrides: Partial<import("../src/personal-settings/store.js").PersonalSettingsHost> = {}) {
+  async function readyStore(
+    overrides: Partial<import("../src/personal-settings/store.js").PersonalSettingsHost> = {},
+  ) {
     const browser = installBrowser({
       entries: { [PERSONAL_SETTINGS_KEY]: JSON.stringify({ theme: "light", language: "en" }) },
       cookie: "hosanna_color_scheme=light",
@@ -395,10 +399,7 @@ describe("updates", () => {
     assert.equal(store.syncThemeFromSharedCookie(), false);
 
     browser.setCookie("");
-    browser.entries.set(
-      PERSONAL_SETTINGS_KEY,
-      JSON.stringify({ theme: "system", language: "es" }),
-    );
+    browser.entries.set(PERSONAL_SETTINGS_KEY, JSON.stringify({ theme: "system", language: "es" }));
     const reloaded = store.reloadPersonalSettingsFromCache();
     assert.equal(reloaded.theme, "system");
     assert.equal(reloaded.language, "es");

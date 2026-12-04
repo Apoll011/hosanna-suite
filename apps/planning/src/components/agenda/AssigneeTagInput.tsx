@@ -101,17 +101,14 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
     const member = (organization?.members ?? []).find(
       (entry) => entry.user.name.trim().toLowerCase() === name.toLowerCase(),
     );
-    addAssignee(
-      member
-        ? { type: "member", memberId: member.id }
-        : { type: "external", name },
-    );
+    addAssignee(member ? { type: "member", memberId: member.id } : { type: "external", name });
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();
-      if (draft.trim() && filtered.length > 0) addAssignee(filtered[highlight % filtered.length].value);
+      if (draft.trim() && filtered.length > 0)
+        addAssignee(filtered[highlight % filtered.length].value);
       else addFromDraft();
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -119,7 +116,9 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
       setHighlight((value) => (filtered.length ? (value + 1) % filtered.length : 0));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setHighlight((value) => (filtered.length ? (value - 1 + filtered.length) % filtered.length : 0));
+      setHighlight((value) =>
+        filtered.length ? (value - 1 + filtered.length) % filtered.length : 0,
+      );
     } else if (event.key === "Escape") {
       if (open) event.stopPropagation();
       setOpen(false);
@@ -168,9 +167,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
               )}
               <button
                 type="button"
-                onClick={() =>
-                  onChange(assignees.filter((item) => toView(item).key !== entry.key))
-                }
+                onClick={() => onChange(assignees.filter((item) => toView(item).key !== entry.key))}
                 className="inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center text-m3-secondary hover:text-m3-danger"
                 title={t("agenda.remove")}
               >

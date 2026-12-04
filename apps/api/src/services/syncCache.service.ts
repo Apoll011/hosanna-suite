@@ -60,7 +60,14 @@ export const syncCache = {
     }
     await Promise.all(
       (
-        ["songs", "folders", "collections", "services", "agendaEvents", "responsibilityDefinitions"] as ReplicatedCollection[]
+        [
+          "songs",
+          "folders",
+          "collections",
+          "services",
+          "agendaEvents",
+          "responsibilityDefinitions",
+        ] as ReplicatedCollection[]
       ).map((c) => checkpoints.delete(key(tenantId, c))),
     );
   },

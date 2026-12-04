@@ -30,7 +30,7 @@ function CodeBlock({ label, code, note }: { label: string; code: string; note?: 
 
   return (
     <figure className="overflow-hidden rounded-2xl border border-white/15 bg-slate-950/90 shadow-2xl ring-1 ring-inset ring-white/5">
-      <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-gradient-to-b from-slate-900 to-slate-900/70 px-4 py-3">
+      <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-linear-to-b from-slate-900 to-slate-900/70 px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex shrink-0 gap-1.5" aria-hidden="true">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
@@ -151,7 +151,7 @@ function DirectiveReference({ groups }: { groups: DocDirectiveGroup[] }) {
             </span>
           </div>
           <div className="overflow-x-auto rounded-2xl border border-white/15 bg-slate-900/60 shadow-xl backdrop-blur-md">
-            <table className="w-full min-w-[48rem] text-left text-sm">
+            <table className="w-full min-w-3xl text-left text-sm">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] uppercase tracking-widest text-white/50">
                   <th scope="col" className="px-4 py-3 font-semibold">
@@ -175,7 +175,7 @@ function DirectiveReference({ groups }: { groups: DocDirectiveGroup[] }) {
                 {group.entries.map((entry) => (
                   <tr
                     key={entry.name}
-                    className="border-b border-white/5 align-top last:border-0 odd:bg-white/[0.03]"
+                    className="border-b border-white/5 align-top last:border-0 odd:bg-white/3"
                   >
                     <th scope="row" className="px-4 py-4 font-normal">
                       <div className="flex flex-wrap items-center gap-2">
@@ -190,7 +190,7 @@ function DirectiveReference({ groups }: { groups: DocDirectiveGroup[] }) {
                     </th>
                     <td className="px-4 py-4 font-mono text-xs text-white/70">{entry.syntax}</td>
                     <td className="px-4 py-4">
-                      <code className="block break-words font-mono text-xs text-white/85">
+                      <code className="block wrap-break-word font-mono text-xs text-white/85">
                         {entry.values}
                       </code>
                     </td>
@@ -231,7 +231,7 @@ function DocTable({
   const { language } = useI18n();
   return (
     <div className="overflow-x-auto rounded-2xl border border-white/15 bg-slate-900/60 shadow-xl backdrop-blur-md">
-      <table className="w-full min-w-[40rem] text-left text-sm">
+      <table className="w-full min-w-160 text-left text-sm">
         {caption && (
           <caption className="px-4 pt-4 text-left text-xs text-white/60">
             {localize(caption, language)}
@@ -250,7 +250,7 @@ function DocTable({
           {rows.map((row, rowIndex) => (
             <tr
               key={rowIndex}
-              className="border-b border-white/5 align-top last:border-0 odd:bg-white/[0.03]"
+              className="border-b border-white/5 align-top last:border-0 odd:bg-white/3"
             >
               {row.map((cell, cellIndex) => (
                 <td

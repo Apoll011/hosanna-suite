@@ -1,10 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import {
-  ServiceNoteService,
-  serviceHasElement,
-} from "../../src/services/serviceNote.service.js";
+import { ServiceNoteService, serviceHasElement } from "../../src/services/serviceNote.service.js";
 
 type Row = Record<string, unknown>;
 

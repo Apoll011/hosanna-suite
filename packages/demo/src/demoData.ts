@@ -1190,8 +1190,7 @@ function buildResponsibilities(
     return {
       id,
       definitionId:
-        definitionIdByKey.get(responsibility.definitionId) ??
-        responsibility.definitionId,
+        definitionIdByKey.get(responsibility.definitionId) ?? responsibility.definitionId,
       assignees: responsibility.memberIndexes.map((memberIndex, assigneeIndex) => {
         const person = DEMO_PEOPLE[memberIndex] ?? DEMO_PEOPLE[0]!;
         return {

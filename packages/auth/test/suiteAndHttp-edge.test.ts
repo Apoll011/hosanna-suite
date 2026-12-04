@@ -23,10 +23,7 @@ import {
   findActiveSubscription,
   type Subscription,
 } from "../src/subscriptions.js";
-import {
-  canTrustCachedSessionForPaint,
-  readCachedUserId,
-} from "../src/session-cache.js";
+import { canTrustCachedSessionForPaint, readCachedUserId } from "../src/session-cache.js";
 import { resolveDarkMode, writeThemeCookie } from "../src/personal-settings/theme.js";
 
 describe("domain catalog edges", () => {
@@ -64,7 +61,10 @@ describe("suite catalog edges", () => {
       organizationSlug: "grace",
     };
     const apps = listSuiteApps(env);
-    assert.equal(apps.find((app) => app.id === "planning")?.homeUrl, "https://planning.hosanna.live");
+    assert.equal(
+      apps.find((app) => app.id === "planning")?.homeUrl,
+      "https://planning.hosanna.live",
+    );
     assert.equal(apps.find((app) => app.id === "finance")?.homeUrl, "https://finance.hosanna.live");
     assert.equal(
       apps.find((app) => app.id === "presenter")?.homeUrl,
@@ -78,7 +78,10 @@ describe("suite catalog edges", () => {
   });
 
   it("keeps coming-soon apps inaccessible and leaves missing URLs null", () => {
-    const env = { authOrigin: "https://auth.hosanna.live", studioUrl: "https://studio.hosanna.live" };
+    const env = {
+      authOrigin: "https://auth.hosanna.live",
+      studioUrl: "https://studio.hosanna.live",
+    };
     const apps = listSuiteApps(env);
     for (const id of ["presenter", "community", "finance"] as const) {
       const app = apps.find((entry) => entry.id === id)!;
@@ -129,10 +132,7 @@ describe("subscriptions", () => {
     const described = {
       subscription: { list: async () => ({ data: null, error: { message: "Network down" } }) },
     };
-    await assert.rejects(
-      () => fetchSubscriptionRows(described as never, "org-1"),
-      /Network down/,
-    );
+    await assert.rejects(() => fetchSubscriptionRows(described as never, "org-1"), /Network down/);
   });
 
   it("finds active or trialing subscriptions only", () => {
@@ -177,7 +177,10 @@ describe("session cache", () => {
     assert.equal(readCachedUserId(storage({})), null);
     assert.equal(readCachedUserId(storage({ cached_auth_user: "{bad" })), null);
     assert.equal(readCachedUserId(storage({ cached_auth_user: JSON.stringify({ id: 1 }) })), null);
-    assert.equal(readCachedUserId(storage({ cached_auth_user: JSON.stringify({ id: "u1" }) })), "u1");
+    assert.equal(
+      readCachedUserId(storage({ cached_auth_user: JSON.stringify({ id: "u1" }) })),
+      "u1",
+    );
     assert.equal(readCachedUserId(storage({}, true)), null);
   });
 });
@@ -267,8 +270,7 @@ describe("OAuth navigation redirect edges", () => {
     assert.equal((await nonJson(nav)).headers.get("Location"), null);
 
     const malformed = withOauthNavigationRedirect(
-      async () =>
-        new Response("{bad", { headers: { "content-type": "application/json" } }),
+      async () => new Response("{bad", { headers: { "content-type": "application/json" } }),
     );
     assert.equal((await malformed(nav)).headers.get("Location"), null);
 
@@ -299,11 +301,7 @@ describe("OAuth navigation redirect edges", () => {
 
 describe("organization read policy filtering", () => {
   it("keeps only the caller's membership and can clear teams", () => {
-    const members = [
-      { id: "m1", userId: "u1" },
-      { id: "m2", userId: "u2" },
-      null,
-    ];
+    const members = [{ id: "m1", userId: "u1" }, { id: "m2", userId: "u2" }, null];
     const organization = { id: "org", members, teams: [{ id: "t1" }] };
 
     const filtered = filterOrganizationReadData(organization, "u1", {

@@ -351,10 +351,13 @@ describe("FolderService", () => {
 
     const restored = await harness.service.restore("folder-1");
     assert.equal(restored!.deleted, false);
-    await assert.rejects(() => harness.service.restore("folder-1"), (error: { status: number }) => {
-      assert.equal(error.status, 404);
-      return true;
-    });
+    await assert.rejects(
+      () => harness.service.restore("folder-1"),
+      (error: { status: number }) => {
+        assert.equal(error.status, 404);
+        return true;
+      },
+    );
   });
 
   it("deletes a folder tree with content recursively and restores trashed folders", async () => {
@@ -386,10 +389,7 @@ describe("FolderService", () => {
     }
 
     const trashed = await harness.service.listTrashed();
-    assert.deepEqual(
-      new Set(trashed.map((f) => f.id)),
-      new Set(["folder-1", "folder-2", "trash"]),
-    );
+    assert.deepEqual(new Set(trashed.map((f) => f.id)), new Set(["folder-1", "folder-2", "trash"]));
 
     await assert.rejects(
       () => harness.service.deleteWithContent("missing"),
@@ -494,17 +494,13 @@ describe("ServiceService", () => {
       },
     );
 
-    const updated = await harness.service.update(
-      "one",
-      harness.rows.get("one")!.updatedAt,
-      {
-        name: "Sunday PM",
-        notes: "Updated",
-        archived: true,
-        draft: false,
-        elements: [{ type: "note" }],
-      },
-    );
+    const updated = await harness.service.update("one", harness.rows.get("one")!.updatedAt, {
+      name: "Sunday PM",
+      notes: "Updated",
+      archived: true,
+      draft: false,
+      elements: [{ type: "note" }],
+    });
     assert.equal(updated.name, "Sunday PM");
     assert.equal(updated.archived, true);
     assert.equal(updated.draft, false);
@@ -526,11 +522,9 @@ describe("ServiceService", () => {
   it("soft deletes, restores, lists trash, and updates elements", async () => {
     const harness = serviceService([listService({ id: "one" })]);
 
-    await harness.service.updateElements(
-      "one",
-      harness.rows.get("one")!.updatedAt,
-      [{ type: "note" }],
-    );
+    await harness.service.updateElements("one", harness.rows.get("one")!.updatedAt, [
+      { type: "note" },
+    ]);
     assert.deepEqual(harness.rows.get("one")!.elements, [{ type: "note" }]);
 
     await assert.rejects(

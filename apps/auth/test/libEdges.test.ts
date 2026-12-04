@@ -2,12 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it, mock } from "node:test";
 import { DEFAULT_LOCALE, t } from "../locales/server";
-import {
-  canUseStorage,
-  readJson,
-  removeKey,
-  writeJson,
-} from "../lib/utils/local-storage";
+import { canUseStorage, readJson, removeKey, writeJson } from "../lib/utils/local-storage";
 import {
   recordDatabaseAcquireDuration,
   recordDatabaseQueryDuration,
@@ -20,8 +15,7 @@ const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
 
 afterEach(() => {
   mock.restoreAll();
-  if (originalLocalStorage)
-    Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
+  if (originalLocalStorage) Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
   else delete (globalThis as { localStorage?: unknown }).localStorage;
   if (originalWindow) Object.defineProperty(globalThis, "window", originalWindow);
   else delete (globalThis as { window?: unknown }).window;
@@ -30,10 +24,7 @@ afterEach(() => {
 describe("email locale server", () => {
   it("resolves nested keys, interpolates values, and preserves unknown placeholders", () => {
     assert.equal(DEFAULT_LOCALE, "pt-PT");
-    assert.match(
-      t("en-US", "error.route_not_found", { method: "GET", path: "/x" }),
-      /GET \/x/,
-    );
+    assert.match(t("en-US", "error.route_not_found", { method: "GET", path: "/x" }), /GET \/x/);
     assert.match(t("pt-PT", "error.route_not_found", { method: "GET" }), /\{\{path\}\}/);
   });
 
