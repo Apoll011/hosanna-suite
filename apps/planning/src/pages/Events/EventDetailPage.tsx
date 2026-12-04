@@ -690,12 +690,12 @@ export const EventDetailPage: React.FC = () => {
             await agenda.addResponsibility(event.id, categoryId, assignees);
           }}
           suggestAssignments={(definitionId) => agenda.suggestAssignments(event.id, definitionId)}
-          onConfirmSuggestion={async (definitionId, memberIds, strategy) => {
+          onConfirmSuggestion={async (definitionId, memberIds, strategy, ruleId) => {
             await agenda.addResponsibility(
               event.id,
               definitionId,
               memberIds.map((memberId) => ({ type: "member", memberId })),
-              { source: `auto:${strategy}`, status: "pending" },
+              { source: `auto:${strategy}`, status: "pending", ruleId },
             );
           }}
           onStatusChange={(responsibilityId, status) =>

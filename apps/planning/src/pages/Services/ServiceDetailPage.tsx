@@ -2059,14 +2059,14 @@ export const ServiceDetailPage: React.FC = () => {
           suggestAssignments={(definitionId) =>
             linkedEvent ? agenda.suggestAssignments(linkedEvent.id, definitionId) : null
           }
-          onConfirmSuggestion={async (definitionId, memberIds, strategy) => {
+          onConfirmSuggestion={async (definitionId, memberIds, strategy, ruleId) => {
             if (!linkedEvent) return;
             await runSynced(() =>
               agenda.addResponsibility(
                 linkedEvent.id,
                 definitionId,
                 memberIds.map((memberId) => ({ type: "member", memberId })),
-                { source: `auto:${strategy}`, status: "pending" },
+                { source: `auto:${strategy}`, status: "pending", ruleId },
               ),
             );
           }}

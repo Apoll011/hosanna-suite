@@ -195,9 +195,12 @@ export interface ResponsibilityRulePool {
   memberIds: string[];
 }
 
+export type ResponsibilityRuleConditionType = "weekday" | "eventType" | "dateRange";
+
 export interface ResponsibilityAssignmentRule {
   id: string;
   name: string;
+  conditionType: ResponsibilityRuleConditionType;
   conditions: ResponsibilityRuleConditions;
   pool?: ResponsibilityRulePool;
   strategy: DelegationStrategyId;

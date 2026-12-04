@@ -153,6 +153,7 @@ export const ResponsibilityAssignmentSchema = z
   .object({
     id: z.string().describe("Assignment row id, stable per event responsibility"),
     definitionId: z.string().uuid().describe("Responsibility definition UUID"),
+    ruleId: z.string().optional().describe("Matched assignment rule id, when applicable"),
     assignees: z.array(ResponsibilityAssigneeSchema).default([]),
     source: z.string().describe('"manual" or "auto:<strategy>"'),
     status: z.enum(["pending", "accepted", "declined"]),
@@ -198,7 +199,9 @@ export const ResponsibilityDefinitionSchema = z
     sortOrder: z.number().int().describe("Order in settings and event tabs"),
     teamIds: z.array(z.string()).default([]).describe("Teams in the assignment pool"),
     memberIds: z.array(z.string()).default([]).describe("Individual members in the pool"),
-    strategy: z.enum(["manual", "all", "rotate", "fixed", "periodRotate"]).describe("Fallback auto-fill strategy"),
+    strategy: z
+      .enum(["manual", "all", "rotate", "fixed", "periodRotate"])
+      .describe("Fallback auto-fill strategy"),
     strategyConfig: z.record(z.string(), z.any()).default({}).describe("Strategy options"),
     assignmentRules: z
       .object({

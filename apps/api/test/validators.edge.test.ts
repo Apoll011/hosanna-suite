@@ -57,9 +57,83 @@ import {
   pullBodySchema,
   pushBodySchema,
 } from "../src/validators/replication.validators.js";
+import { createResponsibilitySchema } from "../src/validators/responsibility.validators.js";
 
 const uuidA = "00000000-0000-4000-8000-000000000001";
 const uuidB = "00000000-0000-4000-8000-000000000002";
+
+describe("responsibility assignment rules", () => {
+  const base = {
+    label: "Greeters",
+    assignmentRules: {
+      version: 1,
+      rules: [
+        {
+          id: "sunday",
+          name: "Sunday team",
+          conditionType: "weekday",
+          conditions: { weekdays: [0] },
+          strategy: "rotate",
+          strategyConfig: { count: 1 },
+        },
+      ],
+    },
+  };
+
+  it("accepts a configured rule and rejects missing or invalid conditions", () => {
+    assert.equal(createResponsibilitySchema.safeParse(base).success, true);
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...base.assignmentRules.rules[0],
+              conditions: {},
+            },
+          ],
+        },
+      }).success,
+      false,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...base.assignmentRules.rules[0],
+              conditionType: "dateRange",
+              conditions: { startsOn: "2026-12-20", endsOn: "2026-12-01" },
+            },
+          ],
+        },
+      }).success,
+      false,
+    );
+  });
+
+  it("requires a selected person for fixed assignment rules", () => {
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...base.assignmentRules.rules[0],
+              strategy: "fixed",
+              strategyConfig: {},
+            },
+          ],
+        },
+      }).success,
+      false,
+    );
+  });
+});
 
 describe("common and song validators", () => {
   it("validates UUID params, coerces pagination, and applies defaults", () => {

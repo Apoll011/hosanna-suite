@@ -1320,12 +1320,114 @@ paths:
                     - manual
                     - all
                     - rotate
+                    - fixed
+                    - periodRotate
                 strategyConfig:
                   default: {}
                   type: object
                   propertyNames:
                     type: string
                   additionalProperties: {}
+                assignmentRules:
+                  type: object
+                  properties:
+                    version:
+                      type: number
+                      const: 1
+                    rules:
+                      maxItems: 100
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            minLength: 1
+                            maxLength: 100
+                          name:
+                            type: string
+                            minLength: 1
+                            maxLength: 80
+                          conditionType:
+                            type: string
+                            enum:
+                              - weekday
+                              - eventType
+                              - dateRange
+                          conditions:
+                            default: {}
+                            type: object
+                            properties:
+                              weekdays:
+                                maxItems: 7
+                                type: array
+                                items:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 6
+                              eventTypes:
+                                maxItems: 30
+                                type: array
+                                items:
+                                  type: string
+                                  minLength: 1
+                                  maxLength: 80
+                              startsOn:
+                                type: string
+                                format: date
+                                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                              endsOn:
+                                type: string
+                                format: date
+                                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                            additionalProperties: false
+                          pool:
+                            type: object
+                            properties:
+                              teamIds:
+                                default: []
+                                maxItems: 500
+                                type: array
+                                items:
+                                  type: string
+                                  minLength: 1
+                              memberIds:
+                                default: []
+                                maxItems: 2000
+                                type: array
+                                items:
+                                  type: string
+                                  minLength: 1
+                            required:
+                              - teamIds
+                              - memberIds
+                            additionalProperties: false
+                          strategy:
+                            type: string
+                            enum:
+                              - manual
+                              - all
+                              - rotate
+                              - fixed
+                              - periodRotate
+                          strategyConfig:
+                            default: {}
+                            type: object
+                            propertyNames:
+                              type: string
+                            additionalProperties: {}
+                        required:
+                          - id
+                          - name
+                          - conditionType
+                          - conditions
+                          - strategy
+                          - strategyConfig
+                        additionalProperties: false
+                  required:
+                    - version
+                    - rules
+                  additionalProperties: false
               required:
                 - label
               additionalProperties: false
@@ -1438,12 +1540,114 @@ paths:
                     - manual
                     - all
                     - rotate
+                    - fixed
+                    - periodRotate
                 strategyConfig:
                   default: {}
                   type: object
                   propertyNames:
                     type: string
                   additionalProperties: {}
+                assignmentRules:
+                  type: object
+                  properties:
+                    version:
+                      type: number
+                      const: 1
+                    rules:
+                      maxItems: 100
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            minLength: 1
+                            maxLength: 100
+                          name:
+                            type: string
+                            minLength: 1
+                            maxLength: 80
+                          conditionType:
+                            type: string
+                            enum:
+                              - weekday
+                              - eventType
+                              - dateRange
+                          conditions:
+                            default: {}
+                            type: object
+                            properties:
+                              weekdays:
+                                maxItems: 7
+                                type: array
+                                items:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 6
+                              eventTypes:
+                                maxItems: 30
+                                type: array
+                                items:
+                                  type: string
+                                  minLength: 1
+                                  maxLength: 80
+                              startsOn:
+                                type: string
+                                format: date
+                                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                              endsOn:
+                                type: string
+                                format: date
+                                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                            additionalProperties: false
+                          pool:
+                            type: object
+                            properties:
+                              teamIds:
+                                default: []
+                                maxItems: 500
+                                type: array
+                                items:
+                                  type: string
+                                  minLength: 1
+                              memberIds:
+                                default: []
+                                maxItems: 2000
+                                type: array
+                                items:
+                                  type: string
+                                  minLength: 1
+                            required:
+                              - teamIds
+                              - memberIds
+                            additionalProperties: false
+                          strategy:
+                            type: string
+                            enum:
+                              - manual
+                              - all
+                              - rotate
+                              - fixed
+                              - periodRotate
+                          strategyConfig:
+                            default: {}
+                            type: object
+                            propertyNames:
+                              type: string
+                            additionalProperties: {}
+                        required:
+                          - id
+                          - name
+                          - conditionType
+                          - conditions
+                          - strategy
+                          - strategyConfig
+                        additionalProperties: false
+                  required:
+                    - version
+                    - rules
+                  additionalProperties: false
                 archived:
                   type: boolean
               required:
@@ -2949,6 +3153,9 @@ components:
                 format: uuid
                 pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
                 description: Responsibility definition UUID
+              ruleId:
+                description: Matched assignment rule id, when applicable
+                type: string
               assignees:
                 default: []
                 type: array
@@ -3077,7 +3284,9 @@ components:
             - manual
             - all
             - rotate
-          description: Auto-fill strategy
+            - fixed
+            - periodRotate
+          description: Fallback auto-fill strategy
         strategyConfig:
           default: {}
           description: Strategy options
@@ -3085,6 +3294,27 @@ components:
           propertyNames:
             type: string
           additionalProperties: {}
+        assignmentRules:
+          default:
+            version: 1
+            rules: []
+          description: Ordered event-matching assignment rules
+          type: object
+          properties:
+            version:
+              type: number
+              const: 1
+            rules:
+              type: array
+              items:
+                type: object
+                propertyNames:
+                  type: string
+                additionalProperties: {}
+          required:
+            - version
+            - rules
+          additionalProperties: false
         archivedAt:
           anyOf:
             - type: string
@@ -3123,6 +3353,9 @@ components:
           format: uuid
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
           description: Responsibility definition UUID
+        ruleId:
+          description: Matched assignment rule id, when applicable
+          type: string
         assignees:
           default: []
           type: array

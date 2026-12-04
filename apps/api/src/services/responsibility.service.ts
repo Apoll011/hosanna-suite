@@ -153,7 +153,11 @@ export class ResponsibilityService {
     await this.assertLabelAvailable(label);
     await this.assertPoolBelongsToOrganization(
       [...teamIds, ...this.ruleTeamIds(input.assignmentRules)],
-      [...memberIds, ...this.ruleMemberIds(input.assignmentRules), ...this.strategyMemberIds(input.strategy, input.strategyConfig)],
+      [
+        ...memberIds,
+        ...this.ruleMemberIds(input.assignmentRules),
+        ...this.strategyMemberIds(input.strategy, input.strategyConfig),
+      ],
     );
 
     const strategyConfig = normalizeStrategyConfig(input.strategy, input.strategyConfig);
@@ -346,13 +350,16 @@ export class ResponsibilityService {
 
   private ruleMemberIds(ruleSet: unknown): string[] {
     if (!ruleSet || typeof ruleSet !== "object" || !("rules" in ruleSet)) return [];
-    const rules = (ruleSet as {
-      rules?: Array<{
-        pool?: { memberIds?: string[] };
-        strategy?: string;
-        strategyConfig?: { memberId?: string; sequence?: string[] };
-      }>;
-    }).rules ?? [];
+    const rules =
+      (
+        ruleSet as {
+          rules?: Array<{
+            pool?: { memberIds?: string[] };
+            strategy?: string;
+            strategyConfig?: { memberId?: string; sequence?: string[] };
+          }>;
+        }
+      ).rules ?? [];
     return rules.flatMap((rule) => [
       ...(rule.pool?.memberIds ?? []),
       ...(rule.strategy === "fixed" && rule.strategyConfig?.memberId

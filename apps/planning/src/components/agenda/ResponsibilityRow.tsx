@@ -38,12 +38,16 @@ export const ResponsibilityRow: React.FC<ResponsibilityRowProps> = ({
 
   const Icon = ICON_MAP[category?.icon ?? "custom"];
   const colors = COLOR_MAP[category?.color ?? "slate"];
+  const strategy = responsibility.source.startsWith("auto:")
+    ? responsibility.source.slice("auto:".length)
+    : "manual";
   const strategyKey =
-    responsibility.source === "auto:all"
-      ? "settings.responsibilities.strategy.all"
-      : responsibility.source === "auto:rotate"
-        ? "settings.responsibilities.strategy.rotate"
-        : "settings.responsibilities.strategy.manual";
+    strategy === "all" ||
+    strategy === "rotate" ||
+    strategy === "fixed" ||
+    strategy === "periodRotate"
+      ? (`settings.responsibilities.strategy.${strategy}` as const)
+      : "settings.responsibilities.strategy.manual";
 
   return (
     <div className="flex items-center justify-between gap-3 py-3 border-b border-m3-border/40 last:border-b-0">

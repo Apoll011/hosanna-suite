@@ -1449,6 +1449,8 @@ export interface components {
          * @description Responsibility definition UUID
          */
         definitionId: string;
+        /** @description Matched assignment rule id, when applicable */
+        ruleId?: string;
         /** @default [] */
         assignees: (
           | {
@@ -1519,16 +1521,30 @@ export interface components {
        */
       memberIds: string[];
       /**
-       * @description Auto-fill strategy
+       * @description Fallback auto-fill strategy
        * @enum {string}
        */
-      strategy: "manual" | "all" | "rotate";
+      strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
       /**
        * @description Strategy options
        * @default {}
        */
       strategyConfig: {
         [key: string]: unknown;
+      };
+      /**
+       * @description Ordered event-matching assignment rules
+       * @default {
+       *       "version": 1,
+       *       "rules": []
+       *     }
+       */
+      assignmentRules: {
+        /** @constant */
+        version: 1;
+        rules: {
+          [key: string]: unknown;
+        }[];
       };
       /** @description Archive timestamp, null when active */
       archivedAt: string | null;
@@ -1546,6 +1562,8 @@ export interface components {
        * @description Responsibility definition UUID
        */
       definitionId: string;
+      /** @description Matched assignment rule id, when applicable */
+      ruleId?: string;
       /** @default [] */
       assignees: (
         | {
@@ -2912,10 +2930,41 @@ export interface operations {
            * @default manual
            * @enum {string}
            */
-          strategy?: "manual" | "all" | "rotate";
+          strategy?: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
           /** @default {} */
           strategyConfig?: {
             [key: string]: unknown;
+          };
+          assignmentRules?: {
+            /** @constant */
+            version: 1;
+            rules: {
+              id: string;
+              name: string;
+              /** @enum {string} */
+              conditionType: "weekday" | "eventType" | "dateRange";
+              /** @default {} */
+              conditions: {
+                weekdays?: number[];
+                eventTypes?: string[];
+                /** Format: date */
+                startsOn?: string;
+                /** Format: date */
+                endsOn?: string;
+              };
+              pool?: {
+                /** @default [] */
+                teamIds: string[];
+                /** @default [] */
+                memberIds: string[];
+              };
+              /** @enum {string} */
+              strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+              /** @default {} */
+              strategyConfig: {
+                [key: string]: unknown;
+              };
+            }[];
           };
         };
       };
@@ -2989,10 +3038,41 @@ export interface operations {
            * @default manual
            * @enum {string}
            */
-          strategy?: "manual" | "all" | "rotate";
+          strategy?: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
           /** @default {} */
           strategyConfig?: {
             [key: string]: unknown;
+          };
+          assignmentRules?: {
+            /** @constant */
+            version: 1;
+            rules: {
+              id: string;
+              name: string;
+              /** @enum {string} */
+              conditionType: "weekday" | "eventType" | "dateRange";
+              /** @default {} */
+              conditions: {
+                weekdays?: number[];
+                eventTypes?: string[];
+                /** Format: date */
+                startsOn?: string;
+                /** Format: date */
+                endsOn?: string;
+              };
+              pool?: {
+                /** @default [] */
+                teamIds: string[];
+                /** @default [] */
+                memberIds: string[];
+              };
+              /** @enum {string} */
+              strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+              /** @default {} */
+              strategyConfig: {
+                [key: string]: unknown;
+              };
+            }[];
           };
           archived?: boolean;
         };

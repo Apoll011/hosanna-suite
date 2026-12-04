@@ -70,8 +70,228 @@ describe("responsibility strategies", () => {
         history: [],
         unavailableMemberIds: ["member-a", "member-b", "member-c"],
       }),
-      { memberIds: [], reason: "all_unavailable" },
+      {
+        memberIds: [],
+        reason: "all_unavailable",
+        strategy: "rotate",
+      },
     );
+  });
+
+  it("uses the first matching weekday rule and resolves its strategy and pool", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        strategy: "manual",
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              id: "sunday",
+              name: "Sunday team",
+              conditionType: "weekday",
+              conditions: { weekdays: [0] },
+              strategy: "all",
+              strategyConfig: {},
+            },
+            {
+              id: "weekdays",
+              name: "Weekday rotation",
+              conditionType: "weekday",
+              conditions: {},
+              strategy: "fixed",
+              strategyConfig: { memberId: "member-a" },
+            },
+          ],
+        },
+      },
+      pool: {
+        members: ["member-a", "member-b"].map((memberId) => ({
+          memberId,
+          teamIds: [],
+        })),
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "sunday-event",
+        title: "Sunday service",
+        date: "2026-12-13",
+        type: "Service",
+        time: "10:00",
+        durationMinutes: 60,
+      },
+      history: [],
+    });
+
+    assert.deepEqual(result, {
+      memberIds: ["member-a", "member-b"],
+      reason: "all",
+      strategy: "all",
+      ruleId: "sunday",
+    });
+  });
+
+  it("rotates by configured calendar month, independent of event count", () => {
+    const monthly = {
+      ...definition,
+      strategy: "manual" as const,
+      assignmentRules: {
+        version: 1 as const,
+        rules: [
+          {
+            id: "monthly",
+            name: "Monthly rotation",
+            conditionType: "dateRange" as const,
+            conditions: { startsOn: "2026-01-01" },
+            strategy: "periodRotate" as const,
+            strategyConfig: {
+              period: "month" as const,
+              interval: 1,
+              anchorDate: "2026-01-01",
+              sequence: ["member-a", "member-b"],
+            },
+          },
+        ],
+      },
+    };
+    const pool = {
+      members: ["member-a", "member-b"].map((memberId) => ({ memberId, teamIds: [] })),
+      missingTeamIds: [],
+      missingMemberIds: [],
+    };
+    const suggestInMonth = (date: string) =>
+      suggestAssignment({
+        definition: monthly,
+        pool,
+        event: { id: date, title: "Service", date, time: "10:00", durationMinutes: 60 },
+        history: [],
+      });
+
+    assert.deepEqual(suggestInMonth("2026-01-04").memberIds, ["member-a"]);
+    assert.deepEqual(suggestInMonth("2026-01-25").memberIds, ["member-a"]);
+    assert.deepEqual(suggestInMonth("2026-02-11").memberIds, ["member-b"]);
+    assert.deepEqual(suggestInMonth("2026-03-01").memberIds, ["member-a"]);
+  });
+
+  it("matches event type and weekday conditions case-insensitively", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        strategy: "manual",
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              id: "wednesday-music",
+              name: "Wednesday music",
+              conditionType: "weekday",
+              conditions: { weekdays: [3], eventTypes: ["music rehearsal"] },
+              strategy: "fixed",
+              strategyConfig: { memberId: "member-a" },
+            },
+          ],
+        },
+      },
+      pool: {
+        members: [{ memberId: "member-a", teamIds: [] }],
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "wednesday",
+        date: "2026-12-09",
+        title: "Rehearsal",
+        type: "Music Rehearsal",
+        time: "19:00",
+        durationMinutes: 60,
+      },
+      history: [],
+    });
+    assert.deepEqual(result.memberIds, ["member-a"]);
+    assert.equal(result.ruleId, "wednesday-music");
+  });
+
+  it("falls back to the definition strategy when no rule matches", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              id: "sunday-only",
+              name: "Sunday only",
+              conditionType: "weekday",
+              conditions: { weekdays: [0] },
+              strategy: "all",
+              strategyConfig: {},
+            },
+          ],
+        },
+      },
+      pool: {
+        members: [{ memberId: "member-a", teamIds: [] }],
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "wednesday-event",
+        title: "Rehearsal",
+        type: "Rehearsal",
+        date: "2026-12-09",
+        time: "19:00",
+        durationMinutes: 60,
+      },
+      history: [],
+    });
+
+    assert.equal(result.strategy, "rotate");
+    assert.equal(result.ruleId, undefined);
+  });
+
+  it("returns an empty suggestion for an empty rule-specific pool", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              id: "empty",
+              name: "Empty pool",
+              conditionType: "dateRange",
+              conditions: { startsOn: "2026-01-01" },
+              pool: { teamIds: [], memberIds: [] },
+              strategy: "all",
+              strategyConfig: {},
+            },
+          ],
+        },
+      },
+      pool: {
+        members: [{ memberId: "member-a", teamIds: [] }],
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "event",
+        title: "Service",
+        type: "Service",
+        date: "2026-12-13",
+        time: "10:00",
+        durationMinutes: 60,
+      },
+      history: [],
+      resolveRulePool: () => ({
+        members: [],
+        missingTeamIds: [],
+        missingMemberIds: [],
+      }),
+    });
+
+    assert.deepEqual(result.memberIds, []);
+    assert.equal(result.reason, "empty_pool");
   });
 
   it("finds overlapping assignments, including another responsibility on the same event", () => {

@@ -20,8 +20,10 @@ import { useResponsibilities } from "@hosanna/workspace-data/react";
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import type {
   ResponsibilityCategory,
+  ResponsibilityAssignmentRule,
   ResponsibilityColor,
   ResponsibilityIconKey,
+  DelegationStrategyId,
 } from "@hosanna/workspace-data/types";
 import {
   Archive,
@@ -42,12 +44,13 @@ import {
 import React, { useMemo, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
+import { ResponsibilityRuleEditor } from "./ResponsibilityRuleEditor";
 
 export interface ResponsibilitiesTabProps {
   active: boolean;
 }
 
-type ResponsibilityStrategy = "manual" | "all" | "rotate";
+type ResponsibilityStrategy = DelegationStrategyId;
 type PoolTab = "people" | "teams";
 
 const ICON_OPTIONS: ResponsibilityIconKey[] = [
@@ -74,7 +77,6 @@ const COLOR_OPTIONS: ResponsibilityColor[] = [
 ];
 
 const STRATEGIES: ResponsibilityStrategy[] = ["manual", "all", "rotate"];
-
 export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active }) => {
   const { organization } = useAuth();
   const { t, tc } = useI18n();
@@ -90,6 +92,9 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [strategy, setStrategy] = useState<ResponsibilityStrategy>("manual");
   const [rotateCount, setRotateCount] = useState(1);
+  const [assignmentRules, setAssignmentRules] = useState<ResponsibilityAssignmentRule[]>([]);
+  const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
+  const [choosingRuleType, setChoosingRuleType] = useState(false);
   const [poolTab, setPoolTab] = useState<PoolTab>("people");
   const [poolSearch, setPoolSearch] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -117,6 +122,12 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const editing = editingId !== null;
   const editorDisabled =
     isSaving || (editing ? !canUpdateResponsibilities : !canCreateResponsibilities);
+  const hasIncompleteRule = assignmentRules.some(
+    (rule) =>
+      (rule.conditionType === "weekday" && !rule.conditions.weekdays?.length) ||
+      (rule.conditionType === "eventType" && !rule.conditions.eventTypes?.length) ||
+      (rule.conditionType === "dateRange" && !rule.conditions.startsOn && !rule.conditions.endsOn),
+  );
   const Icon = ICON_MAP[icon];
   const selectedColors = COLOR_MAP[color];
   const search = poolSearch.trim().toLocaleLowerCase();
@@ -150,6 +161,9 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setMemberIds([]);
     setStrategy("manual");
     setRotateCount(1);
+    setAssignmentRules([]);
+    setExpandedRuleId(null);
+    setChoosingRuleType(false);
     setPoolSearch("");
     setPoolTab("people");
     setShowAdvanced(false);
@@ -167,6 +181,8 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setMemberIds(entry.memberIds);
     setStrategy(entry.strategy);
     setRotateCount(entry.strategyConfig.count ?? 1);
+    setAssignmentRules(entry.assignmentRules?.version === 1 ? entry.assignmentRules.rules : []);
+    setExpandedRuleId(null);
     setPoolSearch("");
     setPoolTab(entry.teamIds.length > 0 ? "teams" : "people");
     setShowAdvanced(Boolean(entry.description || entry.instructions));
@@ -221,6 +237,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
         memberIds,
         strategy,
         strategyConfig: strategy === "rotate" ? { count: rotateCount } : {},
+        assignmentRules: { version: 1 as const, rules: assignmentRules },
       };
       if (editingId) {
         await update(editingId, payload);
@@ -589,9 +606,9 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
               <section className="space-y-4 border-t border-m3-border pt-6">
                 <div>
                   <h4 className="text-sm font-semibold text-m3-text">
-                    {t("settings.responsibilities.strategyLabel")}
+                    {t("settings.responsibilities.fallbackTitle")}
                   </h4>
-                  <p className="mt-1 text-caption">{t("settings.responsibilities.strategyHint")}</p>
+                  <p className="mt-1 text-caption">{t("settings.responsibilities.fallbackHint")}</p>
                 </div>
                 <div className="grid gap-2 md:grid-cols-3">
                   {STRATEGIES.map((option) => {
@@ -647,6 +664,113 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                 )}
               </section>
 
+              <section className="space-y-4 border-t border-m3-border pt-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-semibold text-m3-text">
+                      {t("settings.responsibilities.rulesTitle")}
+                    </h4>
+                    <p className="mt-1 text-caption">{t("settings.responsibilities.rulesHint")}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    disabled={editorDisabled || assignmentRules.length >= 100}
+                    onClick={() => setChoosingRuleType((current) => !current)}
+                    icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                  >
+                    {t("settings.responsibilities.addRule")}
+                  </Button>
+                </div>
+                {choosingRuleType && (
+                  <div className="flex flex-wrap gap-2">
+                    {(["weekday", "eventType", "dateRange"] as const).map((conditionType) => (
+                      <button
+                        key={conditionType}
+                        type="button"
+                        disabled={editorDisabled}
+                        onClick={() => {
+                          const rule: ResponsibilityAssignmentRule = {
+                            id: crypto.randomUUID(),
+                            name: t(`settings.responsibilities.ruleType.${conditionType}`),
+                            conditionType,
+                            conditions: {},
+                            strategy: "all",
+                            strategyConfig: {},
+                          };
+                          setAssignmentRules((current) => [...current, rule]);
+                          setExpandedRuleId(rule.id);
+                          setChoosingRuleType(false);
+                        }}
+                        className="min-h-10 cursor-pointer rounded-lg border border-m3-border bg-m3-card px-3 text-sm font-medium text-m3-text transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {t(`settings.responsibilities.ruleType.${conditionType}`)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {hasIncompleteRule && (
+                  <p role="status" className="text-xs text-m3-secondary">
+                    {t("settings.responsibilities.completeRule")}
+                  </p>
+                )}
+                {assignmentRules.length > 0 ? (
+                  <div className="space-y-2">
+                    {assignmentRules.map((rule, index) => (
+                      <ResponsibilityRuleEditor
+                        key={rule.id}
+                        rule={rule}
+                        index={index}
+                        count={assignmentRules.length}
+                        expanded={expandedRuleId === rule.id}
+                        disabled={editorDisabled}
+                        members={(organization.members ?? []).map((member) => ({
+                          id: member.id,
+                          name: member.user.name,
+                        }))}
+                        teams={(organization.teams ?? []).map((team) => ({
+                          id: team.id,
+                          name: team.name,
+                        }))}
+                        defaultPool={{ teamIds, memberIds }}
+                        onToggle={() =>
+                          setExpandedRuleId((current) => (current === rule.id ? null : rule.id))
+                        }
+                        onChange={(updated) =>
+                          setAssignmentRules((current) =>
+                            current.map((item) => (item.id === rule.id ? updated : item)),
+                          )
+                        }
+                        onMove={(direction) =>
+                          setAssignmentRules((current) => {
+                            const next = [...current];
+                            const target = index + direction;
+                            [next[index], next[target]] = [next[target]!, next[index]!];
+                            return next;
+                          })
+                        }
+                        onRemove={() => {
+                          setAssignmentRules((current) =>
+                            current.filter((item) => item.id !== rule.id),
+                          );
+                          setExpandedRuleId((current) => (current === rule.id ? null : current));
+                        }}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-m3-secondary">
+                    {t("settings.responsibilities.noRules")}
+                  </p>
+                )}
+                <p className="text-caption">
+                  {t("settings.responsibilities.fallbackForRules", {
+                    strategy: t(`settings.responsibilities.strategy.${strategy}`),
+                  })}
+                </p>
+              </section>
+
               <section className="border-t border-m3-border pt-5">
                 <button
                   type="button"
@@ -692,7 +816,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                 <Button
                   variant="primary"
                   type="submit"
-                  disabled={!label.trim() || editorDisabled}
+                  disabled={!label.trim() || editorDisabled || hasIncompleteRule}
                   isLoading={isSaving}
                   icon={<Plus className="h-4 w-4" aria-hidden="true" />}
                 >

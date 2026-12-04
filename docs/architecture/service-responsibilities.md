@@ -73,6 +73,7 @@ model ResponsibilityDefinition {
   /// manual | all | rotate
   strategy       String   @default("manual")
   strategyConfig Json     @default("{}")
+  assignmentRules Json    @default("{\"version\":1,\"rules\":[]}")
 
   archivedAt     DateTime?
 
@@ -98,6 +99,9 @@ Field notes:
   events keep their labels, but they cannot receive new assignments.
 - `strategy` and `strategyConfig` are stored per definition. No custom
   church-authored code, only built-in strategy ids.
+- `assignmentRules` is a versioned JSON rule set. Rules are evaluated in stored
+  order, and the first match supplies the strategy and optional pool. The
+  definition strategy is the fallback when no rule matches.
 
 Uniqueness: enforce case-insensitive duplicate labels in the service layer
 among non-archived definitions. A database unique index on `(orgId, label)`
@@ -214,7 +218,7 @@ Pure engine in `packages/workspace-data/src/responsibilities/`, exported from
 `@hosanna/workspace-data` (no RxDB or React imports).
 
 ```ts
-export type DelegationStrategyId = "manual" | "all" | "rotate";
+export type DelegationStrategyId = "manual" | "all" | "rotate" | "fixed" | "periodRotate";
 
 export interface ResponsibilityPool {
   teamIds: string[];
@@ -292,6 +296,23 @@ Built-ins:
   lowest count, breaking ties by least recent assignment date, then by member
   id. `strategyConfig = { count?: number }`, default 1. Deterministic for the
   same inputs, which is the fairness test.
+- `fixed`: suggests the configured member when they belong to the resolved pool
+  and are available.
+- `periodRotate`: selects from an ordered member sequence by calendar period
+  (`week`, `month`, or `days`) relative to an explicit anchor date and interval.
+
+Assignment rules are version 1 and have one condition kind: weekday, event
+type, or date range. Weekdays use Sunday = 0 through Saturday = 6. A rule can
+choose its own member/team pool; otherwise it inherits the definition pool.
+The settings editor keeps conditions and assignment behavior separate: first
+choose when the rule applies, then the strategy and its options.
+
+Rotation history remains derived from confirmed event assignments. Suggestions
+are transient, and a leader must confirm them. Confirmed assignments retain
+their member and strategy provenance as event snapshots; later rule edits do
+not recalculate them. Existing definitions without `assignmentRules` behave as
+an empty rule set and continue using their definition-level strategy (manual
+by default).
 
 Registry:
 
@@ -310,12 +331,14 @@ Auto-fill flow:
 1. The event tab expands the definition pool from the member and team
    directory, filters out archived members and deleted teams.
 2. It awaits the availability provider (no-op today) for the event window.
-3. It calls `resolve` for each empty, non-manual definition.
+   3. It selects the first matching assignment rule, or uses the definition
+      strategy when no rule matches. A rule-specific pool replaces the
+      definition pool for that suggestion.
 4. Suggestions are shown as unreviewed cards with the reason and the pool
    status. Nothing is written to the event and nothing is notified.
-5. The leader confirms one slot or all slots. Confirmation appends assignments
-   with `source: "auto:<strategy>"`, `status: "pending"`, `notified: false`,
-   then saves the event through the normal replication push.
+   5. The leader confirms one slot or all slots. Confirmation appends assignments
+    with `source: "auto:<strategy>"`, optional `ruleId`, `status: "pending"`,
+    `notified: false`, then saves the event through the normal replication push.
 6. If the whole pool is unavailable, the slot stays empty and the UI shows the
    unfilled warning with reason `all_unavailable`.
 
@@ -342,8 +365,25 @@ Create and update body:
   instructions?: string | null;
   teamIds: string[];
   memberIds: string[];
-  strategy: "manual" | "all" | "rotate";
+  strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
   strategyConfig?: Record<string, unknown>;
+  assignmentRules?: {
+    version: 1;
+    rules: Array<{
+      id: string;
+      name: string;
+      conditionType: "weekday" | "eventType" | "dateRange";
+      conditions: {
+        weekdays?: number[];
+        eventTypes?: string[];
+        startsOn?: string;
+        endsOn?: string;
+      };
+      pool?: { teamIds: string[]; memberIds: string[] };
+      strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+      strategyConfig: Record<string, unknown>;
+    }>;
+  };
   updatedAt?: string; // required on update, optimistic concurrency
   archived?: boolean; // update only, false restores
 }
@@ -357,8 +397,9 @@ Validation:
 - `color` must be a known palette key.
 - `teamIds` must be teams in the organization.
 - `memberIds` must be members in the organization.
-- `strategy` must be a registered id. `rotate` accepts only `{ count?: number }`
-  with `1 <= count <= pool size` when the pool is non-empty.
+- `strategy` must be a registered id. Rule ids are unique, conditions must be
+  complete for their selected condition kind, and all rule pools and configured
+  member ids are validated against the organization.
 - `updatedAt` concurrency check on update, same pattern as services.
 
 Reorder body: `{ ids: string[] }`. The service checks that every id belongs to

@@ -55,6 +55,7 @@ interface ServiceResponsibilitiesPanelProps {
     definitionId: string,
     memberIds: string[],
     strategy: ResponsibilityCategory["strategy"],
+    ruleId?: string,
   ) => Promise<void>;
   onStatusChange?: (responsibilityId: string, status: Responsibility["status"]) => Promise<void>;
   getAssignmentConflicts?: (
@@ -172,7 +173,8 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   const fillableCategories = categoryList.filter(
     (category) =>
       !category.archivedAt &&
-      category.strategy !== "manual" &&
+      (category.strategy !== "manual" ||
+        category.assignmentRules?.rules.some((rule) => rule.strategy !== "manual")) &&
       !existingCategoryIds.includes(category.id),
   );
 
@@ -194,7 +196,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
     setFillConfirming(category.id);
     setFillError(null);
     try {
-      await onConfirmSuggestion(category.id, result.memberIds, category.strategy);
+      await onConfirmSuggestion(category.id, result.memberIds, result.strategy, result.ruleId);
       setFillSuggestions(
         (current) =>
           current?.filter((suggestion) => suggestion.category.id !== category.id) ?? null,
@@ -338,7 +340,10 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                         canUpdate={canUpdate}
                         onSuggestPeople={
                           canUpdate &&
-                          categories[responsibility.definitionId]?.strategy !== "manual" &&
+                          (categories[responsibility.definitionId]?.strategy !== "manual" ||
+                            categories[responsibility.definitionId]?.assignmentRules?.rules.some(
+                              (rule) => rule.strategy !== "manual",
+                            )) &&
                           !(
                             responsibility.source === "manual" &&
                             responsibility.assignees.length > 0
@@ -437,7 +442,8 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                           void onConfirmSuggestion(
                             responsibility.definitionId,
                             suggestion.memberIds,
-                            category.strategy,
+                            suggestion.strategy,
+                            suggestion.ruleId,
                           )
                             .then(() =>
                               setSuggestions((current) => {

@@ -35,6 +35,7 @@ const assignmentRuleSchema = z
   .object({
     id: z.string().trim().min(1).max(100),
     name: z.string().trim().min(1).max(80),
+    conditionType: z.enum(["weekday", "eventType", "dateRange"]),
     conditions: ruleConditionsSchema.default({}),
     pool: rulePoolSchema.optional(),
     strategy: responsibilityStrategySchema,
@@ -43,27 +44,82 @@ const assignmentRuleSchema = z
   .strict()
   .superRefine((rule, context) => {
     const config = rule.strategyConfig;
+    if (rule.conditionType === "weekday" && !rule.conditions.weekdays?.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["conditions", "weekdays"],
+        message: "Choose at least one weekday.",
+      });
+    }
+    if (rule.conditionType === "eventType" && !rule.conditions.eventTypes?.length) {
+      context.addIssue({
+        code: "custom",
+        path: ["conditions", "eventTypes"],
+        message: "Choose at least one event type.",
+      });
+    }
+    if (
+      rule.conditionType === "dateRange" &&
+      !rule.conditions.startsOn &&
+      !rule.conditions.endsOn
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["conditions"],
+        message: "Set a start or end date.",
+      });
+    }
     if (rule.strategy === "rotate") {
-      if (config.count !== undefined && (!Number.isInteger(config.count) || Number(config.count) < 1 || Number(config.count) > 50)) {
-        context.addIssue({ code: "custom", path: ["strategyConfig", "count"], message: "count must be an integer from 1 to 50." });
+      if (
+        config.count !== undefined &&
+        (!Number.isInteger(config.count) || Number(config.count) < 1 || Number(config.count) > 50)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["strategyConfig", "count"],
+          message: "count must be an integer from 1 to 50.",
+        });
       }
       return;
     }
     if (rule.strategy === "fixed") {
       if (typeof config.memberId !== "string" || !config.memberId.trim()) {
-        context.addIssue({ code: "custom", path: ["strategyConfig", "memberId"], message: "memberId is required for fixed assignment." });
+        context.addIssue({
+          code: "custom",
+          path: ["strategyConfig", "memberId"],
+          message: "memberId is required for fixed assignment.",
+        });
       }
       return;
     }
     if (rule.strategy === "periodRotate") {
       if (config.period !== "week" && config.period !== "month" && config.period !== "days") {
-        context.addIssue({ code: "custom", path: ["strategyConfig", "period"], message: "period must be week, month, or days." });
+        context.addIssue({
+          code: "custom",
+          path: ["strategyConfig", "period"],
+          message: "period must be week, month, or days.",
+        });
       }
-      if (typeof config.anchorDate !== "string" || !dateSchema.safeParse(config.anchorDate).success) {
-        context.addIssue({ code: "custom", path: ["strategyConfig", "anchorDate"], message: "anchorDate must be a calendar date." });
+      if (
+        typeof config.anchorDate !== "string" ||
+        !dateSchema.safeParse(config.anchorDate).success
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["strategyConfig", "anchorDate"],
+          message: "anchorDate must be a calendar date.",
+        });
       }
-      if (!Number.isInteger(config.interval) || Number(config.interval) < 1 || Number(config.interval) > 366) {
-        context.addIssue({ code: "custom", path: ["strategyConfig", "interval"], message: "interval must be an integer from 1 to 366." });
+      if (
+        !Number.isInteger(config.interval) ||
+        Number(config.interval) < 1 ||
+        Number(config.interval) > 366
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["strategyConfig", "interval"],
+          message: "interval must be an integer from 1 to 366.",
+        });
       }
       if (
         config.sequence !== undefined &&
@@ -71,7 +127,11 @@ const assignmentRuleSchema = z
           config.sequence.length > 2000 ||
           config.sequence.some((id) => typeof id !== "string" || !id.trim()))
       ) {
-        context.addIssue({ code: "custom", path: ["strategyConfig", "sequence"], message: "sequence must contain member ids." });
+        context.addIssue({
+          code: "custom",
+          path: ["strategyConfig", "sequence"],
+          message: "sequence must contain member ids.",
+        });
       }
     }
   });
@@ -85,7 +145,11 @@ const assignmentRulesSchema = z
     const ids = new Set<string>();
     ruleSet.rules.forEach((rule, index) => {
       if (ids.has(rule.id)) {
-        context.addIssue({ code: "custom", path: ["rules", index, "id"], message: "Rule ids must be unique." });
+        context.addIssue({
+          code: "custom",
+          path: ["rules", index, "id"],
+          message: "Rule ids must be unique.",
+        });
       }
       ids.add(rule.id);
     });

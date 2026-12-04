@@ -211,9 +211,8 @@ function dayNumber(date: string): number | null {
 }
 
 function periodIndex(eventDate: string, anchorDate: string, period: unknown, interval: unknown) {
-  const amount = typeof interval === "number" && Number.isInteger(interval) && interval > 0
-    ? interval
-    : 1;
+  const amount =
+    typeof interval === "number" && Number.isInteger(interval) && interval > 0 ? interval : 1;
   if (period === "month") {
     const [eventYear, eventMonth] = eventDate.split("-").map(Number);
     const [anchorYear, anchorMonth] = anchorDate.split("-").map(Number);
@@ -240,13 +239,13 @@ const periodRotateStrategy: DelegationStrategy = {
     const eligible = new Set(pool.members.map((member) => member.memberId));
     const configuredSequence = Array.isArray(config.sequence)
       ? config.sequence.filter(
-          (memberId): memberId is string =>
-            typeof memberId === "string" && eligible.has(memberId),
+          (memberId): memberId is string => typeof memberId === "string" && eligible.has(memberId),
         )
       : [];
-    const sequence = configuredSequence.length > 0
-      ? [...new Set(configuredSequence)]
-      : [...eligible].sort((a, b) => a.localeCompare(b));
+    const sequence =
+      configuredSequence.length > 0
+        ? [...new Set(configuredSequence)]
+        : [...eligible].sort((a, b) => a.localeCompare(b));
     if (sequence.length === 0) return { memberIds: [], reason: "empty_pool" };
     const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
     if (unavailable.has(memberId)) {
@@ -311,9 +310,7 @@ export function suggestAssignment(input: {
   const rule = findMatchingAssignmentRule(input.definition.assignmentRules, input.event);
   const strategyId = rule?.strategy ?? input.definition.strategy;
   const strategyConfig = rule?.strategyConfig ?? input.definition.strategyConfig;
-  const pool = rule?.pool
-    ? (input.resolveRulePool?.(rule) ?? input.pool)
-    : input.pool;
+  const pool = rule?.pool ? (input.resolveRulePool?.(rule) ?? input.pool) : input.pool;
   const strategy = getDelegationStrategy(strategyId);
   const result = strategy.resolve({
     definition: { ...input.definition, strategy: strategyId, strategyConfig },
@@ -336,9 +333,29 @@ export function findMatchingAssignmentRule(
   const eventType = event.type?.trim().toLocaleLowerCase();
   return ruleSet.rules.find((rule) => {
     const conditions = rule.conditions;
-    if (conditions.weekdays?.length && !conditions.weekdays.includes(weekday)) return false;
+    if (rule.conditionType === "weekday" && !conditions.weekdays?.includes(weekday)) {
+      return false;
+    }
+    if (
+      rule.conditionType === "eventType" &&
+      (!conditions.eventTypes?.length ||
+        !conditions.eventTypes.some((type) => type.trim().toLocaleLowerCase() === eventType))
+    ) {
+      return false;
+    }
+    if (rule.conditionType === "dateRange" && !conditions.startsOn && !conditions.endsOn) {
+      return false;
+    }
+    if (
+      rule.conditionType !== "weekday" &&
+      conditions.weekdays?.length &&
+      !conditions.weekdays.includes(weekday)
+    ) {
+      return false;
+    }
     if (
       conditions.eventTypes?.length &&
+      rule.conditionType !== "eventType" &&
       !conditions.eventTypes.some((type) => type.trim().toLocaleLowerCase() === eventType)
     ) {
       return false;
