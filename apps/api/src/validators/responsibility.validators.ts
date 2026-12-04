@@ -69,6 +69,27 @@ const assignmentRuleSchema = z
         message: "Set a start or end date.",
       });
     }
+    if (
+      config.avoidTogether !== undefined &&
+      (!Array.isArray(config.avoidTogether) ||
+        config.avoidTogether.length > 100 ||
+        config.avoidTogether.some(
+          (pair) =>
+            !Array.isArray(pair) ||
+            pair.length !== 2 ||
+            typeof pair[0] !== "string" ||
+            !pair[0].trim() ||
+            typeof pair[1] !== "string" ||
+            !pair[1].trim() ||
+            pair[0] === pair[1],
+        ))
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["strategyConfig", "avoidTogether"],
+        message: "avoidTogether must contain pairs of distinct member ids.",
+      });
+    }
     if (rule.strategy === "rotate") {
       if (
         config.count !== undefined &&

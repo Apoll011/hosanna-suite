@@ -356,7 +356,11 @@ export class ResponsibilityService {
           rules?: Array<{
             pool?: { memberIds?: string[] };
             strategy?: string;
-            strategyConfig?: { memberId?: string; sequence?: string[] };
+            strategyConfig?: {
+              memberId?: string;
+              sequence?: string[];
+              avoidTogether?: string[][];
+            };
           }>;
         }
       ).rules ?? [];
@@ -366,6 +370,9 @@ export class ResponsibilityService {
         ? [rule.strategyConfig.memberId]
         : []),
       ...(rule.strategy === "periodRotate" ? (rule.strategyConfig?.sequence ?? []) : []),
+      ...(rule.strategy === "rotate"
+        ? (rule.strategyConfig?.avoidTogether ?? []).flat()
+        : []),
     ]);
   }
 

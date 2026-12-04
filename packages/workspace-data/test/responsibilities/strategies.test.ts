@@ -78,6 +78,64 @@ describe("responsibility strategies", () => {
     );
   });
 
+  it("keeps excluded people apart while filling a rotation when alternatives exist", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        strategyConfig: {
+          count: 3,
+          avoidTogether: [["member-b", "member-c"]],
+        },
+      },
+      pool: {
+        members: ["member-a", "member-b", "member-c", "member-d", "member-e"].map(
+          (memberId) => ({ memberId, teamIds: [] }),
+        ),
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "event",
+        title: "Service",
+        date: "2026-12-13",
+        time: "10:00",
+        durationMinutes: 60,
+      },
+      history: [],
+    });
+
+    assert.deepEqual(result.memberIds, ["member-a", "member-b", "member-d"]);
+    assert.equal(result.reason, "rotate");
+  });
+
+  it("returns fewer assignments rather than violating an exclusion pair", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...definition,
+        strategyConfig: {
+          count: 2,
+          avoidTogether: [["member-b", "member-c"]],
+        },
+      },
+      pool: {
+        members: ["member-b", "member-c"].map((memberId) => ({ memberId, teamIds: [] })),
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: {
+        id: "event",
+        title: "Service",
+        date: "2026-12-13",
+        time: "10:00",
+        durationMinutes: 60,
+      },
+      history: [],
+    });
+
+    assert.equal(result.memberIds.length, 1);
+    assert.equal(result.reason, "rotate_limited_by_pair_rules");
+  });
+
   it("uses the first matching weekday rule and resolves its strategy and pool", () => {
     const result = suggestAssignment({
       definition: {

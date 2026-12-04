@@ -183,7 +183,36 @@ const rotateStrategy: DelegationStrategy = {
       return a.localeCompare(b);
     });
 
-    return { memberIds: ranked.slice(0, count), reason: "rotate" };
+    const avoidTogether = Array.isArray(definition.strategyConfig.avoidTogether)
+      ? definition.strategyConfig.avoidTogether.filter(
+          (pair): pair is [string, string] =>
+            Array.isArray(pair) &&
+            pair.length === 2 &&
+            typeof pair[0] === "string" &&
+            typeof pair[1] === "string",
+        )
+      : [];
+    const selected: string[] = [];
+    for (const memberId of ranked) {
+      if (
+        selected.some((selectedId) =>
+          avoidTogether.some(
+            ([left, right]) =>
+              (left === memberId && right === selectedId) ||
+              (right === memberId && left === selectedId),
+          ),
+        )
+      ) {
+        continue;
+      }
+      selected.push(memberId);
+      if (selected.length === count) break;
+    }
+
+    return {
+      memberIds: selected,
+      reason: selected.length < count ? "rotate_limited_by_pair_rules" : "rotate",
+    };
   },
 };
 
@@ -194,9 +223,6 @@ const fixedStrategy: DelegationStrategy = {
     const memberId = definition.strategyConfig.memberId;
     if (typeof memberId !== "string" || !memberId) {
       return { memberIds: [], reason: "fixed_member_missing" };
-    }
-    if (!pool.members.some((member) => member.memberId === memberId)) {
-      return { memberIds: [], reason: "fixed_member_ineligible" };
     }
     if (unavailableMemberIds.includes(memberId)) {
       return { memberIds: [], reason: "fixed_member_unavailable" };
@@ -236,16 +262,15 @@ const periodRotateStrategy: DelegationStrategy = {
     const index = periodIndex(event.date, anchorDate, config.period, config.interval);
     if (index === null) return { memberIds: [], reason: "invalid_period" };
     const unavailable = new Set(unavailableMemberIds);
-    const eligible = new Set(pool.members.map((member) => member.memberId));
     const configuredSequence = Array.isArray(config.sequence)
       ? config.sequence.filter(
-          (memberId): memberId is string => typeof memberId === "string" && eligible.has(memberId),
+          (memberId): memberId is string => typeof memberId === "string",
         )
       : [];
     const sequence =
       configuredSequence.length > 0
         ? [...new Set(configuredSequence)]
-        : [...eligible].sort((a, b) => a.localeCompare(b));
+        : pool.members.map((member) => member.memberId).sort((a, b) => a.localeCompare(b));
     if (sequence.length === 0) return { memberIds: [], reason: "empty_pool" };
     const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
     if (unavailable.has(memberId)) {

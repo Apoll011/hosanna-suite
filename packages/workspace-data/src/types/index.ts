@@ -180,6 +180,7 @@ export interface ResponsibilityStrategyConfig {
   period?: "week" | "month" | "days";
   interval?: number;
   sequence?: string[];
+  avoidTogether?: [string, string][];
   [key: string]: unknown;
 }
 
