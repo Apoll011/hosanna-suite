@@ -219,7 +219,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                       <ArrowDown className="h-4 w-4" />
                     </Button>
                     <Button variant="outline" size="sm" type="button" disabled={disabled} onClick={() => edit(c)}>
-                      {t("common.edit")}
+                      {t("settings.responsibilities.edit")}
                     </Button>
                     <button
                     type="button"
@@ -249,7 +249,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
           <div className="mb-6">
             <h2 className="text-title text-m3-text flex items-center gap-2">
               <Plus className="w-5 h-5 text-m3-primary" />
-              {editingId ? t("common.edit") : t("settings.responsibilities.newLabel")}
+              {editingId ? t("settings.responsibilities.edit") : t("settings.responsibilities.newLabel")}
             </h2>
             <p className="mt-1 text-muted">{t("settings.responsibilities.hint")}</p>
           </div>
@@ -264,7 +264,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  handleAdd();
+                  void handleSave();
                 }
               }}
             />
@@ -294,7 +294,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
             </fieldset>
 
             <label className="block text-label">
-              {t("settings.responsibilities.strategy")}
+              {t("settings.responsibilities.strategyLabel")}
               <select value={strategy} disabled={disabled} onChange={(e) => setStrategy(e.target.value as typeof strategy)}
                 className="mt-1 block min-h-10 w-full rounded-md border border-m3-border bg-m3-card px-3 text-sm text-m3-text">
                 {(["manual", "all", "rotate"] as const).map((value) => (
