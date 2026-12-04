@@ -4,16 +4,18 @@ export {
   type WorkspaceDataBindings,
   type WorkspaceOrganization,
   type WorkspaceOrganizationMember,
+  type WorkspaceOrganizationTeam,
   type WorkspaceToastKind,
 } from "./context";
 export { useAgenda, type UseAgendaReturn } from "./hooks/useAgenda";
+export {
+  useResponsibilities,
+} from "./hooks/useResponsibilities";
 export { useAgendaNotifications, type PendingUpdateChanges } from "./hooks/useAgendaNotifications";
 export {
   DEFAULT_ORG_SETTINGS,
-  DEFAULT_RESPONSIBILITY_CATEGORIES,
   normalizeUsualStartTime,
   useOrgSettings,
-  type OrgAgendaSettings,
   type OrgGeneralSettings,
   type OrgServicesSettings,
   type OrgSettings,

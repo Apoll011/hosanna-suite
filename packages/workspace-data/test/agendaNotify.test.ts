@@ -2,7 +2,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { AgendaEvent, Assignee, Responsibility, ResponsibilityCategory } from "../src/types";
+import type {
+  AgendaEvent,
+  ResponsibilityAssignee,
+  ResponsibilityAssignment,
+  ResponsibilityDefinition,
+} from "../src/types";
 import {
   assigneeKey,
   bulletList,
@@ -14,21 +19,45 @@ import {
   responsibilityLabel,
 } from "../src/agendaNotify";
 
-const categories: Record<string, ResponsibilityCategory> = {
-  guitar: { id: "guitar", label: "Guitarra", icon: "music", color: "amber" },
-  vocals: { id: "vocals", label: "Vocais", icon: "mic", color: "violet" },
-  slides: {
-    id: "slides",
-    label: "Apresentação",
-    icon: "monitor",
-    color: "sky",
-  },
+const definition = (
+  id: string,
+  label: string,
+  overrides: Partial<ResponsibilityDefinition> = {},
+): ResponsibilityDefinition => ({
+  id,
+  label,
+  icon: "mic",
+  color: "amber",
+  sortOrder: 0,
+  teamIds: [],
+  memberIds: [],
+  strategy: "manual",
+  strategyConfig: {},
+  ...overrides,
+});
+
+const definitions: Record<string, ResponsibilityDefinition> = {
+  guitar: definition("guitar", "Guitarra"),
+  vocals: definition("vocals", "Vocais"),
+  slides: definition("slides", "Apresentação"),
 };
 
-const responsibility = (id: string, categoryId: string, assignees: Assignee[]): Responsibility => ({
+const member = (memberId: string, notified?: boolean): ResponsibilityAssignee => ({
+  type: "member",
+  memberId,
+  ...(notified === undefined ? {} : { notified }),
+});
+
+const responsibility = (
+  id: string,
+  definitionId: string,
+  assignees: ResponsibilityAssignee[],
+): ResponsibilityAssignment => ({
   id,
-  categoryId,
+  definitionId,
   assignees,
+  source: "manual",
+  status: "accepted",
 });
 
 const buildEvent = (): AgendaEvent => ({
@@ -40,17 +69,14 @@ const buildEvent = (): AgendaEvent => ({
   durationMinutes: 90,
   reminder: { enabled: false, label: "" },
   responsibilities: [
-    responsibility("r1", "guitar", [{ id: "m1", memberId: "m1", name: "Rita", notified: false }]),
-    responsibility("r2", "vocals", [
-      { id: "m1", memberId: "m1", name: "Rita", notified: false },
-      { id: "m2", memberId: "m2", name: "João", notified: true },
-    ]),
-    responsibility("r3", "slides", [{ id: "manual-1", name: "Convidado" }]),
+    responsibility("r1", "guitar", [member("m1", false)]),
+    responsibility("r2", "vocals", [member("m1", false), member("m2", true)]),
+    responsibility("r3", "slides", [{ type: "external", name: "Convidado" }]),
   ],
 });
 
 test("one user with several responsibilities yields ONE aggregated group", () => {
-  const groups = collectUnnotifiedAssignments(buildEvent(), categories, "Resp");
+  const groups = collectUnnotifiedAssignments(buildEvent(), definitions, "Resp");
 
   assert.equal(groups.length, 1);
   assert.equal(groups[0].memberId, "m1");
@@ -58,23 +84,23 @@ test("one user with several responsibilities yields ONE aggregated group", () =>
 });
 
 test("assignments already notified are never re-sent", () => {
-  const groups = collectUnnotifiedAssignments(buildEvent(), categories, "Resp");
+  const groups = collectUnnotifiedAssignments(buildEvent(), definitions, "Resp");
   assert.ok(!groups.some((g) => g.memberId === "m2"));
 });
 
 test("unreachable (manual) assignees are skipped entirely", () => {
   const event = buildEvent();
   event.responsibilities = [
-    responsibility("r3", "slides", [{ id: "manual-1", name: "Convidado" }]),
+    responsibility("r3", "slides", [{ type: "external", name: "Convidado" }]),
   ];
 
-  assert.deepEqual(collectUnnotifiedAssignments(event, categories, "Resp"), []);
+  assert.deepEqual(collectUnnotifiedAssignments(event, definitions, "Resp"), []);
 });
 
 test("isReachable filter excludes members the caller cannot push to", () => {
   const groups = collectUnnotifiedAssignments(
     buildEvent(),
-    categories,
+    definitions,
     "Resp",
     (memberId) => memberId !== "m1",
   );
@@ -83,17 +109,14 @@ test("isReachable filter excludes members the caller cannot push to", () => {
 });
 
 test("only members accepted by the API are marked as notified", () => {
-  const pending: Responsibility[] = [
-    responsibility("r1", "guitar", [
-      { id: "m1", memberId: "m1", name: "Rita", notified: false },
-      { id: "m2", memberId: "m2", name: "João", notified: false },
-    ]),
+  const pending: ResponsibilityAssignment[] = [
+    responsibility("r1", "guitar", [member("m1", false), member("m2", false)]),
   ];
 
   const next = markMembersNotified(pending, ["m1"]);
 
-  assert.equal(next[0].assignees[0].notified, true);
-  assert.equal(next[0].assignees[1].notified, false);
+  assert.deepEqual(next[0].assignees[0], { type: "member", memberId: "m1", notified: true });
+  assert.deepEqual(next[0].assignees[1], { type: "member", memberId: "m2", notified: false });
 });
 
 test("marking is a no-op when nothing succeeded", () => {
@@ -102,18 +125,15 @@ test("marking is a no-op when nothing succeeded", () => {
 });
 
 test("a newly assigned person starts pending, even if notified elsewhere", () => {
-  const merged = mergeAssigneeNotificationState([], [{ id: "m1", memberId: "m1", name: "Rita" }]);
+  const merged = mergeAssigneeNotificationState([], [member("m1")]);
   assert.equal(merged[0].notified, false);
 });
 
 test("people who stay keep their notification state", () => {
-  const merged = mergeAssigneeNotificationState(
-    [{ id: "m1", memberId: "m1", name: "Rita", notified: true }],
-    [
-      { id: "m1", memberId: "m1", name: "Rita" },
-      { id: "m2", memberId: "m2", name: "João" },
-    ],
-  );
+  const merged = mergeAssigneeNotificationState([member("m1", true)], [
+    member("m1"),
+    member("m2"),
+  ]);
 
   assert.equal(merged[0].notified, true);
   assert.equal(merged[1].notified, false);
@@ -121,11 +141,7 @@ test("people who stay keep their notification state", () => {
 
 test("removals aggregate every affected member under one label", () => {
   const groups = groupAssignees(
-    [
-      { id: "m1", memberId: "m1", name: "Rita" },
-      { id: "m2", memberId: "m2", name: "João" },
-      { id: "manual-1", name: "Convidado" },
-    ],
+    [member("m1"), member("m2"), { type: "external", name: "Convidado" }],
     "Guitarra",
   );
 
@@ -134,17 +150,17 @@ test("removals aggregate every affected member under one label", () => {
 });
 
 test("assigneeKey prefers memberId over display name", () => {
-  assert.equal(assigneeKey({ id: "a", memberId: "m1", name: "Rita" }), "member:m1");
-  assert.equal(assigneeKey({ id: "b", name: " Convidado " }), "name:convidado");
+  assert.equal(assigneeKey(member("m1")), "member:m1");
+  assert.equal(assigneeKey({ type: "external", name: " Convidado " }), "name:convidado");
 });
 
-test("responsibilityLabel falls back when category is missing", () => {
+test("responsibilityLabel falls back when the definition is missing", () => {
   assert.equal(
-    responsibilityLabel(responsibility("r1", "unknown", []), categories, "Fallback"),
+    responsibilityLabel(responsibility("r1", "unknown", []), definitions, "Fallback"),
     "Fallback",
   );
   assert.equal(
-    responsibilityLabel(responsibility("r1", "guitar", []), categories, "Fallback"),
+    responsibilityLabel(responsibility("r1", "guitar", []), definitions, "Fallback"),
     "Guitarra",
   );
 });

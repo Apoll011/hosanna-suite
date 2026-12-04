@@ -16,12 +16,19 @@ export interface WorkspaceOrganization {
   members?: WorkspaceOrganizationMember[];
 }
 
+export interface WorkspaceOrganizationTeam {
+  id: string;
+  name: string;
+  memberIds: string[];
+}
+
 export interface WorkspaceDataBindings {
   t: (key: string, variables?: Interpolation) => string;
   tc?: (key: string, count: number, variables?: Interpolation) => string;
   showToast: (message: string, type?: WorkspaceToastKind) => void;
   track: (event: string, properties?: Record<string, unknown>) => void;
   organization?: WorkspaceOrganization | null;
+  teams?: WorkspaceOrganizationTeam[];
   refetchOrganization?: () => Promise<void>;
   updateOrganizationMetadata?: (metadata: Record<string, unknown>) => Promise<void>;
   canNotify?: boolean;

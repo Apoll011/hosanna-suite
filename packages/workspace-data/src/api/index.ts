@@ -21,6 +21,11 @@ export {
   type SendNotificationsResult,
 } from "./notifications";
 export { configureApiClient, getApiClient } from "./http";
+export {
+  responsibilitiesApi,
+  type ResponsibilityDefinitionInput,
+  type ResponsibilityDefinitionUpdate,
+} from "./responsibilities";
 export { servicesApi } from "./services";
 export { parseSong, songsApi } from "./songs";
 export { syncApi } from "./sync";
