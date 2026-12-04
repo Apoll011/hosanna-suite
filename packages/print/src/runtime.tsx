@@ -13,6 +13,10 @@ export type PrintRuntime = {
     slug: string;
     logo?: string | null;
     metadata?: unknown;
+    members?: Array<{
+      id: string;
+      user?: { name?: string | null; image?: string | null } | null;
+    }>;
   } | null;
   agendaEvents?: AgendaEvent[];
   responsibilityCategories?: ResponsibilityCategory[];

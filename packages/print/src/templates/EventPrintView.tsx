@@ -34,9 +34,13 @@ export const EventPrintView: React.FC<EventPrintViewProps> = ({
   options,
   brand,
 }) => {
-  const { t } = usePrintRuntime();
+  const { t, organization } = usePrintRuntime();
 
   const categoryMap = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const memberMap = useMemo(
+    () => new Map((organization?.members ?? []).map((member) => [member.id, member])),
+    [organization?.members],
+  );
   const duration = event.durationMinutes || 60;
   const responsibilities = event.responsibilities || [];
 
@@ -90,15 +94,22 @@ export const EventPrintView: React.FC<EventPrintViewProps> = ({
                 return (
                   <tr key={resp.id}>
                     <td className="hp-cell-title">
-                      {categoryMap.get(resp.categoryId)?.label || resp.categoryId}
+                      {categoryMap.get(resp.definitionId)?.label || resp.definitionId}
                     </td>
                     <td>
                       {assignees.length === 0 ? (
                         <span className="hp-dim">{t("print.event.noAssignee")}</span>
                       ) : (
-                        assignees.map((a) => (
-                          <span key={a.id} className="hp-chip">
-                            {a.name}
+                        assignees.map((assignee, index) => (
+                          <span
+                            key={
+                              assignee.type === "member" ? assignee.memberId : `external-${index}`
+                            }
+                            className="hp-chip"
+                          >
+                            {assignee.type === "external"
+                              ? assignee.name
+                              : (memberMap.get(assignee.memberId)?.user?.name ?? "")}
                           </span>
                         ))
                       )}
