@@ -10,7 +10,12 @@ import {
 } from "../src/resources";
 
 test("planning seeds only the resources it reads", () => {
-  assert.deepEqual(resolveDemoResources("planning"), ["songs", "services", "agendaEvents"]);
+  assert.deepEqual(resolveDemoResources("planning"), [
+    "songs",
+    "services",
+    "agendaEvents",
+    "responsibilityDefinitions",
+  ]);
   assert.ok(!resolveDemoResources("planning").includes("folders"));
   assert.ok(!resolveDemoResources("planning").includes("collections"));
 });
@@ -27,6 +32,7 @@ test("resource resolution deduplicates extras and exposes landing paths", () => 
     "songs",
     "services",
     "agendaEvents",
+    "responsibilityDefinitions",
     "folders",
   ]);
   assert.equal(getDemoAppConfig("planning").landingPath, "calendar");

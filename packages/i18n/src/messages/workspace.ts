@@ -173,6 +173,7 @@ export const workspacePt = {
     removeResponsibility: "Remover responsabilidade",
     noResponsibilities: "Ainda não há responsabilidades para este evento.",
     assignmentStatus: "Resposta",
+    autoSuggestion: "Sugestão automática: {strategy}",
     status: {
       pending: "A aguardar resposta",
       accepted: "Aceite",
@@ -739,6 +740,7 @@ export const workspaceEn: typeof workspacePt = {
     removeResponsibility: "Remove responsibility",
     noResponsibilities: "There are no responsibilities for this event yet.",
     assignmentStatus: "Response",
+    autoSuggestion: "Auto suggestion: {strategy}",
     status: {
       pending: "Awaiting response",
       accepted: "Accepted",
@@ -1307,6 +1309,7 @@ export const workspaceEs: typeof workspacePt = {
     removeResponsibility: "Eliminar responsabilidad",
     noResponsibilities: "Aún no hay responsabilidades para este evento.",
     assignmentStatus: "Respuesta",
+    autoSuggestion: "Sugerencia automática: {strategy}",
     status: {
       pending: "Pendiente de respuesta",
       accepted: "Aceptada",

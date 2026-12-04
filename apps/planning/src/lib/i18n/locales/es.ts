@@ -121,7 +121,8 @@ export const es: typeof pt = {
       description: "Descripción",
       instructions: "Instrucciones para las personas asignadas",
       pool: "Personas disponibles",
-      poolHint: "Los equipos incluyen a sus miembros actuales. También puedes añadir miembros individualmente.",
+      poolHint:
+        "Los equipos incluyen a sus miembros actuales. También puedes añadir miembros individualmente.",
       poolEmpty: "No hay personas elegibles seleccionadas",
       poolCount: {
         one: "{count} elemento en el grupo",
@@ -137,6 +138,9 @@ export const es: typeof pt = {
       moveUp: "Mover arriba",
       moveDown: "Mover abajo",
       archiveConfirm: "¿Archivar esta responsabilidad? Las asignaciones existentes se conservarán.",
+      showArchived: "Mostrar responsabilidades archivadas",
+      archived: "Archivada",
+      restore: "Restaurar",
     },
   },
   sidebar: {

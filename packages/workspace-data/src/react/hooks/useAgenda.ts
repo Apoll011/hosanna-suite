@@ -471,9 +471,7 @@ export function useAgenda() {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();
         if (!doc) throw new Error("Event not found");
-        const existing = doc.responsibilities.find(
-          (entry) => entry.definitionId === definitionId,
-        );
+        const existing = doc.responsibilities.find((entry) => entry.definitionId === definitionId);
         if (
           existing &&
           existing.source === "manual" &&
@@ -510,11 +508,7 @@ export function useAgenda() {
   );
 
   const updateResponsibilityAssignees = useCallback(
-    async (
-      eventId: string,
-      respId: string,
-      assignees: ResponsibilityAssignee[],
-    ): Promise<void> => {
+    async (eventId: string, respId: string, assignees: ResponsibilityAssignee[]): Promise<void> => {
       try {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();
@@ -548,11 +542,7 @@ export function useAgenda() {
   );
 
   const setResponsibilityStatus = useCallback(
-    async (
-      eventId: string,
-      respId: string,
-      status: ResponsibilityStatus,
-    ): Promise<void> => {
+    async (eventId: string, respId: string, status: ResponsibilityStatus): Promise<void> => {
       try {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();

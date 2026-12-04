@@ -270,7 +270,8 @@ export function findAssignmentConflicts(
     if (start >= targetEnd || end <= targetStart) continue;
 
     for (const responsibility of event.responsibilities) {
-      if (event.id === targetEventId && responsibility.definitionId === targetDefinitionId) continue;
+      if (event.id === targetEventId && responsibility.definitionId === targetDefinitionId)
+        continue;
       for (const assignee of responsibility.assignees) {
         if (assignee.type === "member" && selected.has(assignee.memberId)) {
           conflicts.push({

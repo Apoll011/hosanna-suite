@@ -8,7 +8,16 @@ import { Button, Input, Spinner, Surface, useCan } from "@hosanna/ui";
 import { useResponsibilities } from "@hosanna/workspace-data/react";
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import { ResponsibilityColor, ResponsibilityIconKey } from "@hosanna/workspace-data/types";
-import { ArrowDown, ArrowUp, Lock, Plus, RotateCcw, Trash2, Users } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArchiveRestore,
+  Lock,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Users,
+} from "lucide-react";
 import React, { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
@@ -44,19 +53,13 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const { organization } = useAuth();
   const { t, tc } = useI18n();
   const { showToast } = useSync();
+  const [showArchived, setShowArchived] = useState(false);
   const { granted: canUpdateResponsibilities, loading: updateLoading } =
     useCan("responsibility.update");
   const { granted: canCreateResponsibilities, loading: createLoading } =
     useCan("responsibility.create");
-  const {
-    responsibilities,
-    isLoading,
-    isSaving,
-    create,
-    update,
-    archive,
-    reorder,
-  } = useResponsibilities();
+  const { responsibilities, isLoading, isSaving, create, update, archive, restore, reorder } =
+    useResponsibilities({ includeArchived: showArchived });
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [label, setLabel] = useState("");
@@ -79,7 +82,8 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     );
   }
 
-  const categories = responsibilities;
+  const categories = responsibilities.filter((entry) => !entry.archivedAt);
+  const displayedResponsibilities = showArchived ? responsibilities : categories;
   const canManageOrg = canUpdateResponsibilities || canCreateResponsibilities;
   const disabled = isSaving;
   const disabledUpdate = isSaving || !canUpdateResponsibilities;
@@ -129,8 +133,25 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     }
   };
 
+  const changeArchivedState = async (id: string, action: "archive" | "restore") => {
+    try {
+      await (action === "archive" ? archive(id) : restore(id));
+    } catch {
+      showToast({
+        type: "error",
+        title: t("settings.toast.orgSaveError"),
+        description: t("settings.saveErrorDescription"),
+      });
+    }
+  };
+
   const handleSave = async () => {
-      if (!label.trim() || disabled || (editingId ? !canUpdateResponsibilities : !canCreateResponsibilities)) return;
+    if (
+      !label.trim() ||
+      disabled ||
+      (editingId ? !canUpdateResponsibilities : !canCreateResponsibilities)
+    )
+      return;
     try {
       const payload = {
         label: label.trim(),
@@ -159,9 +180,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   };
 
   return (
-    <div
-      className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300"
-    >
+    <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Surface className="h-full">
           <div className="flex items-start justify-between gap-4 mb-6">
@@ -188,8 +207,18 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
           </div>
 
           <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm text-m3-secondary">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => setShowArchived(event.target.checked)}
+              />
+              {t("settings.responsibilities.showArchived")}
+            </label>
             {isLoading && <Spinner label={t("settings.loading")} />}
-            {categories.map((c, index) => {
+            {displayedResponsibilities.map((c) => {
+              const isArchived = Boolean(c.archivedAt);
+              const activeIndex = categories.findIndex((entry) => entry.id === c.id);
               const Icon = ICON_MAP[c.icon];
               const colors = COLOR_MAP[c.color];
               return (
@@ -204,42 +233,89 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <span className="block text-sm font-medium text-m3-text truncate">{c.label}</span>
+                      <span className="block text-sm font-medium text-m3-text truncate">
+                        {c.label}
+                        {isArchived && (
+                          <span className="ml-2 text-caption text-m3-secondary">
+                            {t("settings.responsibilities.archived")}
+                          </span>
+                        )}
+                      </span>
                       <span className="text-caption">
                         {c.teamIds.length + c.memberIds.length === 0
                           ? t("settings.responsibilities.poolEmpty")
-                          : tc("settings.responsibilities.poolCount", c.teamIds.length + c.memberIds.length)}
+                          : tc(
+                              "settings.responsibilities.poolCount",
+                              c.teamIds.length + c.memberIds.length,
+                            )}
                         {" · "}
                         {t(`settings.responsibilities.strategy.${c.strategy}`)}
                       </span>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <Button variant="ghost" size="icon" type="button" disabled={disabledUpdate || index === 0}
-                      aria-label={t("settings.responsibilities.moveUp")}
-                      onClick={() => void move(c.id, -1)}>
-                      <ArrowUp className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" type="button" disabled={disabledUpdate || index === categories.length - 1}
-                      aria-label={t("settings.responsibilities.moveDown")}
-                      onClick={() => void move(c.id, 1)}>
-                      <ArrowDown className="h-4 w-4" />
-                    </Button>
-                    <Button variant="outline" size="sm" type="button" disabled={disabledUpdate} onClick={() => edit(c)}>
-                      {t("settings.responsibilities.edit")}
-                    </Button>
-                    <button
-                    type="button"
-                    onClick={() => {
-                      if (window.confirm(t("settings.responsibilities.archiveConfirm"))) void archive(c.id);
-                    }}
-                    disabled={disabledUpdate}
-                    className="p-2 text-m3-secondary hover:text-rose-500 rounded-md transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-                    title={t("settings.responsibilities.remove")}
-                    aria-label={t("settings.responsibilities.remove")}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                    {!isArchived && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        type="button"
+                        disabled={disabledUpdate || activeIndex === 0}
+                        aria-label={t("settings.responsibilities.moveUp")}
+                        onClick={() => void move(c.id, -1)}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {!isArchived && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        type="button"
+                        disabled={disabledUpdate || activeIndex === categories.length - 1}
+                        aria-label={t("settings.responsibilities.moveDown")}
+                        onClick={() => void move(c.id, 1)}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {!isArchived && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        type="button"
+                        disabled={disabledUpdate}
+                        onClick={() => edit(c)}
+                      >
+                        {t("settings.responsibilities.edit")}
+                      </Button>
+                    )}
+                    {isArchived ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        type="button"
+                        disabled={disabledUpdate}
+                        onClick={() => void changeArchivedState(c.id, "restore")}
+                      >
+                        <ArchiveRestore className="h-4 w-4" />
+                        {t("settings.responsibilities.restore")}
+                      </Button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(t("settings.responsibilities.archiveConfirm"))) {
+                            void changeArchivedState(c.id, "archive");
+                          }
+                        }}
+                        disabled={disabledUpdate}
+                        className="p-2 text-m3-secondary hover:text-rose-500 rounded-md transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={t("settings.responsibilities.remove")}
+                        aria-label={t("settings.responsibilities.remove")}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -256,7 +332,9 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
           <div className="mb-6">
             <h2 className="text-title text-m3-text flex items-center gap-2">
               <Plus className="w-5 h-5 text-m3-primary" />
-              {editingId ? t("settings.responsibilities.edit") : t("settings.responsibilities.newLabel")}
+              {editingId
+                ? t("settings.responsibilities.edit")
+                : t("settings.responsibilities.newLabel")}
             </h2>
             <p className="mt-1 text-muted">{t("settings.responsibilities.hint")}</p>
           </div>
@@ -276,25 +354,57 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
               }}
             />
 
-            <Input label={t("settings.responsibilities.description")} value={description}
-              onChange={(e) => setDescription(e.target.value)} disabled={editorDisabled} />
-            <Input label={t("settings.responsibilities.instructions")} value={instructions}
-              onChange={(e) => setInstructions(e.target.value)} disabled={editorDisabled} />
+            <Input
+              label={t("settings.responsibilities.description")}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              disabled={editorDisabled}
+            />
+            <Input
+              label={t("settings.responsibilities.instructions")}
+              value={instructions}
+              onChange={(e) => setInstructions(e.target.value)}
+              disabled={editorDisabled}
+            />
 
             <fieldset className="space-y-2">
               <legend className="text-label">{t("settings.responsibilities.pool")}</legend>
               <p className="text-caption">{t("settings.responsibilities.poolHint")}</p>
               {(organization.teams ?? []).map((team) => (
-                <label key={team.id} className="flex min-h-9 items-center gap-2 text-sm text-m3-text">
-                  <input type="checkbox" checked={teamIds.includes(team.id)} disabled={editorDisabled}
-                    onChange={(e) => setTeamIds((ids) => e.target.checked ? [...ids, team.id] : ids.filter((id) => id !== team.id))} />
+                <label
+                  key={team.id}
+                  className="flex min-h-9 items-center gap-2 text-sm text-m3-text"
+                >
+                  <input
+                    type="checkbox"
+                    checked={teamIds.includes(team.id)}
+                    disabled={editorDisabled}
+                    onChange={(e) =>
+                      setTeamIds((ids) =>
+                        e.target.checked ? [...ids, team.id] : ids.filter((id) => id !== team.id),
+                      )
+                    }
+                  />
                   {team.name}
                 </label>
               ))}
               {(organization.members ?? []).map((member) => (
-                <label key={member.id} className="flex min-h-9 items-center gap-2 text-sm text-m3-text">
-                  <input type="checkbox" checked={memberIds.includes(member.id)} disabled={editorDisabled}
-                    onChange={(e) => setMemberIds((ids) => e.target.checked ? [...ids, member.id] : ids.filter((id) => id !== member.id))} />
+                <label
+                  key={member.id}
+                  className="flex min-h-9 items-center gap-2 text-sm text-m3-text"
+                >
+                  <input
+                    type="checkbox"
+                    checked={memberIds.includes(member.id)}
+                    disabled={editorDisabled}
+                    onChange={(e) =>
+                      setMemberIds((ids) =>
+                        e.target.checked
+                          ? [...ids, member.id]
+                          : ids.filter((id) => id !== member.id),
+                      )
+                    }
+                  />
                   {member.user.name}
                 </label>
               ))}
@@ -302,17 +412,29 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
 
             <label className="block text-label">
               {t("settings.responsibilities.strategyLabel")}
-              <select value={strategy} disabled={editorDisabled} onChange={(e) => setStrategy(e.target.value as typeof strategy)}
-                className="mt-1 block min-h-10 w-full rounded-md border border-m3-border bg-m3-card px-3 text-sm text-m3-text">
+              <select
+                value={strategy}
+                disabled={editorDisabled}
+                onChange={(e) => setStrategy(e.target.value as typeof strategy)}
+                className="mt-1 block min-h-10 w-full rounded-md border border-m3-border bg-m3-card px-3 text-sm text-m3-text"
+              >
                 {(["manual", "all", "rotate"] as const).map((value) => (
-                  <option key={value} value={value}>{t(`settings.responsibilities.strategy.${value}`)}</option>
+                  <option key={value} value={value}>
+                    {t(`settings.responsibilities.strategy.${value}`)}
+                  </option>
                 ))}
               </select>
             </label>
             {strategy === "rotate" && (
-              <Input type="number" min={1} max={50} label={t("settings.responsibilities.rotateCount")}
-                value={rotateCount} onChange={(e) => setRotateCount(Math.max(1, Number(e.target.value) || 1))}
-                disabled={editorDisabled} />
+              <Input
+                type="number"
+                min={1}
+                max={50}
+                label={t("settings.responsibilities.rotateCount")}
+                value={rotateCount}
+                onChange={(e) => setRotateCount(Math.max(1, Number(e.target.value) || 1))}
+                disabled={editorDisabled}
+              />
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -377,16 +499,21 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                 onClick={() => void handleSave()}
                 icon={<Plus className="w-4 h-4" />}
               >
-                {isSaving ? t("settings.saving") : editingId ? t("common.save") : t("settings.responsibilities.add")}
+                {isSaving
+                  ? t("settings.saving")
+                  : editingId
+                    ? t("common.save")
+                    : t("settings.responsibilities.add")}
               </Button>
-              {editingId && <Button variant="ghost" type="button" onClick={resetEditor} disabled={isSaving}>
-                <RotateCcw className="h-4 w-4" /> {t("common.cancel")}
-              </Button>}
+              {editingId && (
+                <Button variant="ghost" type="button" onClick={resetEditor} disabled={isSaving}>
+                  <RotateCcw className="h-4 w-4" /> {t("common.cancel")}
+                </Button>
+              )}
             </div>
           </div>
         </Surface>
       </div>
-
     </div>
   );
 };

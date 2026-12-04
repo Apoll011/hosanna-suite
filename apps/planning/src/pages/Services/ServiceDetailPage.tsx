@@ -1417,8 +1417,8 @@ export const ServiceDetailPage: React.FC = () => {
             .map((assignee) =>
               assignee.type === "external"
                 ? assignee.name
-                : organization?.members?.find((member) => member.id === assignee.memberId)?.user.name ??
-                  assignee.memberId,
+                : (organization?.members?.find((member) => member.id === assignee.memberId)?.user
+                    .name ?? assignee.memberId),
             )
             .join(", "),
           count: pendingResponsibilityRemoval.removed.length,
@@ -2171,12 +2171,11 @@ export const ServiceDetailPage: React.FC = () => {
             const removed = previous.filter(
               (assignee) =>
                 !assignees.some(
-                    (next) =>
-                      next.type === assignee.type &&
-                      (next.type === "member"
-                        ? assignee.type === "member" && next.memberId === assignee.memberId
-                        : assignee.type === "external" &&
-                          next.name.trim() === assignee.name.trim()),
+                  (next) =>
+                    next.type === assignee.type &&
+                    (next.type === "member"
+                      ? assignee.type === "member" && next.memberId === assignee.memberId
+                      : assignee.type === "external" && next.name.trim() === assignee.name.trim()),
                 ),
             );
             if (removed.length > 0) {

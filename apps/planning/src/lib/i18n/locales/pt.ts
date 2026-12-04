@@ -116,7 +116,8 @@ export const pt = {
       description: "Descrição",
       instructions: "Instruções para responsáveis",
       pool: "Pessoas elegíveis",
-      poolHint: "As equipas incluem os membros atuais. Também pode adicionar membros individualmente.",
+      poolHint:
+        "As equipas incluem os membros atuais. Também pode adicionar membros individualmente.",
       poolEmpty: "Sem pessoas elegíveis selecionadas",
       poolCount: {
         one: "{count} entrada no grupo",
@@ -131,7 +132,11 @@ export const pt = {
       rotateCount: "Pessoas a sugerir",
       moveUp: "Mover para cima",
       moveDown: "Mover para baixo",
-      archiveConfirm: "Arquivar esta responsabilidade? As atribuições existentes nos eventos serão mantidas.",
+      archiveConfirm:
+        "Arquivar esta responsabilidade? As atribuições existentes nos eventos serão mantidas.",
+      showArchived: "Mostrar responsabilidades arquivadas",
+      archived: "Arquivada",
+      restore: "Restaurar",
     },
   },
   sidebar: {

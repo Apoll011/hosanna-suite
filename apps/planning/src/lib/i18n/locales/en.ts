@@ -131,6 +131,9 @@ export const en: typeof pt = {
       moveUp: "Move up",
       moveDown: "Move down",
       archiveConfirm: "Archive this responsibility? Existing event assignments will remain.",
+      showArchived: "Show archived responsibilities",
+      archived: "Archived",
+      restore: "Restore",
     },
   },
   sidebar: {

@@ -41,6 +41,12 @@ export const ResponsibilityRow: React.FC<ResponsibilityRowProps> = ({
 
   const Icon = ICON_MAP[category?.icon ?? "custom"];
   const colors = COLOR_MAP[category?.color ?? "slate"];
+  const strategyKey =
+    responsibility.source === "auto:all"
+      ? "settings.responsibilities.strategy.all"
+      : responsibility.source === "auto:rotate"
+        ? "settings.responsibilities.strategy.rotate"
+        : "settings.responsibilities.strategy.manual";
 
   return (
     <div className="flex items-center justify-between gap-3 py-3 border-b border-m3-border/40 last:border-b-0">
@@ -50,9 +56,18 @@ export const ResponsibilityRow: React.FC<ResponsibilityRowProps> = ({
         >
           <Icon className="w-4.5 h-4.5" />
         </div>
-        <span className="text-[13px] font-bold text-slate-900 dark:text-slate-100 truncate">
-          {category?.label ?? t("agenda.responsibility")}
-        </span>
+        <div className="min-w-0">
+          <span className="block truncate text-[13px] font-bold text-slate-900 dark:text-slate-100">
+            {category?.label ?? t("agenda.responsibility")}
+          </span>
+          {responsibility.source.startsWith("auto:") && (
+            <span className="text-caption text-m3-primary">
+              {t("agenda.autoSuggestion", {
+                strategy: t(strategyKey),
+              })}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
