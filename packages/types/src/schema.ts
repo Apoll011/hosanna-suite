@@ -624,6 +624,78 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List availability blockouts
+     * @description List the caller's blockouts, or another member's when the caller can view availability.
+     */
+    get: operations["listAvailabilityBlockouts"];
+    put?: never;
+    /**
+     * Create availability blockout
+     * @description Create a one-off or recurring blockout. Set memberId to manage another member's availability.
+     */
+    post: operations["createAvailabilityBlockout"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/availability/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get availability settings
+     * @description Read conflict handling preferences for the caller or another member.
+     */
+    get: operations["getAvailabilitySettings"];
+    /**
+     * Update availability settings
+     * @description Update conflict handling preferences for the caller or another member.
+     */
+    put: operations["updateAvailabilitySettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/availability/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Update availability blockout
+     * @description Update a blockout. Requires updatedAt for optimistic concurrency.
+     */
+    put: operations["updateAvailabilityBlockout"];
+    post?: never;
+    /**
+     * Delete availability blockout
+     * @description Delete a blockout.
+     */
+    delete: operations["deleteAvailabilityBlockout"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/annotation/services/{serviceId}/songs/{songId}/annotation": {
     parameters: {
       query?: never;
@@ -1606,6 +1678,63 @@ export interface components {
           /** @description Notification delivered for this entry */
           notified?: boolean;
         };
+    /** @description A member-defined unavailability window */
+    AvailabilityBlockout: {
+      /**
+       * Format: uuid
+       * @description Blockout UUID
+       */
+      id: string;
+      /** @description Member whose availability is blocked */
+      memberId: string;
+      /**
+       * @description Recurrence rule; none means a one-off range
+       * @enum {string}
+       */
+      recurrence: "none" | "weekly" | "monthlyNthWeekday";
+      /**
+       * @description Recurrence options for an availability blockout
+       * @default {}
+       */
+      recurrenceConfig: {
+        weekdays?: number[];
+        nth?: number;
+        weekday?: number;
+        until?: string;
+      };
+      /** @description First blocked day (YYYY-MM-DD) */
+      startDate: string;
+      /** @description Last blocked day (YYYY-MM-DD) for one-off ranges */
+      endDate: string;
+      /** @description Short note shown to planners */
+      reason?: string | null;
+      /** @description User who created the blockout */
+      createdById?: string | null;
+      /**
+       * Format: date-time
+       * @description Creation timestamp (ISO 8601)
+       */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description Last updated timestamp (ISO 8601)
+       */
+      updatedAt: string;
+    };
+    /** @description Per-member availability preferences */
+    AvailabilitySettings: {
+      /** @description Member the settings belong to */
+      memberId: string;
+      /**
+       * @description How scheduling conflicts are handled
+       * @enum {string}
+       */
+      conflictBehavior: "warn" | "block";
+      /** @description Notify the member about scheduling conflicts */
+      conflictNotifications: boolean;
+      /** @description Last update timestamp */
+      updatedAt?: string | null;
+    };
     /** @description Public subscription plan pricing tiers */
     PlanPricing: {
       /**
@@ -3109,6 +3238,199 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResponsibilityDefinition"];
+        };
+      };
+    };
+  };
+  listAvailabilityBlockouts: {
+    parameters: {
+      query?: {
+        memberId?: string;
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            blockouts: components["schemas"]["AvailabilityBlockout"][];
+          };
+        };
+      };
+    };
+  };
+  createAvailabilityBlockout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          memberId?: string;
+          /** Format: date */
+          startDate: string;
+          /** Format: date */
+          endDate: string;
+          /**
+           * @default none
+           * @enum {string}
+           */
+          recurrence?: "none" | "weekly" | "monthlyNthWeekday";
+          /** @default {} */
+          recurrenceConfig?: {
+            weekdays?: number[];
+            nth?: number;
+            weekday?: number;
+            /** Format: date */
+            until?: string;
+          };
+          reason?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityBlockout"];
+        };
+      };
+    };
+  };
+  getAvailabilitySettings: {
+    parameters: {
+      query?: {
+        memberId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilitySettings"];
+        };
+      };
+    };
+  };
+  updateAvailabilitySettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          memberId?: string;
+          /** @enum {string} */
+          conflictBehavior?: "warn" | "block";
+          conflictNotifications?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilitySettings"];
+        };
+      };
+    };
+  };
+  updateAvailabilityBlockout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: date-time */
+          updatedAt: string;
+          /** Format: date */
+          startDate?: string;
+          /** Format: date */
+          endDate?: string;
+          /** @enum {string} */
+          recurrence?: "none" | "weekly" | "monthlyNthWeekday";
+          /** @default {} */
+          recurrenceConfig?: {
+            weekdays?: number[];
+            nth?: number;
+            weekday?: number;
+            /** Format: date */
+            until?: string;
+          };
+          reason?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityBlockout"];
+        };
+      };
+    };
+  };
+  deleteAvailabilityBlockout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            deleted: boolean;
+          };
         };
       };
     };

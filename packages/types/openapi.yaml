@@ -78,7 +78,7 @@ paths:
         - Billing
       summary: Org subscription entitlement
       operationId: getBillingEntitlement
-      security: &a13
+      security: &a16
         - cookieAuth: []
         - bearerAuth: []
       description: Check active subscription entitlements and feature gates for the authenticated organization.
@@ -1667,6 +1667,279 @@ paths:
       operationId: archiveResponsibility
       security: *a3
       parameters: *a11
+  /availability:
+    get:
+      summary: List availability blockouts
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - blockouts
+                properties:
+                  blockouts:
+                    type: array
+                    items: &a12
+                      $ref: "#/components/schemas/AvailabilityBlockout"
+      tags:
+        - Availability
+      description: List the caller's blockouts, or another member's when the caller can view availability.
+      operationId: listAvailabilityBlockouts
+      security: *a3
+      parameters:
+        - name: memberId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+    post:
+      summary: Create availability blockout
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: *a12
+      tags:
+        - Availability
+      description: Create a one-off or recurring blockout. Set memberId to manage another member's availability.
+      operationId: createAvailabilityBlockout
+      security: *a3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                memberId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                startDate:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                endDate:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                recurrence:
+                  default: none
+                  type: string
+                  enum:
+                    - none
+                    - weekly
+                    - monthlyNthWeekday
+                recurrenceConfig:
+                  default: {}
+                  type: object
+                  properties:
+                    weekdays:
+                      maxItems: 7
+                      type: array
+                      items:
+                        type: integer
+                        minimum: 0
+                        maximum: 6
+                    nth:
+                      type: integer
+                      minimum: -1
+                      maximum: 5
+                    weekday:
+                      type: integer
+                      minimum: 0
+                      maximum: 6
+                    until:
+                      type: string
+                      format: date
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                  additionalProperties: false
+                reason:
+                  anyOf:
+                    - type: string
+                      maxLength: 500
+                    - type: "null"
+              required:
+                - startDate
+                - endDate
+              additionalProperties: false
+  /availability/settings:
+    get:
+      summary: Get availability settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: &a13
+                $ref: "#/components/schemas/AvailabilitySettings"
+      tags:
+        - Availability
+      description: Read conflict handling preferences for the caller or another member.
+      operationId: getAvailabilitySettings
+      security: *a3
+      parameters:
+        - name: memberId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+    put:
+      summary: Update availability settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a13
+      tags:
+        - Availability
+      description: Update conflict handling preferences for the caller or another member.
+      operationId: updateAvailabilitySettings
+      security: *a3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                memberId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                conflictBehavior:
+                  type: string
+                  enum:
+                    - warn
+                    - block
+                conflictNotifications:
+                  type: boolean
+              additionalProperties: false
+  /availability/{id}:
+    put:
+      summary: Update availability blockout
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a12
+      tags:
+        - Availability
+      description: Update a blockout. Requires updatedAt for optimistic concurrency.
+      operationId: updateAvailabilityBlockout
+      security: *a3
+      parameters: &a14
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                  format: date-time
+                startDate:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                endDate:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                recurrence:
+                  type: string
+                  enum:
+                    - none
+                    - weekly
+                    - monthlyNthWeekday
+                recurrenceConfig:
+                  default: {}
+                  type: object
+                  properties:
+                    weekdays:
+                      maxItems: 7
+                      type: array
+                      items:
+                        type: integer
+                        minimum: 0
+                        maximum: 6
+                    nth:
+                      type: integer
+                      minimum: -1
+                      maximum: 5
+                    weekday:
+                      type: integer
+                      minimum: 0
+                      maximum: 6
+                    until:
+                      type: string
+                      format: date
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                  additionalProperties: false
+                reason:
+                  anyOf:
+                    - type: string
+                      maxLength: 500
+                    - type: "null"
+              required:
+                - updatedAt
+              additionalProperties: false
+    delete:
+      summary: Delete availability blockout
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - deleted
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  deleted:
+                    type: boolean
+      tags:
+        - Availability
+      description: Delete a blockout.
+      operationId: deleteAvailabilityBlockout
+      security: *a3
+      parameters: *a14
   /annotation/services/{serviceId}/songs/{songId}/annotation:
     get:
       summary: Get song annotation
@@ -1883,7 +2156,7 @@ paths:
       description: Restore a soft-deleted song back to the active library.
       operationId: restoreTrashSong
       security: *a3
-      parameters: &a12
+      parameters: &a15
         - name: id
           in: path
           required: true
@@ -1907,7 +2180,7 @@ paths:
       description: Restore a soft-deleted folder back to the active folder tree.
       operationId: restoreTrashFolder
       security: *a3
-      parameters: *a12
+      parameters: *a15
   /trash/services/{id}/restore:
     post:
       summary: Restore trashed service
@@ -1924,14 +2197,14 @@ paths:
       description: Restore a soft-deleted service back to scheduled services.
       operationId: restoreTrashService
       security: *a3
-      parameters: *a12
+      parameters: *a15
   /backup:
     get:
       tags:
         - Backup
       summary: Export backup
       operationId: exportBackup
-      security: *a13
+      security: *a16
       description: Export organization content, settings, members, invitations, and non-private service notes as JSON. Available in read-only billing mode.
       responses:
         "200":
@@ -1946,7 +2219,7 @@ paths:
         - Backup
       summary: Restore backup
       operationId: restoreBackup
-      security: *a13
+      security: *a16
       description: Restore organization library from an uploaded backup JSON file.
       requestBody:
         required: true
@@ -2421,7 +2694,7 @@ paths:
         - Notifications
       summary: Send notification (hosted on auth.hosanna.live)
       operationId: sendNotification
-      security: *a13
+      security: *a16
       description: Unified multi-channel dispatch (inbox, push, email) with user/org/team targeting.
       requestBody:
         required: true
@@ -2499,7 +2772,7 @@ paths:
         - Notifications
       summary: Register a push device
       operationId: registerNotificationDevice
-      security: *a13
+      security: *a16
       description: Register a Firebase Installation ID (FID). The legacy token field remains accepted during client migration.
       requestBody:
         required: true
@@ -2556,7 +2829,7 @@ paths:
         - Notifications
       summary: Disable a push device
       operationId: disableNotificationDevice
-      security: *a13
+      security: *a16
       requestBody:
         required: true
         content:
@@ -3441,6 +3714,110 @@ components:
             - name
           additionalProperties: false
       description: Responsibility assignee, either a linked member or an external name
+    AvailabilityBlockout:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Blockout UUID
+        memberId:
+          type: string
+          description: Member whose availability is blocked
+        recurrence:
+          type: string
+          enum:
+            - none
+            - weekly
+            - monthlyNthWeekday
+          description: Recurrence rule; none means a one-off range
+        recurrenceConfig:
+          default: {}
+          type: object
+          properties:
+            weekdays:
+              type: array
+              items:
+                type: integer
+                minimum: 0
+                maximum: 6
+            nth:
+              type: integer
+              minimum: -1
+              maximum: 5
+            weekday:
+              type: integer
+              minimum: 0
+              maximum: 6
+            until:
+              type: string
+          additionalProperties: false
+          description: Recurrence options for an availability blockout
+        startDate:
+          type: string
+          description: First blocked day (YYYY-MM-DD)
+        endDate:
+          type: string
+          description: Last blocked day (YYYY-MM-DD) for one-off ranges
+        reason:
+          description: Short note shown to planners
+          type:
+            - string
+            - "null"
+        createdById:
+          description: User who created the blockout
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Creation timestamp (ISO 8601)
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Last updated timestamp (ISO 8601)
+      required:
+        - id
+        - memberId
+        - recurrence
+        - startDate
+        - endDate
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      description: A member-defined unavailability window
+    AvailabilitySettings:
+      type: object
+      properties:
+        memberId:
+          type: string
+          description: Member the settings belong to
+        conflictBehavior:
+          type: string
+          enum:
+            - warn
+            - block
+          description: How scheduling conflicts are handled
+        conflictNotifications:
+          type: boolean
+          description: Notify the member about scheduling conflicts
+        updatedAt:
+          description: Last update timestamp
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            - type: "null"
+      required:
+        - memberId
+        - conflictBehavior
+        - conflictNotifications
+      additionalProperties: false
+      description: Per-member availability preferences
     PlanPricing:
       type: object
       properties:
