@@ -32,9 +32,9 @@ const base: WidgetDefinition = {
   minSize: { w: 2, h: 1 },
   defaultSize: { w: 4, h: 2 },
   maxSize: { w: 8, h: 5 },
-    singleton: true,
-    defaultFor: [{ role: "owner", priority: 10 }],
-    defaultData: { items: [] },
+  singleton: true,
+  defaultFor: [{ role: "owner", priority: 10 }],
+  defaultData: { items: [] },
 };
 
 test("registry composes apps and rejects duplicate identifiers", () => {

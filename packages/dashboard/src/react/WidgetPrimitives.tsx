@@ -1,12 +1,6 @@
 import type { ReactNode } from "react";
 
-export function WidgetHeader({
-  title,
-  action,
-}: {
-  title: string;
-  action?: ReactNode;
-}) {
+export function WidgetHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <header className="mb-2 flex items-center justify-between gap-2">
       <h2 className="truncate text-title">{title}</h2>
@@ -15,13 +9,7 @@ export function WidgetHeader({
   );
 }
 
-export function WidgetHeaderLink({
-  href,
-  label,
-}: {
-  href: string;
-  label: string;
-}) {
+export function WidgetHeaderLink({ href, label }: { href: string; label: string }) {
   const className =
     "inline-flex shrink-0 items-center gap-1 text-xs font-medium text-m3-primary hover:underline";
   return (
@@ -34,13 +22,7 @@ export function WidgetHeaderLink({
   );
 }
 
-export function WidgetErrorBox({
-  message,
-  action,
-}: {
-  message: string;
-  action?: ReactNode;
-}) {
+export function WidgetErrorBox({ message, action }: { message: string; action?: ReactNode }) {
   return (
     <div
       role="alert"
