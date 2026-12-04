@@ -14,13 +14,13 @@ import {
   formatLongDate,
   groupAssignees,
 } from "@hosanna/workspace-data";
+import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
 import type {
   AgendaEvent,
   Assignee,
   ResponsibilityCategory,
   Service,
 } from "@hosanna/workspace-data/types";
-import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
 import {
   ArrowLeft,
   Bell,
@@ -30,7 +30,6 @@ import {
   FileText,
   Link2,
   MapPin,
-  Pencil,
   Printer,
   Send,
   Trash2,
@@ -38,19 +37,19 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import { useAuth } from "../../contexts/AuthContext";
+import { AvatarStack } from "../../components/agenda/AvatarStack";
 import { DeleteEventModal } from "../../components/agenda/DeleteEventModal";
 import { EditAssigneesModal } from "../../components/agenda/EventModals";
 import { RemoveAssignmentModal } from "../../components/agenda/RemoveAssignmentModal";
-import { AvatarStack } from "../../components/agenda/AvatarStack";
 import { ServiceEventPanel, type EventDraft } from "../../components/services/ServiceEventPanel";
 import { ServiceResponsibilitiesPanel } from "../../components/services/ServiceResponsibilitiesPanel";
+import { useAuth } from "../../contexts/AuthContext";
+import { toDateKey } from "../../utils/serviceListModel";
 import {
   addMinutesToClock,
   formatClockDuration,
   summarizeTiming,
 } from "../../utils/servicePlannerModel";
-import { toDateKey } from "../../utils/serviceListModel";
 
 type EventTab = "overview" | "details" | "responsibilities";
 
@@ -391,17 +390,6 @@ export const EventDetailPage: React.FC = () => {
             >
               <span className="hidden sm:inline">{t("print.buttons.printEvent")}</span>
             </Button>
-
-            {canUpdateEvent && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => setTab("details")}
-                icon={<Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                {t("eventDetail.editDetails")}
-              </Button>
-            )}
 
             {canDeleteEvent && (
               <Button
