@@ -9,6 +9,7 @@ export const orgMember = ac.newRole({
   service: ["access"],
   collection: ["access"],
   agenda: ["access"],
+  responsibility: ["access"],
   export: ["pdf"],
 });
 
@@ -33,6 +34,7 @@ const governanceStatements = {
   ...adminAc.statements,
   member: ["access", ...adminAc.statements.member],
   team: ["access", ...adminAc.statements.team],
+  responsibility: ["access", "create", "update", "delete"],
   settings: ["manage"],
   ai: ["manage", "use"],
   backup: ["export"],
@@ -50,6 +52,7 @@ export const owner = ac.newRole({
   folder: ["create", "update", "access", "delete"],
   collection: ["create", "update", "access", "delete"],
   agenda: ["create", "access", "update", "delete"],
+  responsibility: ["create", "access", "update", "delete"],
   settings: ["manage"],
   ai: ["manage", "use"],
   export: ["pdf"],

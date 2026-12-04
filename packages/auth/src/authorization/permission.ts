@@ -10,6 +10,7 @@ export const statement = {
   folder: ["create", "update", "access", "delete"],
   collection: ["create", "update", "access", "delete"],
   agenda: ["create", "access", "update", "delete"],
+  responsibility: ["create", "access", "update", "delete"],
   settings: ["manage"],
   ai: ["manage", "use"],
   library: ["health"],
