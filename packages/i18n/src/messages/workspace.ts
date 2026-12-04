@@ -182,6 +182,8 @@ export const workspacePt = {
     suggestAssignments: "Sugerir pessoas",
     suggestionNoAvailablePeople: "Não há pessoas disponíveis neste grupo.",
     suggestionConflicts: "{count} conflito(s) com atribuições sobrepostas",
+    existingAssignmentConflicts: "Conflita com {events} devido a horários sobrepostos.",
+    suggestionSaveError: "Não foi possível guardar a atribuição. A sugestão continua disponível.",
     confirmSuggestion: "Confirmar e atribuir",
     assigneesGetNotified:
       "Use «Notificar atribuições» nos detalhes do evento para avisar quem ainda não foi notificado.",
@@ -746,6 +748,8 @@ export const workspaceEn: typeof workspacePt = {
     suggestAssignments: "Suggest people",
     suggestionNoAvailablePeople: "No available people match this pool.",
     suggestionConflicts: "{count} overlapping assignment conflict(s)",
+    existingAssignmentConflicts: "Conflicts with {events} because the times overlap.",
+    suggestionSaveError: "The assignment could not be saved. The suggestion is still available.",
     confirmSuggestion: "Confirm and assign",
     assigneesGetNotified:
       'Use "Notify assignments" in the event details to alert anyone not yet notified.',
@@ -1312,6 +1316,8 @@ export const workspaceEs: typeof workspacePt = {
     suggestAssignments: "Sugerir personas",
     suggestionNoAvailablePeople: "No hay personas disponibles en este grupo.",
     suggestionConflicts: "{count} conflicto(s) con asignaciones coincidentes",
+    existingAssignmentConflicts: "Se solapa con {events} por coincidencia de horario.",
+    suggestionSaveError: "No se pudo guardar la asignación. La sugerencia sigue disponible.",
     confirmSuggestion: "Confirmar y asignar",
     assigneesGetNotified:
       "Use «Notificar asignaciones» en los detalles del evento para avisar a quien aún no fue notificado.",

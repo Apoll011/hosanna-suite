@@ -249,6 +249,7 @@ export function findAssignmentConflicts(
   }>,
   targetEventId: string,
   memberIds: string[],
+  targetDefinitionId?: string,
 ): Array<{ memberId: string; eventId: string; eventTitle: string; definitionId: string }> {
   const target = events.find((event) => event.id === targetEventId);
   if (!target || memberIds.length === 0) return [];
@@ -263,12 +264,13 @@ export function findAssignmentConflicts(
   }> = [];
 
   for (const event of events) {
-    if (event.id === targetEventId || event.date !== target.date) continue;
+    if (event.date !== target.date) continue;
     const start = new Date(`${event.date}T${event.time}`).getTime();
     const end = start + event.durationMinutes * 60_000;
     if (start >= targetEnd || end <= targetStart) continue;
 
     for (const responsibility of event.responsibilities) {
+      if (event.id === targetEventId && responsibility.definitionId === targetDefinitionId) continue;
       for (const assignee of responsibility.assignees) {
         if (assignee.type === "member" && selected.has(assignee.memberId)) {
           conflicts.push({

@@ -250,10 +250,16 @@ export function useAgenda() {
         reason: result.reason,
         pool,
         historySize: history.length,
-        conflicts: findAssignmentConflicts(events, eventId, result.memberIds),
+        conflicts: findAssignmentConflicts(events, eventId, result.memberIds, definitionId),
       };
     },
     [definitionsById, events, resolveDefinitionPool],
+  );
+
+  const getAssignmentConflicts = useCallback(
+    (eventId: string, definitionId: string, memberIds: string[]) =>
+      findAssignmentConflicts(events, eventId, memberIds, definitionId),
+    [events],
   );
 
   const addEvent = useCallback(
@@ -468,6 +474,14 @@ export function useAgenda() {
         const existing = doc.responsibilities.find(
           (entry) => entry.definitionId === definitionId,
         );
+        if (
+          existing &&
+          existing.source === "manual" &&
+          existing.assignees.length > 0 &&
+          options.source?.startsWith("auto:")
+        ) {
+          throw new Error("Auto suggestions cannot replace manual assignments");
+        }
         const nextResponsibilities = existing
           ? doc.responsibilities.map((entry) =>
               entry.definitionId === definitionId
@@ -636,6 +650,7 @@ export function useAgenda() {
     getResponsibilitiesForEvent,
     resolveDefinitionPool,
     suggestAssignments,
+    getAssignmentConflicts,
     addEvent,
     updateEvent,
     deleteEvent,

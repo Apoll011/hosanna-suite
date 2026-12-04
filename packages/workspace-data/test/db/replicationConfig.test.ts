@@ -12,6 +12,7 @@ describe("replication resource profiles", () => {
       WORKSPACE_REPLICATION_COLLECTIONS.map(({ name, wave }) => [name, wave]),
       [
         ["services", 0],
+        ["responsibilityDefinitions", 0],
         ["songs", 1],
         ["folders", 1],
         ["collections", 1],
@@ -27,7 +28,7 @@ describe("replication resource profiles", () => {
     assert.ok(songConfig);
     assert.deepEqual(
       profile.map(({ name }) => name),
-      ["services", "songs", "agendaEvents"],
+      ["services", "responsibilityDefinitions", "songs", "agendaEvents"],
     );
     assert.equal(songConfig.push, false);
   });
