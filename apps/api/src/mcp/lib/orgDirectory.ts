@@ -142,8 +142,8 @@ export async function listMembers(
                 ? [
                     {
                       OR: [
-                        { user: { name: { contains: search, mode: "insensitive" } } },
-                        { user: { email: { contains: search, mode: "insensitive" } } },
+                        { user: { name: { contains: search, mode: "insensitive" as const } } },
+                        { user: { email: { contains: search, mode: "insensitive" as const } } },
                       ],
                     },
                   ]
