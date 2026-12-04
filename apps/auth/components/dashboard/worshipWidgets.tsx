@@ -1,7 +1,13 @@
 "use client";
 
 import { useI18n } from "@/lib/ui/i18n";
-import type { WidgetRendererProps } from "@hosanna/dashboard/react";
+import {
+  DashboardAreaChart,
+  DashboardBarChart,
+  DashboardChartLegend,
+  DashboardDonutChart,
+  type WidgetRendererProps,
+} from "@hosanna/dashboard/react";
 import { Badge } from "@hosanna/ui";
 import { CheckboxList } from "@hosanna/ui";
 import {
@@ -376,6 +382,9 @@ export function RepertoireKeysWidget({ instance }: WidgetRendererProps) {
   const keyLimit = instance.w >= 5 ? 6 : 4;
   const tagLimit = instance.h >= 3 ? 5 : 3;
   const showTags = instance.h >= 2;
+  const keySeries = [
+    { key: "songs", label: t("home.widgets.repertoireKeys.keysLabel"), color: "var(--m3-primary)" },
+  ];
 
   if (density === "compact" && !loading && !error && hasAny) {
     return (
@@ -419,17 +428,32 @@ export function RepertoireKeysWidget({ instance }: WidgetRendererProps) {
           description={t("home.widgets.repertoireKeys.emptyHint")}
         />
       ) : (
-        <div className="space-y-3">
+        <div
+          className={
+            density === "expanded" && instance.w >= 6 ? "grid gap-4 lg:grid-cols-2" : "space-y-3"
+          }
+        >
           {insights.topKeys.length > 0 ? (
             <div className="space-y-1.5">
               <p className="text-caption">{t("home.widgets.repertoireKeys.keysLabel")}</p>
-              <div className="flex flex-wrap gap-1.5">
-                {insights.topKeys.slice(0, keyLimit).map(([key, count]) => (
-                  <Badge key={key} variant="accent" size="sm" className="font-mono tabular-nums">
-                    {key} · {count}
-                  </Badge>
-                ))}
-              </div>
+              {density === "expanded" ? (
+                <DashboardBarChart
+                  layout="vertical"
+                  height={Math.min(260, Math.max(150, keyLimit * 34))}
+                  data={insights.topKeys
+                    .slice(0, keyLimit)
+                    .map(([key, count]) => ({ label: key, songs: count }))}
+                  series={keySeries}
+                />
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {insights.topKeys.slice(0, keyLimit).map(([key, count]) => (
+                    <Badge key={key} variant="accent" size="sm" className="font-mono tabular-nums">
+                      {key} · {count}
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
           ) : null}
           {insights.topTags.length > 0 && showTags ? (
@@ -526,35 +550,73 @@ export function LibraryHealthWidget({ instance }: WidgetRendererProps) {
           description={t("home.widgets.library.emptyHint")}
         />
       ) : (
-        <div className="space-y-3">
+        <div
+          className={
+            density === "expanded" && instance.w >= 6
+              ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]"
+              : "space-y-3"
+          }
+        >
           <div className="flex items-center gap-3.5">
-            <div className="relative h-14 w-14 shrink-0">
-              <svg className="h-full w-full -rotate-90" viewBox="0 0 56 56" aria-hidden>
-                <circle
-                  cx="28"
-                  cy="28"
-                  r="22"
-                  fill="none"
-                  strokeWidth="5"
-                  className="stroke-m3-border/70"
+            {density === "expanded" ? (
+              <div className="relative h-36 w-36 shrink-0">
+                <DashboardDonutChart
+                  height={144}
+                  data={[
+                    {
+                      label: t("home.widgets.libraryHealth.healthy", {
+                        count: health.healthyCount,
+                      }),
+                      value: health.healthyCount,
+                      color: "var(--m3-success)",
+                    },
+                    {
+                      label: t("home.widgets.libraryHealth.needsAttention", {
+                        count: health.needsAttentionCount,
+                      }),
+                      value: health.needsAttentionCount,
+                      color: "var(--m3-warning)",
+                    },
+                  ].filter((entry) => entry.value > 0)}
                 />
-                <circle
-                  cx="28"
-                  cy="28"
-                  r="22"
-                  fill="none"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  className={tone.split(" ")[0]}
-                  strokeDasharray={ringDash}
-                />
-              </svg>
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className={`text-xs font-semibold tabular-nums ${tone}`}>
-                  {health.healthPct}%
-                </span>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-xl font-semibold tabular-nums text-m3-text">
+                    {health.healthPct}%
+                  </span>
+                  <span className="text-[10px] text-m3-secondary">
+                    {t("home.widgets.libraryHealth.healthyShort")}
+                  </span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="relative h-14 w-14 shrink-0">
+                <svg className="h-full w-full -rotate-90" viewBox="0 0 56 56" aria-hidden>
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="22"
+                    fill="none"
+                    strokeWidth="5"
+                    className="stroke-m3-border/70"
+                  />
+                  <circle
+                    cx="28"
+                    cy="28"
+                    r="22"
+                    fill="none"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    className={tone.split(" ")[0]}
+                    strokeDasharray={ringDash}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className={`text-xs font-semibold tabular-nums ${tone}`}>
+                    {health.healthPct}%
+                  </span>
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap gap-1.5">
               <Badge variant="success" size="sm" className="tabular-nums">
                 {t("home.widgets.libraryHealth.healthy", { count: health.healthyCount })}
@@ -569,7 +631,37 @@ export function LibraryHealthWidget({ instance }: WidgetRendererProps) {
             </div>
           </div>
 
-          {topMissing.length === 0 ? (
+          {density === "expanded" ? (
+            <div className="min-w-0">
+              <p className="mb-2 text-xs text-m3-secondary">
+                {t("home.widgets.libraryHealth.missingOverview", { count: songs.length })}
+              </p>
+              {topMissing.length === 0 ? (
+                <div className="surface-inset flex items-center gap-2 px-3 py-2.5 text-xs text-m3-secondary">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-500" aria-hidden />
+                  <span>{t("home.widgets.libraryHealth.allHealthy")}</span>
+                </div>
+              ) : (
+                <DashboardBarChart
+                  layout="vertical"
+                  height={Math.min(280, Math.max(160, topMissing.length * 38))}
+                  data={topMissing.map(({ criterion, count }) => ({
+                    label: t(
+                      `home.widgets.libraryHealth.missing.${criterion}` as Parameters<typeof t>[0],
+                    ),
+                    missing: count,
+                  }))}
+                  series={[
+                    {
+                      key: "missing",
+                      label: t("home.widgets.libraryHealth.missingSongs"),
+                      color: "var(--m3-primary)",
+                    },
+                  ]}
+                />
+              )}
+            </div>
+          ) : topMissing.length === 0 ? (
             <div className="surface-inset flex items-center gap-2 px-3 py-2.5 text-xs text-m3-secondary">
               <CheckCircle2 className="h-4 w-4 text-emerald-500" aria-hidden />
               <span>{t("home.widgets.libraryHealth.allHealthy")}</span>
@@ -614,6 +706,7 @@ type ReplServiceRow = {
   name: string;
   date: string;
   elements?: Array<{ type?: string | null; songId?: string | null }>;
+  archived?: boolean;
   isDeleted?: boolean;
   _deleted?: boolean;
 };
@@ -650,6 +743,7 @@ function useSetlistStats() {
 
     let pastServices = 0;
     for (const service of services) {
+      if (service.isDeleted || service._deleted || service.archived) continue;
       const ymd = service.date.slice(0, 10);
       if (ymd > today) continue;
       pastServices += 1;
@@ -680,7 +774,54 @@ function useSetlistStats() {
       .filter((s) => s.playCount > 0 && (s.daysSince ?? 0) >= 28)
       .sort((a, b) => (b.daysSince ?? 0) - (a.daysSince ?? 0));
 
-    return { pastServices, top, resting, maxPlays: top[0]?.playCount ?? 1 };
+    const now = new Date();
+    const months = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+      return {
+        key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
+        year: date.getFullYear(),
+        month: date.getMonth(),
+        services: 0,
+        songs: 0,
+      };
+    });
+    const monthIndex = new Map(months.map((month, index) => [month.key, index]));
+    const activeServices = services.filter(
+      (service) => !service.isDeleted && !service._deleted && !service.archived,
+    );
+    for (const service of activeServices) {
+      const month = monthIndex.get(service.date.slice(0, 7));
+      if (service.date.slice(0, 10) > today || month === undefined) continue;
+      const index = month;
+      months[index]!.services += 1;
+      months[index]!.songs += (service.elements ?? []).filter(
+        (element) => element.type === "song",
+      ).length;
+    }
+
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const upcoming = Array.from({ length: 6 }, (_, index) => {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + index * 7);
+      return {
+        key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`,
+        services: 0,
+        withSongs: 0,
+        songs: 0,
+      };
+    });
+    for (const service of activeServices) {
+      const date = new Date(`${service.date.slice(0, 10)}T00:00:00`);
+      const index = Math.floor((date.getTime() - start.getTime()) / (7 * 86_400_000));
+      if (!Number.isInteger(index) || index < 0 || index >= upcoming.length) continue;
+      const songCount = (service.elements ?? []).filter(
+        (element) => element.type === "song",
+      ).length;
+      upcoming[index]!.services += 1;
+      upcoming[index]!.withSongs += songCount > 0 ? 1 : 0;
+      upcoming[index]!.songs += songCount;
+    }
+
+    return { pastServices, top, resting, months, upcoming, maxPlays: top[0]?.playCount ?? 1 };
   }, [songsRes.value, servicesRes.value, t]);
 
   return {
@@ -688,6 +829,154 @@ function useSetlistStats() {
     error: songsRes.error || servicesRes.error,
     summary,
   };
+}
+
+export function ServiceTrendsWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const musicUrl = useMusicHomeUrl();
+  const density = getWidgetDensity(instance);
+  const { loading, error, summary } = useSetlistStats();
+  const series = [
+    {
+      key: "services",
+      label: t("home.widgets.serviceTrends.services"),
+      color: "var(--m3-primary)",
+    },
+    { key: "songs", label: t("home.widgets.serviceTrends.songs"), color: "var(--m3-success)" },
+  ];
+
+  return (
+    <>
+      <WidgetHeader
+        title={t("home.widgets.serviceTrends.title")}
+        action={
+          musicUrl ? (
+            <WidgetHeaderLink
+              href={`${musicUrl}/analytics?tab=setlist`}
+              label={t("home.widgets.mostPlayed.open")}
+            />
+          ) : null
+        }
+      />
+      {loading ? (
+        <div className="space-y-3">
+          <SkeletonLine className="h-6 w-40" />
+          <SkeletonLine className="h-40 w-full rounded-md" />
+        </div>
+      ) : error ? (
+        <WidgetErrorBox message={t("home.widgets.error")} />
+      ) : summary.pastServices === 0 ? (
+        <WidgetEmptyBox
+          icon={<TrendingUp className="h-5 w-5" />}
+          title={t("home.widgets.serviceTrends.empty")}
+          description={t("home.widgets.serviceTrends.emptyHint")}
+        />
+      ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-m3-secondary">
+              <span>
+                {t("home.widgets.serviceTrends.history", { count: summary.pastServices })}
+              </span>
+              <span>
+                {t("home.widgets.serviceTrends.songsAcross", {
+                  count: summary.months.reduce((sum, month) => sum + month.songs, 0),
+                })}
+              </span>
+            </div>
+            <DashboardChartLegend series={series} />
+          </div>
+          <DashboardAreaChart
+            data={summary.months.map((month) => ({
+              label: new Date(month.year, month.month, 1).toLocaleDateString(locale, {
+                month: "short",
+              }),
+              services: month.services,
+              songs: month.songs,
+            }))}
+            series={series}
+            height={density === "expanded" ? 240 : 176}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+export function UpcomingPlanChartWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const musicUrl = useMusicHomeUrl();
+  const density = getWidgetDensity(instance);
+  const { loading, error, summary } = useSetlistStats();
+  const upcomingTotal = summary.upcoming.reduce((sum, week) => sum + week.services, 0);
+  const series = [
+    {
+      key: "services",
+      label: t("home.widgets.upcomingPlanChart.servicesLegend"),
+      color: "var(--m3-primary)",
+    },
+    {
+      key: "withSongs",
+      label: t("home.widgets.upcomingPlanChart.withSongsLegend"),
+      color: "var(--m3-success)",
+    },
+  ];
+
+  return (
+    <>
+      <WidgetHeader
+        title={t("home.widgets.upcomingPlanChart.title")}
+        action={
+          musicUrl ? (
+            <WidgetHeaderLink
+              href={`${musicUrl}/services`}
+              label={t("home.widgets.upcomingPlanChart.open")}
+            />
+          ) : null
+        }
+      />
+      {loading ? (
+        <div className="space-y-3">
+          <SkeletonLine className="h-6 w-40" />
+          <SkeletonLine className="h-40 w-full rounded-md" />
+        </div>
+      ) : error ? (
+        <WidgetErrorBox message={t("home.widgets.error")} />
+      ) : upcomingTotal === 0 ? (
+        <WidgetEmptyBox
+          icon={<CalendarClock className="h-5 w-5" />}
+          title={t("home.widgets.upcomingPlanChart.empty")}
+          description={t("home.widgets.upcomingPlanChart.emptyHint")}
+        />
+      ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-m3-secondary">
+              <span>{t("home.widgets.upcomingPlanChart.services", { count: upcomingTotal })}</span>
+              <span>
+                {t("home.widgets.upcomingPlanChart.withSongs", {
+                  count: summary.upcoming.reduce((sum, week) => sum + week.withSongs, 0),
+                })}
+              </span>
+            </div>
+            <DashboardChartLegend series={series} />
+          </div>
+          <DashboardBarChart
+            data={summary.upcoming.map((week) => ({
+              label: new Date(`${week.key}T00:00:00`).toLocaleDateString(locale, {
+                day: "numeric",
+                month: "short",
+              }),
+              services: week.services,
+              withSongs: week.withSongs,
+            }))}
+            series={series}
+            height={density === "expanded" ? 240 : 176}
+          />
+        </div>
+      )}
+    </>
+  );
 }
 
 export function MostPlayedSongsWidget({ instance }: WidgetRendererProps) {
@@ -734,6 +1023,30 @@ export function MostPlayedSongsWidget({ instance }: WidgetRendererProps) {
           title={t("home.widgets.mostPlayed.empty")}
           description={t("home.widgets.mostPlayed.emptyHint")}
         />
+      ) : density === "expanded" ? (
+        <div className="space-y-2">
+          <DashboardChartLegend
+            series={[
+              {
+                key: "plays",
+                label: t("home.widgets.mostPlayed.playsLabel"),
+                color: "var(--m3-primary)",
+              },
+            ]}
+          />
+          <DashboardBarChart
+            layout="vertical"
+            height={Math.min(320, Math.max(190, Math.min(rows.length, 8) * 38))}
+            data={rows.slice(0, 8).map((song) => ({ label: song.title, plays: song.playCount }))}
+            series={[
+              {
+                key: "plays",
+                label: t("home.widgets.mostPlayed.playsLabel"),
+                color: "var(--m3-primary)",
+              },
+            ]}
+          />
+        </div>
       ) : (
         <ul className="divide-y divide-m3-border/60">
           {rows.map((song) => {

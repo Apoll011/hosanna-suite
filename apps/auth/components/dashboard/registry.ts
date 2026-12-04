@@ -21,11 +21,13 @@ import {
   RepertoireKeysWidget,
   RestingSongsWidget,
   SecurityWidget,
+  ServiceTrendsWidget,
   SendNotificationWidget,
   SubscriptionWidget,
   TeamsWidget,
   TrashWidget,
   UpcomingServicesWidget,
+  UpcomingPlanChartWidget,
   WorkspaceUsageWidget,
 } from "./widgets";
 import { authDashboardRegistry, authDashboardWidgets } from "@hosanna/dashboard/catalogs/auth";
@@ -43,6 +45,8 @@ export const authDashboardRenderers: WidgetRenderers = {
   "music.repertoire-keys": RepertoireKeysWidget,
   "music.library-health": LibraryHealthWidget,
   "music.most-played-songs": MostPlayedSongsWidget,
+  "music.service-trends": ServiceTrendsWidget,
+  "music.upcoming-plan-chart": UpcomingPlanChartWidget,
   "music.resting-songs": RestingSongsWidget,
   "music.recent-songs": RecentSongsWidget,
   "music.upcoming-services": UpcomingServicesWidget,

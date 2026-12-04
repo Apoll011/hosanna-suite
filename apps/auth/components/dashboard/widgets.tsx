@@ -14,6 +14,8 @@ export {
   RecentSongsWidget,
   RepertoireKeysWidget,
   RestingSongsWidget,
+  ServiceTrendsWidget,
+  UpcomingPlanChartWidget,
   TrashWidget,
   UpcomingServicesWidget,
 } from "./worshipWidgets";
