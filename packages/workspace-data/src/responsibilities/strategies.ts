@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import type {
+  DelegationStrategyId,
+  ResponsibilityAssignment,
+  ResponsibilityDefinition,
+} from "../types";
+
+export interface ResolvedPoolMember {
+  memberId: string;
+  teamIds: string[];
+}
+
+export interface ResolvedPool {
+  members: ResolvedPoolMember[];
+  missingTeamIds: string[];
+  missingMemberIds: string[];
+}
+
+export interface ResponsibilityStrategyEvent {
+  id: string;
+  date: string;
+  time: string;
+  durationMinutes: number;
+  title: string;
+}
+
+export interface ResponsibilityHistoryEntry {
+  eventId: string;
+  date: string;
+  memberIds: string[];
+}
+
+export interface StrategyContext {
+  definition: Pick<ResponsibilityDefinition, "id" | "label" | "strategy" | "strategyConfig">;
+  pool: ResolvedPool;
+  event: ResponsibilityStrategyEvent;
+  history: ResponsibilityHistoryEntry[];
+  unavailableMemberIds: string[];
+}
+
+export interface StrategyResult {
+  memberIds: string[];
+  reason: string;
+}
+
+export interface DelegationStrategy {
+  id: DelegationStrategyId;
+  labelKey: string;
+  resolve(context: StrategyContext): StrategyResult;
+}
+
+export interface AvailabilityProvider {
+  unavailableMemberIds(input: {
+    organizationId: string;
+    memberIds: string[];
+    startsAt: Date;
+    endsAt: Date;
+  }): Promise<string[]>;
+}
+
+export interface ResponsibilityDirectoryMember {
+  memberId: string;
+  teamIds?: string[];
+}
+
+export interface ResponsibilityDirectoryTeam {
+  id: string;
+  memberIds: string[];
+}
+
+export function resolvePool(input: {
+  teamIds: string[];
+  memberIds: string[];
+  members: ResponsibilityDirectoryMember[];
+  teams: ResponsibilityDirectoryTeam[];
+  knownMemberIds?: string[];
+}): ResolvedPool {
+  const known = input.knownMemberIds ? new Set(input.knownMemberIds) : null;
+  const teamById = new Map(input.teams.map((team) => [team.id, team]));
+  const memberTeams = new Map<string, Set<string>>();
+
+  const addMember = (memberId: string, teamIds: string[]) => {
+    if (known && !known.has(memberId)) return;
+    const set = memberTeams.get(memberId) ?? new Set<string>();
+    for (const teamId of teamIds) set.add(teamId);
+    memberTeams.set(memberId, set);
+  };
+
+  const missingTeamIds = input.teamIds.filter((id) => !teamById.has(id));
+  const missingMemberIds = input.memberIds.filter((id) => known !== null && !known.has(id));
+
+  for (const memberId of input.memberIds) addMember(memberId, []);
+
+  for (const teamId of input.teamIds) {
+    const team = teamById.get(teamId);
+    if (!team) continue;
+    for (const memberId of team.memberIds) addMember(memberId, [teamId]);
+  }
+
+  for (const member of input.members) {
+    const shared = (member.teamIds ?? []).filter((teamId) => input.teamIds.includes(teamId));
+    if (shared.length === 0) continue;
+    addMember(member.memberId, shared);
+  }
+
+  const members = [...memberTeams.entries()]
+    .map(([memberId, teamIds]) => ({
+      memberId,
+      teamIds: [...teamIds].sort(),
+    }))
+    .sort((a, b) => a.memberId.localeCompare(b.memberId));
+
+  return { members, missingTeamIds, missingMemberIds };
+}
+
+function countAssignments(history: ResponsibilityHistoryEntry[]) {
+  const counts = new Map<string, number>();
+  const lastDate = new Map<string, string>();
+
+  for (const entry of history) {
+    for (const memberId of entry.memberIds) {
+      counts.set(memberId, (counts.get(memberId) ?? 0) + 1);
+      const previous = lastDate.get(memberId);
+      if (!previous || entry.date > previous) lastDate.set(memberId, entry.date);
+    }
+  }
+
+  return { counts, lastDate };
+}
+
+const manualStrategy: DelegationStrategy = {
+  id: "manual",
+  labelKey: "responsibility.strategy.manual",
+  resolve: () => ({ memberIds: [], reason: "manual" }),
+};
+
+const allStrategy: DelegationStrategy = {
+  id: "all",
+  labelKey: "responsibility.strategy.all",
+  resolve: ({ pool, unavailableMemberIds }) => {
+    if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
+    const unavailable = new Set(unavailableMemberIds);
+    const memberIds = pool.members
+      .map((member) => member.memberId)
+      .filter((memberId) => !unavailable.has(memberId));
+    if (memberIds.length === 0) return { memberIds: [], reason: "all_unavailable" };
+    return { memberIds, reason: "all" };
+  },
+};
+
+const rotateStrategy: DelegationStrategy = {
+  id: "rotate",
+  labelKey: "responsibility.strategy.rotate",
+  resolve: ({ definition, pool, history, unavailableMemberIds }) => {
+    if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
+
+    const unavailable = new Set(unavailableMemberIds);
+    const available = pool.members
+      .map((member) => member.memberId)
+      .filter((memberId) => !unavailable.has(memberId));
+    if (available.length === 0) return { memberIds: [], reason: "all_unavailable" };
+
+    const rawCount = definition.strategyConfig?.count;
+    const requested = typeof rawCount === "number" && Number.isFinite(rawCount) ? rawCount : 1;
+    const count = Math.max(1, Math.min(Math.trunc(requested), available.length));
+
+    const { counts, lastDate } = countAssignments(history);
+    const ranked = [...available].sort((a, b) => {
+      const countDiff = (counts.get(a) ?? 0) - (counts.get(b) ?? 0);
+      if (countDiff !== 0) return countDiff;
+      const aDate = lastDate.get(a) ?? "";
+      const bDate = lastDate.get(b) ?? "";
+      if (aDate !== bDate) return aDate.localeCompare(bDate);
+      return a.localeCompare(b);
+    });
+
+    return { memberIds: ranked.slice(0, count), reason: "rotate" };
+  },
+};
+
+export const DELEGATION_STRATEGIES: Record<DelegationStrategyId, DelegationStrategy> = {
+  manual: manualStrategy,
+  all: allStrategy,
+  rotate: rotateStrategy,
+};
+
+export const DEFAULT_DELEGATION_STRATEGY: DelegationStrategyId = "manual";
+
+export function getDelegationStrategy(strategy: string): DelegationStrategy {
+  return DELEGATION_STRATEGIES[strategy as DelegationStrategyId] ?? DELEGATION_STRATEGIES.manual;
+}
+
+export const noopAvailabilityProvider: AvailabilityProvider = {
+  async unavailableMemberIds() {
+    return [];
+  },
+};
+
+export function buildResponsibilityHistory(
+  events: Array<{ id: string; date: string; responsibilities: ResponsibilityAssignment[] }>,
+  definitionId: string,
+  options: { beforeDate?: string; excludeEventId?: string } = {},
+): ResponsibilityHistoryEntry[] {
+  const entries: ResponsibilityHistoryEntry[] = [];
+
+  for (const event of events) {
+    if (options.excludeEventId && event.id === options.excludeEventId) continue;
+    if (options.beforeDate && event.date >= options.beforeDate) continue;
+
+    for (const assignment of event.responsibilities) {
+      if (assignment.definitionId !== definitionId) continue;
+      const memberIds = assignment.assignees
+        .filter((assignee) => assignee.type === "member")
+        .map((assignee) => assignee.memberId);
+      if (memberIds.length === 0) continue;
+      entries.push({ eventId: event.id, date: event.date, memberIds });
+    }
+  }
+
+  return entries.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function suggestAssignment(input: {
+  definition: ResponsibilityDefinition;
+  pool: ResolvedPool;
+  event: ResponsibilityStrategyEvent;
+  history: ResponsibilityHistoryEntry[];
+  unavailableMemberIds?: string[];
+}): StrategyResult {
+  const strategy = getDelegationStrategy(input.definition.strategy);
+  return strategy.resolve({
+    definition: input.definition,
+    pool: input.pool,
+    event: input.event,
+    history: input.history,
+    unavailableMemberIds: input.unavailableMemberIds ?? [],
+  });
+}

@@ -7,7 +7,7 @@
  * handled by validateSongRules / validateFolderRules / etc. in validation.ts.
  */
 
-import { ReminderSettings, Responsibility, ServiceElement } from "../types";
+import { ReminderSettings, ResponsibilityAssignment, ServiceElement } from "../types";
 import { SongScore } from "@hosanna/chordpro";
 
 export interface SongDocType {
@@ -110,7 +110,7 @@ export interface AgendaEventDocType {
   /** Optional FK to an order-of-worship `services` doc id. */
   linkedServiceId?: string | null;
   /** Responsibilities assigned to this event (may be []). */
-  responsibilities: Responsibility[];
+  responsibilities: ResponsibilityAssignment[];
   createdAt?: string;
   updatedAt?: string; // conflict-detection field — keep verbatim from the server
   /** Trash flag — NOT the replication tombstone (see `_deleted`). */
@@ -118,5 +118,29 @@ export interface AgendaEventDocType {
   /** Set while trashed; null when live or restored. */
   purgeAt?: string | null;
   /** Reserved replication tombstone. Always false on pull. */
+  _deleted?: boolean;
+}
+
+/**
+ * Wire/doc shape of an organization responsibility definition. Definitions are
+ * pulled through replication (read-only on the client) so assignment labels and
+ * pools stay available offline. Writes go through the `/responsibilities` API.
+ */
+export interface ResponsibilityDefinitionDocType {
+  id: string;
+  label: string;
+  icon: string;
+  color: string;
+  description?: string | null;
+  instructions?: string | null;
+  sortOrder: number;
+  teamIds: string[];
+  memberIds: string[];
+  strategy: string;
+  strategyConfig: Record<string, unknown>;
+  archivedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  isDeleted?: boolean;
   _deleted?: boolean;
 }

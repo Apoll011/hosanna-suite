@@ -7,9 +7,16 @@ import {
   validateAgendaEventRules,
   type AgendaEventDocType,
 } from "../../db";
-import type { AgendaEvent, Assignee, ReminderSettings, Responsibility } from "../../types";
+import type {
+  AgendaEvent,
+  ReminderSettings,
+  ResponsibilityAssignee,
+  ResponsibilityAssignment,
+  ResponsibilityDefinition,
+  ResponsibilitySource,
+  ResponsibilityStatus,
+} from "../../types";
 import { useWorkspaceDataBindings } from "../context";
-import { useOrgSettings } from "./useOrgSettings";
 
 const DEFAULT_REMINDER: ReminderSettings = {
   enabled: false,
@@ -22,15 +29,21 @@ const byDateThenTime = (a: AgendaEvent, b: AgendaEvent) =>
   a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date);
 
 let cachedEvents: AgendaEvent[] | null = null;
+let cachedDefinitions: ResponsibilityDefinition[] | null = null;
+
+const bySortOrder = (a: ResponsibilityDefinition, b: ResponsibilityDefinition) =>
+  a.sortOrder === b.sortOrder ? a.label.localeCompare(b.label) : a.sortOrder - b.sortOrder;
 
 export function useAgenda() {
   const { organization, showToast, t, track } = useWorkspaceDataBindings();
-  const { settings, savedSettings } = useOrgSettings();
 
   const [events, setEvents] = useState<AgendaEvent[]>(() => {
     if (cachedEvents) return [...cachedEvents].sort(byDateThenTime);
     return [];
   });
+  const [definitions, setDefinitions] = useState<ResponsibilityDefinition[]>(() =>
+    cachedDefinitions ? [...cachedDefinitions].sort(bySortOrder) : [],
+  );
   const [isLoading, setIsLoading] = useState(() => cachedEvents === null);
   const [isError, setIsError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);

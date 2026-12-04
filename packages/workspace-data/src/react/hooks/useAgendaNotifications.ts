@@ -9,7 +9,7 @@ import {
   type AssignmentGroup,
 } from "../../agendaNotify";
 import { notificationsApi, type NotificationType, type SendNotificationsResult } from "../../api";
-import type { AgendaEvent, ResponsibilityCategory } from "../../types";
+import type { AgendaEvent, ResponsibilityDefinition } from "../../types";
 import { useWorkspaceDataBindings } from "../context";
 import type { UseAgendaReturn } from "./useAgenda";
 
@@ -35,10 +35,10 @@ type DeliverOutcome = {
 export function useAgendaNotifications(options: {
   event: AgendaEvent | undefined;
   store: UseAgendaReturn;
-  categoriesById: Record<string, ResponsibilityCategory>;
+  definitionsById: Record<string, ResponsibilityDefinition>;
   canNotify?: boolean;
 }) {
-  const { event, store, categoriesById } = options;
+  const { event, store, definitionsById } = options;
   const {
     organization,
     showToast,
@@ -79,12 +79,12 @@ export function useAgendaNotifications(options: {
       event
         ? collectUnnotifiedAssignments(
             event,
-            categoriesById,
+            definitionsById,
             t("agenda.responsibility"),
             isReachable,
           )
         : [],
-    [event, categoriesById, t, isReachable],
+    [event, definitionsById, t, isReachable],
   );
 
   const unnotifiedCount = pendingAssignments.length;
