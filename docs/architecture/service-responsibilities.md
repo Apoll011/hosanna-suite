@@ -1,6 +1,6 @@
 # Service responsibilities
 
-Status: implemented in the suite. Flutter migration remains a separate task.
+Status: implemented in the suite and consumed read-only by the Flutter app.
 
 ## 1. Current state
 
@@ -195,6 +195,18 @@ replicated in full (trashed events remain until the purge cron), so live
 history is complete. Permanently purged events drop out of history after the
 30 day trash window. That is acceptable for v1 and is documented in the
 strategy interface.
+
+### 2.5 Flutter client
+
+The Flutter app pulls `responsibilityDefinitions` through tenant-scoped
+replication and stores them in its local Drift database. Definitions are
+read-only in Flutter; changes use the `/responsibilities` endpoints from Suite
+clients. Agenda assignment JSON remains on the replicated event and uses the
+same `definitionId`, assignee union, source, and status shape.
+
+Member labels resolve from Better Auth organization members by membership id.
+External assignees retain their free-text names. Local definition rows are
+cleared on organization changes and are never pushed by the Flutter client.
 
 ## 3. Delegation strategies
 
