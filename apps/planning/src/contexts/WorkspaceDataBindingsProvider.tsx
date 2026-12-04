@@ -10,8 +10,21 @@ import { useSync } from "./SyncContext";
 export function WorkspaceDataBindingsProvider({ children }: { children: React.ReactNode }) {
   const { t, tc } = useI18n();
   const { showToast } = useSync();
-  const { organization, refetch } = useAuth();
+  const { organization, teams, refetch } = useAuth();
   const { granted: canNotify } = useCan("notification.sent");
+
+  const teamBindings = useMemo(() => {
+    const memberIdByUserId = new Map(
+      (organization?.members ?? []).map((member) => [member.userId, member.id]),
+    );
+    return teams.map((team) => ({
+      id: team.id,
+      name: team.name,
+      memberIds: team.userIds
+        .map((userId) => memberIdByUserId.get(userId))
+        .filter((memberId): memberId is string => Boolean(memberId)),
+    }));
+  }, [organization?.members, teams]);
 
   const value = useMemo(
     () => ({
@@ -24,13 +37,14 @@ export function WorkspaceDataBindingsProvider({ children }: { children: React.Re
       },
       track,
       organization,
+      teams: teamBindings,
       refetchOrganization: refetch,
       updateOrganizationMetadata: async (metadata: Record<string, unknown>) => {
         await authClient.organization.update({ data: { metadata } });
       },
       canNotify,
     }),
-    [canNotify, organization, refetch, showToast, t, tc],
+    [canNotify, organization, teamBindings, refetch, showToast, t, tc],
   );
 
   return <WorkspaceDataProvider value={value}>{children}</WorkspaceDataProvider>;

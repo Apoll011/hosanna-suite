@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
+import { getAuthAppUrl } from "@hosanna/auth/client";
 import { InvitationStatus } from "better-auth/plugins/organization";
 import { clearDemoData, getDemoOrganization, getDemoUser, isDemoMode } from "@hosanna/demo";
 import React, {
@@ -88,9 +88,6 @@ export type Organization = {
         showServiceDuration?: boolean;
         autoSave?: boolean;
       };
-      agenda?: {
-        responsibilityCategories?: ResponsibilityCategory[];
-      };
       appearance?: {
         accentColor?: string;
         showBranding?: boolean;
@@ -98,6 +95,11 @@ export type Organization = {
     };
     [key: string]: unknown;
   } | null;
+  teams?: {
+    id: string;
+    name: string;
+    userIds: string[];
+  }[];
   members?: {
     id: string;
     organizationId: string;
@@ -139,9 +141,33 @@ const normalizeOrganization = (org: unknown): Organization => {
   return organization;
 };
 
+async function fetchOrganizationTeams(): Promise<NonNullable<Organization["teams"]>> {
+  try {
+    const response = await fetch(`${getAuthAppUrl()}/api/organization/teams`, {
+      credentials: "include",
+    });
+    if (!response.ok) return [];
+    const payload = (await response.json()) as {
+      teams?: Array<{
+        id: string;
+        name: string;
+        members?: Array<{ userId: string }>;
+      }>;
+    };
+    return (payload.teams ?? []).map((team) => ({
+      id: team.id,
+      name: team.name,
+      userIds: (team.members ?? []).map((member) => member.userId),
+    }));
+  } catch {
+    return [];
+  }
+}
+
 interface AuthContextType {
   user: SessionUser | null;
   organization: Organization | null;
+  teams: NonNullable<Organization["teams"]>;
   /** Every organization the user is a member of (drives the workspace switcher). */
   organizations: Organization[];
   hasAcceptedTrial: boolean | null;
@@ -170,6 +196,7 @@ const DemoAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children })
     () => ({
       user,
       organization,
+      teams: [],
       organizations: [organization],
       hasAcceptedTrial: true,
       isAuthenticated: true,
@@ -206,6 +233,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return null;
     }
   });
+  const [teams, setTeams] = useState<NonNullable<Organization["teams"]>>([]);
   const [organizations, setOrganizations] = useState<Organization[]>(() => {
     try {
       const stored = localStorage.getItem(CACHED_ORGS_KEY);
@@ -418,6 +446,11 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         : fullUser;
 
       setOrganization(activeOrg);
+      if (activeOrg) {
+        void fetchOrganizationTeams().then(setTeams);
+      } else {
+        setTeams([]);
+      }
       setUser(userToCache);
       syncSettingsFromMetadata(fullUser.metadata);
 
@@ -624,6 +657,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     () => ({
       user,
       organization,
+      teams,
       organizations,
       hasAcceptedTrial,
       isAuthenticated: !!user,
@@ -635,6 +669,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [
       user,
       organization,
+      teams,
       organizations,
       hasAcceptedTrial,
       isLoading,
