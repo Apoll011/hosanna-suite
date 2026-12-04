@@ -6,7 +6,7 @@
 import { useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
-import { Button, Input, Modal, SpringDropdown } from "@hosanna/ui";
+import { Button, Input, Modal, SpringDropdown, useFocusTrap, usePresence } from "@hosanna/ui";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
@@ -30,8 +30,9 @@ import {
   Plus,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssigneeTagInput } from "./AssigneeTagInput";
 import { ServiceLinkField } from "./ServiceLinkField";
 
@@ -629,6 +630,9 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const mounted = usePresence(isOpen, 220);
   const [value, setValue] = useState<Assignee[]>(assignees);
   const [prevOpen, setPrevOpen] = useState(isOpen);
   const [prevAssignees, setPrevAssignees] = useState(assignees);
@@ -638,39 +642,78 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
     if (isOpen) setValue(assignees);
   }
 
-  if (!isOpen) return null;
+  useFocusTrap(isOpen && mounted, panelRef, { focusPanel: true });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!mounted) return null;
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t("agenda.assigneesTitle", { category: categoryLabel })}
-    >
-      <div className="space-y-5 pt-2">
-        <SectionHeader
-          icon={<Users className="w-3.5 h-3.5" />}
-          title={categoryLabel}
-          hint={
-            value.length > 0
-              ? tc("agenda.assignedAssignees", value.length)
-              : t("agenda.noAssigneesYet")
-          }
-        />
-        <AssigneeTagInput
-          assignees={value}
-          onChange={setValue}
-          manualSuggestions={manualSuggestions}
-          eligibleMemberIds={eligibleMemberIds}
-        />
-        <div className="flex justify-end gap-2 pt-2 border-t border-m3-border/40">
-          <Button variant="outline" type="button" onClick={onClose}>
+    <div className="fixed inset-0 z-50 overscroll-contain">
+      <button
+        type="button"
+        aria-label={t("common.close")}
+        onClick={onClose}
+        className={`absolute inset-0 cursor-default bg-m3-bg/55 ${isOpen ? "planning-drawer-scrim-in" : "planning-drawer-scrim-out"}`}
+      />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none ${isOpen ? "planning-drawer-in" : "planning-drawer-out"}`}
+      >
+        <header className="flex items-center justify-between gap-3 border-b border-m3-border px-5 py-4 sm:px-6">
+          <h2 id={titleId} className="text-title text-m3-text">
+            {t("agenda.assigneesTitle", { category: categoryLabel })}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close")}
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </header>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+          <SectionHeader
+            icon={<Users className="w-3.5 h-3.5" />}
+            title={categoryLabel}
+            hint={
+              value.length > 0
+                ? tc("agenda.assignedAssignees", value.length)
+                : t("agenda.noAssigneesYet")
+            }
+          />
+          <AssigneeTagInput
+            assignees={value}
+            onChange={setValue}
+            manualSuggestions={manualSuggestions}
+            eligibleMemberIds={eligibleMemberIds}
+          />
+        </div>
+        <footer className="flex justify-end gap-2 border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">
+          <Button variant="ghost" type="button" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button variant="primary" type="button" onClick={() => onSubmit(value)}>
             {t("common.save")}
           </Button>
-        </div>
+        </footer>
       </div>
-    </Modal>
+    </div>
   );
 };

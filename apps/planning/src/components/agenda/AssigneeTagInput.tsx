@@ -64,7 +64,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   const suggestions = useMemo(() => {
     const eligible = eligibleMemberIds ? new Set(eligibleMemberIds) : null;
     const members: AssigneeView[] = (organization?.members ?? [])
-      .filter((member) => !eligible || eligible.has(member.id))
+      .filter((member) => !eligible || eligible.size === 0 || eligible.has(member.id))
       .map((member) => ({
         value: { type: "member", memberId: member.id },
         key: `member:${member.id}`,
@@ -105,7 +105,9 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
     if (!name) return;
     const member = (organization?.members ?? []).find(
       (entry) =>
-        (!eligibleMemberIds || eligibleMemberIds.includes(entry.id)) &&
+        (!eligibleMemberIds ||
+          eligibleMemberIds.length === 0 ||
+          eligibleMemberIds.includes(entry.id)) &&
         entry.user.name.trim().toLowerCase() === name.toLowerCase(),
     );
     addAssignee(member ? { type: "member", memberId: member.id } : { type: "external", name });
