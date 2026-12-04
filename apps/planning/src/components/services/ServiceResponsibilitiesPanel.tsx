@@ -41,6 +41,7 @@ interface ServiceResponsibilitiesPanelProps {
   serviceName: string;
   planDurationLabel: string;
   manualSuggestions?: Assignee[];
+  unavailableMemberIds?: string[];
   context?: "service" | "event";
   linkedServiceName?: string | null;
   onCreateEvent: () => Promise<void>;
@@ -78,6 +79,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   serviceName,
   planDurationLabel,
   manualSuggestions,
+  unavailableMemberIds,
   context = "service",
   linkedServiceName,
   onCreateEvent,
@@ -95,6 +97,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   const { t } = useI18n();
   const { organization } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const unavailable = new Set(unavailableMemberIds ?? []);
   const [suggestions, setSuggestions] = useState<Record<string, SuggestAssignmentsResult>>({});
   const [confirming, setConfirming] = useState<string | null>(null);
   const [suggestionError, setSuggestionError] = useState<string | null>(null);
@@ -392,15 +395,33 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                           );
                           const conflicts =
                             getAssignmentConflicts?.(responsibility.definitionId, memberIds) ?? [];
-                          return conflicts.length > 0 ? (
-                            <p className="pb-2 text-xs font-medium text-m3-warning">
-                              {t("agenda.existingAssignmentConflicts", {
-                                count: conflicts.length,
-                                events: [
-                                  ...new Set(conflicts.map((conflict) => conflict.eventTitle)),
-                                ].join(", "),
-                              })}
-                            </p>
+                          const unavailableNames = memberIds
+                            .filter((memberId) => unavailable.has(memberId))
+                            .map(
+                              (memberId) =>
+                                organization?.members?.find((member) => member.id === memberId)
+                                  ?.user.name ?? memberId,
+                            );
+                          return conflicts.length > 0 || unavailableNames.length > 0 ? (
+                            <>
+                              {conflicts.length > 0 ? (
+                                <p className="pb-2 text-xs font-medium text-m3-warning">
+                                  {t("agenda.existingAssignmentConflicts", {
+                                    count: conflicts.length,
+                                    events: [
+                                      ...new Set(conflicts.map((conflict) => conflict.eventTitle)),
+                                    ].join(", "),
+                                  })}
+                                </p>
+                              ) : null}
+                              {unavailableNames.length > 0 ? (
+                                <p className="pb-2 text-xs font-medium text-m3-danger">
+                                  {t("agenda.unavailableWarning", {
+                                    names: unavailableNames.join(", "),
+                                  })}
+                                </p>
+                              ) : null}
+                            </>
                           ) : null;
                         })()}
                     </li>
@@ -624,6 +645,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
         categories={categoryList}
         existingCategoryIds={existingCategoryIds}
         manualSuggestions={manualSuggestions}
+        unavailableMemberIds={unavailableMemberIds}
         onSubmit={onAddResponsibility}
       />
     </div>

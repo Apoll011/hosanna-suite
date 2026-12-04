@@ -674,6 +674,7 @@ export const EventDetailPage: React.FC = () => {
           context="event"
           linkedServiceName={linkedService?.name ?? null}
           manualSuggestions={agenda.manualAssignees}
+          unavailableMemberIds={agenda.getUnavailableMemberIds(event.date)}
           onCreateEvent={async () => undefined}
           onAddResponsibility={async (categoryId, assignees) => {
             await agenda.addResponsibility(event.id, categoryId, assignees);

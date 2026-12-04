@@ -21,6 +21,7 @@ import { useService } from "@hosanna/workspace-data/react";
 import {
   Building2,
   BarChart3,
+  CalendarClock,
   CalendarDays,
   CalendarRange,
   Church,
@@ -105,6 +106,7 @@ export function PlanningLayout() {
   const { granted: canViewAnalytics, loading: isAnalyticsPermissionLoading } = useCanAny([
     ...PLANNING_ANALYTICS_PERMISSIONS,
   ]);
+  const { granted: canViewAvailability } = useCanAny(["availability.view", "availability.manage"]);
   const { settings, updateSetting } = usePlanningSettings();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sidebarCollapsed = settings.sidebarCollapsed;
@@ -119,6 +121,7 @@ export function PlanningLayout() {
   const serviceId = activePage === "services" ? (page[1] ?? null) : null;
   const serviceDetail = serviceId !== null;
   const { data: service, isLoading: isServiceLoading } = useService(serviceId);
+  const availabilityMemberId = activePage === "availability" ? (page[1] ?? null) : null;
   const eventRouteId = activePage === "events" ? (page[1] ?? null) : null;
   const eventId =
     eventRouteId ??
@@ -217,11 +220,31 @@ export function PlanningLayout() {
           : undefined,
         onSelect: () => select("services"),
       },
+      ...(canViewAvailability
+        ? [
+            {
+              id: "availability",
+              label: t("availability.navLabel"),
+              icon: <CalendarClock className="h-4 w-4" />,
+              active: activePage === "availability",
+              onSelect: () => select("availability"),
+            },
+          ]
+        : []),
     ],
-    [activePage, counts, isCountsLoading, select, t],
+    [activePage, canViewAvailability, counts, isCountsLoading, select, t],
   );
 
   const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {
+    if (availabilityMemberId) {
+      return {
+        kind: "member",
+        id: availabilityMemberId,
+        label:
+          organization?.members?.find((member) => member.id === availabilityMemberId)?.user.name ??
+          t("availability.memberFallback"),
+      };
+    }
     if (serviceId) {
       return {
         kind: "service",
@@ -244,6 +267,7 @@ export function PlanningLayout() {
       pageName === "events" ||
       pageName === "home" ||
       pageName === "services" ||
+      pageName === "availability" ||
       pageName === "analytics" ||
       pageName === "trash" ||
       pageName === "settings"
@@ -252,10 +276,12 @@ export function PlanningLayout() {
     return { kind: "page", page: pagePath };
   }, [
     activePage,
+    availabilityMemberId,
     event?.title,
     eventId,
     isEventLoading,
     isServiceLoading,
+    organization?.members,
     service?.name,
     serviceId,
     t,
@@ -269,6 +295,7 @@ export function PlanningLayout() {
           calendar: t("planningApp.calendar"),
           events: t("planningApp.events"),
           services: t("common.services"),
+          availability: t("availability.title"),
           analytics: t("analytics.title"),
           trash: t("common.trash"),
           settings: t("common.settings"),
@@ -280,6 +307,9 @@ export function PlanningLayout() {
           calendar: organizationSlug ? planningPagePath(organizationSlug, "calendar") : "/calendar",
           events: organizationSlug ? planningPagePath(organizationSlug, "events") : "/events",
           services: organizationSlug ? planningPagePath(organizationSlug, "services") : "/services",
+          availability: organizationSlug
+            ? planningPagePath(organizationSlug, "availability")
+            : "/availability",
           analytics: organizationSlug
             ? planningPagePath(organizationSlug, "analytics")
             : "/analytics",

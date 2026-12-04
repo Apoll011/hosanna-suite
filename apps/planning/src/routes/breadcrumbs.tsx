@@ -7,17 +7,20 @@ import type { WorkspaceBreadcrumbItem } from "@hosanna/ui";
 import {
   AppWindow,
   BarChart3,
+  CalendarClock,
   CalendarDays,
   CalendarRange,
   Church,
   Home,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import type { PlanningPagePath } from "./routePaths";
 
 export type PlanningBreadcrumbRoute =
   | { kind: "page"; page: PlanningPagePath }
   | { kind: "service"; id: string; label: string }
+  | { kind: "member"; id: string; label: string }
   | { kind: "event"; id: string; label: string; parent: "calendar" | "events" };
 
 export type PlanningBreadcrumbLabels = Record<PlanningPagePath | "home", string> & {
@@ -54,6 +57,8 @@ export function resolvePlanningBreadcrumbs({
         <CalendarRange className="h-4 w-4" />
       ) : page === "services" ? (
         <Church className="h-4 w-4" />
+      ) : page === "availability" ? (
+        <CalendarClock className="h-4 w-4" />
       ) : page === "analytics" ? (
         <BarChart3 className="h-4 w-4" />
       ) : page === "settings" ? (
@@ -72,6 +77,19 @@ export function resolvePlanningBreadcrumbs({
         id: `service:${route.id}`,
         label: route.label || labels.missingService,
         icon: <Church className="h-4 w-4" />,
+        current: true,
+      },
+    ];
+  }
+
+  if (route.kind === "member") {
+    return [
+      home,
+      section("availability", false),
+      {
+        id: `member:${route.id}`,
+        label: route.label,
+        icon: <UserRound className="h-4 w-4" />,
         current: true,
       },
     ];

@@ -15,6 +15,7 @@ interface AssigneeTagInputProps {
   onChange: (assignees: Assignee[]) => void;
   manualSuggestions?: Assignee[];
   eligibleMemberIds?: string[];
+  unavailableMemberIds?: string[];
 }
 
 type AssigneeView = {
@@ -30,6 +31,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   onChange,
   manualSuggestions = [],
   eligibleMemberIds,
+  unavailableMemberIds,
 }) => {
   const { organization } = useAuth();
   const { t } = useI18n();
@@ -38,6 +40,10 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const unavailable = useMemo(
+    () => new Set(unavailableMemberIds ?? []),
+    [unavailableMemberIds],
+  );
   const memberById = useMemo(
     () => new Map((organization?.members ?? []).map((member) => [member.id, member])),
     [organization?.members],
@@ -169,11 +175,15 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
             >
               {avatar(entry, "h-5 w-5 text-[9px]")}
               {entry.name}
-              {entry.member && (
+              {entry.member && entry.value.type === "member" && unavailable.has(entry.value.memberId) ? (
+                <span className="rounded-(--radius-pill) border border-m3-danger/30 bg-m3-danger/10 px-1.5 py-0.5 text-label text-m3-danger">
+                  {t("agenda.unavailableBadge")}
+                </span>
+              ) : entry.member ? (
                 <span className="rounded-(--radius-pill) border border-m3-primary/20 bg-m3-primary/10 px-1.5 py-0.5 text-label text-m3-primary">
                   {t("agenda.memberBadge")}
                 </span>
-              )}
+              ) : null}
               <button
                 type="button"
                 onClick={() => onChange(assignees.filter((item) => toView(item).key !== entry.key))}
@@ -229,8 +239,22 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
                 <span className="min-w-0 flex-1 truncate text-xs font-semibold text-m3-text">
                   {suggestion.name}
                 </span>
-                <span className="shrink-0 text-label">
-                  {suggestion.member ? t("agenda.memberBadge") : t("agenda.otherEvents")}
+                <span
+                  className={`shrink-0 text-label ${
+                    suggestion.member &&
+                    suggestion.value.type === "member" &&
+                    unavailable.has(suggestion.value.memberId)
+                      ? "text-m3-danger"
+                      : ""
+                  }`}
+                >
+                  {suggestion.member &&
+                  suggestion.value.type === "member" &&
+                  unavailable.has(suggestion.value.memberId)
+                    ? t("agenda.unavailableBadge")
+                    : suggestion.member
+                      ? t("agenda.memberBadge")
+                      : t("agenda.otherEvents")}
                 </span>
               </button>
             ))}

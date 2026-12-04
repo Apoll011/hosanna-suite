@@ -8,7 +8,7 @@ import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityElig
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import { Button, useFocusTrap, usePresence } from "@hosanna/ui";
 import type { Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
-import { CheckCircle2, Plus, UserPlus, X } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Plus, UserPlus, X } from "lucide-react";
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { AssigneeTagInput } from "../agenda/AssigneeTagInput";
@@ -19,6 +19,7 @@ interface ResponsibilityDrawerProps {
   categories: ResponsibilityCategory[];
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
+  unavailableMemberIds?: string[];
   onSubmit: (definitionId: string, assignees: Assignee[]) => Promise<void>;
 }
 
@@ -40,6 +41,7 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
   categories,
   existingCategoryIds,
   manualSuggestions,
+  unavailableMemberIds,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -99,6 +101,20 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
     : [];
   const SelectedIcon = ICON_MAP[selectedCategory?.icon ?? "custom"];
   const selectedColors = COLOR_MAP[selectedCategory?.color ?? "slate"];
+  const unavailable = useMemo(
+    () => new Set(unavailableMemberIds ?? []),
+    [unavailableMemberIds],
+  );
+  const unavailableSelectedNames = assignees
+    .filter(
+      (assignee): assignee is Extract<Assignee, { type: "member" }> =>
+        assignee.type === "member" && unavailable.has(assignee.memberId),
+    )
+    .map(
+      (assignee) =>
+        organization?.members?.find((member) => member.id === assignee.memberId)?.user.name ??
+        assignee.memberId,
+    );
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -232,7 +248,21 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
                       onChange={setAssignees}
                       manualSuggestions={manualSuggestions}
                       eligibleMemberIds={eligibleMemberIds}
+                      unavailableMemberIds={unavailableMemberIds}
                     />
+                    {unavailableSelectedNames.length > 0 ? (
+                      <p
+                        role="status"
+                        className="mt-2 flex items-start gap-1.5 rounded-md border border-m3-danger/25 bg-m3-danger/[0.06] px-2.5 py-2 text-caption text-m3-danger"
+                      >
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {t("agenda.unavailableWarning", {
+                            names: unavailableSelectedNames.join(", "),
+                          })}
+                        </span>
+                      </p>
+                    ) : null}
                   </div>
                 </section>
               </>

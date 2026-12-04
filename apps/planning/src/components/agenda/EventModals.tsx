@@ -485,6 +485,7 @@ interface AddResponsibilityModalProps {
   categories: ResponsibilityCategory[];
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
+  unavailableMemberIds?: string[];
   onSubmit: (definitionId: string, assignees: Assignee[]) => void;
 }
 
@@ -494,6 +495,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   categories,
   existingCategoryIds,
   manualSuggestions,
+  unavailableMemberIds,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -592,6 +594,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
                 onChange={setAssignees}
                 manualSuggestions={manualSuggestions}
                 eligibleMemberIds={eligibleMemberIds}
+                unavailableMemberIds={unavailableMemberIds}
               />
             </section>
           </>
@@ -617,6 +620,7 @@ interface EditAssigneesModalProps {
   assignees: Assignee[];
   manualSuggestions?: Assignee[];
   eligibleMemberIds: string[];
+  unavailableMemberIds?: string[];
   onSubmit: (assignees: Assignee[]) => void;
 }
 
@@ -627,6 +631,7 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
   assignees,
   manualSuggestions,
   eligibleMemberIds,
+  unavailableMemberIds,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -703,6 +708,7 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
             onChange={setValue}
             manualSuggestions={manualSuggestions}
             eligibleMemberIds={eligibleMemberIds}
+            unavailableMemberIds={unavailableMemberIds}
           />
         </div>
         <footer className="flex justify-end gap-2 border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">
