@@ -701,6 +701,9 @@ export const EventDetailPage: React.FC = () => {
           onStatusChange={(responsibilityId, status) =>
             agenda.setResponsibilityStatus(event.id, responsibilityId, status)
           }
+          getAssignmentConflicts={(definitionId, memberIds) =>
+            agenda.getAssignmentConflicts(event.id, definitionId, memberIds)
+          }
           onEditAssignees={(responsibilityId) => setEditingAssigneesFor(responsibilityId)}
           onRemoveResponsibility={(responsibilityId) =>
             setPendingRemoval({ kind: "responsibility", respId: responsibilityId })

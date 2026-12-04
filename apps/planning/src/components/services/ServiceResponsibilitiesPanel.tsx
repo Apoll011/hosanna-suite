@@ -49,6 +49,12 @@ interface ServiceResponsibilitiesPanelProps {
     responsibilityId: string,
     status: Responsibility["status"],
   ) => Promise<void>;
+  getAssignmentConflicts?: (definitionId: string, memberIds: string[]) => Array<{
+    memberId: string;
+    eventId: string;
+    eventTitle: string;
+    definitionId: string;
+  }>;
 }
 
 export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanelProps> = ({
@@ -72,12 +78,14 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   suggestAssignments,
   onConfirmSuggestion,
   onStatusChange,
+  getAssignmentConflicts,
 }) => {
   const { t } = useI18n();
   const { organization } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<Record<string, SuggestAssignmentsResult>>({});
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [suggestionError, setSuggestionError] = useState<string | null>(null);
 
   const responsibilities = event?.responsibilities ?? NO_RESPONSIBILITIES;
   const categoryList = useMemo(() => Object.values(categories), [categories]);
@@ -219,7 +227,28 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                             {t("agenda.teamAccountableNoPerson")}
                           </p>
                         )}
-                      {canUpdate && categories[responsibility.definitionId]?.strategy !== "manual" && (
+                      {responsibility.assignees.length > 0 &&
+                        (() => {
+                          const memberIds = responsibility.assignees.flatMap((assignee) =>
+                            assignee.type === "member" ? [assignee.memberId] : [],
+                          );
+                          const conflicts =
+                            getAssignmentConflicts?.(responsibility.definitionId, memberIds) ?? [];
+                          return conflicts.length > 0 ? (
+                            <p className="pb-2 text-xs font-medium text-m3-warning">
+                              {t("agenda.existingAssignmentConflicts", {
+                                count: conflicts.length,
+                                events: [...new Set(conflicts.map((conflict) => conflict.eventTitle))].join(", "),
+                              })}
+                            </p>
+                          ) : null;
+                        })()}
+                      {canUpdate &&
+                        categories[responsibility.definitionId]?.strategy !== "manual" &&
+                        !(
+                          responsibility.source === "manual" &&
+                          responsibility.assignees.length > 0
+                        ) && (
                         <div className="flex flex-wrap items-center gap-2 pb-3">
                           {!suggestions[responsibility.definitionId] ? (
                             <Button
@@ -263,6 +292,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                                   onClick={() => {
                                     const result = suggestions[responsibility.definitionId]!;
                                     setConfirming(responsibility.definitionId);
+                                    setSuggestionError(null);
                                     void onConfirmSuggestion?.(
                                       responsibility.definitionId,
                                       result.memberIds,
@@ -273,6 +303,8 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                                         delete next[responsibility.definitionId];
                                         return next;
                                       });
+                                    }).catch(() => {
+                                      setSuggestionError(t("agenda.suggestionSaveError"));
                                     }).finally(() => setConfirming(null));
                                   }}
                                 >
@@ -290,6 +322,11 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                               >
                                 {t("common.cancel")}
                               </Button>
+                              {suggestionError && (
+                                <span role="alert" className="text-xs text-m3-danger">
+                                  {suggestionError}
+                                </span>
+                              )}
                             </>
                           )}
                         </div>

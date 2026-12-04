@@ -44,7 +44,10 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const { organization } = useAuth();
   const { t, tc } = useI18n();
   const { showToast } = useSync();
-  const { granted: canManageOrg, loading: canLoading } = useCan("settings.manage");
+  const { granted: canUpdateResponsibilities, loading: updateLoading } =
+    useCan("responsibility.update");
+  const { granted: canCreateResponsibilities, loading: createLoading } =
+    useCan("responsibility.create");
   const {
     responsibilities,
     isLoading,
@@ -68,7 +71,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
 
   if (!active) return null;
 
-  if (canLoading || !organization) {
+  if (updateLoading || createLoading || !organization) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-m3-secondary">
         <Spinner size="lg" label={t("settings.loading")} />
@@ -77,7 +80,11 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   }
 
   const categories = responsibilities;
-  const disabled = !canManageOrg || isSaving;
+  const canManageOrg = canUpdateResponsibilities || canCreateResponsibilities;
+  const disabled = isSaving;
+  const disabledUpdate = isSaving || !canUpdateResponsibilities;
+  const editorDisabled =
+    isSaving || (editingId ? !canUpdateResponsibilities : !canCreateResponsibilities);
 
   const resetEditor = () => {
     setEditingId(null);
@@ -123,7 +130,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   };
 
   const handleSave = async () => {
-    if (!label.trim() || disabled) return;
+      if (!label.trim() || disabled || (editingId ? !canUpdateResponsibilities : !canCreateResponsibilities)) return;
     try {
       const payload = {
         label: label.trim(),
@@ -208,17 +215,17 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
-                    <Button variant="ghost" size="icon" type="button" disabled={disabled || index === 0}
+                    <Button variant="ghost" size="icon" type="button" disabled={disabledUpdate || index === 0}
                       aria-label={t("settings.responsibilities.moveUp")}
                       onClick={() => void move(c.id, -1)}>
                       <ArrowUp className="h-4 w-4" />
                     </Button>
-                    <Button variant="ghost" size="icon" type="button" disabled={disabled || index === categories.length - 1}
+                    <Button variant="ghost" size="icon" type="button" disabled={disabledUpdate || index === categories.length - 1}
                       aria-label={t("settings.responsibilities.moveDown")}
                       onClick={() => void move(c.id, 1)}>
                       <ArrowDown className="h-4 w-4" />
                     </Button>
-                    <Button variant="outline" size="sm" type="button" disabled={disabled} onClick={() => edit(c)}>
+                    <Button variant="outline" size="sm" type="button" disabled={disabledUpdate} onClick={() => edit(c)}>
                       {t("settings.responsibilities.edit")}
                     </Button>
                     <button
@@ -226,7 +233,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                     onClick={() => {
                       if (window.confirm(t("settings.responsibilities.archiveConfirm"))) void archive(c.id);
                     }}
-                    disabled={disabled}
+                    disabled={disabledUpdate}
                     className="p-2 text-m3-secondary hover:text-rose-500 rounded-md transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
                     title={t("settings.responsibilities.remove")}
                     aria-label={t("settings.responsibilities.remove")}
@@ -260,7 +267,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
               placeholder={t("settings.responsibilities.namePlaceholder")}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              disabled={disabled}
+              disabled={editorDisabled}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -270,23 +277,23 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
             />
 
             <Input label={t("settings.responsibilities.description")} value={description}
-              onChange={(e) => setDescription(e.target.value)} disabled={disabled} />
+              onChange={(e) => setDescription(e.target.value)} disabled={editorDisabled} />
             <Input label={t("settings.responsibilities.instructions")} value={instructions}
-              onChange={(e) => setInstructions(e.target.value)} disabled={disabled} />
+              onChange={(e) => setInstructions(e.target.value)} disabled={editorDisabled} />
 
             <fieldset className="space-y-2">
               <legend className="text-label">{t("settings.responsibilities.pool")}</legend>
               <p className="text-caption">{t("settings.responsibilities.poolHint")}</p>
               {(organization.teams ?? []).map((team) => (
                 <label key={team.id} className="flex min-h-9 items-center gap-2 text-sm text-m3-text">
-                  <input type="checkbox" checked={teamIds.includes(team.id)} disabled={disabled}
+                  <input type="checkbox" checked={teamIds.includes(team.id)} disabled={editorDisabled}
                     onChange={(e) => setTeamIds((ids) => e.target.checked ? [...ids, team.id] : ids.filter((id) => id !== team.id))} />
                   {team.name}
                 </label>
               ))}
               {(organization.members ?? []).map((member) => (
                 <label key={member.id} className="flex min-h-9 items-center gap-2 text-sm text-m3-text">
-                  <input type="checkbox" checked={memberIds.includes(member.id)} disabled={disabled}
+                  <input type="checkbox" checked={memberIds.includes(member.id)} disabled={editorDisabled}
                     onChange={(e) => setMemberIds((ids) => e.target.checked ? [...ids, member.id] : ids.filter((id) => id !== member.id))} />
                   {member.user.name}
                 </label>
@@ -295,7 +302,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
 
             <label className="block text-label">
               {t("settings.responsibilities.strategyLabel")}
-              <select value={strategy} disabled={disabled} onChange={(e) => setStrategy(e.target.value as typeof strategy)}
+              <select value={strategy} disabled={editorDisabled} onChange={(e) => setStrategy(e.target.value as typeof strategy)}
                 className="mt-1 block min-h-10 w-full rounded-md border border-m3-border bg-m3-card px-3 text-sm text-m3-text">
                 {(["manual", "all", "rotate"] as const).map((value) => (
                   <option key={value} value={value}>{t(`settings.responsibilities.strategy.${value}`)}</option>
@@ -305,7 +312,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
             {strategy === "rotate" && (
               <Input type="number" min={1} max={50} label={t("settings.responsibilities.rotateCount")}
                 value={rotateCount} onChange={(e) => setRotateCount(Math.max(1, Number(e.target.value) || 1))}
-                disabled={disabled} />
+                disabled={editorDisabled} />
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -322,7 +329,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                         key={opt}
                         type="button"
                         onClick={() => setIcon(opt)}
-                        disabled={disabled}
+                        disabled={editorDisabled}
                         className={`inline-flex items-center justify-center min-h-10 min-w-10 rounded-md border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                           isSelected
                             ? "border-m3-primary bg-m3-primary/10 text-m3-primary"
@@ -350,7 +357,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                         key={opt}
                         type="button"
                         onClick={() => setColor(opt)}
-                        disabled={disabled}
+                        disabled={editorDisabled}
                         className={`min-h-10 min-w-10 rounded-md border-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${colors.bg} ${
                           isSelected ? "border-m3-text" : "border-transparent"
                         }`}
@@ -366,7 +373,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
               <Button
                 variant="outline"
                 type="button"
-                disabled={!label.trim() || disabled}
+                disabled={!label.trim() || editorDisabled}
                 onClick={() => void handleSave()}
                 icon={<Plus className="w-4 h-4" />}
               >

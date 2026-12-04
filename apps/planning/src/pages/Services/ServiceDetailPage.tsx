@@ -2076,6 +2076,11 @@ export const ServiceDetailPage: React.FC = () => {
               agenda.setResponsibilityStatus(linkedEvent.id, responsibilityId, status),
             );
           }}
+          getAssignmentConflicts={(definitionId, memberIds) =>
+            linkedEvent
+              ? agenda.getAssignmentConflicts(linkedEvent.id, definitionId, memberIds)
+              : []
+          }
           onEditAssignees={(responsibilityId) => setEditingAssigneesFor(responsibilityId)}
           onRemoveResponsibility={(responsibilityId) =>
             setPendingResponsibilityRemoval({ kind: "responsibility", respId: responsibilityId })
