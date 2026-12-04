@@ -291,6 +291,36 @@ function NextServiceWidget() {
                 : t("planningDashboard.published")}
             </Badge>
           </div>
+          {(next.elementCount > 0 || next.responsibilityCount > 0 || next.location) ? (
+            <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-3 border-t border-m3-border/60 pt-4 text-sm">
+              {next.elementCount > 0 ? (
+                <div>
+                  <dt className="text-xs text-m3-secondary">{t("planningDashboard.serviceItems")}</dt>
+                  <dd className="mt-0.5 font-medium text-m3-text">{next.elementCount}</dd>
+                </div>
+              ) : null}
+              {next.responsibilityCount > 0 ? (
+                <div>
+                  <dt className="text-xs text-m3-secondary">{t("planningDashboard.serviceAssignments")}</dt>
+                  <dd className="mt-0.5 font-medium text-m3-text">
+                    {t("planningDashboard.assignmentCount", {
+                      assigned: next.assignedResponsibilityCount,
+                      total: next.responsibilityCount,
+                    })}
+                  </dd>
+                </div>
+              ) : null}
+              {next.location ? (
+                <div className="min-w-0">
+                  <dt className="text-xs text-m3-secondary">{t("planningDashboard.location")}</dt>
+                  <dd className="mt-0.5 inline-flex items-center gap-1 font-medium text-m3-text">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{next.location}</span>
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
           <Button
             className="mt-auto"
             variant="link"
@@ -338,6 +368,14 @@ function NextEventWidget() {
               {next.event.location}
             </p>
           ) : null}
+          <div className="mt-5 flex flex-wrap gap-2">
+            {next.event.responsibilities.length > 0 ? (
+              <Badge variant="neutral">
+                {t("planningDashboard.responsibilityCount", { count: next.event.responsibilities.length })}
+              </Badge>
+            ) : null}
+            {next.event.linkedServiceId ? <Badge variant="neutral">{t("planningDashboard.linkedService")}</Badge> : null}
+          </div>
           <Button
             className="mt-auto"
             variant="link"
@@ -517,6 +555,7 @@ function TodoWidget({ instance, onUpdate }: WidgetRendererProps) {
     typeof instance.config?.title === "string" && instance.config.title.trim()
       ? instance.config.title
       : t("planningDashboard.todoDefaultTitle");
+  const completedCount = items.filter((item) => item.done).length;
   const saveItems = (next: typeof items) => onUpdate?.({ data: { ...(instance.data ?? {}), items: next } });
 
   return (
@@ -536,6 +575,17 @@ function TodoWidget({ instance, onUpdate }: WidgetRendererProps) {
           </button>
         }
       />
+      {items.length > 0 ? (
+        <div className="mb-2 flex items-center justify-between gap-3 text-xs text-m3-secondary">
+          <span>{t("planningDashboard.taskProgress", { completed: completedCount, total: items.length })}</span>
+          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-m3-hover" aria-hidden="true">
+            <span
+              className="block h-full rounded-full bg-m3-primary transition-[width] duration-300 motion-reduce:transition-none"
+              style={{ width: `${(completedCount / items.length) * 100}%` }}
+            />
+          </span>
+        </div>
+      ) : null}
       {renaming ? (
         <form
           className="mb-3 flex gap-2"
@@ -581,18 +631,25 @@ function TodoWidget({ instance, onUpdate }: WidgetRendererProps) {
       {items.length > 0 ? (
         <ul className="min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto">
           {items.map((item) => (
-            <li key={item.id} className="flex min-h-11 items-center gap-2 py-1.5">
-              <input
-                type="checkbox"
-                checked={item.done}
-                aria-label={t(item.done ? "planningDashboard.markUndone" : "planningDashboard.markDone")}
-                onChange={(event) =>
+            <li key={item.id} className="flex min-h-12 items-center gap-3 py-1.5">
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={item.done}
+                aria-label={`${t(item.done ? "planningDashboard.markUndone" : "planningDashboard.markDone")}: ${item.title}`}
+                className="planning-todo-checkbox group/check flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-m3-hover text-white transition-[background-color,transform] duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary active:scale-95 motion-reduce:transition-none"
+                data-checked={item.done || undefined}
+                onClick={() =>
                   saveItems(items.map((entry) =>
-                    entry.id === item.id ? { ...entry, done: event.target.checked } : entry,
+                    entry.id === item.id ? { ...entry, done: !entry.done } : entry,
                   ))
                 }
-              />
-              <span className={`min-w-0 flex-1 break-words text-sm ${item.done ? "text-m3-secondary line-through" : "text-m3-text"}`}>
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m6 12.5 4 4L18 8" />
+                </svg>
+              </button>
+              <span className={`planning-todo-label relative min-w-0 flex-1 break-words text-sm ${item.done ? "text-m3-secondary" : "text-m3-text"}`} data-checked={item.done || undefined}>
                 {item.title}
               </span>
               <button
@@ -607,7 +664,10 @@ function TodoWidget({ instance, onUpdate }: WidgetRendererProps) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-m3-secondary">{t("planningDashboard.noTasks")}</p>
+        <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-m3-border bg-m3-sidebar/40 px-4 py-6 text-center">
+          <p className="text-sm font-medium text-m3-text">{t("planningDashboard.noTasks")}</p>
+          <p className="mt-1 max-w-xs text-xs text-m3-secondary">{t("planningDashboard.todoEmptyHint")}</p>
+        </div>
       )}
     </div>
   );

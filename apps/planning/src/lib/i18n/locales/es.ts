@@ -56,6 +56,11 @@ export const es: typeof pt = {
     published: "Publicado",
     retry: "Reintentar",
     loadError: "No se pudieron cargar estos datos.",
+    serviceItems: "Elementos del servicio",
+    serviceAssignments: "Asignaciones",
+    assignmentCount: "{assigned} de {total} asignadas",
+    responsibilityCount: "{count} responsabilidades",
+    location: "Ubicación",
     todoTitle: "Lista de tareas",
     todoDefaultTitle: "Lista de tareas",
     todoTitleLabel: "Título de la lista",
@@ -67,6 +72,8 @@ export const es: typeof pt = {
     markDone: "Marcar como completada",
     markUndone: "Marcar como pendiente",
     noTasks: "Todavía no hay tareas.",
+    taskProgress: "{completed} de {total} completadas",
+    todoEmptyHint: "Añade aquí lo siguiente que necesitas preparar.",
     widgets: {
       nextService: {
         title: "Próximo servicio",

@@ -56,6 +56,11 @@ export const en: typeof pt = {
     published: "Published",
     retry: "Try again",
     loadError: "These details could not be loaded.",
+    serviceItems: "Service items",
+    serviceAssignments: "Assignments",
+    assignmentCount: "{assigned} of {total} assigned",
+    responsibilityCount: "{count} responsibilities",
+    location: "Location",
     todoTitle: "Todo list",
     todoDefaultTitle: "Todo list",
     todoTitleLabel: "List title",
@@ -67,6 +72,8 @@ export const en: typeof pt = {
     markDone: "Mark as done",
     markUndone: "Mark as not done",
     noTasks: "No tasks yet.",
+    taskProgress: "{completed} of {total} done",
+    todoEmptyHint: "Add the next thing you need to prepare, and keep it in view here.",
     widgets: {
       nextService: {
         title: "Next service",

@@ -22,6 +22,47 @@
   --m3-primary-light: #06231b;
 }
 
+.planning-todo-checkbox[data-checked] {
+  background-color: var(--m3-success);
+  transform: scale(1.04);
+}
+
+.planning-todo-checkbox path {
+  stroke: white;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.8;
+  transition: stroke-dashoffset 220ms ease-out;
+}
+
+.planning-todo-checkbox[data-checked] path {
+  stroke-dashoffset: 0;
+}
+
+.planning-todo-label::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transition: width 240ms ease-out;
+}
+
+.planning-todo-label[data-checked]::after {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planning-todo-checkbox path,
+  .planning-todo-label::after {
+    transition-duration: 1ms;
+  }
+}
+
 @keyframes planning-page-enter {
   from {
     opacity: 0;

@@ -54,6 +54,11 @@ export const pt = {
     published: "Publicado",
     retry: "Tentar novamente",
     loadError: "Não foi possível carregar estes dados.",
+    serviceItems: "Elementos do culto",
+    serviceAssignments: "Atribuições",
+    assignmentCount: "{assigned} de {total} atribuídas",
+    responsibilityCount: "{count} responsabilidades",
+    location: "Local",
     todoTitle: "Lista de tarefas",
     todoDefaultTitle: "Lista de tarefas",
     todoTitleLabel: "Título da lista",
@@ -65,6 +70,8 @@ export const pt = {
     markDone: "Marcar como concluída",
     markUndone: "Marcar como por fazer",
     noTasks: "Ainda não há tarefas.",
+    taskProgress: "{completed} de {total} concluídas",
+    todoEmptyHint: "Adicione aqui a próxima tarefa que precisa de preparar.",
     widgets: {
       nextService: {
         title: "Próximo culto",
