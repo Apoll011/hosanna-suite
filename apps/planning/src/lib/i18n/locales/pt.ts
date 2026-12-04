@@ -32,6 +32,10 @@ export const pt = {
     searchWidgets: "Pesquisar widgets",
     noMatchingWidgets: "Nenhum widget corresponde à pesquisa.",
     previewHint: "Pré-visualização deste widget",
+    sections: {
+      schedule: "Agenda",
+      personal: "Pessoal",
+    },
     close: "Fechar",
     chooseLayout: "Escolha um painel inicial",
     chooseLayoutDescription: "Pode reorganizar widgets e adicionar listas pessoais depois.",

@@ -34,6 +34,10 @@ export const en: typeof pt = {
     searchWidgets: "Search widgets",
     noMatchingWidgets: "No widgets match this search.",
     previewHint: "Preview of this widget",
+    sections: {
+      schedule: "Schedule",
+      personal: "Personal",
+    },
     close: "Close",
     chooseLayout: "Choose a starting dashboard",
     chooseLayoutDescription: "You can rearrange widgets and add personal lists later.",

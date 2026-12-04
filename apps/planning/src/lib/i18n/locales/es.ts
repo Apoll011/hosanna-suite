@@ -34,6 +34,10 @@ export const es: typeof pt = {
     searchWidgets: "Buscar widgets",
     noMatchingWidgets: "Ningún widget coincide con esta búsqueda.",
     previewHint: "Vista previa de este widget",
+    sections: {
+      schedule: "Agenda",
+      personal: "Personal",
+    },
     close: "Cerrar",
     chooseLayout: "Elige un panel inicial",
     chooseLayoutDescription: "Después puedes reorganizar los widgets y añadir listas personales.",

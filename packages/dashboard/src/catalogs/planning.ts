@@ -5,7 +5,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.next-service",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.nextService.title",
     description: "planningDashboard.widgets.nextService.description",
     icon: "church",
@@ -18,7 +18,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.next-event",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.nextEvent.title",
     description: "planningDashboard.widgets.nextEvent.description",
     icon: "calendar-range",
@@ -31,7 +31,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.event-details",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.eventDetails.title",
     description: "planningDashboard.widgets.eventDetails.description",
     icon: "users",
@@ -44,7 +44,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.upcoming-activity",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.upcomingActivity.title",
     description: "planningDashboard.widgets.upcomingActivity.description",
     icon: "calendar-clock",
@@ -57,7 +57,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.schedule-chart",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.scheduleChart.title",
     description: "planningDashboard.widgets.scheduleChart.description",
     icon: "chart-column",
@@ -70,7 +70,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.service-queue",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.serviceQueue.title",
     description: "planningDashboard.widgets.serviceQueue.description",
     icon: "list-music",
@@ -83,7 +83,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.open-roles",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.openRoles.title",
     description: "planningDashboard.widgets.openRoles.description",
     icon: "users",
@@ -96,7 +96,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.month-overview",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.monthOverview.title",
     description: "planningDashboard.widgets.monthOverview.description",
     icon: "calendar-days",
@@ -109,7 +109,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.preparation",
     app: "planning",
-    group: "planning.dashboard.sections.schedule",
+    group: "planningDashboard.sections.schedule",
     title: "planningDashboard.widgets.preparation.title",
     description: "planningDashboard.widgets.preparation.description",
     icon: "clipboard-check",
@@ -122,7 +122,7 @@ export const planningDashboardWidgets: WidgetDefinition[] = [
   {
     id: "planning.todo",
     app: "planning",
-    group: "planning.dashboard.sections.personal",
+    group: "planningDashboard.sections.personal",
     title: "planningDashboard.widgets.todo.title",
     description: "planningDashboard.widgets.todo.description",
     icon: "list-checks",
