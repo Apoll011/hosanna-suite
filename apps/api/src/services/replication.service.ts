@@ -65,7 +65,13 @@ export interface PushRequest<T> {
 }
 
 export type ReplicatedCollection =
-  "songs" | "folders" | "collections" | "services" | "agendaEvents" | "responsibilityDefinitions";
+  | "songs"
+  | "folders"
+  | "collections"
+  | "services"
+  | "agendaEvents"
+  | "responsibilityDefinitions"
+  | "availabilityBlockouts";
 
 export const ALL_COLLECTIONS: readonly ReplicatedCollection[] = [
   "songs",
@@ -74,6 +80,7 @@ export const ALL_COLLECTIONS: readonly ReplicatedCollection[] = [
   "services",
   "agendaEvents",
   "responsibilityDefinitions",
+  "availabilityBlockouts",
 ] as const;
 
 const DELEGATE_BY_COLLECTION = {
@@ -83,6 +90,7 @@ const DELEGATE_BY_COLLECTION = {
   services: "service",
   agendaEvents: "agendaEvent",
   responsibilityDefinitions: "responsibilityDefinition",
+  availabilityBlockouts: "availabilityBlockout",
 } as const;
 
 const DEFAULT_REMINDER = Object.freeze({ enabled: false, label: "" });
@@ -228,6 +236,26 @@ function toWireAgendaEvent(doc: any): any {
   };
 }
 
+function toWireAvailabilityBlockout(doc: any): any {
+  return {
+    id: doc.id,
+    memberId: doc.memberId,
+    recurrence: doc.recurrence ?? "none",
+    recurrenceConfig:
+      doc.recurrenceConfig && typeof doc.recurrenceConfig === "object"
+        ? doc.recurrenceConfig
+        : {},
+    startDate: doc.startDate,
+    endDate: doc.endDate,
+    reason: doc.reason ?? null,
+    createdById: doc.createdById ?? null,
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
+    isDeleted: false,
+    _deleted: false,
+  };
+}
+
 function toWireResponsibilityDefinition(doc: any): any {
   return {
     id: doc.id,
@@ -273,6 +301,8 @@ export function toWireDoc(
       return toWireAgendaEvent(doc);
     case "responsibilityDefinitions":
       return toWireResponsibilityDefinition(doc);
+    case "availabilityBlockouts":
+      return toWireAvailabilityBlockout(doc);
   }
 }
 
@@ -1280,6 +1310,11 @@ const pushHandlers: Record<
   responsibilityDefinitions: async () => {
     throw AppError.badRequest(
       "Responsibility definitions are managed through the /responsibilities API, not replication push.",
+    );
+  },
+  availabilityBlockouts: async () => {
+    throw AppError.badRequest(
+      "Availability blockouts are managed through the /availability API, not replication push.",
     );
   },
 };

@@ -2,6 +2,7 @@
 import { Router } from "express";
 
 import { agendaEventRouter } from "./agendaEvent.routes.js";
+import { availabilityRouter } from "./availability.routes.js";
 import { collectionRouter } from "./collection.routes.js";
 import { cronRouter } from "./cron.routes.js";
 import { folderRouter } from "./folder.routes.js";
@@ -46,6 +47,7 @@ apiRouter.use("/collections", requireSubscription, apiLimiter, collectionRouter)
 apiRouter.use("/services", requireSubscription, apiLimiter, serviceRouter);
 apiRouter.use("/agenda-events", requireSubscription, apiLimiter, agendaEventRouter);
 apiRouter.use("/responsibilities", requireSubscription, apiLimiter, responsibilityRouter);
+apiRouter.use("/availability", requireSubscription, apiLimiter, availabilityRouter);
 apiRouter.use("/cifra", requireSubscription, apiLimiter, cifraRouter);
 apiRouter.use("/youtube", requireSubscription, apiLimiter, youtubeRouter);
 apiRouter.use("/ai", requireSubscription, aiChatLimiter, aiRouter);

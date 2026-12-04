@@ -224,6 +224,7 @@ export const ReplicationCollectionSchema = z
     "services",
     "agendaEvents",
     "responsibilityDefinitions",
+    "availabilityBlockouts",
   ])
   .describe("Supported replication collection name");
 
@@ -329,6 +330,41 @@ export const SongImportJobSchema = z
   })
   .describe("Asynchronous AI-powered song sheet/PDF import job");
 
+export const AvailabilityRecurrenceConfigSchema = z
+  .object({
+    weekdays: z.array(z.number().int().min(0).max(6)).optional(),
+    nth: z.number().int().min(-1).max(5).optional(),
+    weekday: z.number().int().min(0).max(6).optional(),
+    until: z.string().optional(),
+  })
+  .describe("Recurrence options for an availability blockout");
+
+export const AvailabilityBlockoutSchema = z
+  .object({
+    id: z.string().uuid().describe("Blockout UUID"),
+    memberId: z.string().describe("Member whose availability is blocked"),
+    recurrence: z
+      .enum(["none", "weekly", "monthlyNthWeekday"])
+      .describe("Recurrence rule; none means a one-off range"),
+    recurrenceConfig: AvailabilityRecurrenceConfigSchema.default({}),
+    startDate: z.string().describe("First blocked day (YYYY-MM-DD)"),
+    endDate: z.string().describe("Last blocked day (YYYY-MM-DD) for one-off ranges"),
+    reason: z.string().nullable().optional().describe("Short note shown to planners"),
+    createdById: z.string().nullable().optional().describe("User who created the blockout"),
+    createdAt: z.string().datetime().describe("Creation timestamp (ISO 8601)"),
+    updatedAt: z.string().datetime().describe("Last updated timestamp (ISO 8601)"),
+  })
+  .describe("A member-defined unavailability window");
+
+export const AvailabilitySettingsSchema = z
+  .object({
+    memberId: z.string().describe("Member the settings belong to"),
+    conflictBehavior: z.enum(["warn", "block"]).describe("How scheduling conflicts are handled"),
+    conflictNotifications: z.boolean().describe("Notify the member about scheduling conflicts"),
+    updatedAt: z.string().datetime().nullable().optional().describe("Last update timestamp"),
+  })
+  .describe("Per-member availability preferences");
+
 export function getApiComponentSchemas(): Record<string, Record<string, unknown>> {
   return {
     Error: cleanJsonSchema(z.toJSONSchema(ErrorSchema)),
@@ -343,6 +379,8 @@ export function getApiComponentSchemas(): Record<string, Record<string, unknown>
     ResponsibilityAssignment: cleanJsonSchema(z.toJSONSchema(ResponsibilityAssignmentSchema)),
     ResponsibilityAssignee: cleanJsonSchema(z.toJSONSchema(ResponsibilityAssigneeSchema)),
     AgendaEvent: cleanJsonSchema(z.toJSONSchema(AgendaEventSchema)),
+    AvailabilityBlockout: cleanJsonSchema(z.toJSONSchema(AvailabilityBlockoutSchema)),
+    AvailabilitySettings: cleanJsonSchema(z.toJSONSchema(AvailabilitySettingsSchema)),
     ReplicationCollection: cleanJsonSchema(z.toJSONSchema(ReplicationCollectionSchema)),
     PullRequest: cleanJsonSchema(z.toJSONSchema(PullRequestSchema)),
     PullResponse: cleanJsonSchema(z.toJSONSchema(PullResponseSchema)),
