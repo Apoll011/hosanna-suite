@@ -78,7 +78,7 @@ paths:
         - Billing
       summary: Org subscription entitlement
       operationId: getBillingEntitlement
-      security: &a10
+      security: &a13
         - cookieAuth: []
         - bearerAuth: []
       description: Check active subscription entitlements and feature gates for the authenticated organization.
@@ -1166,6 +1166,303 @@ paths:
       operationId: deleteServiceNote
       security: *a3
       parameters: *a8
+  /agenda-events:
+    get:
+      summary: List agenda events
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgendaEvent"
+      tags:
+        - Agenda
+      description: Retrieve non-deleted agenda events ordered by date and time.
+      operationId: listAgendaEvents
+      security: *a3
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d{4}-\d{2}-\d{2}$
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+  /agenda-events/{id}:
+    get:
+      summary: Get agenda event
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgendaEvent"
+      tags:
+        - Agenda
+      description: Retrieve an agenda event by ID.
+      operationId: getAgendaEvent
+      security: *a3
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+  /responsibilities:
+    get:
+      summary: List responsibilities
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: &a10
+                type: object
+                required:
+                  - responsibilities
+                properties:
+                  responsibilities:
+                    type: array
+                    items: &a9
+                      $ref: "#/components/schemas/ResponsibilityDefinition"
+      tags:
+        - Responsibilities
+      description: List organization responsibility definitions in display order.
+      operationId: listResponsibilities
+      security: *a3
+      parameters:
+        - name: includeArchived
+          in: query
+          required: false
+          schema:
+            default: false
+            type: boolean
+    post:
+      summary: Create responsibility
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: *a9
+      tags:
+        - Responsibilities
+      description: Create a responsibility definition with an optional pool and strategy.
+      operationId: createResponsibility
+      security: *a3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                icon:
+                  default: mic
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                color:
+                  default: amber
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                description:
+                  anyOf:
+                    - type: string
+                      maxLength: 2000
+                    - type: "null"
+                instructions:
+                  anyOf:
+                    - type: string
+                      maxLength: 5000
+                    - type: "null"
+                teamIds:
+                  default: []
+                  maxItems: 500
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                memberIds:
+                  default: []
+                  maxItems: 2000
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                strategy:
+                  default: manual
+                  type: string
+                  enum:
+                    - manual
+                    - all
+                    - rotate
+                strategyConfig:
+                  default: {}
+                  type: object
+                  propertyNames:
+                    type: string
+                  additionalProperties: {}
+              required:
+                - label
+              additionalProperties: false
+  /responsibilities/reorder:
+    put:
+      summary: Reorder responsibilities
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a10
+      tags:
+        - Responsibilities
+      description: Replace the active definition order with the supplied id sequence.
+      operationId: reorderResponsibilities
+      security: *a3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  minItems: 1
+                  maxItems: 500
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                    pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              required:
+                - ids
+              additionalProperties: false
+  /responsibilities/{id}:
+    put:
+      summary: Update responsibility
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a9
+      tags:
+        - Responsibilities
+      description: Update fields, archive with archived=true, or restore with archived=false. Requires updatedAt.
+      operationId: updateResponsibility
+      security: *a3
+      parameters: &a11
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                updatedAt:
+                  type: string
+                  format: date-time
+                label:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                icon:
+                  default: mic
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                color:
+                  default: amber
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                description:
+                  anyOf:
+                    - type: string
+                      maxLength: 2000
+                    - type: "null"
+                instructions:
+                  anyOf:
+                    - type: string
+                      maxLength: 5000
+                    - type: "null"
+                teamIds:
+                  default: []
+                  maxItems: 500
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                memberIds:
+                  default: []
+                  maxItems: 2000
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                strategy:
+                  default: manual
+                  type: string
+                  enum:
+                    - manual
+                    - all
+                    - rotate
+                strategyConfig:
+                  default: {}
+                  type: object
+                  propertyNames:
+                    type: string
+                  additionalProperties: {}
+                archived:
+                  type: boolean
+              required:
+                - updatedAt
+              additionalProperties: false
+    delete:
+      summary: Archive responsibility
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a9
+      tags:
+        - Responsibilities
+      description: Soft-archive a responsibility. Events keep their existing assignments.
+      operationId: archiveResponsibility
+      security: *a3
+      parameters: *a11
   /annotation/services/{serviceId}/songs/{songId}/annotation:
     get:
       summary: Get song annotation
@@ -1382,7 +1679,7 @@ paths:
       description: Restore a soft-deleted song back to the active library.
       operationId: restoreTrashSong
       security: *a3
-      parameters: &a9
+      parameters: &a12
         - name: id
           in: path
           required: true
@@ -1406,7 +1703,7 @@ paths:
       description: Restore a soft-deleted folder back to the active folder tree.
       operationId: restoreTrashFolder
       security: *a3
-      parameters: *a9
+      parameters: *a12
   /trash/services/{id}/restore:
     post:
       summary: Restore trashed service
@@ -1423,14 +1720,14 @@ paths:
       description: Restore a soft-deleted service back to scheduled services.
       operationId: restoreTrashService
       security: *a3
-      parameters: *a9
+      parameters: *a12
   /backup:
     get:
       tags:
         - Backup
       summary: Export backup
       operationId: exportBackup
-      security: *a10
+      security: *a13
       description: Export organization content, settings, members, invitations, and non-private service notes as JSON. Available in read-only billing mode.
       responses:
         "200":
@@ -1445,7 +1742,7 @@ paths:
         - Backup
       summary: Restore backup
       operationId: restoreBackup
-      security: *a10
+      security: *a13
       description: Restore organization library from an uploaded backup JSON file.
       requestBody:
         required: true
@@ -1920,7 +2217,7 @@ paths:
         - Notifications
       summary: Send notification (hosted on auth.hosanna.live)
       operationId: sendNotification
-      security: *a10
+      security: *a13
       description: Unified multi-channel dispatch (inbox, push, email) with user/org/team targeting.
       requestBody:
         required: true
@@ -1998,7 +2295,7 @@ paths:
         - Notifications
       summary: Register a push device
       operationId: registerNotificationDevice
-      security: *a10
+      security: *a13
       description: Register a Firebase Installation ID (FID). The legacy token field remains accepted during client migration.
       requestBody:
         required: true
@@ -2055,7 +2352,7 @@ paths:
         - Notifications
       summary: Disable a push device
       operationId: disableNotificationDevice
-      security: *a10
+      security: *a13
       requestBody:
         required: true
         content:
@@ -2730,6 +3027,187 @@ components:
         - updatedAt
       additionalProperties: false
       description: Agenda calendar event for ministry teams
+    ResponsibilityDefinition:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Definition UUID
+        label:
+          type: string
+          description: Display label
+        icon:
+          type: string
+          description: Icon key
+        color:
+          type: string
+          description: Palette key
+        description:
+          description: Internal description
+          type:
+            - string
+            - "null"
+        instructions:
+          description: Guidance for assignees
+          type:
+            - string
+            - "null"
+        sortOrder:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+          description: Order in settings and event tabs
+        teamIds:
+          default: []
+          description: Teams in the assignment pool
+          type: array
+          items:
+            type: string
+        memberIds:
+          default: []
+          description: Individual members in the pool
+          type: array
+          items:
+            type: string
+        strategy:
+          type: string
+          enum:
+            - manual
+            - all
+            - rotate
+          description: Auto-fill strategy
+        strategyConfig:
+          default: {}
+          description: Strategy options
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+        archivedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+            - type: "null"
+          description: Archive timestamp, null when active
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - id
+        - label
+        - icon
+        - color
+        - sortOrder
+        - strategy
+        - archivedAt
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      description: Organization-defined service responsibility
+    ResponsibilityAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Assignment row id, stable per event responsibility
+        definitionId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Responsibility definition UUID
+        assignees:
+          default: []
+          type: array
+          items:
+            anyOf:
+              - type: object
+                properties:
+                  type:
+                    type: string
+                    const: member
+                  memberId:
+                    type: string
+                    description: Better Auth member id
+                  notified:
+                    description: Notification delivered for this entry
+                    type: boolean
+                required:
+                  - type
+                  - memberId
+                additionalProperties: false
+              - type: object
+                properties:
+                  type:
+                    type: string
+                    const: external
+                  name:
+                    type: string
+                    description: Free-text external name, no linked member
+                  notified:
+                    description: Notification delivered for this entry
+                    type: boolean
+                required:
+                  - type
+                  - name
+                additionalProperties: false
+            description: Responsibility assignee, either a linked member or an external name
+        source:
+          type: string
+          description: '"manual" or "auto:<strategy>"'
+        status:
+          type: string
+          enum:
+            - pending
+            - accepted
+            - declined
+      required:
+        - id
+        - definitionId
+        - source
+        - status
+      additionalProperties: false
+      description: Per-event responsibility assignment
+    ResponsibilityAssignee:
+      anyOf:
+        - type: object
+          properties:
+            type:
+              type: string
+              const: member
+            memberId:
+              type: string
+              description: Better Auth member id
+            notified:
+              description: Notification delivered for this entry
+              type: boolean
+          required:
+            - type
+            - memberId
+          additionalProperties: false
+        - type: object
+          properties:
+            type:
+              type: string
+              const: external
+            name:
+              type: string
+              description: Free-text external name, no linked member
+            notified:
+              description: Notification delivered for this entry
+              type: boolean
+          required:
+            - type
+            - name
+          additionalProperties: false
+      description: Responsibility assignee, either a linked member or an external name
     PlanPricing:
       type: object
       properties:
