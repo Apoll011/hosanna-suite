@@ -15,6 +15,13 @@ interface AvatarStackProps {
   size?: "sm" | "md";
 }
 
+interface AvatarEntry {
+  key: string;
+  name: string;
+  avatarUrl?: string;
+  member: boolean;
+}
+
 export const AvatarStack: React.FC<AvatarStackProps> = ({ assignees, max = 4, size = "sm" }) => {
   const { t } = useI18n();
   const { organization } = useAuth();
@@ -22,7 +29,7 @@ export const AvatarStack: React.FC<AvatarStackProps> = ({ assignees, max = 4, si
     () => new Map((organization?.members ?? []).map((member) => [member.id, member])),
     [organization?.members],
   );
-  const entries = assignees.flatMap((assignee) => {
+  const entries: AvatarEntry[] = assignees.flatMap((assignee): AvatarEntry[] => {
     if (assignee.type === "external") {
       return [{ key: `external:${assignee.name}`, name: assignee.name, member: false }];
     }

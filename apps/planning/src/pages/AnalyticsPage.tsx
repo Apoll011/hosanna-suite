@@ -7,7 +7,7 @@ import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
 import { Spinner, Tabs, useCanAny } from "@hosanna/ui";
-import { useAgenda, useAllSongs, useOrgSettings, useServices } from "@hosanna/workspace-data/react";
+import { useAgenda, useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import { BarChart3, ListMusic, Users } from "lucide-react";
 import React, { useMemo } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -46,9 +46,8 @@ export const AnalyticsPage: React.FC = () => {
   ]);
 
   const { servicesQuery } = useServices(true);
-  const { events, isLoading: eventsLoading } = useAgenda();
+  const { events, definitions, isLoading: eventsLoading } = useAgenda();
   const { songsQuery } = useAllSongs();
-  const { settings } = useOrgSettings();
 
   const rangeIdParam = searchParams.get("range");
   const rangeId = isAnalyticsRange(rangeIdParam) ? rangeIdParam : DEFAULT_PLANNING_ANALYTICS_RANGE;
@@ -73,11 +72,8 @@ export const AnalyticsPage: React.FC = () => {
   );
 
   const categoriesById = useMemo(
-    () =>
-      Object.fromEntries(
-        settings.agenda.responsibilityCategories.map((category) => [category.id, category]),
-      ),
-    [settings.agenda.responsibilityCategories],
+    () => Object.fromEntries(definitions.map((definition) => [definition.id, definition])),
+    [definitions],
   );
 
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";

@@ -14,6 +14,8 @@ import type {
 import { CalendarDays, ExternalLink, Plus, Users } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { formatLongDate } from "@hosanna/workspace-data";
+import type { SuggestAssignmentsResult } from "@hosanna/workspace-data/react";
+import { useAuth } from "../../contexts/AuthContext";
 import { ResponsibilityRow } from "../agenda/ResponsibilityRow";
 import { ResponsibilityDrawer } from "./ResponsibilityDrawer";
 
@@ -37,6 +39,16 @@ interface ServiceResponsibilitiesPanelProps {
   onOpenEvents: () => void;
   onOpenEventTab: () => void;
   onOpenService?: () => void;
+  suggestAssignments?: (definitionId: string) => SuggestAssignmentsResult | null;
+  onConfirmSuggestion?: (
+    definitionId: string,
+    memberIds: string[],
+    strategy: ResponsibilityCategory["strategy"],
+  ) => Promise<void>;
+  onStatusChange?: (
+    responsibilityId: string,
+    status: Responsibility["status"],
+  ) => Promise<void>;
 }
 
 export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanelProps> = ({
@@ -57,9 +69,15 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   onOpenEvents,
   onOpenEventTab,
   onOpenService,
+  suggestAssignments,
+  onConfirmSuggestion,
+  onStatusChange,
 }) => {
   const { t } = useI18n();
+  const { organization } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<Record<string, SuggestAssignmentsResult>>({});
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   const responsibilities = event?.responsibilities ?? NO_RESPONSIBILITIES;
   const categoryList = useMemo(() => Object.values(categories), [categories]);
@@ -114,12 +132,15 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   const people = new Set(
     responsibilities.flatMap((responsibility) =>
       responsibility.assignees.map((assignee) =>
-        assignee.memberId
+        assignee.type === "member"
           ? `member:${assignee.memberId}`
-          : `manual:${assignee.name.trim().toLowerCase()}`,
+          : `external:${assignee.name.trim().toLowerCase()}`,
       ),
     ),
   ).size;
+  const memberNameById = new Map(
+    (organization?.members ?? []).map((member) => [member.id, member.user.name]),
+  );
   const coverage = responsibilities.length
     ? Math.round((assignedCount / responsibilities.length) * 100)
     : 0;
@@ -170,6 +191,109 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                         onEditAssignees={() => onEditAssignees(responsibility.id)}
                         onRemove={() => onRemoveResponsibility(responsibility.id)}
                       />
+                      {onStatusChange && (
+                        <label className="mb-2 flex items-center gap-2 text-caption">
+                          <span>{t("agenda.assignmentStatus")}</span>
+                          <select
+                            value={responsibility.status}
+                            onChange={(event) =>
+                              void onStatusChange(
+                                responsibility.id,
+                                event.target.value as Responsibility["status"],
+                              )
+                            }
+                            disabled={!canUpdate}
+                            className="min-h-8 rounded-md border border-m3-border bg-m3-card px-2 text-xs text-m3-text focus-visible:outline-2 focus-visible:outline-m3-primary"
+                          >
+                            {(["pending", "accepted", "declined"] as const).map((status) => (
+                              <option key={status} value={status}>
+                                {t(`agenda.status.${status}`)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                      {responsibility.assignees.length === 0 &&
+                        (categories[responsibility.definitionId]?.teamIds.length ?? 0) > 0 && (
+                          <p className="pb-2 text-caption">
+                            {t("agenda.teamAccountableNoPerson")}
+                          </p>
+                        )}
+                      {canUpdate && categories[responsibility.definitionId]?.strategy !== "manual" && (
+                        <div className="flex flex-wrap items-center gap-2 pb-3">
+                          {!suggestions[responsibility.definitionId] ? (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={!suggestAssignments}
+                              onClick={() => {
+                                const result = suggestAssignments?.(responsibility.definitionId);
+                                if (result) {
+                                  setSuggestions((current) => ({
+                                    ...current,
+                                    [responsibility.definitionId]: result,
+                                  }));
+                                }
+                              }}
+                            >
+                              {t("agenda.suggestAssignments")}
+                            </Button>
+                          ) : (
+                            <>
+                              <span className="text-xs text-m3-secondary">
+                                {suggestions[responsibility.definitionId]!.memberIds.length > 0
+                                  ? suggestions[responsibility.definitionId]!.memberIds
+                                      .map((id) => memberNameById.get(id) ?? id)
+                                      .join(", ")
+                                  : t("agenda.suggestionNoAvailablePeople")}
+                              </span>
+                              {suggestions[responsibility.definitionId]!.conflicts.length > 0 && (
+                                <span className="text-xs font-medium text-m3-warning">
+                                  {t("agenda.suggestionConflicts", {
+                                    count: suggestions[responsibility.definitionId]!.conflicts.length,
+                                  })}
+                                </span>
+                              )}
+                              {suggestions[responsibility.definitionId]!.memberIds.length > 0 && (
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={confirming === responsibility.definitionId}
+                                  isLoading={confirming === responsibility.definitionId}
+                                  onClick={() => {
+                                    const result = suggestions[responsibility.definitionId]!;
+                                    setConfirming(responsibility.definitionId);
+                                    void onConfirmSuggestion?.(
+                                      responsibility.definitionId,
+                                      result.memberIds,
+                                      categories[responsibility.definitionId]!.strategy as ResponsibilityCategory["strategy"],
+                                    ).then(() => {
+                                      setSuggestions((current) => {
+                                        const next = { ...current };
+                                        delete next[responsibility.definitionId];
+                                        return next;
+                                      });
+                                    }).finally(() => setConfirming(null));
+                                  }}
+                                >
+                                  {t("agenda.confirmSuggestion")}
+                                </Button>
+                              )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setSuggestions((current) => {
+                                  const next = { ...current };
+                                  delete next[responsibility.definitionId];
+                                  return next;
+                                })}
+                              >
+                                {t("common.cancel")}
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

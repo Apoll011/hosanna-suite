@@ -1413,7 +1413,14 @@ export const ServiceDetailPage: React.FC = () => {
         }
       : {
           title: t("agenda.notify.removeAssigneesTitle"),
-          summary: pendingResponsibilityRemoval.removed.map((assignee) => assignee.name).join(", "),
+          summary: pendingResponsibilityRemoval.removed
+            .map((assignee) =>
+              assignee.type === "external"
+                ? assignee.name
+                : organization?.members?.find((member) => member.id === assignee.memberId)?.user.name ??
+                  assignee.memberId,
+            )
+            .join(", "),
           count: pendingResponsibilityRemoval.removed.length,
         };
   })();
@@ -2049,6 +2056,26 @@ export const ServiceDetailPage: React.FC = () => {
             if (!linkedEvent) return;
             await runSynced(() => agenda.addResponsibility(linkedEvent.id, categoryId, assignees));
           }}
+          suggestAssignments={(definitionId) =>
+            linkedEvent ? agenda.suggestAssignments(linkedEvent.id, definitionId) : null
+          }
+          onConfirmSuggestion={async (definitionId, memberIds, strategy) => {
+            if (!linkedEvent) return;
+            await runSynced(() =>
+              agenda.addResponsibility(
+                linkedEvent.id,
+                definitionId,
+                memberIds.map((memberId) => ({ type: "member", memberId })),
+                { source: `auto:${strategy}`, status: "pending" },
+              ),
+            );
+          }}
+          onStatusChange={async (responsibilityId, status) => {
+            if (!linkedEvent) return;
+            await runSynced(() =>
+              agenda.setResponsibilityStatus(linkedEvent.id, responsibilityId, status),
+            );
+          }}
           onEditAssignees={(responsibilityId) => setEditingAssigneesFor(responsibilityId)}
           onRemoveResponsibility={(responsibilityId) =>
             setPendingResponsibilityRemoval({ kind: "responsibility", respId: responsibilityId })
@@ -2139,9 +2166,12 @@ export const ServiceDetailPage: React.FC = () => {
             const removed = previous.filter(
               (assignee) =>
                 !assignees.some(
-                  (next) =>
-                    (next.memberId && next.memberId === assignee.memberId) ||
-                    (!next.memberId && next.name.trim() === assignee.name.trim()),
+                    (next) =>
+                      next.type === assignee.type &&
+                      (next.type === "member"
+                        ? assignee.type === "member" && next.memberId === assignee.memberId
+                        : assignee.type === "external" &&
+                          next.name.trim() === assignee.name.trim()),
                 ),
             );
             if (removed.length > 0) {

@@ -219,9 +219,10 @@ export const ServiceEventPanel: React.FC<ServiceEventPanelProps> = ({
   const seenAssignees = new Set<string>();
   for (const responsibility of responsibilities) {
     for (const assignee of responsibility.assignees) {
-      const key = assignee.memberId
-        ? `member:${assignee.memberId}`
-        : `manual:${assignee.name.trim().toLowerCase()}`;
+      const key =
+        assignee.type === "member"
+          ? `member:${assignee.memberId}`
+          : `external:${assignee.name.trim().toLowerCase()}`;
       if (seenAssignees.has(key)) continue;
       seenAssignees.add(key);
       assigneeList.push(assignee);

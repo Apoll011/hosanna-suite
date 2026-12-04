@@ -189,7 +189,14 @@ export const EventDetailPage: React.FC = () => {
         }
       : {
           title: t("agenda.notify.removeAssigneesTitle"),
-          summary: pendingRemoval.removed.map((assignee) => assignee.name).join(", "),
+          summary: pendingRemoval.removed
+            .map((assignee) =>
+              assignee.type === "external"
+                ? assignee.name
+                : organization?.members?.find((member) => member.id === assignee.memberId)?.user.name ??
+                  assignee.memberId,
+            )
+            .join(", "),
           count: pendingRemoval.removed.length,
         };
   })();
@@ -682,6 +689,18 @@ export const EventDetailPage: React.FC = () => {
           onAddResponsibility={async (categoryId, assignees) => {
             await agenda.addResponsibility(event.id, categoryId, assignees);
           }}
+          suggestAssignments={(definitionId) => agenda.suggestAssignments(event.id, definitionId)}
+          onConfirmSuggestion={async (definitionId, memberIds, strategy) => {
+            await agenda.addResponsibility(
+              event.id,
+              definitionId,
+              memberIds.map((memberId) => ({ type: "member", memberId })),
+              { source: `auto:${strategy}`, status: "pending" },
+            );
+          }}
+          onStatusChange={(responsibilityId, status) =>
+            agenda.setResponsibilityStatus(event.id, responsibilityId, status)
+          }
           onEditAssignees={(responsibilityId) => setEditingAssigneesFor(responsibilityId)}
           onRemoveResponsibility={(responsibilityId) =>
             setPendingRemoval({ kind: "responsibility", respId: responsibilityId })

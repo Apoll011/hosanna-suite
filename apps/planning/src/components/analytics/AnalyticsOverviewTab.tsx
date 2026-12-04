@@ -44,7 +44,7 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
   summary,
   locale,
   organizationName,
-  definitionsById: categoriesById,
+  categoriesById,
   onOpenService,
   onOpenEvent,
 }) => {

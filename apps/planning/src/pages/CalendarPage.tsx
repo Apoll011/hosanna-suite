@@ -136,7 +136,14 @@ export function CalendarPage() {
         }
       : {
           title: t("agenda.notify.removeAssigneesTitle"),
-          summary: pendingRemoval.removed.map((a) => a.name).join(", "),
+          summary: pendingRemoval.removed
+            .map((assignee) =>
+              assignee.type === "external"
+                ? assignee.name
+                : organization?.members?.find((member) => member.id === assignee.memberId)?.user.name ??
+                  assignee.memberId,
+            )
+            .join(", "),
           count: pendingRemoval.removed.length,
         };
   }, [pendingRemoval, store.events, categoriesById, t]);
