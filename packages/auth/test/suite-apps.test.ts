@@ -5,6 +5,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { getSuiteAppBrandTokens } from "../src/suite/accent.js";
 import { getSuiteAppUrl, listSuiteApps, SUITE_APP_REGISTRY } from "../src/suite/apps.js";
 
 const env = {
@@ -81,5 +82,12 @@ describe("SUITE_APP_REGISTRY", () => {
     for (const id of ["auth", "music", "planning", "presenter", "community", "finance"]) {
       assert.ok(ids.has(id as (typeof SUITE_APP_REGISTRY)[number]["id"]));
     }
+  });
+
+  it("uses a clear green-teal dark accent for Planning", () => {
+    const tokens = getSuiteAppBrandTokens("planning");
+    assert.equal(tokens.accentOnDark, "#55b99a");
+    assert.equal(tokens.accentOnDarkPressed, "#3f987d");
+    assert.equal(tokens.accentOnDarkSoft, "#102a24");
   });
 });

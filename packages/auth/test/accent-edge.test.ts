@@ -63,9 +63,9 @@ describe("suite app accent tokens", () => {
       "--m3-primary-light": "#d9eee6",
     });
     assert.deepEqual(suiteAppAccentDarkCssVars("planning"), {
-      "--m3-primary": "#68aa99",
-      "--m3-primary-dark": "#40947e",
-      "--m3-primary-light": "#06231b",
+      "--m3-primary": "#55b99a",
+      "--m3-primary-dark": "#3f987d",
+      "--m3-primary-light": "#102a24",
     });
   });
 

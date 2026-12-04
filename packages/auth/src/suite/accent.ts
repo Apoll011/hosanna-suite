@@ -97,6 +97,9 @@ export function getSuiteAppBrandTokens(id: SuiteAppId): SuiteAppBrandTokens {
     accentDark: normalizeHex(app.palette.dark),
     accentBright: normalizeHex(app.palette.bright),
     accentSoft: normalizeHex(app.palette.container),
+    accentOnDark: normalizeHex(app.palette.onDark ?? tokens.accentOnDark),
+    accentOnDarkPressed: normalizeHex(app.palette.onDarkPressed ?? tokens.accentOnDarkPressed),
+    accentOnDarkSoft: normalizeHex(app.palette.onDarkContainer ?? tokens.accentOnDarkSoft),
   };
 }
 
