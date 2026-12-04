@@ -239,6 +239,7 @@ model ResponsibilityDefinition {
   /// manual | all | rotate
   strategy       String @default("manual")
   strategyConfig Json   @default("{}")
+  assignmentRules Json  @default("{\"version\":1,\"rules\":[]}")
 
   archivedAt DateTime?
 
