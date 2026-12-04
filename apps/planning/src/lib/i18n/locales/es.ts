@@ -28,8 +28,6 @@ export const es: typeof pt = {
     reset: "Restablecer",
     addWidget: "Añadir widget",
     removeWidget: "Quitar",
-    moveUp: "Mover arriba",
-    moveDown: "Mover abajo",
     add: "Añadir",
     close: "Cerrar",
     chooseLayout: "Elige un panel inicial",

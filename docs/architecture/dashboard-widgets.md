@@ -87,7 +87,7 @@ The owner app does not need to host the dashboard. Do not special-case Auth-owne
 
 Use Dashboard for CSS Grid view mode. It renders known widgets from their stored 12-column coordinates. Mobile uses one column ordered by y, then x, then instance ID.
 
-Use Dashboard for CSS Grid view and keyboard-accessible customization controls. Keep the saved layout as the source of truth. Hold edits in a draft, persist on Done, and discard the draft on Cancel. The Gridstack adapter remains available for hosts that implement desktop drag customization.
+Use Dashboard for CSS Grid view and the Gridstack adapter for desktop drag-and-resize customization. On mobile, use the same accessible removal controls as Auth. Keep the saved layout as the source of truth. Hold edits in a draft, persist on Done, and discard the draft on Cancel.
 
 The core persistence helpers accept an organization ID and a generic persistence adapter. A consumer can adapt those calls to personal settings, IndexedDB, local storage, or a remote API. Planning stores layouts and selected first-run presets in its app-scoped personal settings, keyed by organization ID. Todo widget data is stored per instance in that same user-owned layout.
 

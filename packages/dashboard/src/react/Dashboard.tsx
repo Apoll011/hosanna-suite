@@ -18,11 +18,8 @@ export function Dashboard({
   renderers,
   onRemove,
   onUpdate,
-  onMove,
   editable = false,
   removeLabel,
-  moveUpLabel,
-  moveDownLabel,
   errorLabel,
   getTitle,
 }: {
@@ -31,11 +28,8 @@ export function Dashboard({
   renderers: WidgetRenderers;
   onRemove?: (instanceId: string) => void;
   onUpdate?: (instanceId: string, update: WidgetRendererUpdate) => void;
-  onMove?: (instanceId: string, direction: "up" | "down") => void;
   editable?: boolean;
   removeLabel: string;
-  moveUpLabel?: string;
-  moveDownLabel?: string;
   errorLabel: string;
   getTitle: (definition: WidgetDefinition) => string;
 }) {
@@ -73,26 +67,6 @@ export function Dashboard({
             data-widget={instance.widget}
             data-widget-instance
           >
-            {editable && onMove && moveUpLabel && moveDownLabel ? (
-              <div className="absolute right-9 top-2 z-10 flex gap-1">
-                <button
-                  type="button"
-                  className="min-h-8 rounded-md border border-m3-border bg-m3-card px-2 text-xs text-m3-secondary hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary"
-                  onClick={() => onMove(instance.instanceId, "up")}
-                  aria-label={moveUpLabel + " " + getTitle(definition)}
-                >
-                  {moveUpLabel}
-                </button>
-                <button
-                  type="button"
-                  className="min-h-8 rounded-md border border-m3-border bg-m3-card px-2 text-xs text-m3-secondary hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary"
-                  onClick={() => onMove(instance.instanceId, "down")}
-                  aria-label={moveDownLabel + " " + getTitle(definition)}
-                >
-                  {moveDownLabel}
-                </button>
-              </div>
-            ) : null}
             {editable && onRemove ? (
               <button
                 type="button"

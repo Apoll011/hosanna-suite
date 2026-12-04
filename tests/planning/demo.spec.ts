@@ -123,15 +123,26 @@ test("unknown Planning routes redirect to Home without appending the path", asyn
   await expect(page.getByTestId("planning-sidebar")).toBeVisible();
 });
 
-test("Planning home offers selectable dashboard presets", async ({ page }) => {
+test("Planning home offers presets and restores setup after removing every widget", async ({ page }) => {
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
   await page.goto("/hosanna-demo/home");
 
   await expect(page.getByRole("heading", { name: /choose a starting dashboard|escolha um painel inicial/i })).toBeVisible();
-  await page.getByRole("button", { name: /use this dashboard|usar este painel/i }).nth(1).click();
-
+  await page.getByRole("button", { name: /use this dashboard|usar este painel/i }).first().click();
   await expect(page.getByRole("button", { name: /customize dashboard|personalizar painel/i })).toBeVisible();
   await page.getByRole("button", { name: /customize dashboard|personalizar painel/i }).click();
   await expect(page.getByRole("button", { name: /add widget|adicionar widget/i })).toBeVisible();
+
+  const removeButtons = page.getByRole("button", { name: /^(remove|remover) /i });
+  const widgetCount = await removeButtons.count();
+  expect(widgetCount).toBeGreaterThan(0);
+  for (let removed = 0; removed < widgetCount; removed += 1) {
+    await removeButtons.first().click();
+    await expect(removeButtons).toHaveCount(widgetCount - removed - 1);
+  }
+
+  await expect(
+    page.getByRole("heading", { name: /choose a starting dashboard|escolha um painel inicial/i }),
+  ).toBeVisible();
 });

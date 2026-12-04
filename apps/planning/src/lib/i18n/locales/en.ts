@@ -28,8 +28,6 @@ export const en: typeof pt = {
     reset: "Reset",
     addWidget: "Add widget",
     removeWidget: "Remove",
-    moveUp: "Move up",
-    moveDown: "Move down",
     add: "Add",
     close: "Close",
     chooseLayout: "Choose a starting dashboard",

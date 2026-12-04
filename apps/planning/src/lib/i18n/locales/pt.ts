@@ -26,8 +26,6 @@ export const pt = {
     reset: "Repor",
     addWidget: "Adicionar widget",
     removeWidget: "Remover",
-    moveUp: "Mover para cima",
-    moveDown: "Mover para baixo",
     add: "Adicionar",
     close: "Fechar",
     chooseLayout: "Escolha um painel inicial",

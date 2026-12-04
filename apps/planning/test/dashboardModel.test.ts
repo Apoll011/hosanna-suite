@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   buildPlanningDashboardPreset,
-  movePlanningWidget,
   readTodoItems,
 } from "../src/utils/dashboardModel";
 
@@ -22,14 +21,6 @@ test("each Planning dashboard preset has its own composition and personal todo l
     buildPlanningDashboardPreset("event-first").items.map((item) => item.widget),
     buildPlanningDashboardPreset("timeline-first").items.map((item) => item.widget),
   );
-});
-
-test("keyboard ordering preserves each widget instance and supports boundaries", () => {
-  const layout = buildPlanningDashboardPreset("service-first");
-  const moved = movePlanningWidget(layout, layout.items[1]!.instanceId, "up");
-  assert.equal(moved.items[0]?.instanceId, layout.items[1]?.instanceId);
-  assert.equal(movePlanningWidget(layout, layout.items[0]!.instanceId, "up"), layout);
-  assert.equal(movePlanningWidget(layout, layout.items.at(-1)!.instanceId, "down"), layout);
 });
 
 test("todo data parser ignores malformed entries", () => {

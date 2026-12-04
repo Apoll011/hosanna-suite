@@ -48,26 +48,6 @@ export function buildPlanningDashboardPreset(
   return { version: 1, items, hidden: [], seen: planningDashboardRegistry.list().map((w) => w.id) };
 }
 
-export function movePlanningWidget(
-  layout: DashboardLayout,
-  instanceId: string,
-  direction: "up" | "down",
-): DashboardLayout {
-  const items = [...layout.items].sort(
-    (a, b) => a.y - b.y || a.x - b.x || a.instanceId.localeCompare(b.instanceId),
-  );
-  const index = items.findIndex((item) => item.instanceId === instanceId);
-  const nextIndex = index + (direction === "up" ? -1 : 1);
-  if (index < 0 || nextIndex < 0 || nextIndex >= items.length) return layout;
-  const current = items[index]!;
-  items[index] = items[nextIndex]!;
-  items[nextIndex] = current;
-  return {
-    ...layout,
-    items: items.map((item, position) => ({ ...item, x: 0, y: position * 8 })),
-  };
-}
-
 export function readTodoItems(data: Record<string, unknown> | undefined): TodoItem[] {
   const items = data?.items;
   if (!Array.isArray(items)) return [];

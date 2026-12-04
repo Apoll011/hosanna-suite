@@ -21,6 +21,7 @@ import {
   type WidgetRendererProps,
   type WidgetRenderers,
 } from "@hosanna/dashboard/react";
+import { GridstackAdapter } from "@hosanna/dashboard/gridstack";
 import {
   Badge,
   Button,
@@ -50,6 +51,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
@@ -64,7 +66,6 @@ import {
 } from "../utils/serviceListModel";
 import {
   buildPlanningDashboardPreset,
-  movePlanningWidget,
   readTodoItems,
   type PlanningDashboardPreset,
 } from "../utils/dashboardModel";
@@ -669,6 +670,7 @@ export function HomePage() {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<DashboardLayout | null>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [mobile, setMobile] = useState(false);
   const orgId = organization?.id;
   const savedLayout = orgId ? settings.dashboardLayouts[orgId] ?? null : null;
   const selectedPreset = orgId
@@ -710,6 +712,14 @@ export function HomePage() {
       ),
     [dashboardContext],
   );
+  const showSetup = !renderLayout || renderLayout.items.length === 0;
+
+  useEffect(() => {
+    const update = () => setMobile(window.matchMedia("(max-width: 767px)").matches);
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
 
   const saveLayout = useCallback(
     (layout: DashboardLayout) => {
@@ -727,6 +737,9 @@ export function HomePage() {
     const layout = buildPlanningDashboardPreset(preset);
     updateSetting("dashboardPresets", { ...settings.dashboardPresets, [orgId]: preset });
     saveLayout(layout);
+    setDraft(null);
+    setGalleryOpen(false);
+    setEditing(false);
   };
 
   const beginEditing = () => {
@@ -759,15 +772,24 @@ export function HomePage() {
         : layout,
     );
   };
-  const handleMove = (instanceId: string, direction: "up" | "down") => {
-    setDraft((layout) => (layout ? movePlanningWidget(layout, instanceId, direction) : layout));
-  };
   const handleWidgetUpdate = (instanceId: string, update: Partial<Pick<WidgetInstance, "config" | "data">>) => {
     const base = editing ? draft : savedLayout;
     if (!base) return;
     const next = updateWidget(base, instanceId, update, planningDashboardRegistry);
     if (editing) setDraft(next);
     else saveLayout(next);
+  };
+  const handleLayoutChange = (next: DashboardLayout) => {
+    setDraft((current) =>
+      current
+        ? {
+            ...next,
+            items: next.items.filter((item) =>
+              current.items.some((currentItem) => currentItem.instanceId === item.instanceId),
+            ),
+          }
+        : current,
+    );
   };
 
   if (!orgId || serviceAccess.loading || agendaAccess.loading) {
@@ -793,25 +815,27 @@ export function HomePage() {
             <h1 className="text-display">{t("planningDashboard.title")}</h1>
             <p className="mt-1 text-muted">{organization.name}</p>
           </div>
-          {savedLayout ? (
-            editing ? (
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" onClick={() => setGalleryOpen(true)} icon={<Plus className="h-4 w-4" aria-hidden />}>
-                  {t("planningDashboard.addWidget")}
-                </Button>
-                <Button variant="ghost" onClick={resetEditing}>{t("planningDashboard.reset")}</Button>
-                <Button variant="outline" onClick={cancelEditing}>{t("planningDashboard.cancel")}</Button>
-                <Button onClick={finishEditing}>{t("planningDashboard.done")}</Button>
-              </div>
-            ) : (
-              <Button variant="outline" onClick={beginEditing}>
-                {t("planningDashboard.personalize")}
+          {editing && !showSetup ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setGalleryOpen(true)} icon={<Plus className="h-4 w-4" aria-hidden />}>
+                {t("planningDashboard.addWidget")}
               </Button>
-            )
+              <Button variant="ghost" onClick={resetEditing}>{t("planningDashboard.reset")}</Button>
+              <Button variant="outline" onClick={cancelEditing}>{t("planningDashboard.cancel")}</Button>
+              <Button onClick={finishEditing}>{t("planningDashboard.done")}</Button>
+            </div>
+          ) : !showSetup ? (
+            <Button variant="outline" onClick={beginEditing}>
+              {t("planningDashboard.personalize")}
+            </Button>
+          ) : editing ? (
+            <Button variant="outline" onClick={cancelEditing}>
+              {t("planningDashboard.cancel")}
+            </Button>
           ) : null}
         </header>
 
-        {!savedLayout ? (
+        {showSetup ? (
           <section aria-labelledby="dashboard-layout-title">
             <h2 id="dashboard-layout-title" className="mb-1 text-title">{t("planningDashboard.chooseLayout")}</h2>
             <p className="mb-5 text-muted">{t("planningDashboard.chooseLayoutDescription")}</p>
@@ -836,9 +860,10 @@ export function HomePage() {
             registry={planningDashboardRegistry}
             renderers={planningRenderers}
             editing={editing}
+            mobile={mobile}
             onRemove={handleRemove}
+            onChange={handleLayoutChange}
             onUpdate={handleWidgetUpdate}
-            onMove={handleMove}
           />
         ) : null}
 
@@ -881,35 +906,45 @@ function DashboardDataContent({
   registry,
   renderers,
   editing,
+  mobile,
   onRemove,
+  onChange,
   onUpdate,
-  onMove,
 }: {
   layout: DashboardLayout;
   registry: typeof planningDashboardRegistry;
   renderers: WidgetRenderers;
   editing: boolean;
+  mobile: boolean;
   onRemove: (instanceId: string) => void;
+  onChange: (layout: DashboardLayout) => void;
   onUpdate: (instanceId: string, update: Partial<Pick<WidgetInstance, "config" | "data">>) => void;
-  onMove: (instanceId: string, direction: "up" | "down") => void;
 }) {
   const { t } = useI18n();
+  if (editing && !mobile) {
+    return (
+      <GridstackAdapter
+        layout={layout}
+        registry={registry}
+        renderers={renderers}
+        onChange={onChange}
+        onRemove={onRemove}
+        removeLabel={t("planningDashboard.removeWidget")}
+        getTitle={(definition) => t(definition.title as Parameters<typeof t>[0])}
+      />
+    );
+  }
   return (
-    <>
       <Dashboard
         layout={layout}
         registry={registry}
         renderers={renderers}
         editable={editing}
         removeLabel={t("planningDashboard.removeWidget")}
-        moveUpLabel={t("planningDashboard.moveUp")}
-        moveDownLabel={t("planningDashboard.moveDown")}
         errorLabel={t("planningDashboard.loadError")}
         onRemove={onRemove}
         onUpdate={onUpdate}
-        onMove={onMove}
         getTitle={(definition) => t(definition.title as Parameters<typeof t>[0])}
       />
-    </>
   );
 }
