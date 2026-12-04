@@ -159,9 +159,8 @@ function CalendarContent({
         event.user?.id === selectedUserId ||
         (event.responsibilities?.some((r) =>
           r.assignees.some(
-            (a) =>
-              a.memberId === selectedUserId ||
-              a.name.toLowerCase() === selectedUserId.toLowerCase(),
+          (assignee) =>
+            assignee.type === "member" && assignee.memberId === selectedUserId,
           ),
         ) ??
           false)
