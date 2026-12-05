@@ -354,4 +354,33 @@ describe("responsibility planning — exclusive responsibilities", () => {
 
     assert.deepEqual(result.memberIds, ["mem-b", "mem-c"]);
   });
+
+  it("reports an all-excluded pool separately from unavailability", () => {
+    const excluded = suggestAssignment({
+      definition: definition({ strategy: "all" }),
+      pool: {
+        members: [{ memberId: "mem-a", teamIds: [] }],
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: { date: "2026-08-02", type: "service" },
+      history: [],
+      unavailableMemberIds: [],
+      excludedMemberIds: ["mem-a"],
+    });
+    assert.equal(excluded.reason, "all_excluded");
+
+    const unavailable = suggestAssignment({
+      definition: definition({ strategy: "all" }),
+      pool: {
+        members: [{ memberId: "mem-a", teamIds: [] }],
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: { date: "2026-08-02", type: "service" },
+      history: [],
+      unavailableMemberIds: ["mem-a"],
+    });
+    assert.equal(unavailable.reason, "all_unavailable");
+  });
 });

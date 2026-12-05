@@ -41,6 +41,7 @@ export interface StrategyContext {
   event: ResponsibilityStrategyEvent;
   history: ResponsibilityHistoryEntry[];
   unavailableMemberIds: string[];
+  excludedMemberIds?: string[];
 }
 
 export interface StrategyResult {
@@ -144,16 +145,39 @@ const manualStrategy: DelegationStrategy = {
   resolve: () => ({ memberIds: [], reason: "manual" }),
 };
 
+function exclusionReason(
+  pool: ResolvedPool,
+  unavailableMemberIds: string[],
+  excludedMemberIds: string[],
+): "all_excluded" | "all_unavailable" {
+  const unavailable = new Set(unavailableMemberIds);
+  const excluded = new Set(excludedMemberIds);
+  const exclusionIsSoleBlocker =
+    pool.members.some(
+      (member) => !unavailable.has(member.memberId) && excluded.has(member.memberId),
+    ) &&
+    pool.members.every(
+      (member) => !unavailable.has(member.memberId) || excluded.has(member.memberId),
+    );
+  return exclusionIsSoleBlocker ? "all_excluded" : "all_unavailable";
+}
+
 const allStrategy: DelegationStrategy = {
   id: "all",
   labelKey: "responsibility.strategy.all",
-  resolve: ({ pool, unavailableMemberIds }) => {
+  resolve: ({ pool, unavailableMemberIds, excludedMemberIds }) => {
     if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
     const unavailable = new Set(unavailableMemberIds);
+    const excluded = new Set(excludedMemberIds ?? []);
     const memberIds = pool.members
       .map((member) => member.memberId)
-      .filter((memberId) => !unavailable.has(memberId));
-    if (memberIds.length === 0) return { memberIds: [], reason: "all_unavailable" };
+      .filter((memberId) => !unavailable.has(memberId) && !excluded.has(memberId));
+    if (memberIds.length === 0) {
+      return {
+        memberIds: [],
+        reason: exclusionReason(pool, unavailableMemberIds, excludedMemberIds ?? []),
+      };
+    }
     return { memberIds, reason: "all" };
   },
 };
@@ -161,14 +185,20 @@ const allStrategy: DelegationStrategy = {
 const rotateStrategy: DelegationStrategy = {
   id: "rotate",
   labelKey: "responsibility.strategy.rotate",
-  resolve: ({ definition, pool, history, unavailableMemberIds }) => {
+  resolve: ({ definition, pool, history, unavailableMemberIds, excludedMemberIds }) => {
     if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
 
     const unavailable = new Set(unavailableMemberIds);
+    const excluded = new Set(excludedMemberIds ?? []);
     const available = pool.members
       .map((member) => member.memberId)
-      .filter((memberId) => !unavailable.has(memberId));
-    if (available.length === 0) return { memberIds: [], reason: "all_unavailable" };
+      .filter((memberId) => !unavailable.has(memberId) && !excluded.has(memberId));
+    if (available.length === 0) {
+      return {
+        memberIds: [],
+        reason: exclusionReason(pool, unavailableMemberIds, excludedMemberIds ?? []),
+      };
+    }
 
     const rawCount = definition.strategyConfig?.count;
     const requested = typeof rawCount === "number" && Number.isFinite(rawCount) ? rawCount : 1;
@@ -220,7 +250,7 @@ const rotateStrategy: DelegationStrategy = {
 const fixedStrategy: DelegationStrategy = {
   id: "fixed",
   labelKey: "responsibility.strategy.fixed",
-  resolve: ({ definition, pool, unavailableMemberIds }) => {
+  resolve: ({ definition, pool, unavailableMemberIds, excludedMemberIds }) => {
     const memberId = definition.strategyConfig.memberId;
     if (typeof memberId !== "string" || !memberId) {
       return { memberIds: [], reason: "fixed_member_missing" };
@@ -230,6 +260,9 @@ const fixedStrategy: DelegationStrategy = {
     }
     if (unavailableMemberIds.includes(memberId)) {
       return { memberIds: [], reason: "fixed_member_unavailable" };
+    }
+    if (excludedMemberIds?.includes(memberId)) {
+      return { memberIds: [], reason: "fixed_member_excluded" };
     }
     return { memberIds: [memberId], reason: "fixed" };
   },
@@ -259,13 +292,14 @@ function periodIndex(eventDate: string, anchorDate: string, period: unknown, int
 const periodRotateStrategy: DelegationStrategy = {
   id: "periodRotate",
   labelKey: "responsibility.strategy.periodRotate",
-  resolve: ({ definition, pool, event, unavailableMemberIds }) => {
+  resolve: ({ definition, pool, event, unavailableMemberIds, excludedMemberIds }) => {
     if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
     const config = definition.strategyConfig;
     const anchorDate = typeof config.anchorDate === "string" ? config.anchorDate : "";
     const index = periodIndex(event.date, anchorDate, config.period, config.interval);
     if (index === null) return { memberIds: [], reason: "invalid_period" };
     const unavailable = new Set(unavailableMemberIds);
+    const excluded = new Set(excludedMemberIds ?? []);
     const eligible = new Set(pool.members.map((member) => member.memberId));
     const configuredSequence = Array.isArray(config.sequence)
       ? config.sequence.filter(
@@ -280,6 +314,9 @@ const periodRotateStrategy: DelegationStrategy = {
     const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
     if (unavailable.has(memberId)) {
       return { memberIds: [], reason: "period_member_unavailable" };
+    }
+    if (excluded.has(memberId)) {
+      return { memberIds: [], reason: "period_member_excluded" };
     }
     return { memberIds: [memberId], reason: "period_rotate" };
   },
@@ -343,16 +380,12 @@ export function suggestAssignment(input: {
   const strategyConfig = rule?.strategyConfig ?? input.definition.strategyConfig;
   const resolvedRulePool = rule?.pool ? input.resolveRulePool?.(rule) : undefined;
   const allowedMemberIds = new Set(input.pool.members.map((member) => member.memberId));
-  const basePool = resolvedRulePool
+  const pool = resolvedRulePool
     ? {
         ...resolvedRulePool,
         members: resolvedRulePool.members.filter((member) => allowedMemberIds.has(member.memberId)),
       }
     : input.pool;
-  const excluded = new Set(input.excludedMemberIds ?? []);
-  const pool = excluded.size
-    ? { ...basePool, members: basePool.members.filter((member) => !excluded.has(member.memberId)) }
-    : basePool;
   const strategy = getDelegationStrategy(strategyId);
   const result = strategy.resolve({
     definition: { ...input.definition, strategy: strategyId, strategyConfig },
@@ -360,6 +393,7 @@ export function suggestAssignment(input: {
     event: input.event,
     history: input.history,
     unavailableMemberIds: input.unavailableMemberIds ?? [],
+    excludedMemberIds: input.excludedMemberIds ?? [],
   });
   const avoidTogether = Array.isArray(strategyConfig.avoidTogether)
     ? strategyConfig.avoidTogether.filter(

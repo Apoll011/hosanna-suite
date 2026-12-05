@@ -261,6 +261,23 @@ function applyAvoidTogether(memberIds: string[], config: ResponsibilityStrategyC
   return selected;
 }
 
+function exclusionReason(
+  pool: ResolvedPool,
+  unavailableMemberIds: string[],
+  excludedMemberIds: string[],
+): "all_excluded" | "all_unavailable" {
+  const unavailable = new Set(unavailableMemberIds);
+  const excluded = new Set(excludedMemberIds);
+  const exclusionIsSoleBlocker =
+    pool.members.some(
+      (member) => !unavailable.has(member.memberId) && excluded.has(member.memberId),
+    ) &&
+    pool.members.every(
+      (member) => !unavailable.has(member.memberId) || excluded.has(member.memberId),
+    );
+  return exclusionIsSoleBlocker ? "all_excluded" : "all_unavailable";
+}
+
 function resolveStrategy(input: {
   strategy: DelegationStrategyId;
   config: ResponsibilityStrategyConfig;
@@ -268,16 +285,23 @@ function resolveStrategy(input: {
   event: Pick<PlanningEvent, "date">;
   history: Array<{ date: string; memberIds: string[] }>;
   unavailableMemberIds: string[];
+  excludedMemberIds: string[];
 }): { memberIds: string[]; reason: string } {
-  const { strategy, config, pool, event, history, unavailableMemberIds } = input;
+  const { strategy, config, pool, event, history, excludedMemberIds } = input;
+  const unavailable = new Set(input.unavailableMemberIds);
+  const excluded = new Set(excludedMemberIds);
   if (strategy === "manual") return { memberIds: [], reason: "manual" };
   if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
 
-  const unavailable = new Set(unavailableMemberIds);
   const available = pool.members
     .map((member) => member.memberId)
-    .filter((memberId) => !unavailable.has(memberId));
-  if (available.length === 0) return { memberIds: [], reason: "all_unavailable" };
+    .filter((memberId) => !unavailable.has(memberId) && !excluded.has(memberId));
+  if (available.length === 0) {
+    return {
+      memberIds: [],
+      reason: exclusionReason(pool, input.unavailableMemberIds, excludedMemberIds),
+    };
+  }
 
   if (strategy === "all") {
     return { memberIds: applyAvoidTogether(available, config), reason: "all" };
@@ -293,6 +317,9 @@ function resolveStrategy(input: {
     }
     if (unavailable.has(memberId)) {
       return { memberIds: [], reason: "fixed_member_unavailable" };
+    }
+    if (excluded.has(memberId)) {
+      return { memberIds: [], reason: "fixed_member_excluded" };
     }
     return { memberIds: [memberId], reason: "fixed" };
   }
@@ -315,6 +342,9 @@ function resolveStrategy(input: {
     const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
     if (unavailable.has(memberId)) {
       return { memberIds: [], reason: "period_member_unavailable" };
+    }
+    if (excluded.has(memberId)) {
+      return { memberIds: [], reason: "period_member_excluded" };
     }
     return { memberIds: [memberId], reason: "period_rotate" };
   }
@@ -356,16 +386,12 @@ export function suggestAssignment(input: {
   const strategy = parseStrategy(input.rule?.strategy ?? input.definition.strategy);
   const config = parseStrategyConfig(input.rule?.strategyConfig ?? input.definition.strategyConfig);
   const allowed = new Set(input.pool.members.map((member) => member.memberId));
-  const basePool = input.rulePool
+  const pool = input.rulePool
     ? {
         ...input.rulePool,
         members: input.rulePool.members.filter((member) => allowed.has(member.memberId)),
       }
     : input.pool;
-  const excluded = new Set(input.excludedMemberIds ?? []);
-  const pool = excluded.size
-    ? { ...basePool, members: basePool.members.filter((member) => !excluded.has(member.memberId)) }
-    : basePool;
   const result = resolveStrategy({
     strategy,
     config,
@@ -373,6 +399,7 @@ export function suggestAssignment(input: {
     event: input.event,
     history: input.history,
     unavailableMemberIds: input.unavailableMemberIds,
+    excludedMemberIds: input.excludedMemberIds ?? [],
   });
   return {
     ...result,

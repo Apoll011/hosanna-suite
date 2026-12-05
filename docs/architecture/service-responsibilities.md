@@ -328,6 +328,11 @@ same multi-person suggestion. It applies to both `all` and `rotate`, at the
 definition default or on a matching conditional rule. The resolver never
 returns both members of a pair; it may return fewer people than requested.
 
+Suggestion reasons keep unavailability and cross-responsibility exclusions
+separate: `all_unavailable` and `*_unavailable` mean blockouts or conflicts,
+while `all_excluded`, `fixed_member_excluded`, and `period_member_excluded`
+mean an `incompatibleDefinitionIds` pair removed every candidate.
+
 Rotation history remains derived from confirmed event assignments. Suggestions
 are transient, and a leader must confirm them. Confirmed assignments retain
 their member and strategy provenance as event snapshots; later rule edits do

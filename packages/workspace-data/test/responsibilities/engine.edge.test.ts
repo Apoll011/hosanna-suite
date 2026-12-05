@@ -242,7 +242,10 @@ describe("rotate strategy", () => {
   it("treats invalid counts as one person", () => {
     for (const count of [-3, 0, Number.NaN, Number.POSITIVE_INFINITY, "2"]) {
       const result = suggestAssignment({
-        definition: { ...baseDefinition, strategyConfig: { count } },
+        definition: {
+          ...baseDefinition,
+          strategyConfig: { count } as Record<string, unknown>,
+        },
         pool: pool(["member-a", "member-b"]),
         event: EVENT,
         history: [],
@@ -368,6 +371,18 @@ describe("period rotate strategy", () => {
     assert.deepEqual(suggestOn("2026-01-03"), ["member-a"]);
     assert.deepEqual(suggestOn("2026-01-04"), ["member-b"]);
     assert.deepEqual(suggestOn("2026-01-07"), ["member-a"]);
+  });
+
+  it("reports an excluded anchored person distinctly", () => {
+    const result = suggestAssignment({
+      definition: weeklyDefinition,
+      pool: pool(["member-a", "member-b"]),
+      event: { ...EVENT, date: "2026-01-04" },
+      history: [],
+      excludedMemberIds: ["member-a"],
+    });
+    assert.deepEqual(result.memberIds, []);
+    assert.equal(result.reason, "period_member_excluded");
   });
 
   it("returns explicit reasons for invalid configuration and unavailable picks", () => {
@@ -514,7 +529,7 @@ describe("assignment rules", () => {
 });
 
 describe("suggestion exclusions", () => {
-  it("skips excluded members in rotate, all, and period rotate", () => {
+  it("skips excluded members in rotate and all", () => {
     const rotate = suggestAssignment({
       definition: baseDefinition,
       pool: pool(["member-a", "member-b"]),
@@ -532,30 +547,48 @@ describe("suggestion exclusions", () => {
       excludedMemberIds: ["member-a"],
     });
     assert.deepEqual(all.memberIds, ["member-b"]);
-
-    const period = suggestAssignment({
-      definition: {
-        ...baseDefinition,
-        strategy: "periodRotate",
-        strategyConfig: { period: "month", interval: 1, anchorDate: "2026-01-01" },
-      },
-      pool: pool(["member-a", "member-b"]),
-      event: EVENT,
-      history: [],
-      excludedMemberIds: ["member-b"],
-    });
-    assert.deepEqual(period.memberIds, ["member-a"]);
   });
 
-  it("returns nobody when everyone is excluded", () => {
-    const result = suggestAssignment({
+  it("reports exclusions separately from unavailable people", () => {
+    const excluded = suggestAssignment({
       definition: { ...baseDefinition, strategy: "all" },
       pool: pool(["member-a"]),
       event: EVENT,
       history: [],
       excludedMemberIds: ["member-a"],
     });
-    assert.deepEqual(result.memberIds, []);
+    assert.deepEqual(excluded.memberIds, []);
+    assert.equal(excluded.reason, "all_excluded");
+
+    const unavailable = suggestAssignment({
+      definition: { ...baseDefinition, strategy: "all" },
+      pool: pool(["member-a"]),
+      event: EVENT,
+      history: [],
+      unavailableMemberIds: ["member-a"],
+    });
+    assert.equal(unavailable.reason, "all_unavailable");
+  });
+
+  it("distinguishes exclusion from unavailability in rotate", () => {
+    const excluded = suggestAssignment({
+      definition: baseDefinition,
+      pool: pool(["member-a", "member-b"]),
+      event: EVENT,
+      history: [],
+      excludedMemberIds: ["member-a", "member-b"],
+    });
+    assert.equal(excluded.reason, "all_excluded");
+
+    const mixed = suggestAssignment({
+      definition: baseDefinition,
+      pool: pool(["member-a", "member-b"]),
+      event: EVENT,
+      history: [],
+      unavailableMemberIds: ["member-a"],
+      excludedMemberIds: ["member-b"],
+    });
+    assert.equal(mixed.reason, "all_unavailable");
   });
 
   it("never assigns an excluded fixed person", () => {
@@ -571,6 +604,7 @@ describe("suggestion exclusions", () => {
       excludedMemberIds: ["member-a"],
     });
     assert.deepEqual(result.memberIds, []);
+    assert.equal(result.reason, "fixed_member_excluded");
   });
 });
 
@@ -819,10 +853,7 @@ describe("conflict detection", () => {
   it("reports every exclusive partner that holds a selected member", () => {
     const event = {
       ...targetEvent,
-      responsibilities: [
-        assignment("sermon", ["member-a"]),
-        assignment("leader", ["member-b"]),
-      ],
+      responsibilities: [assignment("sermon", ["member-a"]), assignment("leader", ["member-b"])],
     };
     const conflicts = findAssignmentConflicts(
       [event],
