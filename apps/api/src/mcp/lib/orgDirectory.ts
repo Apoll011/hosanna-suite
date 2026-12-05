@@ -20,11 +20,18 @@ export type OrgAssignee = {
   avatarUrl?: string;
   /** True when there is no memberId (external / guest name). */
   unlinked?: boolean;
+  type?: "member" | "external";
+  notified?: boolean;
 };
 
 export type OrgResponsibility = {
   id: string;
-  categoryId: string;
+  /** Legacy category slug. Prefer definitionId for the responsibility system. */
+  categoryId?: string;
+  definitionId?: string;
+  ruleId?: string;
+  source?: string;
+  status?: "pending" | "accepted" | "declined";
   assignees: OrgAssignee[];
 };
 
@@ -500,9 +507,26 @@ export async function getOrganization(ctx: McpContext) {
         color: c.color,
       }));
 
-  const memberCount = await prisma.member.count({
-    where: { organizationId: ctx.orgId },
-  });
+  const [memberCount, responsibilities] = await Promise.all([
+    prisma.member.count({
+      where: { organizationId: ctx.orgId },
+    }),
+    prisma.responsibilityDefinition.findMany({
+      where: { orgId: ctx.orgId, archivedAt: null },
+      select: {
+        id: true,
+        label: true,
+        icon: true,
+        color: true,
+        strategy: true,
+        teamIds: true,
+        memberIds: true,
+        sortOrder: true,
+      },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      take: 200,
+    }),
+  ]);
 
   return {
     organization: {
@@ -515,35 +539,103 @@ export async function getOrganization(ctx: McpContext) {
       locale,
       timezone: meta.settings?.general?.timezone ?? "Europe/Lisbon",
       responsibilityCategories: categories,
+      responsibilities,
       memberCount,
       createdAt: org.createdAt.toISOString(),
     },
   };
 }
 
-/** Normalize responsibilities for agenda create/update. */
+/** Teams for responsibility pools and assignment rules. */
+export async function listTeams(ctx: McpContext) {
+  const teams = await prisma.team.findMany({
+    where: { organizationId: ctx.orgId },
+    select: {
+      id: true,
+      name: true,
+      createdAt: true,
+      teammembers: {
+        select: {
+          userId: true,
+          user: { select: { name: true, email: true } },
+        },
+      },
+    },
+    orderBy: { name: "asc" },
+    take: 200,
+  });
+  const members = await prisma.member.findMany({
+    where: { organizationId: ctx.orgId },
+    select: { id: true, userId: true },
+  });
+  const memberIdByUserId = new Map(members.map((member) => [member.userId, member.id]));
+
+  return {
+    teams: teams.map((team) => ({
+      id: team.id,
+      name: team.name,
+      memberCount: team.teammembers.length,
+      members: team.teammembers.map((entry) => ({
+        memberId: memberIdByUserId.get(entry.userId) ?? null,
+        userId: entry.userId,
+        name: entry.user.name,
+        email: entry.user.email,
+      })),
+      memberIds: team.teammembers
+        .map((entry) => memberIdByUserId.get(entry.userId))
+        .filter((memberId): memberId is string => Boolean(memberId)),
+      createdAt: team.createdAt.toISOString(),
+    })),
+    count: teams.length,
+  };
+}
+
+/** Normalize responsibilities for agenda create/update. Accepts legacy categoryId and definitionId. */
 export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
   if (!Array.isArray(input)) return [];
   const out: OrgResponsibility[] = [];
   for (const raw of input) {
     if (!raw || typeof raw !== "object") continue;
     const r = raw as Record<string, unknown>;
+    const definitionId = typeof r.definitionId === "string" ? r.definitionId.trim() : "";
     const categoryId = typeof r.categoryId === "string" ? r.categoryId.trim() : "";
-    if (!categoryId) continue;
+    if (!definitionId && !categoryId) continue;
     const assigneesRaw = Array.isArray(r.assignees) ? r.assignees : [];
     const assignees: OrgAssignee[] = [];
     for (const a of assigneesRaw) {
       if (!a || typeof a !== "object") continue;
       const asg = a as Record<string, unknown>;
-      const name = typeof asg.name === "string" ? asg.name.trim() : "";
-      if (!name) continue;
       const id = typeof asg.id === "string" && asg.id.trim() ? asg.id.trim() : randomUUID();
+      const notified = typeof asg.notified === "boolean" ? asg.notified : undefined;
       const memberId =
         typeof asg.memberId === "string" && asg.memberId.trim() ? asg.memberId.trim() : undefined;
+      const name = typeof asg.name === "string" ? asg.name.trim() : "";
+
+      if (definitionId) {
+        if (memberId) {
+          assignees.push({
+            id,
+            name: name || memberId,
+            memberId,
+            type: "member",
+            ...(notified !== undefined ? { notified } : {}),
+          });
+        } else if (name) {
+          assignees.push({
+            id,
+            name,
+            type: "external",
+            unlinked: true,
+            ...(notified !== undefined ? { notified } : {}),
+          });
+        }
+        continue;
+      }
+
+      if (!name) continue;
       const avatarUrl = typeof asg.avatarUrl === "string" ? asg.avatarUrl : undefined;
       const unlinked =
         asg.unlinked === true || (!memberId && asg.unlinked !== false) ? true : undefined;
-      // Persist unlinked when there is no memberId (external / name-only assignee).
       assignees.push({
         id,
         name,
@@ -551,6 +643,17 @@ export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
         avatarUrl,
         ...(memberId ? {} : { unlinked: unlinked ?? true }),
       });
+    }
+    if (definitionId) {
+      out.push({
+        id: typeof r.id === "string" && r.id.trim() ? r.id.trim() : randomUUID(),
+        definitionId,
+        ...(typeof r.ruleId === "string" && r.ruleId.trim() ? { ruleId: r.ruleId.trim() } : {}),
+        source: typeof r.source === "string" && r.source.trim() ? r.source.trim() : "manual",
+        status: r.status === "accepted" || r.status === "declined" ? r.status : "pending",
+        assignees,
+      });
+      continue;
     }
     out.push({
       id: typeof r.id === "string" && r.id.trim() ? r.id.trim() : randomUUID(),

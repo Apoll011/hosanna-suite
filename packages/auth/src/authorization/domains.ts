@@ -17,6 +17,8 @@ export type DomainId =
   | "library.folder"
   | "library.collection"
   | "library.agenda"
+  | "planning.responsibility"
+  | "planning.availability"
   | "platform.settings"
   | "platform.ai"
   | "platform.billing"
@@ -76,6 +78,18 @@ export const DOMAINS: readonly DomainDefinition[] = [
     permissionResource: "agenda",
     app: "planning",
     title: "Agenda",
+  },
+  {
+    id: "planning.responsibility",
+    permissionResource: "responsibility",
+    app: "planning",
+    title: "Responsibilities",
+  },
+  {
+    id: "planning.availability",
+    permissionResource: "availability",
+    app: "planning",
+    title: "Availability",
   },
   {
     id: "platform.settings",

@@ -29,6 +29,7 @@ const en = {
     folder: "This folder was modified by someone else since you last loaded it.",
     service: "This service was modified by someone else since you last loaded it.",
     responsibility: "This responsibility was modified by someone else since you last loaded it.",
+    availability: "This availability entry was modified by someone else since you last loaded it.",
   },
 
   // ── songs ───────────────────────────────────────────────────────────────
@@ -51,6 +52,14 @@ const en = {
 
   responsibility: {
     not_found: "The responsibility does not exist.",
+  },
+
+  availability: {
+    not_found: "The availability blockout does not exist.",
+    member_not_found: "That member does not belong to this organization.",
+    not_a_member: "You are not a member of this organization.",
+    forbidden: "You do not have permission to manage this member's availability.",
+    invalid_range: "The end date must be on or after the start date.",
   },
 
   // ── service notes ───────────────────────────────────────────────────────

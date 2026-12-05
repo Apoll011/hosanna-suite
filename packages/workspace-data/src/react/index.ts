@@ -9,6 +9,7 @@ export {
 } from "./context";
 export { useAgenda, type UseAgendaReturn } from "./hooks/useAgenda";
 export { useResponsibilities } from "./hooks/useResponsibilities";
+export { useAvailability } from "./hooks/useAvailability";
 export type { SuggestAssignmentsResult } from "./hooks/useAgenda";
 export { useAgendaNotifications, type PendingUpdateChanges } from "./hooks/useAgendaNotifications";
 export {

@@ -8,10 +8,13 @@
 
 import { permissionsForDomain } from "@hosanna/auth";
 import type { LogosToolFactory } from "@hosanna/logos-ai/tools";
+import { registerAgendaResponsibilityTools } from "../tools/agendaResponsibilities.js";
+import { registerAvailabilityTools } from "../tools/availability.js";
 import { registerChordProTools } from "../tools/chordpro.js";
 import { registerDiscoveryTools } from "../tools/discovery.js";
 import { registerLibraryTools } from "../tools/library.js";
 import { registerOrgTools } from "../tools/org.js";
+import { registerResponsibilityTools } from "../tools/responsibilities.js";
 import { registerServiceTools } from "../tools/services.js";
 import { registerSongTools } from "../tools/songs.js";
 import { captureMcpTools } from "./captureTools.js";
@@ -36,8 +39,11 @@ const songFactory = createLogosToolFactory([
 const serviceFactory = captureMcpTools(registerServiceTools, "suite");
 const libraryFactory = createLogosToolFactory([
   captureMcpTools(registerLibraryTools, "suite"),
+  captureMcpTools(registerAgendaResponsibilityTools, "suite"),
   libraryBatchToolFactory,
 ]);
+const responsibilityFactory = captureMcpTools(registerResponsibilityTools, "suite");
+const availabilityFactory = captureMcpTools(registerAvailabilityTools, "suite");
 const platformFactory = createLogosToolFactory([
   discoveryFactory,
   embeddedUiToolFactory,
@@ -119,6 +125,28 @@ function serviceToolGates(): McpToolGate[] {
   });
 }
 
+function responsibilityToolGates(): McpToolGate[] {
+  return toolNames(responsibilityFactory).map((name) => {
+    if (name === "responsibilities_list" || name === "responsibilities_get") {
+      return { name, permission: "responsibility.access" };
+    }
+    if (name === "responsibilities_create") {
+      return { name, permission: "responsibility.create", requiresEntitlement: true };
+    }
+    if (name === "responsibilities_archive") {
+      return { name, permission: "responsibility.delete", requiresEntitlement: true };
+    }
+    return { name, permission: "responsibility.update", requiresEntitlement: true };
+  });
+}
+
+function availabilityToolGates(): McpToolGate[] {
+  return toolNames(availabilityFactory).map((name) => ({
+    name,
+    permission: "availability.self" as const,
+  }));
+}
+
 function libraryToolGates(): McpToolGate[] {
   return toolNames(libraryFactory).map((name): McpToolGate => {
     if (name.startsWith("folders_")) {
@@ -141,7 +169,7 @@ function libraryToolGates(): McpToolGate[] {
       return { name, permission: "collection.update", requiresEntitlement: true };
     }
     if (name.startsWith("agenda_")) {
-      if (name === "agenda_list" || name === "agenda_get")
+      if (name === "agenda_list" || name === "agenda_get" || name === "agenda_assignment_suggest")
         return { name, permission: "agenda.access" };
       if (name === "agenda_create")
         return { name, permission: "agenda.create", requiresEntitlement: true };
@@ -252,6 +280,26 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
     app: "music",
     toolFactory: libraryFactory,
     resources: ["hosanna://domain/library"],
+  },
+  {
+    id: "planning.responsibility",
+    title: "Responsibilities",
+    permissions: permissionsForDomain("planning.responsibility"),
+    tools: responsibilityToolGates(),
+    app: "planning",
+    toolFactory: responsibilityFactory,
+    resources: ["hosanna://domain/responsibilities"],
+    skills: ["hosanna://skills/responsibilities-availability"],
+  },
+  {
+    id: "planning.availability",
+    title: "Availability",
+    permissions: permissionsForDomain("planning.availability"),
+    tools: availabilityToolGates(),
+    app: "planning",
+    toolFactory: availabilityFactory,
+    resources: ["hosanna://domain/availability"],
+    skills: ["hosanna://skills/responsibilities-availability"],
   },
 ];
 

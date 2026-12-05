@@ -201,6 +201,9 @@ importers:
       '@hosanna/cache':
         specifier: workspace:*
         version: link:../../packages/cache
+      '@hosanna/calendar':
+        specifier: workspace:*
+        version: link:../../packages/calendar
       '@hosanna/dashboard':
         specifier: workspace:*
         version: link:../../packages/dashboard

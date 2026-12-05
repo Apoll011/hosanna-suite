@@ -57,9 +57,6 @@ const FieldLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <label className="block text-label ml-1 mb-1.5">{children}</label>
 );
 
-const fieldInputClass =
-  "w-full h-11 pl-10 pr-3 bg-m3-sidebar border border-m3-border rounded-md text-sm font-semibold focus:outline-none focus:border-m3-primary transition-colors";
-
 /** Small icon-only round button, used for steppers and dismiss actions. */
 const IconButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -485,6 +482,7 @@ interface AddResponsibilityModalProps {
   categories: ResponsibilityCategory[];
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
+  unavailableMemberIds?: string[];
   onSubmit: (definitionId: string, assignees: Assignee[]) => void;
 }
 
@@ -494,6 +492,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   categories,
   existingCategoryIds,
   manualSuggestions,
+  unavailableMemberIds,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -592,6 +591,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
                 onChange={setAssignees}
                 manualSuggestions={manualSuggestions}
                 eligibleMemberIds={eligibleMemberIds}
+                unavailableMemberIds={unavailableMemberIds}
               />
             </section>
           </>
@@ -617,6 +617,7 @@ interface EditAssigneesModalProps {
   assignees: Assignee[];
   manualSuggestions?: Assignee[];
   eligibleMemberIds: string[];
+  unavailableMemberIds?: string[];
   onSubmit: (assignees: Assignee[]) => void;
 }
 
@@ -627,6 +628,7 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
   assignees,
   manualSuggestions,
   eligibleMemberIds,
+  unavailableMemberIds,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -703,6 +705,7 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
             onChange={setValue}
             manualSuggestions={manualSuggestions}
             eligibleMemberIds={eligibleMemberIds}
+            unavailableMemberIds={unavailableMemberIds}
           />
         </div>
         <footer className="flex justify-end gap-2 border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">

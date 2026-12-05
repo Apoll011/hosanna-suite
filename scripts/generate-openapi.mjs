@@ -74,6 +74,9 @@ const doc = {
     "/responsibilities": apiDoc.paths["/responsibilities"],
     "/responsibilities/reorder": apiDoc.paths["/responsibilities/reorder"],
     "/responsibilities/{id}": apiDoc.paths["/responsibilities/{id}"],
+    "/availability": apiDoc.paths["/availability"],
+    "/availability/settings": apiDoc.paths["/availability/settings"],
+    "/availability/{id}": apiDoc.paths["/availability/{id}"],
     "/annotation/services/{serviceId}/songs/{songId}/annotation":
       apiDoc.paths["/annotation/services/{serviceId}/songs/{songId}/annotation"],
     "/replication/{collection}/pull": apiDoc.paths["/replication/{collection}/pull"],
@@ -133,6 +136,8 @@ const doc = {
       ResponsibilityDefinition: apiDoc.components.schemas.ResponsibilityDefinition,
       ResponsibilityAssignment: apiDoc.components.schemas.ResponsibilityAssignment,
       ResponsibilityAssignee: apiDoc.components.schemas.ResponsibilityAssignee,
+      AvailabilityBlockout: apiDoc.components.schemas.AvailabilityBlockout,
+      AvailabilitySettings: apiDoc.components.schemas.AvailabilitySettings,
       PlanPricing: authDoc.components.schemas.PlanPricing,
       BackupDocument: authDoc.components.schemas.BackupDocument,
       ReplicationCollection: apiDoc.components.schemas.ReplicationCollection,

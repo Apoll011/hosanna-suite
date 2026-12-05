@@ -131,7 +131,7 @@ describe("checkpoint storage", () => {
 
     assert.equal(await loadCheckpoint(config, "songs"), null);
 
-    const cp = { updatedAt: 1234, cursor: "abc" };
+    const cp = { id: "songs", updatedAt: 1234 };
     await saveCheckpoint(config, "songs", cp);
     assert.equal(store.get("cp_songs"), JSON.stringify(cp));
     assert.deepEqual(await loadCheckpoint(config, "songs"), cp);
@@ -147,7 +147,9 @@ describe("checkpoint storage", () => {
       },
     });
     assert.equal(await loadCheckpoint(throwing, "songs"), null);
-    await assert.doesNotReject(() => saveCheckpoint(throwing, "songs", { updatedAt: 1 }));
+    await assert.doesNotReject(() =>
+      saveCheckpoint(throwing, "songs", { id: "songs", updatedAt: 1 }),
+    );
     assert.equal(store.size, 1);
   });
 

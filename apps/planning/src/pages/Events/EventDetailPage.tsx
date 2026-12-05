@@ -111,7 +111,7 @@ export const EventDetailPage: React.FC = () => {
     return (
       (servicesQuery.data ?? []).find((service) => service.id === event.linkedServiceId) ?? null
     );
-  }, [event?.linkedServiceId, servicesQuery.data]);
+  }, [event, servicesQuery.data]);
 
   const timing = useMemo(
     () =>
@@ -155,7 +155,7 @@ export const EventDetailPage: React.FC = () => {
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
   const eventsPath = `${slugPrefix}/events`;
 
-  const responsibilities = event?.responsibilities ?? [];
+  const responsibilities = useMemo(() => event?.responsibilities ?? [], [event]);
   const assignedCount = responsibilities.filter((item) => item.assignees.length > 0).length;
   const assigneeList = useMemo(() => {
     const list: Assignee[] = [];
@@ -674,6 +674,7 @@ export const EventDetailPage: React.FC = () => {
           context="event"
           linkedServiceName={linkedService?.name ?? null}
           manualSuggestions={agenda.manualAssignees}
+          unavailableMemberIds={agenda.getUnavailableMemberIds(event.date)}
           onCreateEvent={async () => undefined}
           onAddResponsibility={async (categoryId, assignees) => {
             await agenda.addResponsibility(event.id, categoryId, assignees);

@@ -221,7 +221,13 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           ? [organizationSettings.services.defaultEventType]
           : []),
       ]),
-    [agenda.events, allEntries, organizationSettings.agenda.eventTypes, t],
+    [
+      agenda.events,
+      allEntries,
+      organizationSettings.agenda.eventTypes,
+      organizationSettings.services.defaultEventType,
+      t,
+    ],
   );
   const defaultEventType = resolveDefaultEventType(
     organizationSettings.services.defaultEventType,

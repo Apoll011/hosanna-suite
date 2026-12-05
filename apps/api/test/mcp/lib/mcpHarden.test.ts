@@ -91,6 +91,27 @@ describe("MCP harden — P0 name-only assignees", () => {
     assert.equal(responsibilities[0]!.assignees[0]!.memberId, "mem_123");
     assert.equal(responsibilities[0]!.assignees[0]!.unlinked, undefined);
   });
+
+  it("accepts responsibility definitionId assignments with linked and external assignees", () => {
+    const responsibilities = normalizeResponsibilities([
+      {
+        definitionId: "def-1",
+        ruleId: "sunday",
+        source: "auto:rotate",
+        status: "pending",
+        assignees: [{ memberId: "mem_123" }, { name: "Guest singer" }],
+      },
+    ]);
+    assert.equal(responsibilities[0]!.definitionId, "def-1");
+    assert.equal(responsibilities[0]!.categoryId, undefined);
+    assert.equal(responsibilities[0]!.ruleId, "sunday");
+    assert.equal(responsibilities[0]!.source, "auto:rotate");
+    assert.equal(responsibilities[0]!.status, "pending");
+    assert.equal(responsibilities[0]!.assignees.length, 2);
+    assert.equal(responsibilities[0]!.assignees[1]!.name, "Guest singer");
+    assert.equal(responsibilities[0]!.assignees[1]!.type, "external");
+    assert.equal(responsibilities[0]!.assignees[1]!.unlinked, true);
+  });
 });
 
 describe("MCP harden — P4 relevance + P5 key + P6 duplicates + P8 transpose", () => {

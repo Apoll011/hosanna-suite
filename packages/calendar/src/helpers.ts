@@ -229,6 +229,14 @@ export function getVisibleHours(visibleHours: TVisibleHours, singleDayEvents: Ag
 
 // ================ Month view helper functions ================ //
 
+export function getMonthGridDateRange(month: Date, weekStartsOn = 0): { from: string; to: string } {
+  const cells = getCalendarCells(startOfMonth(month), weekStartsOn);
+  return {
+    from: format(cells[0]!.date, "yyyy-MM-dd"),
+    to: format(cells[cells.length - 1]!.date, "yyyy-MM-dd"),
+  };
+}
+
 export function getCalendarCells(selectedDate: Date, weekStartsOn = 0): ICalendarCell[] {
   const currentYear = selectedDate.getFullYear();
   const currentMonth = selectedDate.getMonth();

@@ -274,6 +274,41 @@ export interface AgendaEvent {
   purgeAt?: string | null;
 }
 
+export type AvailabilityRecurrence = "none" | "weekly" | "monthlyNthWeekday";
+
+export interface AvailabilityRecurrenceConfig {
+  /** 0 = Sunday … 6 = Saturday. Used by weekly recurrence. */
+  weekdays?: number[];
+  /** 1–5, or -1 for the last occurrence. Used by monthlyNthWeekday. */
+  nth?: number;
+  /** 0 = Sunday … 6 = Saturday. Used by monthlyNthWeekday. */
+  weekday?: number;
+  /** Last date the recurrence may occur, inclusive. */
+  until?: string;
+}
+
+export interface AvailabilityBlockout {
+  id: string;
+  memberId: string;
+  recurrence: AvailabilityRecurrence;
+  recurrenceConfig: AvailabilityRecurrenceConfig;
+  startDate: string;
+  endDate: string;
+  reason?: string | null;
+  createdById?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type AvailabilityConflictBehavior = "warn" | "block";
+
+export interface AvailabilitySettings {
+  memberId: string;
+  conflictBehavior: AvailabilityConflictBehavior;
+  conflictNotifications: boolean;
+  updatedAt?: string | null;
+}
+
 export interface SyncStatusResponse {
   versionHash: string;
   timestamp: string;

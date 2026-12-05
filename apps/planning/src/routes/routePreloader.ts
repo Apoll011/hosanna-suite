@@ -85,6 +85,9 @@ export const ServiceDetailPage = lazyImport(() =>
 export const TrashPage = lazyImport(() =>
   import("../pages/TrashPage").then((m) => ({ default: m.TrashPage })),
 );
+export const AvailabilityPage = lazyImport(() =>
+  import("../pages/AvailabilityPage").then((m) => ({ default: m.AvailabilityPage })),
+);
 export const AnalyticsPage = lazyImport(() =>
   import("../pages/AnalyticsPage").then((m) => ({ default: m.AnalyticsPage })),
 );
@@ -99,6 +102,7 @@ export type PlanningPreloadRoute =
   | "event-detail"
   | "services"
   | "service-detail"
+  | "availability"
   | "analytics"
   | "trash"
   | "settings";
@@ -132,6 +136,12 @@ const routePreloaders: Array<{
     pattern: /\/services(\/|\?|#|$)/,
     preload: () => ServicesPage.preload(),
     isPreloaded: () => ServicesPage.isPreloaded(),
+  },
+  {
+    id: "availability",
+    pattern: /\/availability(\/|\?|#|$)/,
+    preload: () => AvailabilityPage.preload(),
+    isPreloaded: () => AvailabilityPage.isPreloaded(),
   },
   {
     id: "analytics",

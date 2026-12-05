@@ -16,7 +16,7 @@ import { CifraResult } from "@hosanna/workspace-data/types";
 import { getCifra } from "@/src/utils";
 import { ConversionResult, convertToChordProDetailed } from "@hosanna/chordpro";
 import { Check, Copy, FileText, Globe, Undo2 } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 
 type ImportTab = "online" | "raw";
 
@@ -60,9 +60,21 @@ export const ThirdPartyProvidersModal: React.FC<ThirdPartyProvidersModalProps> =
   const [previewText, setPreviewText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const urlInputRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
+
   const providers = useMemo(() => getOnlineChordProviders(), []);
   const providerNames = useMemo(() => getProviderNames(), []);
   const placeholderUrl = useMemo(() => getProviderPlaceholder(), []);
+
+  useEffect(() => {
+    if (!isOpen || previewText !== null) return;
+    const frame = requestAnimationFrame(() => {
+      if (activeTab === "online") urlInputRef.current?.focus();
+      else titleInputRef.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, isOpen, previewText]);
 
   const detectedOnlineProvider = useMemo(() => {
     if (!urlInput.trim()) return null;
@@ -326,6 +338,7 @@ export const ThirdPartyProvidersModal: React.FC<ThirdPartyProvidersModalProps> =
                   )}
                 </div>
                 <input
+                  ref={urlInputRef}
                   type="url"
                   value={urlInput}
                   onChange={(e) => {
@@ -334,7 +347,6 @@ export const ThirdPartyProvidersModal: React.FC<ThirdPartyProvidersModalProps> =
                   }}
                   placeholder={placeholderUrl}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-m3-border bg-m3-sidebar/50 text-m3-text focus:outline-none focus:ring-2 focus:ring-m3-primary"
-                  autoFocus
                 />
               </div>
 
@@ -400,6 +412,7 @@ export const ThirdPartyProvidersModal: React.FC<ThirdPartyProvidersModalProps> =
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
+                  ref={titleInputRef}
                   label={t("modals.songTitle")}
                   value={songTitle}
                   onChange={(e) => {
@@ -408,7 +421,6 @@ export const ThirdPartyProvidersModal: React.FC<ThirdPartyProvidersModalProps> =
                   }}
                   placeholder={t("modals.songTitlePlaceholder")}
                   required
-                  autoFocus
                 />
                 <Input
                   label={t("modals.artist")}

@@ -9,6 +9,7 @@ export const collectionParamSchema = z.object({
     "services",
     "agendaEvents",
     "responsibilityDefinitions",
+    "availabilityBlockouts",
   ]),
 });
 
@@ -31,6 +32,7 @@ export const replicatedCollectionSchema = z.enum([
   "services",
   "agendaEvents",
   "responsibilityDefinitions",
+  "availabilityBlockouts",
 ]);
 
 export const pullAllBodySchema = z.object({

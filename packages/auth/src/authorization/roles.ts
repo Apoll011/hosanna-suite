@@ -10,10 +10,11 @@ export const orgMember = ac.newRole({
   collection: ["access"],
   agenda: ["access"],
   responsibility: ["access"],
+  availability: ["self"],
   export: ["pdf"],
 });
 
-export const orgMemberViewer = ac.newRole({ member: ["access"] });
+export const orgMemberViewer = ac.newRole({ member: ["access"], availability: ["self"] });
 
 export const orgInviter = ac.newRole({ invitation: ["create"] });
 
@@ -35,6 +36,7 @@ const governanceStatements = {
   member: ["access", ...adminAc.statements.member],
   team: ["access", ...adminAc.statements.team],
   responsibility: ["access", "create", "update", "delete"],
+  availability: ["self", "view", "manage"],
   settings: ["manage"],
   ai: ["manage", "use"],
   backup: ["export"],
@@ -53,6 +55,7 @@ export const owner = ac.newRole({
   collection: ["create", "update", "access", "delete"],
   agenda: ["create", "access", "update", "delete"],
   responsibility: ["create", "access", "update", "delete"],
+  availability: ["self", "view", "manage"],
   settings: ["manage"],
   ai: ["manage", "use"],
   export: ["pdf"],
@@ -86,16 +89,19 @@ export const musicLibrarian = ac.newRole({
 export const planningParticipant = ac.newRole({
   service: ["access", "update"],
   agenda: ["access", "update"],
+  availability: ["self", "view"],
 });
 
 export const planningCoordinator = ac.newRole({
   service: ["create", "access", "update"],
   agenda: ["create", "access", "update"],
+  availability: ["self", "view", "manage"],
 });
 
 export const planningAdministrator = ac.newRole({
   service: ["create", "access", "update", "delete"],
   agenda: ["create", "access", "update", "delete"],
+  availability: ["self", "view", "manage"],
 });
 
 export const platformAiUser = ac.newRole({

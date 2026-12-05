@@ -145,3 +145,17 @@ export interface ResponsibilityDefinitionDocType {
   isDeleted?: boolean;
   _deleted?: boolean;
 }
+
+export interface AvailabilityBlockoutDocType {
+  id: string;
+  memberId: string;
+  recurrence: import("../types").AvailabilityRecurrence;
+  recurrenceConfig: import("../types").AvailabilityRecurrenceConfig;
+  startDate: string;
+  endDate: string;
+  reason?: string | null;
+  createdById?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  _deleted?: boolean;
+}

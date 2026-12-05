@@ -8,13 +8,14 @@ import { useI18n } from "@/src/lib/i18n";
 import type { Assignee } from "@hosanna/workspace-data/types";
 import { getAvatarGradient, getInitials } from "@hosanna/ui";
 import { X } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 interface AssigneeTagInputProps {
   assignees: Assignee[];
   onChange: (assignees: Assignee[]) => void;
   manualSuggestions?: Assignee[];
   eligibleMemberIds?: string[];
+  unavailableMemberIds?: string[];
 }
 
 type AssigneeView = {
@@ -30,6 +31,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   onChange,
   manualSuggestions = [],
   eligibleMemberIds,
+  unavailableMemberIds,
 }) => {
   const { organization } = useAuth();
   const { t } = useI18n();
@@ -38,28 +40,32 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
+  const unavailable = useMemo(() => new Set(unavailableMemberIds ?? []), [unavailableMemberIds]);
   const memberById = useMemo(
     () => new Map((organization?.members ?? []).map((member) => [member.id, member])),
     [organization?.members],
   );
-  const toView = (value: Assignee): AssigneeView => {
-    if (value.type === "external") {
+  const toView = useCallback(
+    (value: Assignee): AssigneeView => {
+      if (value.type === "external") {
+        return {
+          value,
+          key: `external:${value.name.trim().toLowerCase()}`,
+          name: value.name,
+          member: false,
+        };
+      }
+      const member = memberById.get(value.memberId);
       return {
         value,
-        key: `external:${value.name.trim().toLowerCase()}`,
-        name: value.name,
-        member: false,
+        key: `member:${value.memberId}`,
+        name: member?.user.name ?? value.memberId,
+        avatarUrl: member?.user.image ?? undefined,
+        member: true,
       };
-    }
-    const member = memberById.get(value.memberId);
-    return {
-      value,
-      key: `member:${value.memberId}`,
-      name: member?.user.name ?? value.memberId,
-      avatarUrl: member?.user.image ?? undefined,
-      member: true,
-    };
-  };
+    },
+    [memberById],
+  );
 
   const suggestions = useMemo(() => {
     const eligible = eligibleMemberIds ? new Set(eligibleMemberIds) : null;
@@ -80,7 +86,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
       )
       .map(toView);
     return [...members, ...external];
-  }, [eligibleMemberIds, manualSuggestions, memberById, organization?.members]);
+  }, [eligibleMemberIds, manualSuggestions, organization?.members, toView]);
 
   const query = draft.trim().toLowerCase();
   const filtered = useMemo(
@@ -169,11 +175,17 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
             >
               {avatar(entry, "h-5 w-5 text-[9px]")}
               {entry.name}
-              {entry.member && (
+              {entry.member &&
+              entry.value.type === "member" &&
+              unavailable.has(entry.value.memberId) ? (
+                <span className="rounded-(--radius-pill) border border-m3-danger/30 bg-m3-danger/10 px-1.5 py-0.5 text-label text-m3-danger">
+                  {t("agenda.unavailableBadge")}
+                </span>
+              ) : entry.member ? (
                 <span className="rounded-(--radius-pill) border border-m3-primary/20 bg-m3-primary/10 px-1.5 py-0.5 text-label text-m3-primary">
                   {t("agenda.memberBadge")}
                 </span>
-              )}
+              ) : null}
               <button
                 type="button"
                 onClick={() => onChange(assignees.filter((item) => toView(item).key !== entry.key))}
@@ -229,8 +241,22 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
                 <span className="min-w-0 flex-1 truncate text-xs font-semibold text-m3-text">
                   {suggestion.name}
                 </span>
-                <span className="shrink-0 text-label">
-                  {suggestion.member ? t("agenda.memberBadge") : t("agenda.otherEvents")}
+                <span
+                  className={`shrink-0 text-label ${
+                    suggestion.member &&
+                    suggestion.value.type === "member" &&
+                    unavailable.has(suggestion.value.memberId)
+                      ? "text-m3-danger"
+                      : ""
+                  }`}
+                >
+                  {suggestion.member &&
+                  suggestion.value.type === "member" &&
+                  unavailable.has(suggestion.value.memberId)
+                    ? t("agenda.unavailableBadge")
+                    : suggestion.member
+                      ? t("agenda.memberBadge")
+                      : t("agenda.otherEvents")}
                 </span>
               </button>
             ))}

@@ -29,6 +29,8 @@ const ptPT = {
     service: "Este culto foi modificado por outra pessoa desde a última vez que o carregou.",
     responsibility:
       "Esta responsabilidade foi modificada por outra pessoa desde a última vez que a carregou.",
+    availability:
+      "Esta disponibilidade foi modificada por outra pessoa desde a última vez que a carregou.",
   },
 
   // ── songs ───────────────────────────────────────────────────────────────
@@ -51,6 +53,14 @@ const ptPT = {
 
   responsibility: {
     not_found: "A responsabilidade não existe.",
+  },
+
+  availability: {
+    not_found: "O bloqueio de disponibilidade não existe.",
+    member_not_found: "Esse membro não pertence a esta organização.",
+    not_a_member: "Não pertence a esta organização.",
+    forbidden: "Não tem permissão para gerir a disponibilidade deste membro.",
+    invalid_range: "A data de fim tem de ser igual ou posterior à data de início.",
   },
 
   // ── service notes ───────────────────────────────────────────────────────

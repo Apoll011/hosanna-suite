@@ -537,21 +537,38 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
             notes: z.string().optional(),
             responsibilities: z
               .array(
-                z.object({
-                  categoryId: z.string().min(1),
-                  assignees: z
-                    .array(
-                      z.object({
-                        name: z.string().min(1),
-                        memberId: z.string().optional(),
-                        unlinked: z
-                          .boolean()
-                          .optional()
-                          .describe("Name-only assignee; never blocks publish"),
-                      }),
-                    )
-                    .default([]),
-                }),
+                z.union([
+                  z.object({
+                    definitionId: z
+                      .string()
+                      .min(1)
+                      .describe("Responsibility id from responsibilities_list"),
+                    assignees: z
+                      .array(
+                        z.object({
+                          name: z.string().optional(),
+                          memberId: z.string().optional(),
+                          notified: z.boolean().optional(),
+                        }),
+                      )
+                      .default([]),
+                  }),
+                  z.object({
+                    categoryId: z.string().min(1),
+                    assignees: z
+                      .array(
+                        z.object({
+                          name: z.string().min(1),
+                          memberId: z.string().optional(),
+                          unlinked: z
+                            .boolean()
+                            .optional()
+                            .describe("Name-only assignee; never blocks publish"),
+                        }),
+                      )
+                      .default([]),
+                  }),
+                ]),
               )
               .optional(),
           })
@@ -631,18 +648,23 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               const assignees = (args.agenda.responsibilities ?? []).flatMap((r) =>
                 r.assignees.map((a) => ({
                   name: a.name,
-                  category: r.categoryId,
+                  category:
+                    "categoryId" in r
+                      ? r.categoryId
+                      : "definitionId" in r
+                        ? r.definitionId
+                        : undefined,
                   memberId: a.memberId,
-                  unlinked: a.unlinked === true,
+                  unlinked: "unlinked" in a && a.unlinked === true,
                 })),
               );
-              const toResolve = assignees.filter((a) => !a.memberId && !a.unlinked);
+              const toResolve = assignees.filter((a) => !a.memberId && !a.unlinked && a.name);
               const resolution =
                 toResolve.length > 0
                   ? await resolveMembers(
                       ctx,
                       toResolve.map((a) => ({
-                        name: a.name,
+                        name: a.name!,
                         category: a.category,
                       })),
                     )
@@ -659,21 +681,33 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               const resolvedByName = new Map(
                 resolution.resolved.map((r) => [r.name.trim().toLowerCase(), r.memberId]),
               );
-              const responsibilities = (args.agenda.responsibilities ?? []).map((r) => ({
-                categoryId: r.categoryId,
-                assignees: r.assignees.map((a) => {
-                  const memberId = a.memberId ?? resolvedByName.get(a.name.trim().toLowerCase());
-                  return {
-                    name: a.name,
-                    memberId,
-                    ...(memberId ? {} : { unlinked: true as const }),
-                  };
-                }),
-              }));
+              const responsibilities = (args.agenda.responsibilities ?? []).flatMap((r) => {
+                const definitionId = "definitionId" in r ? r.definitionId : undefined;
+                const categoryId = "categoryId" in r ? r.categoryId : undefined;
+                const mappedAssignees = r.assignees.flatMap((a) => {
+                  const memberId =
+                    a.memberId ??
+                    (a.name ? resolvedByName.get(a.name.trim().toLowerCase()) : undefined);
+                  if (!memberId && !a.name) return [];
+                  return [
+                    {
+                      ...(a.name ? { name: a.name } : {}),
+                      memberId,
+                      ...(memberId ? {} : { unlinked: true as const }),
+                    },
+                  ];
+                });
+                return [
+                  {
+                    ...(definitionId ? { definitionId } : { categoryId }),
+                    assignees: mappedAssignees,
+                  },
+                ];
+              });
               const unlinkedNames = responsibilities
                 .flatMap((r) => r.assignees)
                 .filter((a) => !a.memberId)
-                .map((a) => a.name);
+                .map((a) => a.name ?? "Unnamed assignee");
 
               try {
                 const agendaResult = await createAgendaEvent(ctx, {

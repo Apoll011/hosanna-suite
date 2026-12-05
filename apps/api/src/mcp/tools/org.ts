@@ -9,6 +9,7 @@ import {
   getOrganization,
   inviteMember,
   listMembers,
+  listTeams,
   resolveMembers,
 } from "../lib/orgDirectory.js";
 
@@ -140,11 +141,28 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
   );
 
   server.registerTool(
+    "teams_list",
+    {
+      title: "List organization teams",
+      description:
+        "List organization teams with memberIds and member names. Use when configuring responsibility pools, assignment rule pools, or checking team eligibility.",
+      inputSchema: z.object({}),
+    },
+    async () => {
+      try {
+        return jsonResult(await listTeams(requireMcpContext(authInfo)));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
     "org_get",
     {
       title: "Get active organization",
       description:
-        "Return active org profile: name, slug, locale, timezone, and agenda responsibilityCategories (leader, musicians, preacher, …). No org switch — session stays on the current org.",
+        "Return active org profile: name, slug, locale, timezone, active responsibility definitions, and legacy agenda responsibilityCategories. No org switch — session stays on the current org.",
       inputSchema: z.object({}),
     },
     async () => {

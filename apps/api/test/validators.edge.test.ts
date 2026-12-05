@@ -57,7 +57,14 @@ import {
   pullBodySchema,
   pushBodySchema,
 } from "../src/validators/replication.validators.js";
-import { createResponsibilitySchema } from "../src/validators/responsibility.validators.js";
+import {
+  createResponsibilitySchema,
+  updateResponsibilitySchema,
+} from "../src/validators/responsibility.validators.js";
+import {
+  createAvailabilityBlockoutSchema,
+  updateAvailabilityBlockoutSchema,
+} from "../src/validators/availability.validators.js";
 
 const uuidA = "00000000-0000-4000-8000-000000000001";
 const uuidB = "00000000-0000-4000-8000-000000000002";
@@ -191,6 +198,38 @@ describe("responsibility assignment rules", () => {
       }).success,
       false,
     );
+  });
+});
+
+describe("responsibility and availability update validators", () => {
+  it("does not reapply create defaults on partial responsibility updates", () => {
+    const parsed = updateResponsibilitySchema.parse({
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      label: "New label",
+    });
+    assert.deepEqual(Object.keys(parsed).sort(), ["label", "updatedAt"]);
+  });
+
+  it("keeps omitted recurrence config out of blockout updates", () => {
+    const parsed = updateAvailabilityBlockoutSchema.parse({
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      reason: "Vacation",
+    });
+    assert.deepEqual(Object.keys(parsed).sort(), ["reason", "updatedAt"]);
+  });
+
+  it("still applies create defaults", () => {
+    const responsibility = createResponsibilitySchema.parse({ label: "Greeters" });
+    assert.equal(responsibility.icon, "mic");
+    assert.equal(responsibility.strategy, "manual");
+    assert.deepEqual(responsibility.teamIds, []);
+
+    const blockout = createAvailabilityBlockoutSchema.parse({
+      startDate: "2026-08-01",
+      endDate: "2026-08-01",
+    });
+    assert.equal(blockout.recurrence, "none");
+    assert.deepEqual(blockout.recurrenceConfig, {});
   });
 });
 

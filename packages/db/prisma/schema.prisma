@@ -300,6 +300,7 @@ model User {
   serviceSongAnnotations  ServiceSongAnnotation[]
   serviceNotes            ServiceNote[]
   reminderDispatches      AgendaReminderDispatch[]
+  availabilityBlockoutsCreated AvailabilityBlockout[]
   aiMemory                UserAiMemory[]
   organizationAgreements  OrganizationAgreement[]
 
@@ -491,6 +492,8 @@ model Organization {
   services               Service[]
   agendaEvents           AgendaEvent[]
   responsibilityDefinitions ResponsibilityDefinition[]
+  availabilityBlockouts  AvailabilityBlockout[]
+  availabilitySettings   AvailabilitySettings[]
   serviceSongAnnotations ServiceSongAnnotation[]
   serviceNotes           ServiceNote[]
   aiConfig               OrgAiConfig?
@@ -607,11 +610,66 @@ model Member {
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   role           String       @default("member")
   createdAt      DateTime
+  availabilityBlockouts AvailabilityBlockout[]
+  availabilitySettings  AvailabilitySettings?
 
   @@unique([organizationId, userId])
   @@index([organizationId])
   @@index([userId])
   @@map("member")
+}
+
+/// Member-defined unavailability window for scheduling.
+///
+/// Dates are local calendar days ("yyyy-mm-dd"), matching `AgendaEvent.date`.
+/// `endDate` is inclusive for one-off ranges. Recurring rows ignore `endDate`
+/// and use `recurrenceConfig.until` as the optional last occurrence.
+model AvailabilityBlockout {
+  id String @id @default(uuid())
+
+  orgId String
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  memberId String
+  member   Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  /// none | weekly | monthlyNthWeekday
+  recurrence       String @default("none")
+  recurrenceConfig Json   @default("{}")
+
+  startDate String
+  endDate   String
+
+  reason String? @db.Text
+
+  createdById String?
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId, memberId, startDate])
+  @@index([orgId, updatedAt, id], map: "availability_blockouts_replication_idx")
+  @@map("availability_blockouts")
+}
+
+/// Per-member scheduling preferences around availability.
+model AvailabilitySettings {
+  orgId String
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  memberId String @unique
+  member   Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  /// warn | block
+  conflictBehavior      String  @default("warn")
+  conflictNotifications Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([orgId, memberId])
+  @@map("availability_settings")
 }
 
 model Invitation {

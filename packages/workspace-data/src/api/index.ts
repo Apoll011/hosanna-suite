@@ -8,6 +8,12 @@ export {
   type AiSettingsPublic,
   type AiUiMessage,
 } from "./ai";
+export {
+  availabilityApi,
+  type AvailabilityBlockoutInput,
+  type AvailabilityBlockoutUpdate,
+  type AvailabilitySettingsInput,
+} from "./availability";
 export { foldersApi } from "./folders";
 export {
   notificationsApi,

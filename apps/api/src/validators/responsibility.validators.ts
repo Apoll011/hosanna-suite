@@ -12,9 +12,8 @@ export const responsibilityStrategySchema = z.enum([
 
 const poolIdSchema = z.string().trim().min(1);
 
-const strategyConfigSchema = z
+const strategyConfigBaseSchema = z
   .record(z.string(), z.unknown())
-  .default({})
   .superRefine((config, context) => {
     if (
       config.avoidTogether !== undefined &&
@@ -38,6 +37,7 @@ const strategyConfigSchema = z
       });
     }
   });
+const strategyConfigSchema = strategyConfigBaseSchema.default({});
 const dateSchema = z.iso.date();
 const rulePoolSchema = z.object({
   teamIds: z.array(poolIdSchema).max(500).default([]),
@@ -191,14 +191,22 @@ const assignmentRulesSchema = z
     });
   });
 
+const labelSchema = z.string().trim().min(1, "label is required").max(80);
+const iconSchema = z.string().trim().min(1).max(40);
+const colorSchema = z.string().trim().min(1).max(40);
+const descriptionSchema = z.string().trim().max(2000).nullable().optional();
+const instructionsSchema = z.string().trim().max(5000).nullable().optional();
+const teamIdsSchema = z.array(poolIdSchema).max(500);
+const memberIdsSchema = z.array(poolIdSchema).max(2000);
+
 const definitionFields = {
-  label: z.string().trim().min(1, "label is required").max(80),
-  icon: z.string().trim().min(1).max(40).default("mic"),
-  color: z.string().trim().min(1).max(40).default("amber"),
-  description: z.string().trim().max(2000).nullable().optional(),
-  instructions: z.string().trim().max(5000).nullable().optional(),
-  teamIds: z.array(poolIdSchema).max(500).default([]),
-  memberIds: z.array(poolIdSchema).max(2000).default([]),
+  label: labelSchema,
+  icon: iconSchema.default("mic"),
+  color: colorSchema.default("amber"),
+  description: descriptionSchema,
+  instructions: instructionsSchema,
+  teamIds: teamIdsSchema.default([]),
+  memberIds: memberIdsSchema.default([]),
   strategy: responsibilityStrategySchema.default("manual"),
   strategyConfig: strategyConfigSchema,
   assignmentRules: assignmentRulesSchema.optional(),
@@ -207,15 +215,15 @@ const definitionFields = {
 export const createResponsibilitySchema = z.object(definitionFields);
 
 export const updateResponsibilitySchema = concurrencySchema.extend({
-  label: definitionFields.label.optional(),
-  icon: definitionFields.icon.optional(),
-  color: definitionFields.color.optional(),
-  description: definitionFields.description,
-  instructions: definitionFields.instructions,
-  teamIds: definitionFields.teamIds.optional(),
-  memberIds: definitionFields.memberIds.optional(),
-  strategy: definitionFields.strategy.optional(),
-  strategyConfig: strategyConfigSchema.optional(),
+  label: labelSchema.optional(),
+  icon: iconSchema.optional(),
+  color: colorSchema.optional(),
+  description: descriptionSchema,
+  instructions: instructionsSchema,
+  teamIds: teamIdsSchema.optional(),
+  memberIds: memberIdsSchema.optional(),
+  strategy: responsibilityStrategySchema.optional(),
+  strategyConfig: strategyConfigBaseSchema.optional(),
   assignmentRules: assignmentRulesSchema.optional(),
   archived: z.boolean().optional(),
 });

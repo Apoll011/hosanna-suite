@@ -16,6 +16,7 @@ export const SKILL_NAMES = [
   "songs-validate-review",
   "services-create-edit",
   "services-plan-complete",
+  "responsibilities-availability",
   "hosanna-safe-data",
 ] as const;
 
@@ -158,6 +159,18 @@ export const DOC_RESOURCES: Array<{
     title: "Domain: library (folder icons/colors)",
     kind: "markdown",
     relativePath: "domain-library.md",
+  },
+  {
+    uri: "hosanna://domain/responsibilities",
+    title: "Domain: responsibilities and event assignments",
+    kind: "markdown",
+    relativePath: "domain-responsibilities.md",
+  },
+  {
+    uri: "hosanna://domain/availability",
+    title: "Domain: availability and member blockouts",
+    kind: "markdown",
+    relativePath: "domain-availability.md",
   },
   {
     uri: "hosanna://ops/catalog",

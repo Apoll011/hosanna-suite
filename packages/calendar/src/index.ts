@@ -16,6 +16,11 @@ export { CalendarDayView } from "./components/week-and-day-view/calendar-day-vie
 export { SideMonthCalendar } from "./components/week-and-day-view/side-month-calendar";
 export { CalendarWeekView } from "./components/week-and-day-view/calendar-week-view";
 export { CalendarMonthView } from "./components/month-view/calendar-month-view";
+export {
+  AvailabilityMonthCalendar,
+  type AvailabilityMonthCalendarLabels,
+  type AvailabilityMonthCalendarProps,
+} from "./components/month-view/availability-month-calendar";
 export { CalendarYearView } from "./components/year-view/calendar-year-view";
 
 export { EventFormModal, type EventFormModalProps } from "./components/dialogs/event-form-modal";

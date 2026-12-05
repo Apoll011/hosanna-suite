@@ -40,6 +40,7 @@ const PULL_PERMISSIONS: Record<ReplicatedCollection, string> = {
   services: "service.access",
   agendaEvents: "agenda.access",
   responsibilityDefinitions: "responsibility.access",
+  availabilityBlockouts: "availability.self",
 };
 
 const PUSH_PERMISSIONS: Record<ReplicatedCollection, string> = {
@@ -49,6 +50,7 @@ const PUSH_PERMISSIONS: Record<ReplicatedCollection, string> = {
   services: "service.create",
   agendaEvents: "agenda.create",
   responsibilityDefinitions: "responsibility.create",
+  availabilityBlockouts: "availability.manage",
 };
 
 replicationRouter.post(

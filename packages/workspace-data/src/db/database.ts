@@ -19,6 +19,7 @@ import { getMainDbName } from "./dbNames";
 import { META_STORE } from "./orgScope";
 import type {
   AgendaEventDocType,
+  AvailabilityBlockoutDocType,
   CollectionDocType,
   FolderDocType,
   ResponsibilityDefinitionDocType,
@@ -30,10 +31,11 @@ import type {
 // v2: collections store.
 // v3: `meta` store — durable org-slug stamp for local data isolation.
 // v4: responsibilityDefinitions store.
+// v5: availabilityBlockouts store.
 // Note: Checkpoints are stored in a SEPARATE dedicated IDB ("hosana_checkpoints")
 // so they survive even if the main data IDB is wiped.
 // Demo/onboarding uses `hosana_idb_demo` via getMainDbName().
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 const STORE_SONGS = "songs";
 const STORE_FOLDERS = "folders";
@@ -41,6 +43,7 @@ const STORE_COLLECTIONS = "collections";
 const STORE_SERVICES = "services";
 const STORE_AGENDA = "agendaEvents";
 const STORE_RESPONSIBILITIES = "responsibilityDefinitions";
+const STORE_AVAILABILITY = "availabilityBlockouts";
 
 // HosanaCollection<T> requires T extends AnyDoc = {id:string} & Record<string,unknown>.
 // Our doc types have explicit fields but no index signature.
@@ -53,6 +56,7 @@ type AsCollectionDoc = CollectionDocType & Record<string, unknown>;
 type AsServiceDoc = ServiceDocType & Record<string, unknown>;
 type AsAgendaDoc = AgendaEventDocType & Record<string, unknown>;
 type AsResponsibilityDefinitionDoc = ResponsibilityDefinitionDocType & Record<string, unknown>;
+type AsAvailabilityBlockoutDoc = AvailabilityBlockoutDocType & Record<string, unknown>;
 
 export interface HosanaDatabaseCollections {
   songs: HosanaCollection<AsSongDoc>;
@@ -61,6 +65,7 @@ export interface HosanaDatabaseCollections {
   services: HosanaCollection<AsServiceDoc>;
   agendaEvents: HosanaCollection<AsAgendaDoc>;
   responsibilityDefinitions: HosanaCollection<AsResponsibilityDefinitionDoc>;
+  availabilityBlockouts: HosanaCollection<AsAvailabilityBlockoutDoc>;
 }
 
 export type HosanaDatabase = HosanaDatabaseCollections & {
@@ -169,17 +174,36 @@ async function _open(retried = false): Promise<HosanaDatabase> {
         responsibilitiesStore.createIndex("sortOrder", "sortOrder");
       }
     }
+
+    if (oldVersion < 5) {
+      if (!db.objectStoreNames.contains(STORE_AVAILABILITY)) {
+        const availabilityStore = db.createObjectStore(STORE_AVAILABILITY, {
+          keyPath: "id",
+        });
+        availabilityStore.createIndex("updatedAt", "updatedAt");
+        availabilityStore.createIndex("memberId", "memberId");
+        availabilityStore.createIndex("startDate", "startDate");
+      }
+    }
   });
 
-  const [rawSongs, rawFolders, rawCollections, rawServices, rawAgenda, rawResponsibilities] =
-    await Promise.all([
-      idbGetAll<AsSongDoc>(idb, STORE_SONGS),
-      idbGetAll<AsFolderDoc>(idb, STORE_FOLDERS),
-      idbGetAll<AsCollectionDoc>(idb, STORE_COLLECTIONS),
-      idbGetAll<AsServiceDoc>(idb, STORE_SERVICES),
-      idbGetAll<AsAgendaDoc>(idb, STORE_AGENDA),
-      idbGetAll<AsResponsibilityDefinitionDoc>(idb, STORE_RESPONSIBILITIES),
-    ]);
+  const [
+    rawSongs,
+    rawFolders,
+    rawCollections,
+    rawServices,
+    rawAgenda,
+    rawResponsibilities,
+    rawAvailability,
+  ] = await Promise.all([
+    idbGetAll<AsSongDoc>(idb, STORE_SONGS),
+    idbGetAll<AsFolderDoc>(idb, STORE_FOLDERS),
+    idbGetAll<AsCollectionDoc>(idb, STORE_COLLECTIONS),
+    idbGetAll<AsServiceDoc>(idb, STORE_SERVICES),
+    idbGetAll<AsAgendaDoc>(idb, STORE_AGENDA),
+    idbGetAll<AsResponsibilityDefinitionDoc>(idb, STORE_RESPONSIBILITIES),
+    idbGetAll<AsAvailabilityBlockoutDoc>(idb, STORE_AVAILABILITY),
+  ]);
 
   const initialFolders = recalculateFolderCounts(rawFolders, rawSongs);
   const initialCollections = recalculateCollectionCounts(rawCollections, rawSongs);
@@ -204,6 +228,11 @@ async function _open(retried = false): Promise<HosanaDatabase> {
       idb,
       STORE_RESPONSIBILITIES,
       rawResponsibilities,
+    ),
+    availabilityBlockouts: new HosanaCollection<AsAvailabilityBlockoutDoc>(
+      idb,
+      STORE_AVAILABILITY,
+      rawAvailability,
     ),
   };
 

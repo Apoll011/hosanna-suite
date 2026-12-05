@@ -9,6 +9,7 @@ import { PlanningLayout } from "../layouts/PlanningLayout";
 import { planningHomePath } from "./routePaths";
 import {
   AnalyticsPage,
+  AvailabilityPage,
   CalendarPage,
   EventDetailPage,
   EventsPage,
@@ -207,6 +208,22 @@ export function PlanningRoutes() {
                   element={
                     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
                       <ServiceDetailPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="availability"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <AvailabilityPage />
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="availability/:memberId"
+                  element={
+                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
+                      <AvailabilityPage />
                     </ErrorBoundary>
                   }
                 />

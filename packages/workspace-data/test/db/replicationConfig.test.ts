@@ -13,6 +13,7 @@ describe("replication resource profiles", () => {
       [
         ["services", 0],
         ["responsibilityDefinitions", 0],
+        ["availabilityBlockouts", 0],
         ["songs", 1],
         ["folders", 1],
         ["collections", 1],
@@ -28,7 +29,7 @@ describe("replication resource profiles", () => {
     assert.ok(songConfig);
     assert.deepEqual(
       profile.map(({ name }) => name),
-      ["services", "responsibilityDefinitions", "songs", "agendaEvents"],
+      ["services", "responsibilityDefinitions", "availabilityBlockouts", "songs", "agendaEvents"],
     );
     assert.equal(songConfig.push, false);
   });

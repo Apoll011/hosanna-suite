@@ -2,7 +2,13 @@
 import { createScopedCache, orgCacheKey } from "@hosanna/cache";
 
 export type ReplicatedCollection =
-  "songs" | "folders" | "collections" | "services" | "agendaEvents" | "responsibilityDefinitions";
+  | "songs"
+  | "folders"
+  | "collections"
+  | "services"
+  | "agendaEvents"
+  | "responsibilityDefinitions"
+  | "availabilityBlockouts";
 
 export interface ReplicationCheckpoint {
   updatedAt: number;
@@ -67,6 +73,7 @@ export const syncCache = {
           "services",
           "agendaEvents",
           "responsibilityDefinitions",
+          "availabilityBlockouts",
         ] as ReplicatedCollection[]
       ).map((c) => checkpoints.delete(key(tenantId, c))),
     );

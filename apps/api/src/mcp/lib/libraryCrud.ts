@@ -526,7 +526,7 @@ function responsibilityWarnings(responsibilities: OrgResponsibility[]): string[]
       if (!a.memberId || a.unlinked) {
         unlinked = true;
         warnings.push(
-          `Assignee "${a.name}" on category "${r.categoryId}" has no memberId — not linked to an org member`,
+          `Assignee "${a.name}" on responsibility "${r.definitionId ?? r.categoryId}" has no memberId — not linked to an org member`,
         );
       }
     }

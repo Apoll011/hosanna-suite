@@ -2067,6 +2067,7 @@ export const ServiceDetailPage: React.FC = () => {
           })}
           onCreateEvent={handleCreateLinkedEvent}
           manualSuggestions={agenda.manualAssignees}
+          unavailableMemberIds={agenda.getUnavailableMemberIds(linkedEvent?.date ?? service.date)}
           onAddResponsibility={async (categoryId, assignees) => {
             if (!linkedEvent) return;
             await runSynced(() => agenda.addResponsibility(linkedEvent.id, categoryId, assignees));

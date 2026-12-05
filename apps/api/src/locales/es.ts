@@ -30,6 +30,8 @@ const es = {
     service: "Este culto fue modificado por otra persona desde la última vez que lo cargó.",
     responsibility:
       "Esta responsabilidad fue modificada por otra persona desde la última vez que la cargó.",
+    availability:
+      "Esta disponibilidad fue modificada por otra persona desde la última vez que la cargó.",
   },
 
   // ── songs ───────────────────────────────────────────────────────────────
@@ -52,6 +54,14 @@ const es = {
 
   responsibility: {
     not_found: "La responsabilidad no existe.",
+  },
+
+  availability: {
+    not_found: "El bloqueo de disponibilidad no existe.",
+    member_not_found: "Ese miembro no pertenece a esta organización.",
+    not_a_member: "No perteneces a esta organización.",
+    forbidden: "No tienes permiso para gestionar la disponibilidad de este miembro.",
+    invalid_range: "La fecha de fin debe ser igual o posterior a la fecha de inicio.",
   },
 
   // ── service notes ───────────────────────────────────────────────────────

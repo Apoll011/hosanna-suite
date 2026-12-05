@@ -5,7 +5,7 @@
 
 import { Button, Input } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 interface FolderFormProps {
   initialName?: string;
@@ -36,8 +36,13 @@ export const FolderForm: React.FC<FolderFormProps> = ({
   title,
 }) => {
   const { t } = useI18n();
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(initialName);
   const [error, setError] = useState<string | undefined>();
+
+  useEffect(() => {
+    nameInputRef.current?.focus();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,10 +68,10 @@ export const FolderForm: React.FC<FolderFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <Input
+        ref={nameInputRef}
         label={t("forms.folderName")}
         placeholder={t("forms.folderNamePlaceholder")}
         error={error}
-        autoFocus
         value={name}
         onChange={handleChange}
         disabled={isLoading}

@@ -342,7 +342,7 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     },
   );
 
-  const agendaAssigneeSchema = z.object({
+  const legacyAgendaAssigneeSchema = z.object({
     id: z.string().optional(),
     name: z.string().min(1),
     memberId: z.string().optional().describe("Better Auth member id from members_list / me"),
@@ -354,21 +354,42 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
         "Explicit external / name-only assignee. Allowed; emits warning assignee_unlinked (not an error).",
       ),
   });
-  const agendaResponsibilitySchema = z.object({
+  const agendaAssigneeSchema = z.object({
     id: z.string().optional(),
-    categoryId: z
-      .string()
-      .min(1)
-      .describe("From org_get.responsibilityCategories (leader, musicians, preacher, …)"),
-    assignees: z.array(agendaAssigneeSchema).default([]),
+    name: z.string().optional().describe("Name for external assignees"),
+    memberId: z.string().optional().describe("Better Auth member id from members_list / me"),
+    notified: z.boolean().optional(),
   });
+  const agendaResponsibilitySchema = z.union([
+    z.object({
+      id: z.string().optional(),
+      definitionId: z
+        .string()
+        .min(1)
+        .describe(
+          "Responsibility definition id from responsibilities_list / org_get.responsibilities",
+        ),
+      ruleId: z.string().optional(),
+      source: z.string().optional().describe('"manual" or "auto:<strategy>"'),
+      status: z.enum(["pending", "accepted", "declined"]).optional(),
+      assignees: z.array(agendaAssigneeSchema).default([]),
+    }),
+    z.object({
+      id: z.string().optional(),
+      categoryId: z
+        .string()
+        .min(1)
+        .describe("Legacy category slug from org_get.responsibilityCategories"),
+      assignees: z.array(legacyAgendaAssigneeSchema).default([]),
+    }),
+  ]);
 
   server.registerTool(
     "agenda_create",
     {
       title: "Create agenda event",
       description:
-        "Create an agenda event (org-local date/time). Assignees require only name; memberId is optional for existing org members. Name-only people are valid and may return warnings:['assignee_unlinked'] (not a blocking error).",
+        "Create an agenda event (org-local date/time). Prefer responsibilities[].definitionId from responsibilities_list; legacy categoryId is still accepted. Assignees may be linked members (memberId) or name-only external people; name-only is valid and may return warning assignee_unlinked (not a blocking error). Use agenda_auto_assign after creating when definitions have rules.",
       inputSchema: z.object({
         title: z.string().min(1),
         date: z
@@ -416,7 +437,7 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Update agenda event",
       description:
-        "Update an agenda event. Requires updatedAt. responsibilities replaces the full list when provided.",
+        "Update an agenda event. Requires updatedAt. responsibilities replaces the full list when provided. Prefer definitionId assignments; use agenda_assignment_apply / agenda_auto_assign for rule-based fills.",
       inputSchema: z.object({
         eventId: z.string().uuid(),
         updatedAt: z.string(),

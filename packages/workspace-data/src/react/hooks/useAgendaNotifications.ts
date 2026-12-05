@@ -8,10 +8,16 @@ import {
   markMembersNotified,
   type AssignmentGroup,
 } from "../../agendaNotify";
-import { notificationsApi, type NotificationType, type SendNotificationsResult } from "../../api";
+import {
+  availabilityApi,
+  notificationsApi,
+  type NotificationType,
+  type SendNotificationsResult,
+} from "../../api";
 import type { AgendaEvent, ResponsibilityDefinition } from "../../types";
 import { useWorkspaceDataBindings } from "../context";
 import type { UseAgendaReturn } from "./useAgenda";
+import { useAvailability } from "./useAvailability";
 
 export type PendingUpdateChanges = {
   date?: boolean;
@@ -57,6 +63,7 @@ export function useAgendaNotifications(options: {
 
   const [changed, setChanged] = useState<Record<string, PendingUpdateChanges>>({});
   const [isNotifying, setIsNotifying] = useState(false);
+  const { isUnavailable } = useAvailability();
 
   const userIdByMemberId = useMemo(() => {
     const map = new Map<string, string>();
@@ -218,6 +225,40 @@ export function useAgendaNotifications(options: {
           markMembersNotified(event.responsibilities, outcome.succeededMemberIds),
         );
       }
+
+      const conflicted = outcome.succeededMemberIds.filter((memberId) =>
+        isUnavailable(memberId, event.date),
+      );
+      if (conflicted.length > 0) {
+        const enabled = await Promise.all(
+          conflicted.map(async (memberId) => {
+            try {
+              const settings = await availabilityApi.getSettings(memberId);
+              return settings.conflictNotifications ? memberId : null;
+            } catch {
+              return null;
+            }
+          }),
+        );
+        const recipientIds = enabled.filter((memberId): memberId is string => !!memberId);
+        if (recipientIds.length > 0) {
+          try {
+            await deliver({
+              type: "assignment_conflict",
+              targetEvent: event,
+              groups: recipientIds.map((memberId) => ({ memberId, labels: [] })),
+              title: t("agenda.notify.conflictTitle", { event: event.title }),
+              buildBody: () =>
+                t("agenda.notify.conflictBody", {
+                  event: event.title,
+                  date: formatEventDate(event),
+                }),
+            });
+          } catch {
+            // Ignore conflict notice failures so the assignment result still lands.
+          }
+        }
+      }
     } catch (err) {
       showToast(
         t("agenda.notify.sendError", {
@@ -239,6 +280,7 @@ export function useAgendaNotifications(options: {
     store,
     showToast,
     t,
+    isUnavailable,
   ]);
 
   const notifyUpdate = useCallback(async () => {
