@@ -11,6 +11,7 @@ import type {
   Assignee,
   Responsibility,
   ResponsibilityCategory,
+  ResponsibilityConflict,
 } from "@hosanna/workspace-data/types";
 import {
   CalendarDays,
@@ -59,15 +60,7 @@ interface ServiceResponsibilitiesPanelProps {
     ruleId?: string,
   ) => Promise<void>;
   onStatusChange?: (responsibilityId: string, status: Responsibility["status"]) => Promise<void>;
-  getAssignmentConflicts?: (
-    definitionId: string,
-    memberIds: string[],
-  ) => Array<{
-    memberId: string;
-    eventId: string;
-    eventTitle: string;
-    definitionId: string;
-  }>;
+  getAssignmentConflicts?: (definitionId: string, memberIds: string[]) => ResponsibilityConflict[];
 }
 
 export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanelProps> = ({
@@ -392,6 +385,12 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                           );
                           const conflicts =
                             getAssignmentConflicts?.(responsibility.definitionId, memberIds) ?? [];
+                          const exclusiveConflicts = conflicts.filter(
+                            (conflict) => conflict.reason === "exclusive",
+                          );
+                          const overlapConflicts = conflicts.filter(
+                            (conflict) => conflict.reason === "overlap",
+                          );
                           const unavailableNames = memberIds
                             .filter((memberId) => unavailable.has(memberId))
                             .map(
@@ -401,12 +400,29 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                             );
                           return conflicts.length > 0 || unavailableNames.length > 0 ? (
                             <>
-                              {conflicts.length > 0 ? (
+                              {exclusiveConflicts.length > 0 ? (
+                                <p className="pb-2 text-xs font-medium text-m3-warning">
+                                  {t("agenda.exclusiveConflict", {
+                                    responsibilities: [
+                                      ...new Set(
+                                        exclusiveConflicts.map(
+                                          (conflict) =>
+                                            categories[conflict.definitionId]?.label ??
+                                            t("agenda.responsibility"),
+                                        ),
+                                      ),
+                                    ].join(", "),
+                                  })}
+                                </p>
+                              ) : null}
+                              {overlapConflicts.length > 0 ? (
                                 <p className="pb-2 text-xs font-medium text-m3-warning">
                                   {t("agenda.existingAssignmentConflicts", {
-                                    count: conflicts.length,
+                                    count: overlapConflicts.length,
                                     events: [
-                                      ...new Set(conflicts.map((conflict) => conflict.eventTitle)),
+                                      ...new Set(
+                                        overlapConflicts.map((conflict) => conflict.eventTitle),
+                                      ),
                                     ].join(", "),
                                   })}
                                 </p>

@@ -4,6 +4,7 @@ import { mergeAssigneeNotificationState } from "../../agendaNotify";
 import { unavailableMemberIdsForDate } from "../../availability";
 import {
   buildResponsibilityHistory,
+  exclusiveMemberIdsForEvent,
   findAssignmentConflicts,
   resolvePool,
   suggestAssignment,
@@ -64,6 +65,9 @@ function toDefinition(doc: Record<string, unknown>): ResponsibilityDefinition {
       doc.assignmentRules && typeof doc.assignmentRules === "object"
         ? (doc.assignmentRules as ResponsibilityDefinition["assignmentRules"])
         : undefined,
+    incompatibleDefinitionIds: Array.isArray(doc.incompatibleDefinitionIds)
+      ? (doc.incompatibleDefinitionIds as string[])
+      : [],
     archivedAt: (doc.archivedAt ?? null) as string | null,
   };
 }
@@ -260,6 +264,7 @@ export function useAgenda() {
         },
         history,
         unavailableMemberIds: unavailableMemberIdsForDate(blockouts, event.date),
+        excludedMemberIds: exclusiveMemberIdsForEvent(event, definition),
         resolveRulePool: (rule) =>
           rule.pool
             ? resolvePool({
@@ -280,7 +285,9 @@ export function useAgenda() {
         reason: result.reason,
         pool,
         historySize: history.length,
-        conflicts: findAssignmentConflicts(events, eventId, result.memberIds, definitionId),
+        conflicts: findAssignmentConflicts(events, eventId, result.memberIds, definitionId, {
+          exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
+        }),
         strategy: result.strategy,
         ...(result.ruleId ? { ruleId: result.ruleId } : {}),
       };
@@ -295,8 +302,10 @@ export function useAgenda() {
 
   const getAssignmentConflicts = useCallback(
     (eventId: string, definitionId: string, memberIds: string[]) =>
-      findAssignmentConflicts(events, eventId, memberIds, definitionId),
-    [events],
+      findAssignmentConflicts(events, eventId, memberIds, definitionId, {
+        exclusiveDefinitionIds: definitionsById[definitionId]?.incompatibleDefinitionIds,
+      }),
+    [definitionsById, events],
   );
 
   const addEvent = useCallback(

@@ -1428,6 +1428,13 @@ paths:
                     - version
                     - rules
                   additionalProperties: false
+                incompatibleDefinitionIds:
+                  default: []
+                  maxItems: 200
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
               required:
                 - label
               additionalProperties: false
@@ -1642,6 +1649,12 @@ paths:
                     - version
                     - rules
                   additionalProperties: false
+                incompatibleDefinitionIds:
+                  maxItems: 200
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
                 archived:
                   type: boolean
               required:
@@ -3581,6 +3594,14 @@ components:
             - version
             - rules
           additionalProperties: false
+        incompatibleDefinitionIds:
+          default: []
+          description: Responsibilities that must not share a person with this one
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         archivedAt:
           anyOf:
             - type: string

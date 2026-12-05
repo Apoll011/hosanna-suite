@@ -379,6 +379,10 @@ export const pt = {
         one: "{count} pessoa por sugestão",
         other: "{count} pessoas por sugestão",
       },
+      incompatibleTitle: "Não pode partilhar pessoa com",
+      incompatibleHint:
+        "Estas responsabilidades nunca recebem a mesma pessoa no mesmo evento. O aviso não bloqueia o guardar e o preenchimento automático evita a pessoa.",
+      incompatibleEmpty: "Crie outra responsabilidade para ligar exclusões.",
       advancedTitle: "Orientações adicionais",
       advancedHint: "Descrição e instruções opcionais para as pessoas atribuídas.",
       previewLabel: "Pré-visualização",

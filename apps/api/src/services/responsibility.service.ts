@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { randomUUID } from "node:crypto";
 import type { OrgScopedPrisma } from "../database/prisma.js";
 import { DEFAULT_LOCALE, t } from "../lib/i18n.js";
 import { AppError } from "../utils/errors.js";
@@ -25,6 +26,7 @@ type DefinitionRow = {
   strategy: string;
   strategyConfig: unknown;
   assignmentRules: unknown;
+  incompatibleDefinitionIds: string[];
   archivedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -48,6 +50,7 @@ export function serializeResponsibilityDefinition(row: DefinitionRow) {
       row.assignmentRules && typeof row.assignmentRules === "object"
         ? row.assignmentRules
         : { version: 1, rules: [] },
+    incompatibleDefinitionIds: row.incompatibleDefinitionIds ?? [],
     archivedAt: row.archivedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -181,6 +184,7 @@ export class ResponsibilityService {
     const label = input.label.trim();
     const teamIds = uniqueIds(input.teamIds);
     const memberIds = uniqueIds(input.memberIds);
+    const incompatibleDefinitionIds = uniqueIds(input.incompatibleDefinitionIds);
 
     await this.assertLabelAvailable(label);
     await this.assertPoolBelongsToOrganization(
@@ -197,23 +201,34 @@ export class ResponsibilityService {
       _max: { sortOrder: true },
     });
     const sortOrder = (highest._max.sortOrder ?? -1) + 1;
+    const id = randomUUID();
+    const partnerUpdates = await this.incompatibilityPartnerUpdates(
+      id,
+      [],
+      incompatibleDefinitionIds,
+    );
 
-    const created = await this.db.responsibilityDefinition.create({
-      data: {
-        orgId: this.tenantId,
-        label,
-        icon: input.icon,
-        color: input.color,
-        description: input.description ?? null,
-        instructions: input.instructions ?? null,
-        sortOrder,
-        teamIds,
-        memberIds,
-        strategy: input.strategy,
-        strategyConfig,
-        assignmentRules: input.assignmentRules ?? { version: 1, rules: [] },
-      },
-    });
+    const [created] = await this.db.$transaction([
+      this.db.responsibilityDefinition.create({
+        data: {
+          id,
+          orgId: this.tenantId,
+          label,
+          icon: input.icon,
+          color: input.color,
+          description: input.description ?? null,
+          instructions: input.instructions ?? null,
+          sortOrder,
+          teamIds,
+          memberIds,
+          strategy: input.strategy,
+          strategyConfig,
+          assignmentRules: input.assignmentRules ?? { version: 1, rules: [] },
+          incompatibleDefinitionIds,
+        },
+      }),
+      ...partnerUpdates,
+    ]);
 
     await this.invalidateCache();
     return serializeResponsibilityDefinition(created);
@@ -244,6 +259,15 @@ export class ResponsibilityService {
     }
     const assignmentRules =
       patch.assignmentRules !== undefined ? patch.assignmentRules : current.assignmentRules;
+    const nextIncompatibleDefinitionIds =
+      patch.incompatibleDefinitionIds !== undefined
+        ? uniqueIds(patch.incompatibleDefinitionIds)
+        : undefined;
+    if (nextIncompatibleDefinitionIds?.includes(id)) {
+      throw AppError.badRequest("A responsibility cannot exclude itself.", {
+        field: "incompatibleDefinitionIds",
+      });
+    }
     const nextTeamIds = teamIds ?? current.teamIds;
     const nextMemberIds = memberIds ?? current.memberIds;
     if (
@@ -274,13 +298,25 @@ export class ResponsibilityService {
     if (patch.strategy !== undefined) data.strategy = strategy;
     if (strategyConfig !== undefined) data.strategyConfig = strategyConfig;
     if (patch.assignmentRules !== undefined) data.assignmentRules = assignmentRules;
+    if (nextIncompatibleDefinitionIds !== undefined) {
+      data.incompatibleDefinitionIds = nextIncompatibleDefinitionIds;
+    }
     if (patch.archived === true && !current.archivedAt) data.archivedAt = new Date();
     if (patch.archived === false) data.archivedAt = null;
 
-    const updated = await this.db.responsibilityDefinition.update({
-      where: { id },
-      data,
-    });
+    const [updated] = await this.db.$transaction([
+      this.db.responsibilityDefinition.update({
+        where: { id },
+        data,
+      }),
+      ...(nextIncompatibleDefinitionIds !== undefined
+        ? await this.incompatibilityPartnerUpdates(
+            id,
+            current.incompatibleDefinitionIds ?? [],
+            nextIncompatibleDefinitionIds,
+          )
+        : []),
+    ]);
 
     await this.invalidateCache();
     return serializeResponsibilityDefinition(updated);
@@ -324,6 +360,48 @@ export class ResponsibilityService {
     });
     await this.invalidateCache();
     return serializeResponsibilityDefinition(updated);
+  }
+
+  private async incompatibilityPartnerUpdates(
+    selfId: string,
+    currentPartnerIds: string[],
+    nextPartnerIds: string[],
+  ): Promise<Array<ReturnType<OrgScopedPrisma["responsibilityDefinition"]["update"]>>> {
+    const candidateIds = uniqueIds([...currentPartnerIds, ...nextPartnerIds]).filter(
+      (partnerId) => partnerId !== selfId,
+    );
+    if (candidateIds.length === 0) return [];
+
+    const partners = await this.db.responsibilityDefinition.findMany({
+      where: { id: { in: candidateIds } },
+      select: { id: true, incompatibleDefinitionIds: true },
+    });
+    const found = new Set(partners.map((partner) => partner.id));
+    const missing = candidateIds.filter((partnerId) => !found.has(partnerId));
+    if (missing.length > 0) {
+      throw AppError.badRequest(
+        "One or more responsibilities do not belong to this organization.",
+        { field: "incompatibleDefinitionIds", missing },
+      );
+    }
+
+    const next = new Set(nextPartnerIds);
+    const updates: Array<ReturnType<OrgScopedPrisma["responsibilityDefinition"]["update"]>> = [];
+    for (const partner of partners) {
+      const shouldLink = next.has(partner.id);
+      if (shouldLink === partner.incompatibleDefinitionIds.includes(selfId)) continue;
+      updates.push(
+        this.db.responsibilityDefinition.update({
+          where: { id: partner.id },
+          data: {
+            incompatibleDefinitionIds: shouldLink
+              ? uniqueIds([...partner.incompatibleDefinitionIds, selfId])
+              : partner.incompatibleDefinitionIds.filter((partnerId) => partnerId !== selfId),
+          },
+        }),
+      );
+    }
+    return updates;
   }
 
   private async assertLabelAvailable(label: string, excludeId?: string) {

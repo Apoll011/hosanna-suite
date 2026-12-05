@@ -23,6 +23,7 @@ Read `hosanna://skills/responsibilities-availability` for the workflow.
 | `strategy`                    | `manual`, `all`, `rotate`, `fixed`, `periodRotate`       |
 | `strategyConfig`              | Strategy-specific settings                               |
 | `assignmentRules`             | `{ version: 1, rules: [...] }`, first matching rule wins |
+| `incompatibleDefinitionIds`   | Definitions that must never share a person in one event  |
 
 ## Strategies
 
@@ -35,6 +36,8 @@ Read `hosanna://skills/responsibilities-availability` for the workflow.
 | `periodRotate` | Member sequence by calendar period                     | `{ anchorDate, period: week \| month \| days, interval, sequence }` |
 
 `avoidTogether` is `[memberId, memberId][]`. Blocked members are skipped by every automatic strategy. If the chosen person is blocked, the suggestion returns no one (`*_unavailable` reason).
+
+`incompatibleDefinitionIds` is the cross-responsibility counterpart. The API keeps both definitions' lists symmetric, and automatic suggestions skip anyone already assigned to an incompatible responsibility on the same event. Reassigning them is still allowed and reports a conflict with `reason: "exclusive"`. Two overlapping events always report a conflict with `reason: "overlap"`.
 
 ## Assignment rules
 

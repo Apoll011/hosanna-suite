@@ -226,6 +226,8 @@ export interface ResponsibilityDefinition {
   strategy: DelegationStrategyId;
   strategyConfig: ResponsibilityStrategyConfig;
   assignmentRules?: ResponsibilityRuleSet;
+  /** Excluded partners are kept symmetric by the API. */
+  incompatibleDefinitionIds?: string[];
   archivedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -242,6 +244,16 @@ export interface ResponsibilityAssignment {
   assignees: ResponsibilityAssignee[];
   source: ResponsibilitySource;
   status: ResponsibilityStatus;
+}
+
+export type ResponsibilityConflictReason = "exclusive" | "overlap";
+
+export interface ResponsibilityConflict {
+  memberId: string;
+  eventId: string;
+  eventTitle: string;
+  definitionId: string;
+  reason: ResponsibilityConflictReason;
 }
 
 export type Assignee = ResponsibilityAssignee;

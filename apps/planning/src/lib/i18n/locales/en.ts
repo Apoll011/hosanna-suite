@@ -374,6 +374,10 @@ export const en: typeof pt = {
         one: "{count} person per suggestion",
         other: "{count} people per suggestion",
       },
+      incompatibleTitle: "Cannot share a person with",
+      incompatibleHint:
+        "These responsibilities never get the same person in one event. The warning does not block saving, and auto-fill skips the person.",
+      incompatibleEmpty: "Create another responsibility to link exclusions.",
       advancedTitle: "Additional guidance",
       advancedHint: "Optional description and instructions for the people assigned.",
       previewLabel: "Live preview",

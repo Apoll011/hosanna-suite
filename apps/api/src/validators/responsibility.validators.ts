@@ -198,6 +198,12 @@ const descriptionSchema = z.string().trim().max(2000).nullable().optional();
 const instructionsSchema = z.string().trim().max(5000).nullable().optional();
 const teamIdsSchema = z.array(poolIdSchema).max(500);
 const memberIdsSchema = z.array(poolIdSchema).max(2000);
+const incompatibleDefinitionIdsSchema = z
+  .array(z.string().trim().min(1))
+  .max(200)
+  .refine((ids) => new Set(ids).size === ids.length, {
+    message: "incompatibleDefinitionIds must not contain duplicates.",
+  });
 
 const definitionFields = {
   label: labelSchema,
@@ -210,6 +216,7 @@ const definitionFields = {
   strategy: responsibilityStrategySchema.default("manual"),
   strategyConfig: strategyConfigSchema,
   assignmentRules: assignmentRulesSchema.optional(),
+  incompatibleDefinitionIds: incompatibleDefinitionIdsSchema.default([]),
 };
 
 export const createResponsibilitySchema = z.object(definitionFields);
@@ -225,6 +232,7 @@ export const updateResponsibilitySchema = concurrencySchema.extend({
   strategy: responsibilityStrategySchema.optional(),
   strategyConfig: strategyConfigBaseSchema.optional(),
   assignmentRules: assignmentRulesSchema.optional(),
+  incompatibleDefinitionIds: incompatibleDefinitionIdsSchema.optional(),
   archived: z.boolean().optional(),
 });
 

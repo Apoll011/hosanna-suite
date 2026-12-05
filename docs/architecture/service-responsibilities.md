@@ -74,6 +74,7 @@ model ResponsibilityDefinition {
   strategy       String   @default("manual")
   strategyConfig Json     @default("{}")
   assignmentRules Json    @default("{\"version\":1,\"rules\":[]}")
+  incompatibleDefinitionIds String[] @default([])
 
   archivedAt     DateTime?
 
@@ -103,6 +104,11 @@ Field notes:
   order, and the first match supplies the strategy and optional pool. The
   definition strategy is the default for all events when no conditional rule
   matches.
+- `incompatibleDefinitionIds` lists other definitions that must not share a
+  person in one event. The API writes both sides of a pair, so a link added from
+  either editor is symmetric. Archiving a definition leaves existing links in
+  place; they are ignored by assignment choices because archived definitions
+  cannot be assigned.
 
 Uniqueness: enforce case-insensitive duplicate labels in the service layer
 among non-archived definitions. A database unique index on `(orgId, label)`
@@ -541,8 +547,11 @@ Planning:
   `ServiceDetailPage` for the new assignment shape, member resolution, status,
   source, unfilled warnings, conflict warnings, suggest assignments, and
   archived badges.
-- Conflict detection: same member twice in one event, and same member in two
-  events whose time ranges overlap. Warnings are non-blocking.
+- Conflict detection: same member in two overlapping events always warns. In
+  one event, the same member in two responsibilities warns only when the
+  definitions list each other as incompatible, so combined roles (for example
+  sermon and worship leader) stay quiet. Warnings are non-blocking, and
+  auto-fill skips people already assigned to an incompatible responsibility.
 - Update `PlanningCommandPalette`, analytics (`planningAnalytics.ts`,
   `AnalyticsPage`, participation tab), and print runtime to use definitions.
 - Update i18n keys in Planning locales for strategies, statuses, warnings, and
@@ -620,7 +629,11 @@ Other packages:
 - Archived definitions are excluded from new assignment choices but remain
   available to render existing event assignments.
 - Event/service responsibility panels show team-accountable empty assignments,
-  overlapping assignment warnings, and strategy suggestions.
+  overlapping assignment warnings, exclusive-pair warnings, and strategy
+  suggestions.
+- Responsibility settings expose the exclusion list per definition
+  ("Cannot share a person with"). The default is permissive: an unlinked pair can
+  share a person in one event without a warning.
 - A suggestion is transient until a leader confirms it. Confirmation writes an
   `auto:<strategy>` source and `pending` status. The event editor does not send
   notifications automatically.

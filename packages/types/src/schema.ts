@@ -1618,6 +1618,11 @@ export interface components {
           [key: string]: unknown;
         }[];
       };
+      /**
+       * @description Responsibilities that must not share a person with this one
+       * @default []
+       */
+      incompatibleDefinitionIds: string[];
       /** @description Archive timestamp, null when active */
       archivedAt: string | null;
       /** Format: date-time */
@@ -3096,6 +3101,8 @@ export interface operations {
               };
             }[];
           };
+          /** @default [] */
+          incompatibleDefinitionIds?: string[];
         };
       };
     };
@@ -3196,6 +3203,7 @@ export interface operations {
               };
             }[];
           };
+          incompatibleDefinitionIds?: string[];
           archived?: boolean;
         };
       };

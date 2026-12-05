@@ -382,6 +382,10 @@ export const es: typeof pt = {
         one: "{count} persona por sugerencia",
         other: "{count} personas por sugerencia",
       },
+      incompatibleTitle: "No puede compartir persona con",
+      incompatibleHint:
+        "Estas responsabilidades nunca reciben la misma persona en un mismo evento. El aviso no bloquea el guardado y el relleno automático evita a esa persona.",
+      incompatibleEmpty: "Crea otra responsabilidad para vincular exclusiones.",
       advancedTitle: "Orientación adicional",
       advancedHint: "Descripción e instrucciones opcionales para las personas asignadas.",
       previewLabel: "Vista previa",

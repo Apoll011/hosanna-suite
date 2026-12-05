@@ -272,6 +272,9 @@ function toWireResponsibilityDefinition(doc: any): any {
       doc.assignmentRules && typeof doc.assignmentRules === "object"
         ? doc.assignmentRules
         : { version: 1, rules: [] },
+    incompatibleDefinitionIds: Array.isArray(doc.incompatibleDefinitionIds)
+      ? doc.incompatibleDefinitionIds
+      : [],
     archivedAt:
       doc.archivedAt instanceof Date ? doc.archivedAt.toISOString() : (doc.archivedAt ?? null),
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,

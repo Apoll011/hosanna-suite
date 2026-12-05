@@ -39,6 +39,7 @@ export type PlanningDefinition = {
   assignmentRules: unknown;
   teamIds: string[];
   memberIds: string[];
+  incompatibleDefinitionIds?: string[];
 };
 export type PlanningEvent = {
   id: string;
@@ -79,6 +80,7 @@ export type AssignmentConflict = {
   eventId: string;
   eventTitle: string;
   definitionId: string;
+  reason: "exclusive" | "overlap";
 };
 
 type AssignmentAssignee =
@@ -344,6 +346,7 @@ export function suggestAssignment(input: {
   event: Pick<PlanningEvent, "date" | "type">;
   history: Array<{ date: string; memberIds: string[] }>;
   unavailableMemberIds: string[];
+  excludedMemberIds?: string[];
 }): {
   strategy: DelegationStrategyId;
   ruleId?: string;
@@ -353,12 +356,16 @@ export function suggestAssignment(input: {
   const strategy = parseStrategy(input.rule?.strategy ?? input.definition.strategy);
   const config = parseStrategyConfig(input.rule?.strategyConfig ?? input.definition.strategyConfig);
   const allowed = new Set(input.pool.members.map((member) => member.memberId));
-  const pool = input.rulePool
+  const basePool = input.rulePool
     ? {
         ...input.rulePool,
         members: input.rulePool.members.filter((member) => allowed.has(member.memberId)),
       }
     : input.pool;
+  const excluded = new Set(input.excludedMemberIds ?? []);
+  const pool = excluded.size
+    ? { ...basePool, members: basePool.members.filter((member) => !excluded.has(member.memberId)) }
+    : basePool;
   const result = resolveStrategy({
     strategy,
     config,
@@ -391,25 +398,46 @@ export function responsibleMemberIds(input: unknown): string[] {
   });
 }
 
+export function exclusiveMemberIdsForEvent(
+  event: Pick<PlanningEvent, "responsibilities">,
+  definition: PlanningDefinition,
+): string[] {
+  const partners = new Set(definition.incompatibleDefinitionIds ?? []);
+  if (partners.size === 0) return [];
+  const assignments = Array.isArray(event.responsibilities) ? event.responsibilities : [];
+  const excluded = new Set<string>();
+  for (const assignment of assignments) {
+    if (!assignment || typeof assignment !== "object") continue;
+    const record = assignment as { definitionId?: unknown; assignees?: unknown };
+    if (record.definitionId === definition.id) continue;
+    if (typeof record.definitionId !== "string" || !partners.has(record.definitionId)) continue;
+    for (const memberId of responsibleMemberIds([record])) excluded.add(memberId);
+  }
+  return [...excluded];
+}
+
 export function findAssignmentConflicts(input: {
   events: PlanningEvent[];
   targetEvent: PlanningEvent;
   memberIds: string[];
   targetDefinitionId: string;
   memberNameById: Map<string, string>;
+  exclusiveDefinitionIds?: string[];
 }): AssignmentConflict[] {
   const { targetEvent, memberIds } = input;
   if (memberIds.length === 0) return [];
   const targetStart = new Date(`${targetEvent.date}T${targetEvent.time}`).getTime();
   const targetEnd = targetStart + targetEvent.durationMinutes * 60_000;
   const selected = new Set(memberIds);
+  const exclusive = new Set(input.exclusiveDefinitionIds ?? []);
   const conflicts: AssignmentConflict[] = [];
 
   for (const event of input.events) {
     if (event.id !== targetEvent.id && event.date !== targetEvent.date) continue;
+    const sameEvent = event.id === targetEvent.id;
     const start = new Date(`${event.date}T${event.time}`).getTime();
     const end = start + event.durationMinutes * 60_000;
-    if (event.id !== targetEvent.id && (start >= targetEnd || end <= targetStart)) continue;
+    if (!sameEvent && (start >= targetEnd || end <= targetStart)) continue;
     const assignments = Array.isArray(event.responsibilities) ? event.responsibilities : [];
     for (const assignment of assignments) {
       if (!assignment || typeof assignment !== "object") continue;
@@ -417,10 +445,11 @@ export function findAssignmentConflicts(input: {
         definitionId?: unknown;
         assignees?: unknown;
       };
-      if (event.id === targetEvent.id && record.definitionId === input.targetDefinitionId) {
+      if (sameEvent && record.definitionId === input.targetDefinitionId) {
         continue;
       }
       if (typeof record.definitionId !== "string" || !Array.isArray(record.assignees)) continue;
+      if (sameEvent && !exclusive.has(record.definitionId)) continue;
       for (const assignee of record.assignees) {
         if (!assignee || typeof assignee !== "object") continue;
         const candidate = assignee as { type?: unknown; memberId?: unknown };
@@ -435,6 +464,7 @@ export function findAssignmentConflicts(input: {
             eventId: event.id,
             eventTitle: event.title,
             definitionId: record.definitionId,
+            reason: sameEvent ? "exclusive" : "overlap",
           });
         }
       }
@@ -584,6 +614,7 @@ export async function suggestForEvent(
     event,
     history,
     unavailableMemberIds,
+    excludedMemberIds: exclusiveMemberIdsForEvent(event, definition),
   });
   return {
     definitionId: definition.id,
@@ -602,6 +633,7 @@ export async function suggestForEvent(
       memberIds: result.memberIds,
       targetDefinitionId: definition.id,
       memberNameById: directory.memberNameById,
+      exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
     }),
   };
 }
@@ -701,6 +733,7 @@ async function loadDefinition(ctx: McpContext, definitionId: string): Promise<Pl
       assignmentRules: true,
       teamIds: true,
       memberIds: true,
+      incompatibleDefinitionIds: true,
     },
   });
   if (!definition) throw new Error("Responsibility not found or archived");
@@ -835,6 +868,7 @@ export async function autoAssignEvent(
       assignmentRules: true,
       teamIds: true,
       memberIds: true,
+      incompatibleDefinitionIds: true,
     },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   })) as PlanningDefinition[];
@@ -893,7 +927,11 @@ export async function autoAssignEvent(
       });
       continue;
     }
-    const suggestion = await suggestForEvent(ctx, event, definition);
+    const suggestion = await suggestForEvent(
+      ctx,
+      { ...event, responsibilities: nextAssignments },
+      definition,
+    );
     if (suggestion.memberIds.length === 0) {
       results.push({
         definitionId: definition.id,
