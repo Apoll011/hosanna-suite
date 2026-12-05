@@ -243,9 +243,6 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-m3-primary/10 text-m3-primary">
-                        <Sparkles className="h-4 w-4" aria-hidden="true" />
-                      </span>
                       <div>
                         <h3
                           id="responsibility-suggestion-title"
