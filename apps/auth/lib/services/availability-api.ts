@@ -114,10 +114,7 @@ export type AgendaEventSummary = {
   title: string;
   time: string;
   responsibilities?: Array<{
-    assignees?: Array<
-      | { type: "member"; memberId: string }
-      | { type: "external"; name: string }
-    >;
+    assignees?: Array<{ type: "member"; memberId: string } | { type: "external"; name: string }>;
   }>;
 };
 

@@ -648,7 +648,12 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               const assignees = (args.agenda.responsibilities ?? []).flatMap((r) =>
                 r.assignees.map((a) => ({
                   name: a.name,
-                  category: "categoryId" in r ? r.categoryId : "definitionId" in r ? r.definitionId : undefined,
+                  category:
+                    "categoryId" in r
+                      ? r.categoryId
+                      : "definitionId" in r
+                        ? r.definitionId
+                        : undefined,
                   memberId: a.memberId,
                   unlinked: "unlinked" in a && a.unlinked === true,
                 })),

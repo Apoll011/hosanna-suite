@@ -483,7 +483,9 @@ export function AvailabilitySection({
     return (
       <Surface className="flex flex-col items-center gap-2 py-12 text-center">
         <ShieldAlert className="h-8 w-8 text-m3-secondary" />
-        <p className="text-sm font-semibold text-m3-text">{t("account.availability.noWorkspace")}</p>
+        <p className="text-sm font-semibold text-m3-text">
+          {t("account.availability.noWorkspace")}
+        </p>
       </Surface>
     );
   }
@@ -757,9 +759,7 @@ export function AvailabilitySection({
                   type="date"
                   min={form.startDate}
                   value={form.until}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, until: event.target.value }))
-                  }
+                  onChange={(event) => setForm((prev) => ({ ...prev, until: event.target.value }))}
                   className="w-full rounded-md border border-m3-border bg-m3-card px-3 py-2.5 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25"
                 />
               </label>
@@ -827,9 +827,7 @@ export function AvailabilitySection({
                   ariaLabel={t("account.availability.editor.nth")}
                   options={nthOptions}
                   selected={String(form.nth)}
-                  onChange={(value) =>
-                    setForm((prev) => ({ ...prev, nth: Number(value) }))
-                  }
+                  onChange={(value) => setForm((prev) => ({ ...prev, nth: Number(value) }))}
                   className="w-full"
                 />
               </div>
@@ -842,9 +840,7 @@ export function AvailabilitySection({
                   ariaLabel={t("account.availability.editor.weekday")}
                   options={weekdayOptions}
                   selected={String(form.weekday)}
-                  onChange={(value) =>
-                    setForm((prev) => ({ ...prev, weekday: Number(value) }))
-                  }
+                  onChange={(value) => setForm((prev) => ({ ...prev, weekday: Number(value) }))}
                   className="w-full"
                 />
               </div>
@@ -852,9 +848,7 @@ export function AvailabilitySection({
           ) : null}
 
           <label className="block">
-            <span className="text-label mb-1 block">
-              {t("account.availability.editor.reason")}
-            </span>
+            <span className="text-label mb-1 block">{t("account.availability.editor.reason")}</span>
             <input
               type="text"
               value={form.reason}
@@ -868,16 +862,18 @@ export function AvailabilitySection({
           {editor?.mode === "edit" && editor.blockout.recurrence !== "none" ? (
             <div className="flex items-center gap-2 rounded-lg bg-m3-sidebar/40 px-3 py-2 text-caption">
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-m3-secondary" />
-              <span>{blockoutSummary({
-                ...editor.blockout,
-                recurrence: form.recurrence,
-                recurrenceConfig: {
-                  weekdays: form.weekdays,
-                  nth: form.nth,
-                  weekday: form.weekday,
-                  until: form.until || undefined,
-                },
-              })}</span>
+              <span>
+                {blockoutSummary({
+                  ...editor.blockout,
+                  recurrence: form.recurrence,
+                  recurrenceConfig: {
+                    weekdays: form.weekdays,
+                    nth: form.nth,
+                    weekday: form.weekday,
+                    until: form.until || undefined,
+                  },
+                })}
+              </span>
             </div>
           ) : null}
         </div>

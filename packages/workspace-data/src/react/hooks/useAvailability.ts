@@ -10,7 +10,9 @@ import { getDatabase } from "../../db/database";
 import type { AvailabilityBlockout } from "../../types";
 
 const byStartDate = (a: AvailabilityBlockout, b: AvailabilityBlockout) =>
-  a.startDate === b.startDate ? a.createdAt?.localeCompare(b.createdAt ?? "") ?? 0 : a.startDate.localeCompare(b.startDate);
+  a.startDate === b.startDate
+    ? (a.createdAt?.localeCompare(b.createdAt ?? "") ?? 0)
+    : a.startDate.localeCompare(b.startDate);
 
 export function useAvailability() {
   const [blockouts, setBlockouts] = useState<AvailabilityBlockout[]>([]);
@@ -27,9 +29,7 @@ export function useAvailability() {
         subscription = db.availabilityBlockouts.find({ selector: {} }).$.subscribe((docs) => {
           if (!isSubscribed) return;
           setBlockouts(
-            docs
-              .map((doc) => doc.toJSON() as unknown as AvailabilityBlockout)
-              .sort(byStartDate),
+            docs.map((doc) => doc.toJSON() as unknown as AvailabilityBlockout).sort(byStartDate),
           );
           setIsLoading(false);
         });
@@ -52,10 +52,7 @@ export function useAvailability() {
     [blockouts],
   );
 
-  const forDate = useCallback(
-    (date: string) => blockoutsForDate(blockouts, date),
-    [blockouts],
-  );
+  const forDate = useCallback((date: string) => blockoutsForDate(blockouts, date), [blockouts]);
 
   const forRange = useCallback(
     (from: string, to: string) => blockoutsByDate(blockouts, from, to),

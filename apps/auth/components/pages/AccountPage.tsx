@@ -48,12 +48,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
 type AccountTab =
-  | "profile"
-  | "invitations"
-  | "connections"
-  | "sessions"
-  | "preferences"
-  | "availability";
+  "profile" | "invitations" | "connections" | "sessions" | "preferences" | "availability";
 
 function initials(name?: string | null) {
   if (!name) return "U";

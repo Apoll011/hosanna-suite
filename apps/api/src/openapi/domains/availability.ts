@@ -75,8 +75,7 @@ export function getAvailabilityPaths(): Record<string, Record<string, OpenApiOpe
         tags: ["Availability"],
         operationId: "updateAvailabilitySettings",
         security: sessionAuth,
-        description:
-          "Update conflict handling preferences for the caller or another member.",
+        description: "Update conflict handling preferences for the caller or another member.",
         requestBody: jsonBody(availabilitySettingsSchema),
         responses: jsonResp(200, settingsResponse),
       }),

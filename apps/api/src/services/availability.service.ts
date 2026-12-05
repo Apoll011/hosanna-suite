@@ -42,9 +42,7 @@ export function serializeAvailabilityBlockout(row: BlockoutRow) {
     memberId: row.memberId,
     recurrence: row.recurrence,
     recurrenceConfig:
-      row.recurrenceConfig && typeof row.recurrenceConfig === "object"
-        ? row.recurrenceConfig
-        : {},
+      row.recurrenceConfig && typeof row.recurrenceConfig === "object" ? row.recurrenceConfig : {},
     startDate: row.startDate,
     endDate: row.endDate,
     reason: row.reason,

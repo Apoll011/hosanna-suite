@@ -7,10 +7,7 @@
  * days a blockout covers.
  */
 
-import type {
-  AvailabilityBlockout,
-  AvailabilityRecurrenceConfig,
-} from "../types";
+import type { AvailabilityBlockout, AvailabilityRecurrenceConfig } from "../types";
 
 export function parseRecurrenceConfig(raw: unknown): AvailabilityRecurrenceConfig {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};

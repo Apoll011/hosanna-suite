@@ -28,11 +28,13 @@ export type AvailabilitySettingsInput = {
 };
 
 export const availabilityApi = {
-  list: async (params: {
-    memberId?: string;
-    from?: string;
-    to?: string;
-  } = {}): Promise<AvailabilityBlockout[]> => {
+  list: async (
+    params: {
+      memberId?: string;
+      from?: string;
+      to?: string;
+    } = {},
+  ): Promise<AvailabilityBlockout[]> => {
     const data = await unwrapApiResult(
       await getApiClient().openapi.GET("/availability", {
         params: { query: params },
@@ -50,10 +52,7 @@ export const availabilityApi = {
     return data as unknown as AvailabilityBlockout;
   },
 
-  update: async (
-    id: string,
-    input: AvailabilityBlockoutUpdate,
-  ): Promise<AvailabilityBlockout> => {
+  update: async (id: string, input: AvailabilityBlockoutUpdate): Promise<AvailabilityBlockout> => {
     const data = await unwrapApiResult(
       await getApiClient().openapi.PUT("/availability/{id}", {
         params: { path: { id } },

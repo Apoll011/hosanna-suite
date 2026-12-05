@@ -101,10 +101,7 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
     : [];
   const SelectedIcon = ICON_MAP[selectedCategory?.icon ?? "custom"];
   const selectedColors = COLOR_MAP[selectedCategory?.color ?? "slate"];
-  const unavailable = useMemo(
-    () => new Set(unavailableMemberIds ?? []),
-    [unavailableMemberIds],
-  );
+  const unavailable = useMemo(() => new Set(unavailableMemberIds ?? []), [unavailableMemberIds]);
   const unavailableSelectedNames = assignees
     .filter(
       (assignee): assignee is Extract<Assignee, { type: "member" }> =>

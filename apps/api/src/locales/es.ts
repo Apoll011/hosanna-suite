@@ -56,7 +56,6 @@ const es = {
     not_found: "La responsabilidad no existe.",
   },
 
-
   availability: {
     not_found: "El bloqueo de disponibilidad no existe.",
     member_not_found: "Ese miembro no pertenece a esta organización.",

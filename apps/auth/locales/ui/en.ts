@@ -1139,8 +1139,7 @@ export const en: typeof pt = {
       recurrenceMonthlySummary: "Every month, on the {nth} {weekday}",
       preferencesTitle: "Availability preferences",
       conflictBehavior: "Conflict behavior",
-      conflictBehaviorDesc:
-        "What should happen when you are assigned on an unavailable day?",
+      conflictBehaviorDesc: "What should happen when you are assigned on an unavailable day?",
       conflictWarn: "Warn and allow scheduling",
       conflictNotifications: "Conflict notifications",
       conflictNotificationsDesc:

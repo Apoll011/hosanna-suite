@@ -650,8 +650,7 @@ export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
         definitionId,
         ...(typeof r.ruleId === "string" && r.ruleId.trim() ? { ruleId: r.ruleId.trim() } : {}),
         source: typeof r.source === "string" && r.source.trim() ? r.source.trim() : "manual",
-        status:
-          r.status === "accepted" || r.status === "declined" ? r.status : "pending",
+        status: r.status === "accepted" || r.status === "declined" ? r.status : "pending",
         assignees,
       });
       continue;

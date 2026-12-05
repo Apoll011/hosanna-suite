@@ -99,10 +99,7 @@ describe("MCP harden — P0 name-only assignees", () => {
         ruleId: "sunday",
         source: "auto:rotate",
         status: "pending",
-        assignees: [
-          { memberId: "mem_123" },
-          { name: "Guest singer" },
-        ],
+        assignees: [{ memberId: "mem_123" }, { name: "Guest singer" }],
       },
     ]);
     assert.equal(responsibilities[0]!.definitionId, "def-1");

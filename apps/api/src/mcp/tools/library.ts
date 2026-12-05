@@ -366,7 +366,9 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
       definitionId: z
         .string()
         .min(1)
-        .describe("Responsibility definition id from responsibilities_list / org_get.responsibilities"),
+        .describe(
+          "Responsibility definition id from responsibilities_list / org_get.responsibilities",
+        ),
       ruleId: z.string().optional(),
       source: z.string().optional().describe('"manual" or "auto:<strategy>"'),
       status: z.enum(["pending", "accepted", "declined"]).optional(),

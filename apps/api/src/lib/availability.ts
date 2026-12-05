@@ -58,9 +58,10 @@ export function isLastWeekdayOfMonth(date: string): boolean {
   const parsed = Date.parse(`${date}T00:00:00.000Z`);
   if (Number.isNaN(parsed)) return false;
   const current = new Date(parsed);
-  return current.getUTCDate() + 7 > new Date(
-    Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + 1, 0),
-  ).getUTCDate();
+  return (
+    current.getUTCDate() + 7 >
+    new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + 1, 0)).getUTCDate()
+  );
 }
 
 export function blockoutOccursOn(blockout: BlockoutLike, date: string): boolean {

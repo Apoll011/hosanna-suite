@@ -4,13 +4,13 @@ Availability blockouts mark a member as unavailable for calendar days. Planning 
 
 ## Tool map
 
-| Job | Tools |
-| --- | --- |
-| List dates | `availability_list` |
-| Block yourself | `availability_create` with no `memberId` |
-| Manage another member | `availability_create` with `memberId`, or `availability_update` / `availability_delete` on their blockout id, when you have `availability.manage` |
-| Check before assigning | `availability_check` |
-| Preferences | `availability_settings_get`, `availability_settings_update` |
+| Job                    | Tools                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| List dates             | `availability_list`                                                                                                                               |
+| Block yourself         | `availability_create` with no `memberId`                                                                                                          |
+| Manage another member  | `availability_create` with `memberId`, or `availability_update` / `availability_delete` on their blockout id, when you have `availability.manage` |
+| Check before assigning | `availability_check`                                                                                                                              |
+| Preferences            | `availability_settings_get`, `availability_settings_update`                                                                                       |
 
 Read `hosanna://skills/responsibilities-availability` for the workflow.
 
@@ -34,10 +34,10 @@ Read `hosanna://skills/responsibilities-availability` for the workflow.
 
 ## Recurrence
 
-| `recurrence` | Config |
-| --- | --- |
-| `none` | `{}` |
-| `weekly` | `{ "weekdays": [0, 6], "until": "2026-12-31" }` (0 = Sunday) |
+| `recurrence`        | Config                                                                |
+| ------------------- | --------------------------------------------------------------------- |
+| `none`              | `{}`                                                                  |
+| `weekly`            | `{ "weekdays": [0, 6], "until": "2026-12-31" }` (0 = Sunday)          |
 | `monthlyNthWeekday` | `{ "nth": 2, "weekday": 3, "until": "2026-12-31" }`; `nth: -1` = last |
 
 ## Settings

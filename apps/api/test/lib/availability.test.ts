@@ -2,11 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import {
-  blockoutOccursInRange,
-  blockoutOccursOn,
-  weekdayOf,
-} from "../../src/lib/availability.js";
+import { blockoutOccursInRange, blockoutOccursOn, weekdayOf } from "../../src/lib/availability.js";
 
 const oneOff = {
   startDate: "2026-12-20",

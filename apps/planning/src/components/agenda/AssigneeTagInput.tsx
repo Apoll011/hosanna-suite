@@ -40,10 +40,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const unavailable = useMemo(
-    () => new Set(unavailableMemberIds ?? []),
-    [unavailableMemberIds],
-  );
+  const unavailable = useMemo(() => new Set(unavailableMemberIds ?? []), [unavailableMemberIds]);
   const memberById = useMemo(
     () => new Map((organization?.members ?? []).map((member) => [member.id, member])),
     [organization?.members],
@@ -175,7 +172,9 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
             >
               {avatar(entry, "h-5 w-5 text-[9px]")}
               {entry.name}
-              {entry.member && entry.value.type === "member" && unavailable.has(entry.value.memberId) ? (
+              {entry.member &&
+              entry.value.type === "member" &&
+              unavailable.has(entry.value.memberId) ? (
                 <span className="rounded-(--radius-pill) border border-m3-danger/30 bg-m3-danger/10 px-1.5 py-0.5 text-label text-m3-danger">
                   {t("agenda.unavailableBadge")}
                 </span>

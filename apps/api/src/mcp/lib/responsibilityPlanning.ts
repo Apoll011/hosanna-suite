@@ -351,9 +351,7 @@ export function suggestAssignment(input: {
   reason: string;
 } {
   const strategy = parseStrategy(input.rule?.strategy ?? input.definition.strategy);
-  const config = parseStrategyConfig(
-    input.rule?.strategyConfig ?? input.definition.strategyConfig,
-  );
+  const config = parseStrategyConfig(input.rule?.strategyConfig ?? input.definition.strategyConfig);
   const allowed = new Set(input.pool.members.map((member) => member.memberId));
   const pool = input.rulePool
     ? {
@@ -499,7 +497,13 @@ async function loadPlanningContext(ctx: McpContext, event: PlanningEvent) {
   const [directory, blockouts, eventRows] = await Promise.all([
     loadDirectory(ctx),
     ctx.db.availabilityBlockout.findMany({
-      select: { memberId: true, startDate: true, endDate: true, recurrence: true, recurrenceConfig: true },
+      select: {
+        memberId: true,
+        startDate: true,
+        endDate: true,
+        recurrence: true,
+        recurrenceConfig: true,
+      },
     }),
     ctx.db.agendaEvent.findMany({
       where: { deleted: false, date: { lte: event.date } },
@@ -607,8 +611,7 @@ function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
   return input.flatMap((assignment) => {
     if (!assignment || typeof assignment !== "object") return [];
     const record = assignment as Record<string, unknown>;
-    const definitionId =
-      typeof record.definitionId === "string" ? record.definitionId.trim() : "";
+    const definitionId = typeof record.definitionId === "string" ? record.definitionId.trim() : "";
     if (!definitionId) return [];
     const assignees: AssignmentAssignee[] = [];
     for (const raw of Array.isArray(record.assignees) ? record.assignees : []) {
@@ -919,11 +922,7 @@ export async function autoAssignEvent(
         source: `auto:${suggestion.strategy}`,
         status: "pending",
       };
-      nextAssignments = replaceInRawAssignments(
-        nextAssignments,
-        definition.id,
-        assignment,
-      );
+      nextAssignments = replaceInRawAssignments(nextAssignments, definition.id, assignment);
     }
   }
 

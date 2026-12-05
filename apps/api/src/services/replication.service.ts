@@ -242,9 +242,7 @@ function toWireAvailabilityBlockout(doc: any): any {
     memberId: doc.memberId,
     recurrence: doc.recurrence ?? "none",
     recurrenceConfig:
-      doc.recurrenceConfig && typeof doc.recurrenceConfig === "object"
-        ? doc.recurrenceConfig
-        : {},
+      doc.recurrenceConfig && typeof doc.recurrenceConfig === "object" ? doc.recurrenceConfig : {},
     startDate: doc.startDate,
     endDate: doc.endDate,
     reason: doc.reason ?? null,

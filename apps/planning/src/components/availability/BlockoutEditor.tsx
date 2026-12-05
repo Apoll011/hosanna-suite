@@ -10,12 +10,7 @@ import type {
   AvailabilityRecurrence,
   AvailabilityRecurrenceConfig,
 } from "@hosanna/workspace-data/types";
-import {
-  Button,
-  Modal,
-  SpringDropdown,
-  type SpringDropdownOption,
-} from "@hosanna/ui";
+import { Button, Modal, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
 import { CalendarDays, Repeat } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
@@ -155,9 +150,7 @@ export function BlockoutEditor({
     }
     const recurrenceConfig: AvailabilityRecurrenceConfig = {
       ...(form.recurrence === "weekly" ? { weekdays: form.weekdays } : {}),
-      ...(form.recurrence === "monthlyNthWeekday"
-        ? { nth: form.nth, weekday: form.weekday }
-        : {}),
+      ...(form.recurrence === "monthlyNthWeekday" ? { nth: form.nth, weekday: form.weekday } : {}),
       ...(form.recurrence !== "none" && form.until ? { until: form.until } : {}),
     };
     return {
@@ -214,9 +207,7 @@ export function BlockoutEditor({
       onClose={() => {
         if (!busy) onClose();
       }}
-      title={
-        blockout ? t("availability.editor.editTitle") : t("availability.editor.createTitle")
-      }
+      title={blockout ? t("availability.editor.editTitle") : t("availability.editor.createTitle")}
       footer={
         <>
           {blockout ? (
@@ -272,9 +263,7 @@ export function BlockoutEditor({
                 type="date"
                 min={form.startDate}
                 value={form.endDate}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, endDate: event.target.value }))
-                }
+                onChange={(event) => setForm((prev) => ({ ...prev, endDate: event.target.value }))}
                 className="w-full rounded-md border border-m3-border bg-m3-card px-3 py-2.5 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25"
               />
             </label>
@@ -285,9 +274,7 @@ export function BlockoutEditor({
                 type="date"
                 min={form.startDate}
                 value={form.until}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, until: event.target.value }))
-                }
+                onChange={(event) => setForm((prev) => ({ ...prev, until: event.target.value }))}
                 className="w-full rounded-md border border-m3-border bg-m3-card px-3 py-2.5 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25"
               />
             </label>
@@ -296,7 +283,9 @@ export function BlockoutEditor({
 
         <div className="flex items-center justify-between gap-3 rounded-lg border border-m3-border bg-m3-sidebar/30 px-3 py-2.5">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-m3-text">{t("availability.editor.recurrence")}</p>
+            <p className="text-sm font-medium text-m3-text">
+              {t("availability.editor.recurrence")}
+            </p>
             <p className="text-caption mt-0.5">{t("availability.editor.recurrenceHint")}</p>
           </div>
           <SpringDropdown<AvailabilityRecurrence>

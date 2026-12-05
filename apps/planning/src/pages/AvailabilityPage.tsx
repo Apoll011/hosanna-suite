@@ -9,10 +9,7 @@ import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
 import { planningPagePath } from "@/src/routes/routePaths";
 import { BlockoutEditor } from "@/src/components/availability/BlockoutEditor";
-import {
-  AvailabilityMonthCalendar,
-  getMonthGridDateRange,
-} from "@hosanna/calendar";
+import { AvailabilityMonthCalendar, getMonthGridDateRange } from "@hosanna/calendar";
 import {
   Badge,
   Button,

@@ -4,35 +4,35 @@ Responsibilities are organization-defined slots ("Worship Leader", "Sound", "Pro
 
 ## Tool map
 
-| Job | Tools |
-| --- | --- |
-| Inspect definitions | `responsibilities_list`, `responsibilities_get`, `teams_list`, `members_list` |
-| Configure definitions | `responsibilities_create`, `responsibilities_update`, `responsibilities_archive`, `responsibilities_reorder` |
-| Suggest or fill an event | `agenda_assignment_suggest`, `agenda_assignment_apply`, `agenda_auto_assign`, `agenda_assignment_remove` |
+| Job                      | Tools                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Inspect definitions      | `responsibilities_list`, `responsibilities_get`, `teams_list`, `members_list`                                |
+| Configure definitions    | `responsibilities_create`, `responsibilities_update`, `responsibilities_archive`, `responsibilities_reorder` |
+| Suggest or fill an event | `agenda_assignment_suggest`, `agenda_assignment_apply`, `agenda_auto_assign`, `agenda_assignment_remove`     |
 
 Read `hosanna://skills/responsibilities-availability` for the workflow.
 
 ## Definition fields
 
-| Field | Notes |
-| --- | --- |
-| `label` | Unique among active definitions |
-| `icon`, `color` | UI keys; defaults `mic` / `amber` |
-| `description`, `instructions` | Instructions are shown to assigned people |
-| `teamIds`, `memberIds` | Eligible pool. Teams come from `teams_list` |
-| `strategy` | `manual`, `all`, `rotate`, `fixed`, `periodRotate` |
-| `strategyConfig` | Strategy-specific settings |
-| `assignmentRules` | `{ version: 1, rules: [...] }`, first matching rule wins |
+| Field                         | Notes                                                    |
+| ----------------------------- | -------------------------------------------------------- |
+| `label`                       | Unique among active definitions                          |
+| `icon`, `color`               | UI keys; defaults `mic` / `amber`                        |
+| `description`, `instructions` | Instructions are shown to assigned people                |
+| `teamIds`, `memberIds`        | Eligible pool. Teams come from `teams_list`              |
+| `strategy`                    | `manual`, `all`, `rotate`, `fixed`, `periodRotate`       |
+| `strategyConfig`              | Strategy-specific settings                               |
+| `assignmentRules`             | `{ version: 1, rules: [...] }`, first matching rule wins |
 
 ## Strategies
 
-| Strategy | Behavior | `strategyConfig` |
-| --- | --- | --- |
-| `manual` | No automatic suggestion | `{}` |
-| `all` | Everyone in the pool who is available | `{ avoidTogether }` |
-| `rotate` | Least-recently-assigned first, then fewest assignments | `{ count, avoidTogether }` |
-| `fixed` | One specific member | `{ memberId }` |
-| `periodRotate` | Member sequence by calendar period | `{ anchorDate, period: week \| month \| days, interval, sequence }` |
+| Strategy       | Behavior                                               | `strategyConfig`                                                    |
+| -------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| `manual`       | No automatic suggestion                                | `{}`                                                                |
+| `all`          | Everyone in the pool who is available                  | `{ avoidTogether }`                                                 |
+| `rotate`       | Least-recently-assigned first, then fewest assignments | `{ count, avoidTogether }`                                          |
+| `fixed`        | One specific member                                    | `{ memberId }`                                                      |
+| `periodRotate` | Member sequence by calendar period                     | `{ anchorDate, period: week \| month \| days, interval, sequence }` |
 
 `avoidTogether` is `[memberId, memberId][]`. Blocked members are skipped by every automatic strategy. If the chosen person is blocked, the suggestion returns no one (`*_unavailable` reason).
 
