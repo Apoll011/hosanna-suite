@@ -4,15 +4,18 @@
  */
 
 import { useAuth } from "@/src/contexts/AuthContext";
+import { useSync } from "@/src/contexts/SyncContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
 import { planningPagePath } from "@/src/routes/routePaths";
+import { BlockoutEditor } from "@/src/components/availability/BlockoutEditor";
 import {
   AvailabilityMonthCalendar,
   getMonthGridDateRange,
 } from "@hosanna/calendar";
 import {
   Badge,
+  Button,
   EmptyState,
   PageHeader,
   Spinner,
@@ -23,13 +26,17 @@ import {
 } from "@hosanna/ui";
 import type { AvailabilityBlockout } from "@hosanna/workspace-data/types";
 import { blockoutOccursInRange, blockoutOccursOn } from "@hosanna/workspace-data";
+import { availabilityApi } from "@hosanna/workspace-data/api";
 import { useAgenda, useAvailability } from "@hosanna/workspace-data/react";
 import {
   CalendarClock,
   CalendarDays,
   ChevronRight,
+  Pencil,
+  Plus,
   Repeat,
   ShieldAlert,
+  Trash2,
   UserRound,
   Users,
   X,
@@ -60,6 +67,7 @@ function recurrenceLabel(
 
 export const AvailabilityPage: React.FC = () => {
   const { t, locale, tc } = useI18n();
+  const { showToast } = useSync();
   const { organization, user } = useAuth();
   const { navigate } = useAppNavigate();
   const { memberId } = useParams<{ memberId?: string }>();
@@ -69,10 +77,15 @@ export const AvailabilityPage: React.FC = () => {
     "availability.view",
     "availability.manage",
   ]);
+  const { granted: canManage } = useCanAny(["availability.manage"]);
 
   const now = new Date();
   const [viewMonth, setViewMonth] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [overrides, setOverrides] = useState<Record<string, AvailabilityBlockout>>({});
+  const [deletedIds, setDeletedIds] = useState<Record<string, true>>({});
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingBlockout, setEditingBlockout] = useState<AvailabilityBlockout | null>(null);
 
   const weekStartsOn =
     (organization?.metadata?.settings?.general?.weekStartsOn as number | undefined) ?? 1;
@@ -94,12 +107,22 @@ export const AvailabilityPage: React.FC = () => {
     [viewMonth, weekStartsOn],
   );
 
+  const mergedBlockouts = useMemo(() => {
+    const rows = blockouts
+      .filter((blockout) => !deletedIds[blockout.id])
+      .map((blockout) => overrides[blockout.id] ?? blockout);
+    for (const [id, blockout] of Object.entries(overrides)) {
+      if (!blockouts.some((row) => row.id === id) && !deletedIds[id]) rows.push(blockout);
+    }
+    return rows;
+  }, [blockouts, deletedIds, overrides]);
+
   const relevantBlockouts = useMemo(
     () =>
       activeMemberId
-        ? blockouts.filter((blockout) => blockout.memberId === activeMemberId)
-        : blockouts,
-    [activeMemberId, blockouts],
+        ? mergedBlockouts.filter((blockout) => blockout.memberId === activeMemberId)
+        : mergedBlockouts,
+    [activeMemberId, mergedBlockouts],
   );
 
   const unavailableDates = useMemo(() => {
@@ -192,6 +215,28 @@ export const AvailabilityPage: React.FC = () => {
     ],
     [members, t],
   );
+
+  const canEditMember = canManage && !!activeMemberId;
+
+  const openEditor = (blockout: AvailabilityBlockout | null) => {
+    setEditingBlockout(blockout);
+    setEditorOpen(true);
+  };
+
+  const deleteBlockout = async (blockout: AvailabilityBlockout) => {
+    try {
+      await availabilityApi.remove(blockout.id);
+      setDeletedIds((prev) => ({ ...prev, [blockout.id]: true }));
+      setOverrides((prev) => {
+        const next = { ...prev };
+        delete next[blockout.id];
+        return next;
+      });
+      showToast(t("availability.editor.deleted"), "success");
+    } catch {
+      showToast(t("availability.editor.deleteError"), "error");
+    }
+  };
 
   if (isLoading || permissionsLoading) {
     return (
@@ -333,9 +378,22 @@ export const AvailabilityPage: React.FC = () => {
                 </h3>
                 <p className="text-caption mt-0.5">{t("availability.periodsHint")}</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-(--radius-pill) bg-m3-danger/10 px-2 py-1 text-[10px] font-semibold text-m3-danger">
-                {tc("availability.blockedCount", monthBlockouts.length)}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-(--radius-pill) bg-m3-danger/10 px-2 py-1 text-[10px] font-semibold text-m3-danger">
+                  {tc("availability.blockedCount", monthBlockouts.length)}
+                </span>
+                {canEditMember ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    icon={<Plus className="h-3.5 w-3.5" />}
+                    onClick={() => openEditor(null)}
+                    aria-label={t("availability.addBlockout")}
+                  >
+                    {t("availability.addBlockout")}
+                  </Button>
+                ) : null}
+              </div>
             </div>
 
             {monthBlockouts.length === 0 ? (
@@ -373,7 +431,28 @@ export const AvailabilityPage: React.FC = () => {
                         <p className="text-caption mt-0.5 truncate">{blockout.reason}</p>
                       ) : null}
                     </div>
-                    <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-m3-secondary" />
+                    {canEditMember ? (
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditor(blockout)}
+                          aria-label={t("availability.editor.edit")}
+                          className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteBlockout(blockout)}
+                          aria-label={t("availability.editor.delete")}
+                          className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-danger/10 hover:text-m3-danger"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-m3-secondary" />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -381,6 +460,37 @@ export const AvailabilityPage: React.FC = () => {
           </Surface>
         </div>
       </div>
+
+      {editorOpen && activeMemberId && canManage ? (
+        <BlockoutEditor
+          key={editingBlockout?.id ?? "new"}
+          isOpen
+          memberId={activeMemberId}
+          blockout={editingBlockout}
+          onClose={() => {
+            setEditorOpen(false);
+            setEditingBlockout(null);
+          }}
+          onSaved={(saved) => {
+            setOverrides((prev) => ({ ...prev, [saved.id]: saved }));
+            setDeletedIds((prev) => {
+              const next = { ...prev };
+              delete next[saved.id];
+              return next;
+            });
+            showToast(t("availability.editor.saved"), "success");
+          }}
+          onDeleted={(id) => {
+            setDeletedIds((prev) => ({ ...prev, [id]: true }));
+            setOverrides((prev) => {
+              const next = { ...prev };
+              delete next[id];
+              return next;
+            });
+            showToast(t("availability.editor.deleted"), "success");
+          }}
+        />
+      ) : null}
     </div>
   );
 };
