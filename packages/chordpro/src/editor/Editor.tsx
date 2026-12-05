@@ -11,6 +11,13 @@ import { createDirectiveCompleter, createFilteredTextCompleter } from "./directi
 import type { ChordProDiagnostic, LintController } from "./lint";
 import { attachChordProLinter, injectChordProLintStyles } from "./lint";
 import { registerChordproMode } from "./mode-chordpro";
+import {
+  buildSectionWrap,
+  nextVerseLabel,
+  offsetFromRowColumn,
+  SECTION_LABELS,
+  type SectionType,
+} from "./sections";
 import { registerChordproSnippets } from "./snippets-chordpro";
 
 let aceLoaderPromise: Promise<React.ComponentType<IAceEditorProps>> | null = null;
@@ -108,32 +115,6 @@ const LazyAce = React.lazy<React.ComponentType<IAceEditorProps>>(async () => {
   return { default: Component };
 });
 
-type SectionType = "verse" | "chorus" | "bridge";
-
-const SECTION_LABELS: Record<SectionType, { start: string; end: string; defaultLabel: string }> = {
-  verse: {
-    start: "start_of_verse",
-    end: "end_of_verse",
-    defaultLabel: "Verso",
-  },
-  chorus: {
-    start: "start_of_chorus",
-    end: "end_of_chorus",
-    defaultLabel: "Refrão",
-  },
-  bridge: {
-    start: "start_of_bridge",
-    end: "end_of_bridge",
-    defaultLabel: "Ponte",
-  },
-};
-
-/** Count existing verses in the full document text to determine next verse number. */
-function countVerses(text: string): number {
-  const matches = text.match(/\{start_of_verse[^}]*\}/gi);
-  return matches ? matches.length : 0;
-}
-
 function wrapSelectionInSection(editor: any, sectionType: SectionType) {
   if (!editor || !editor.getSelection || !editor.session) return;
   if (
@@ -152,18 +133,15 @@ function wrapSelectionInSection(editor: any, sectionType: SectionType) {
   const selectedText = editor.session.getTextRange(range);
   if (!selectedText || !selectedText.trim()) return;
 
-  const info = SECTION_LABELS[sectionType];
-
-  let label = info.defaultLabel;
+  let label = SECTION_LABELS[sectionType].defaultLabel;
   if (sectionType === "verse" && typeof editor.getValue === "function") {
     const currentText = editor.getValue();
-    const existingCount = countVerses(currentText);
-    label = `${info.defaultLabel} ${existingCount + 1}`;
+    const start = range.start ?? { row: 0, column: 0 };
+    const offset = offsetFromRowColumn(currentText, start.row, start.column);
+    label = nextVerseLabel(currentText, offset);
   }
 
-  const wrapped = `{${info.start}: ${label}}\n${selectedText}\n{${info.end}}`;
-
-  editor.session.replace(range, wrapped);
+  editor.session.replace(range, buildSectionWrap(selectedText, sectionType, label));
 }
 
 const ALL_NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];

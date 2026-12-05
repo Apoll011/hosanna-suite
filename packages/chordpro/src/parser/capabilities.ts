@@ -303,16 +303,18 @@ const DIRECTIVES: ChordProDirectiveCapability[] = [
   },
   {
     name: "start_of_part",
+    aliases: ["sop"],
     category: "structure",
-    support: "formatter-only",
-    description:
-      "Emitted by some converters; parser treats unknown section-like names as generic metadata unless they match verse/chorus/bridge/tab/grid.",
+    support: "parsed",
+    description: "Begin a named part; the label is shown as the part title.",
+    example: "{start_of_part: Intro}",
   },
   {
     name: "end_of_part",
+    aliases: ["eop"],
     category: "structure",
-    support: "formatter-only",
-    description: "Formatter-known; not a first-class parser section type.",
+    support: "parsed",
+    description: "End a named part.",
   },
   {
     name: "new_page",

@@ -2,6 +2,62 @@
 
 Log of bugs surfaced while expanding package test coverage. Each entry records the failing situation, the fix, and the test that now guards it.
 
+## 2026-12-05
+
+### `@hosanna/chordpro`: linter rejected sections written inside a version
+
+- **Situation:** a version block is a container for an alternative arrangement, but the linter reported `nested-section` for any verse, chorus, part, or grid opened while a `{start_of_version}` was on the stack. Real songs such as `{start_of_version: Acústico}` followed by `{start_of_part: Intro}` were flagged even though the parser accepts them.
+- **Fix:** treat a version as a transparent container. No `nested-section` diagnostics are produced while any version is open, and `{end_of_version}` auto-closes sections still open inside it (matching parser commit behavior). Opening a version inside an open section no longer reports nesting either. Nested `{start_of_version}` blocks now report a dedicated `nested-version-block` error instead.
+- **Guard:** `packages/chordpro/test/linter.version.test.ts` covers parts and sections inside versions, loose sections, auto-close at `{end_of_version}`, outer sections surviving a version, nested versions, aliases, and localized messages.
+
+### `@hosanna/chordpro`: verse numbering counted default verses when wrapping inside a version
+
+- **Situation:** "Wrap in verse" counted every `{start_of_verse}` in the document. Wrapping a verse inside a version that appeared after the default body produced `Verso 4` (or higher) instead of `Verso 1`.
+- **Fix:** extract the editor section helpers into `src/editor/sections.ts`, find the innermost version scope at the selection start, and count verses only inside that scope. Each version starts its own numbering at 1 and the default body keeps its own sequence.
+- **Guard:** `packages/chordpro/test/editor.sections.test.ts` covers version scope detection, `sov` aliases, per-version numbering, offsets for Ace ranges, and wrap output.
+
+### `@hosanna/chordpro`: `start_of_part` was metadata instead of a section, so part titles never rendered
+
+- **Situation:** the linter already knew `start_of_part` / `sop` as structural blocks, but the parser had no aliases for them, so the directive was stored as `metadata.startOfPart` and the renderer had no part section to draw. Parts written inside versions therefore also disappeared from variant bodies.
+- **Fix:** add first-class `part`, `refrain`, `lead`, `middle`, and `outro` section types with their long and short directives, update capabilities, formatter aliases, and known directives, and render part sections with a visible title. Other named sections render through the existing labeled-section branch.
+- **Guard:** `packages/chordpro/test/parser.structure.test.ts`, `test/parser.versions.deep.test.ts`, `test/renderer.test.ts`, and `test/formatter.structure.test.ts` cover parsing, labels, variant scoping, formatting, and rendered titles.
+
+### `@hosanna/chordpro`: chorus recall state leaked across version boundaries
+
+- **Situation:** the linter remembered that a chorus existed anywhere earlier in the document. A `{chorus}` inside a version after a default-body chorus passed linting, but the parser gave the variant its own empty `lastChorusLines`, so the recall rendered empty. The reverse leak also hid missing choruses after a version closed.
+- **Fix:** save and restore chorus-recall state at version boundaries, mirroring the parser's per-context `lastChorusLines`.
+- **Guard:** `packages/chordpro/test/linter.version.test.ts` covers recalls from outside into a version, inside a version, between versions, and from a version back to the default body.
+
+### `@hosanna/chordpro`: directives inside tab blocks were interpreted instead of preserved
+
+- **Situation:** the parser checked every `{...}` line as a directive before consulting `isTab`. Overlapping custom blocks were reported, tabs swallowed unknown brace lines, and `{title: ...}` inside a tab could mutate song metadata. The linter validated directives inside tabs the same way.
+- **Fix:** while a tab block is open, only the closing `{end_of_tab}` / `{eot}` directive is interpreted; every other line is kept as tab text. The linter ignores everything else inside the block.
+- **Guard:** `packages/chordpro/test/parser.editing.test.ts` keeps brace and hash lines verbatim in tabs, and `test/linter.test.ts` asserts a tab containing directive-looking text produces no diagnostics. The custom-block interlock test now uses part/verse instead of tab/grid.
+
+### `@hosanna/chordpro`: `scoreSong` awarded points for the fallback title
+
+- **Situation:** the parser writes `Sem Título` when a song has no title, so a bare document scored the 15 title points even though the user never wrote a title.
+- **Fix:** treat the fallback title as missing in `scoreSong`.
+- **Guard:** `packages/chordpro/test/parser.editing.test.ts` asserts a bare song reports `title` as missing.
+
+### `@hosanna/chordpro`: invalid `mm:ss` durations were converted to seconds
+
+- **Situation:** `{duration: 3:99}` matched the `mm:ss` shape and was converted to `279`, hiding the invalid seconds field the linter warns about. Metadata then contained a plausible-looking but wrong value.
+- **Fix:** convert only when the seconds field is below 60; otherwise preserve the authored value so the linter diagnostic stays actionable.
+- **Guard:** `packages/chordpro/test/parser.editing.test.ts` covers valid conversion and preserved invalid values.
+
+### `@hosanna/chordpro`: tab-only songs rendered no tablature
+
+- **Situation:** the renderer gated the tab branch on `showChords`, which is derived from whether the song contains chords. A song made only of tab blocks has no chord segments, so the whole tab disappeared from the preview.
+- **Fix:** always render tab sections; grid sections keep their existing chord-dependent gate because they only contain chords.
+- **Guard:** `packages/chordpro/test/renderer.test.ts` renders a tab-only song and asserts the tab label and lines appear.
+
+### `@hosanna/chordpro`: rendered durations dropped leading zeroes
+
+- **Situation:** `getDuration` interpolated `seconds % 60` directly, so 65 seconds rendered as `1:5` and 3 minutes 5 seconds as `3:5`.
+- **Fix:** floor the minutes, pad the remaining seconds to two digits, and reject non-finite or negative durations.
+- **Guard:** `packages/chordpro/test/renderer.test.ts` checks `1:05`, `3:45`, and the `00:00` fallback.
+
 ## 2026-12-01
 
 ### `@hosanna/chordpro`: DiffEditor referenced an undeclared accessibility label

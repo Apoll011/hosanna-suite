@@ -124,10 +124,15 @@ describe("ChordPro linter — section interlocking and nesting", () => {
     assert.equal(d.filter((x) => x.code.includes("block") || x.code.includes("section")).length, 0);
   });
 
-  it("detects interlocking custom blocks (grid and tab)", () => {
-    const song = "{start_of_grid}\n| C |\n{start_of_tab}\n---\n{end_of_grid}\n{end_of_tab}";
+  it("detects interlocking custom blocks (part and verse)", () => {
+    const song = "{start_of_part}\npart\n{start_of_verse}\nverse\n{end_of_part}\n{end_of_verse}";
     const d = lintChordPro(song);
     assert.ok(d.some((x) => x.code === "interlocked-blocks"));
+  });
+
+  it("treats directive-looking lines inside a tab block as tab text", () => {
+    const song = "{start_of_tab}\n{comment: not a directive}\n# hashes\n{end_of_tab}";
+    assert.deepEqual(lintChordPro(song), []);
   });
 
   it("reports unclosed blocks at EOF", () => {

@@ -27,8 +27,22 @@ export interface LineAST {
   startBarline?: string;
 }
 
+export type SectionType =
+  | "verse"
+  | "chorus"
+  | "bridge"
+  | "tab"
+  | "comment"
+  | "grid"
+  | "new_song"
+  | "part"
+  | "refrain"
+  | "lead"
+  | "middle"
+  | "outro";
+
 export interface SectionAST {
-  type: "verse" | "chorus" | "bridge" | "tab" | "comment" | "grid" | "new_song";
+  type: SectionType;
   label?: string;
   lines: LineAST[];
   repeat?: string;
@@ -241,6 +255,26 @@ export function parseChordProDocument(content: string): ChordProDocument {
     start_of_version: "start_of_version",
     end_of_version: "end_of_version",
     eov_ver: "end_of_version",
+    sop: "start_of_part",
+    start_of_part: "start_of_part",
+    eop: "end_of_part",
+    end_of_part: "end_of_part",
+    sol: "start_of_lead",
+    start_of_lead: "start_of_lead",
+    eol: "end_of_lead",
+    end_of_lead: "end_of_lead",
+    sor: "start_of_refrain",
+    start_of_refrain: "start_of_refrain",
+    eor: "end_of_refrain",
+    end_of_refrain: "end_of_refrain",
+    som: "start_of_middle",
+    start_of_middle: "start_of_middle",
+    eom: "end_of_middle",
+    end_of_middle: "end_of_middle",
+    soe: "start_of_outro",
+    start_of_outro: "start_of_outro",
+    eoe: "end_of_outro",
+    end_of_outro: "end_of_outro",
     key_shift: "key_shift",
     keyshift: "key_shift",
   };
@@ -263,6 +297,15 @@ export function parseChordProDocument(content: string): ChordProDocument {
 
       const lowerName = rawName.toLowerCase();
       const name = aliasMap[lowerName] || lowerName;
+
+      const tabContext = activeVariantContext ?? defaultContext;
+      if (tabContext.isTab && name !== "end_of_tab") {
+        if (!tabContext.currentSection) {
+          tabContext.currentSection = { type: "tab", lines: [] };
+        }
+        tabContext.currentSection.lines.push({ type: "tab", text: line });
+        continue;
+      }
 
       if (name === "start_of_version") {
         if (activeVariantContext) {
@@ -390,6 +433,46 @@ export function parseChordProDocument(content: string): ChordProDocument {
             lines: [],
           };
           break;
+        case "start_of_part":
+          commitSectionInContext(ctx);
+          ctx.currentSection = {
+            type: "part",
+            label: value || "Parte",
+            lines: [],
+          };
+          break;
+        case "start_of_refrain":
+          commitSectionInContext(ctx);
+          ctx.currentSection = {
+            type: "refrain",
+            label: value || "Refrão",
+            lines: [],
+          };
+          break;
+        case "start_of_lead":
+          commitSectionInContext(ctx);
+          ctx.currentSection = {
+            type: "lead",
+            label: value || "Lead",
+            lines: [],
+          };
+          break;
+        case "start_of_middle":
+          commitSectionInContext(ctx);
+          ctx.currentSection = {
+            type: "middle",
+            label: value || "Ponte",
+            lines: [],
+          };
+          break;
+        case "start_of_outro":
+          commitSectionInContext(ctx);
+          ctx.currentSection = {
+            type: "outro",
+            label: value || "Final",
+            lines: [],
+          };
+          break;
 
         case "end_of_chorus":
           if (ctx.currentSection?.type === "chorus") commitSectionInContext(ctx);
@@ -407,6 +490,21 @@ export function parseChordProDocument(content: string): ChordProDocument {
         case "end_of_grid":
           ctx.isGrid = false;
           if (ctx.currentSection?.type === "grid") commitSectionInContext(ctx);
+          break;
+        case "end_of_part":
+          if (ctx.currentSection?.type === "part") commitSectionInContext(ctx);
+          break;
+        case "end_of_refrain":
+          if (ctx.currentSection?.type === "refrain") commitSectionInContext(ctx);
+          break;
+        case "end_of_lead":
+          if (ctx.currentSection?.type === "lead") commitSectionInContext(ctx);
+          break;
+        case "end_of_middle":
+          if (ctx.currentSection?.type === "middle") commitSectionInContext(ctx);
+          break;
+        case "end_of_outro":
+          if (ctx.currentSection?.type === "outro") commitSectionInContext(ctx);
           break;
 
         case "chorus":
@@ -481,7 +579,7 @@ export function parseChordProDocument(content: string): ChordProDocument {
         case "duration":
           if (/^\d{1,2}:\d{2}$/.test(value)) {
             const [minutes, seconds] = value.split(":").map(Number);
-            ctx.metadata["duration"] = (minutes * 60 + seconds).toString();
+            ctx.metadata["duration"] = seconds < 60 ? (minutes * 60 + seconds).toString() : value;
           } else {
             ctx.metadata["duration"] = value;
           }

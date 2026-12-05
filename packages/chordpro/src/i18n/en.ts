@@ -15,6 +15,8 @@ export const chordProEn = {
     "'{chorus}' recalls the previous chorus, but no '{start_of_chorus}' precedes it.",
   nestedSection: (name: string, parentName: string, parentLine: number) =>
     `Section '${name}' was opened inside '${parentName}' (opened on line ${parentLine}) without closing the previous section.`,
+  nestedVersionBlock:
+    "Nested '{start_of_version}' blocks are not supported; close the current version before opening another one.",
   interlockedBlocks: (
     closingRaw: string,
     closingName: string,

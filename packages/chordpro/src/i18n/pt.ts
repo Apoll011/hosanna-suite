@@ -15,6 +15,8 @@ export const chordProPt = {
     "'{chorus}' repete o refrão anterior, mas ainda não existe nenhum '{start_of_chorus}' antes.",
   nestedSection: (name: string, parentName: string, parentLine: number) =>
     `A secção '${name}' foi aberta dentro de '${parentName}' (aberta na linha ${parentLine}) sem fechar a secção anterior.`,
+  nestedVersionBlock:
+    "Blocos '{start_of_version}' aninhados não são suportados; feche a versão atual antes de abrir outra.",
   interlockedBlocks: (
     closingRaw: string,
     closingName: string,

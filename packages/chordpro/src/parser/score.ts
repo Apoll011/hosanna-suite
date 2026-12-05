@@ -44,7 +44,7 @@ export function scoreSong(song: SongAST): SongScore {
     10,
   );
   addCriterion("chords", analysis.uniqueChords.length > 0, 10);
-  addCriterion("title", hasValue(metadata.title), 15);
+  addCriterion("title", hasValue(metadata.title) && metadata.title !== "Sem Título", 15);
   addCriterion("artist", hasValue(metadata.artist), 15);
   addCriterion("key", hasValue(metadata.key) || hasValue(analysis.detectedKey), 5);
   addCriterion("tempo", analysis.tempo !== undefined, 5);

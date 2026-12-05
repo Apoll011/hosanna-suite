@@ -27,11 +27,12 @@ import { ChordRoll } from "./ChordRoll";
 function getDuration(duration: string): string {
   const seconds = Number(duration);
 
-  if (isNaN(seconds)) {
+  if (!Number.isFinite(seconds) || seconds < 0) {
     return "00:00";
-  } else {
-    return `${Math.trunc(seconds / 60)}:${seconds % 60}`;
   }
+
+  const whole = Math.trunc(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 function songHasChords(song: SongAST): boolean {
@@ -339,6 +340,41 @@ const ChordProRenderer = React.memo(
                   );
                 }
 
+                if (section.type === "part") {
+                  return (
+                    <section
+                      key={secIdx}
+                      className={`my-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 px-4 py-4 ${
+                        twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""
+                      }`}
+                      data-testid="part-section"
+                    >
+                      <div className="flex items-center gap-2 mb-3 select-none">
+                        <Music className="w-4 h-4 shrink-0 text-[#0284c7]" />
+                        <h3 className="text-sm font-bold tracking-tight text-neutral-900 dark:text-white">
+                          {section.label || "Parte"}
+                        </h3>
+                        {section.repeat && (
+                          <span className="ml-1 px-2 py-0.5 rounded text-[10px] font-black border bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
+                            {section.repeat}x
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-4 font-medium">
+                        {section.lines.map((line, lineIdx) => (
+                          <LineRenderer
+                            key={lineIdx}
+                            line={line}
+                            showChords={showChords}
+                            transpose={0}
+                            onChordClick={handleChordClick}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                }
+
                 // Verse / Chorus / Bridge
                 if (isChorus || isBridge) {
                   const borderColor = isChorus
@@ -397,7 +433,7 @@ const ChordProRenderer = React.memo(
                 }
 
                 // Tablaturas melhoradas
-                if (section.type === "tab" && showChords) {
+                if (section.type === "tab") {
                   return (
                     <div
                       key={secIdx}
