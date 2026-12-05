@@ -23,6 +23,7 @@ import {
 } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
+import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
   getDefaultEventTypes,
@@ -372,6 +373,13 @@ export function CalendarPage() {
           categories={store.categories}
           existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.definitionId)}
           manualSuggestions={store.manualAssignees}
+          exclusiveConflictLabels={(definitionId, memberIds) =>
+            resolveExclusiveConflictLabels(
+              store.getAssignmentConflicts(selectedEvent.id, definitionId, memberIds),
+              categoriesById,
+              t("agenda.responsibility"),
+            )
+          }
           onSubmit={async (categoryId, assignees) => {
             await store.addResponsibility(selectedEvent.id, categoryId, assignees);
             setIsAddResponsibilityOpen(false);
@@ -383,8 +391,16 @@ export function CalendarPage() {
         <EditAssigneesModal
           isOpen={!!editingAssigneesFor}
           onClose={() => setEditingAssigneesFor(null)}
+          definitionId={editingAssigneesResp.responsibility.definitionId}
           categoryLabel={
             categoriesById[editingAssigneesResp.responsibility.definitionId]?.label ?? ""
+          }
+          exclusiveConflictLabels={(definitionId, memberIds) =>
+            resolveExclusiveConflictLabels(
+              store.getAssignmentConflicts(editingAssigneesResp.eventId, definitionId, memberIds),
+              categoriesById,
+              t("agenda.responsibility"),
+            )
           }
           eligibleMemberIds={getEligibleResponsibilityMemberIds(
             categoriesById[editingAssigneesResp.responsibility.definitionId] ?? {

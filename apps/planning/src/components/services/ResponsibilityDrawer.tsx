@@ -20,6 +20,7 @@ interface ResponsibilityDrawerProps {
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
   unavailableMemberIds?: string[];
+  exclusiveConflictLabels?: (definitionId: string, memberIds: string[]) => string[];
   onSubmit: (definitionId: string, assignees: Assignee[]) => Promise<void>;
 }
 
@@ -42,6 +43,7 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
   existingCategoryIds,
   manualSuggestions,
   unavailableMemberIds,
+  exclusiveConflictLabels,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -116,6 +118,11 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
         organization?.members?.find((member) => member.id === assignee.memberId)?.user.name ??
         assignee.memberId,
     );
+  const exclusiveLabels =
+    exclusiveConflictLabels?.(
+      categoryId,
+      assignees.flatMap((assignee) => (assignee.type === "member" ? [assignee.memberId] : [])),
+    ) ?? [];
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -251,6 +258,19 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
                       eligibleMemberIds={eligibleMemberIds}
                       unavailableMemberIds={unavailableMemberIds}
                     />
+                    {exclusiveLabels.length > 0 ? (
+                      <p
+                        role="status"
+                        className="mt-2 flex items-start gap-1.5 rounded-md border border-m3-warning/25 bg-m3-warning/[0.06] px-2.5 py-2 text-caption text-m3-warning"
+                      >
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          {t("agenda.exclusiveConflict", {
+                            responsibilities: exclusiveLabels.join(", "),
+                          })}
+                        </span>
+                      </p>
+                    ) : null}
                     {unavailableSelectedNames.length > 0 ? (
                       <p
                         role="status"

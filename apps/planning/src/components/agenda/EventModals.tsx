@@ -15,6 +15,7 @@ import {
   resolveEventTypes,
 } from "@/src/lib/eventTypes";
 import {
+  AlertTriangle,
   Calendar,
   CheckCircle2,
   Circle,
@@ -483,6 +484,7 @@ interface AddResponsibilityModalProps {
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
   unavailableMemberIds?: string[];
+  exclusiveConflictLabels?: (definitionId: string, memberIds: string[]) => string[];
   onSubmit: (definitionId: string, assignees: Assignee[]) => void;
 }
 
@@ -493,6 +495,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   existingCategoryIds,
   manualSuggestions,
   unavailableMemberIds,
+  exclusiveConflictLabels,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -509,6 +512,11 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   const eligibleMemberIds = selectedCategory
     ? getEligibleResponsibilityMemberIds(selectedCategory, organization, teams)
     : [];
+  const exclusiveLabels =
+    exclusiveConflictLabels?.(
+      categoryId,
+      assignees.flatMap((assignee) => (assignee.type === "member" ? [assignee.memberId] : [])),
+    ) ?? [];
   if (isOpen !== prevOpen || available !== prevAvailable) {
     setPrevOpen(isOpen);
     setPrevAvailable(available);
@@ -593,6 +601,19 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
                 eligibleMemberIds={eligibleMemberIds}
                 unavailableMemberIds={unavailableMemberIds}
               />
+              {exclusiveLabels.length > 0 ? (
+                <p
+                  role="status"
+                  className="flex items-start gap-1.5 rounded-md border border-m3-warning/25 bg-m3-warning/[0.06] px-2.5 py-2 text-caption text-m3-warning"
+                >
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {t("agenda.exclusiveConflict", {
+                      responsibilities: exclusiveLabels.join(", "),
+                    })}
+                  </span>
+                </p>
+              ) : null}
             </section>
           </>
         )}
@@ -613,22 +634,26 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
 interface EditAssigneesModalProps {
   isOpen: boolean;
   onClose: () => void;
+  definitionId: string;
   categoryLabel: string;
   assignees: Assignee[];
   manualSuggestions?: Assignee[];
   eligibleMemberIds: string[];
   unavailableMemberIds?: string[];
+  exclusiveConflictLabels?: (definitionId: string, memberIds: string[]) => string[];
   onSubmit: (assignees: Assignee[]) => void;
 }
 
 export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
   isOpen,
   onClose,
+  definitionId,
   categoryLabel,
   assignees,
   manualSuggestions,
   eligibleMemberIds,
   unavailableMemberIds,
+  exclusiveConflictLabels,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
@@ -638,6 +663,11 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
   const [value, setValue] = useState<Assignee[]>(assignees);
   const [prevOpen, setPrevOpen] = useState(isOpen);
   const [prevAssignees, setPrevAssignees] = useState(assignees);
+  const exclusiveLabels =
+    exclusiveConflictLabels?.(
+      definitionId,
+      value.flatMap((assignee) => (assignee.type === "member" ? [assignee.memberId] : [])),
+    ) ?? [];
   if (isOpen !== prevOpen || assignees !== prevAssignees) {
     setPrevOpen(isOpen);
     setPrevAssignees(assignees);
@@ -707,6 +737,19 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
             eligibleMemberIds={eligibleMemberIds}
             unavailableMemberIds={unavailableMemberIds}
           />
+          {exclusiveLabels.length > 0 ? (
+            <p
+              role="status"
+              className="flex items-start gap-1.5 rounded-md border border-m3-warning/25 bg-m3-warning/[0.06] px-2.5 py-2 text-caption text-m3-warning"
+            >
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {t("agenda.exclusiveConflict", {
+                  responsibilities: exclusiveLabels.join(", "),
+                })}
+              </span>
+            </p>
+          ) : null}
         </div>
         <footer className="flex justify-end gap-2 border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">
           <Button variant="ghost" type="button" onClick={onClose}>

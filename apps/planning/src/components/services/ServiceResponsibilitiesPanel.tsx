@@ -29,6 +29,7 @@ import { formatLongDate } from "@hosanna/workspace-data";
 import type { SuggestAssignmentsResult } from "@hosanna/workspace-data/react";
 import { useAuth } from "../../contexts/AuthContext";
 import { ResponsibilityRow } from "../agenda/ResponsibilityRow";
+import { resolveExclusiveConflictLabels } from "../../lib/responsibilityConflicts";
 import { ResponsibilityDrawer } from "./ResponsibilityDrawer";
 
 const NO_RESPONSIBILITIES: Responsibility[] = [];
@@ -660,6 +661,13 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
         existingCategoryIds={existingCategoryIds}
         manualSuggestions={manualSuggestions}
         unavailableMemberIds={unavailableMemberIds}
+        exclusiveConflictLabels={(definitionId, memberIds) =>
+          resolveExclusiveConflictLabels(
+            getAssignmentConflicts?.(definitionId, memberIds) ?? [],
+            categories,
+            t("agenda.responsibility"),
+          )
+        }
         onSubmit={onAddResponsibility}
       />
     </div>

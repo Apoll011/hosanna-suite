@@ -5,6 +5,7 @@
 
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
+import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
   getDefaultEventTypes,
@@ -2179,7 +2180,17 @@ export const ServiceDetailPage: React.FC = () => {
         <EditAssigneesModal
           isOpen={Boolean(editingAssigneesFor)}
           onClose={() => setEditingAssigneesFor(null)}
+          definitionId={editingAssigneesResponsibility.definitionId}
           categoryLabel={categoriesById[editingAssigneesResponsibility.definitionId]?.label ?? ""}
+          exclusiveConflictLabels={(definitionId, memberIds) =>
+            resolveExclusiveConflictLabels(
+              linkedEvent
+                ? agenda.getAssignmentConflicts(linkedEvent.id, definitionId, memberIds)
+                : [],
+              categoriesById,
+              t("agenda.responsibility"),
+            )
+          }
           eligibleMemberIds={getEligibleResponsibilityMemberIds(
             categoriesById[editingAssigneesResponsibility.definitionId] ?? {
               memberIds: [],
