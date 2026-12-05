@@ -18,6 +18,7 @@ import {
   type AvailabilitySettings,
 } from "@/lib/services/availability-api";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
+import { readCachedAvailability, writeCachedAvailability } from "@/lib/account/availability-cache";
 import { useI18n, type TranslateFn } from "@/lib/ui/i18n";
 import { AvailabilityMonthCalendar, getMonthGridDateRange } from "@hosanna/calendar";
 import {
@@ -39,7 +40,7 @@ import {
   ShieldAlert,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 type ToastType = "success" | "error";
 
@@ -157,8 +158,10 @@ export function AvailabilitySection({
   onToast?: (message: string, type: ToastType) => void;
 }) {
   const { t, locale } = useI18n();
-  const { organization } = useActiveOrganization();
+  const { organization, user } = useActiveOrganization();
   const organizationId = organization?.id ?? null;
+  const userId = user?.id ?? null;
+  const cacheScope = userId && organizationId ? `${userId}:${organizationId}` : null;
 
   const general = useMemo(
     () => readOrgGeneral((organization?.metadata as Record<string, unknown> | undefined) ?? {}),
@@ -171,6 +174,7 @@ export function AvailabilitySection({
   const [scheduledDates, setScheduledDates] = useState<Set<string>>(new Set());
   const [selfMemberId, setSelfMemberId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const hydratedScopeRef = useRef<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [viewMonth, setViewMonth] = useState(() => {
@@ -187,13 +191,28 @@ export function AvailabilitySection({
     [onToast],
   );
 
+  useLayoutEffect(() => {
+    if (!cacheScope || !userId || !organizationId) return;
+    if (hydratedScopeRef.current === cacheScope) return;
+    hydratedScopeRef.current = cacheScope;
+    const cached = readCachedAvailability(userId, organizationId);
+    setBlockouts(cached?.blockouts ?? []);
+    setSettings(cached?.settings ?? null);
+    setSelfMemberId(cached?.settings?.memberId ?? null);
+    setIsLoading(!cached);
+    setLoadError(false);
+  }, [cacheScope, organizationId, userId]);
+
   const load = useCallback(async () => {
     if (!organizationId) {
       setIsLoading(false);
       return;
     }
-    setIsLoading(true);
-    setLoadError(false);
+    const cached = userId ? readCachedAvailability(userId, organizationId) : null;
+    if (!cached) {
+      setIsLoading(true);
+      setLoadError(false);
+    }
     try {
       const [list, prefs] = await Promise.all([
         availabilityApi.list({}, organizationId),
@@ -202,16 +221,23 @@ export function AvailabilitySection({
       setBlockouts(list);
       setSettings(prefs);
       setSelfMemberId(prefs.memberId);
+      if (userId)
+        writeCachedAvailability(userId, organizationId, { blockouts: list, settings: prefs });
     } catch {
-      setLoadError(true);
+      if (!cached) setLoadError(true);
     } finally {
       setIsLoading(false);
     }
-  }, [organizationId]);
+  }, [organizationId, userId]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!userId || !organizationId || isLoading) return;
+    writeCachedAvailability(userId, organizationId, { blockouts, settings });
+  }, [blockouts, isLoading, organizationId, settings, userId]);
 
   const range = useMemo(
     () => getMonthGridDateRange(viewMonth, weekStartsOn),
