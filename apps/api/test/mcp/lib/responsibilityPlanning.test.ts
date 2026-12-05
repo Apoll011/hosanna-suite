@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  exclusiveMemberIdsForEvent,
   findAssignmentConflicts,
   findMatchingAssignmentRule,
   normalizeExternalNames,
@@ -270,5 +271,90 @@ describe("responsibility planning — assignments and conflicts", () => {
     assert.equal(conflicts.length, 1);
     assert.equal(conflicts[0]!.eventId, "event-2");
     assert.equal(conflicts[0]!.memberName, "Ana");
+    assert.equal(conflicts[0]!.reason, "overlap");
+  });
+});
+
+describe("responsibility planning — exclusive responsibilities", () => {
+  const memberNameById = new Map(MEMBERS.map((member) => [member.memberId, member.name]));
+
+  it("excludes people already assigned to a linked responsibility", () => {
+    const target = event({
+      responsibilities: [
+        {
+          definitionId: "sermon",
+          assignees: [
+            { type: "member", memberId: "mem-a" },
+            { type: "external", name: "Guest preacher" },
+          ],
+        },
+        {
+          definitionId: "welcome",
+          assignees: [{ type: "member", memberId: "mem-b" }],
+        },
+      ],
+    });
+
+    assert.deepEqual(
+      exclusiveMemberIdsForEvent(target, { ...definition(), id: "worship" }),
+      [],
+    );
+    assert.deepEqual(
+      exclusiveMemberIdsForEvent(target, {
+        ...definition(),
+        id: "worship",
+        incompatibleDefinitionIds: ["sermon"],
+      }),
+      ["mem-a"],
+    );
+  });
+
+  it("reports exclusive pairs inside one event with a distinct reason", () => {
+    const target = event({
+      responsibilities: [
+        {
+          definitionId: "sermon",
+          assignees: [{ type: "member", memberId: "mem-a" }],
+        },
+      ],
+    });
+
+    const allowed = findAssignmentConflicts({
+      events: [target],
+      targetEvent: target,
+      memberIds: ["mem-a"],
+      targetDefinitionId: "worship",
+      memberNameById,
+    });
+    assert.deepEqual(allowed, []);
+
+    const exclusive = findAssignmentConflicts({
+      events: [target],
+      targetEvent: target,
+      memberIds: ["mem-a"],
+      targetDefinitionId: "worship",
+      memberNameById,
+      exclusiveDefinitionIds: ["sermon"],
+    });
+    assert.equal(exclusive.length, 1);
+    assert.equal(exclusive[0]!.definitionId, "sermon");
+    assert.equal(exclusive[0]!.reason, "exclusive");
+  });
+
+  it("skips excluded members before resolving the strategy", () => {
+    const result = suggestAssignment({
+      definition: definition({ strategy: "all" }),
+      pool: {
+        members: MEMBERS.map((member) => ({ memberId: member.memberId, teamIds: [] })),
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: { date: "2026-08-02", type: "service" },
+      history: [],
+      unavailableMemberIds: [],
+      excludedMemberIds: ["mem-a"],
+    });
+
+    assert.deepEqual(result.memberIds, ["mem-b", "mem-c"]);
   });
 });

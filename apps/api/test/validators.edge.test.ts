@@ -201,6 +201,57 @@ describe("responsibility assignment rules", () => {
   });
 });
 
+describe("responsibility incompatibility pairs", () => {
+  it("defaults to no exclusions and accepts definition ids", () => {
+    const created = createResponsibilitySchema.parse({ label: "Worship" });
+    assert.deepEqual(created.incompatibleDefinitionIds, []);
+
+    const parsed = createResponsibilitySchema.parse({
+      label: "Worship",
+      incompatibleDefinitionIds: [uuidA, uuidB],
+    });
+    assert.deepEqual(parsed.incompatibleDefinitionIds, [uuidA, uuidB]);
+  });
+
+  it("rejects duplicate, empty, and oversized exclusion lists", () => {
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        label: "Worship",
+        incompatibleDefinitionIds: [uuidA, uuidA],
+      }).success,
+      false,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        label: "Worship",
+        incompatibleDefinitionIds: ["  "],
+      }).success,
+      false,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        label: "Worship",
+        incompatibleDefinitionIds: Array.from({ length: 201 }, (_, index) => `def-${index}`),
+      }).success,
+      false,
+    );
+  });
+
+  it("only validates exclusions on update when they are sent", () => {
+    const omitted = updateResponsibilitySchema.parse({
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      label: "Worship",
+    });
+    assert.equal("incompatibleDefinitionIds" in omitted, false);
+
+    const parsed = updateResponsibilitySchema.parse({
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      incompatibleDefinitionIds: [uuidA],
+    });
+    assert.deepEqual(parsed.incompatibleDefinitionIds, [uuidA]);
+  });
+});
+
 describe("responsibility and availability update validators", () => {
   it("does not reapply create defaults on partial responsibility updates", () => {
     const parsed = updateResponsibilitySchema.parse({
