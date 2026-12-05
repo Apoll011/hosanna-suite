@@ -47,20 +47,11 @@ export function weekdayOf(date: string): number | null {
   return new Date(day * 86_400_000).getUTCDay();
 }
 
-/** 1-based occurrence of `weekday` in the month, or -1 when it is the last one. */
+/** 1-based occurrence of the date within its month. */
 export function nthWeekdayOfMonth(date: string): number | null {
   const parsed = Date.parse(`${date}T00:00:00.000Z`);
   if (Number.isNaN(parsed)) return null;
-  const current = new Date(parsed);
-  const day = current.getUTCDate();
-  const occurrence = Math.ceil(day / 7);
-  const daysInMonth = new Date(
-    Date.UTC(current.getUTCFullYear(), current.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  if (day + 7 > daysInMonth) {
-    return occurrence;
-  }
-  return occurrence;
+  return Math.ceil(new Date(parsed).getUTCDate() / 7);
 }
 
 export function isLastWeekdayOfMonth(date: string): boolean {
