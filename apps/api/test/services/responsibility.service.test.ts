@@ -168,6 +168,26 @@ describe("responsibility service exclusions", () => {
     assert.equal(snapshot().length, 1);
   });
 
+  it("clears reciprocal links when a responsibility is archived", async () => {
+    const { db, snapshot } = createDefinitionDb([
+      definition({
+        id: "worship",
+        label: "Worship",
+        incompatibleDefinitionIds: ["sermon", "leader"],
+      }),
+      definition({ id: "sermon", label: "Sermon", incompatibleDefinitionIds: ["worship"] }),
+      definition({ id: "leader", label: "Leader", incompatibleDefinitionIds: ["worship"] }),
+    ]);
+
+    await service(db).archive("worship");
+
+    const rows = snapshot();
+    assert.ok(rows.find((row) => row.id === "worship")?.archivedAt);
+    assert.deepEqual(links(rows, "worship"), []);
+    assert.deepEqual(links(rows, "sermon"), []);
+    assert.deepEqual(links(rows, "leader"), []);
+  });
+
   it("rejects a responsibility excluding itself", async () => {
     const { db } = createDefinitionDb([definition({ id: "worship", label: "Worship" })]);
 

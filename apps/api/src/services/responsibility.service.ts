@@ -356,11 +356,19 @@ export class ResponsibilityService {
   }
 
   async archive(id: string) {
-    await this.getById(id);
-    const updated = await this.db.responsibilityDefinition.update({
-      where: { id },
-      data: { archivedAt: new Date() },
-    });
+    const current = await this.getById(id);
+    const partnerUpdates = await this.incompatibilityPartnerUpdates(
+      id,
+      current.incompatibleDefinitionIds,
+      [],
+    );
+    const [updated] = await this.db.$transaction([
+      this.db.responsibilityDefinition.update({
+        where: { id },
+        data: { archivedAt: new Date(), incompatibleDefinitionIds: [] },
+      }),
+      ...partnerUpdates,
+    ]);
     await this.invalidateCache();
     return serializeResponsibilityDefinition(updated);
   }

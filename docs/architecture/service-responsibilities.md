@@ -106,9 +106,9 @@ Field notes:
   matches.
 - `incompatibleDefinitionIds` lists other definitions that must not share a
   person in one event. The API writes both sides of a pair, so a link added from
-  either editor is symmetric. Archiving a definition leaves existing links in
-  place; they are ignored by assignment choices because archived definitions
-  cannot be assigned.
+  either editor is symmetric. Archiving a definition clears its own list and
+  removes its id from every partner, so no link points at a role that can no
+  longer be assigned. Restoring the definition does not bring the pairs back.
 
 Uniqueness: enforce case-insensitive duplicate labels in the service layer
 among non-archived definitions. A database unique index on `(orgId, label)`
