@@ -137,12 +137,12 @@ test("participation counts responsibility slots, filled roles and unique people"
       linkedServiceId: "service-1",
       responsibilities: [
         {
-          categoryId: "leader",
+          definitionId: "leader",
           assignees: [{ memberId: "member-1", name: "Ana" }],
         },
-        { categoryId: "sound", assignees: [] },
+        { definitionId: "sound", assignees: [] },
         {
-          categoryId: "leader",
+          definitionId: "leader",
           assignees: [{ memberId: "member-1", name: "Ana" }, { name: "Guest" }],
         },
       ],
@@ -171,8 +171,8 @@ test("participation counts responsibility slots, filled roles and unique people"
   assert.equal(summary.services.withoutEvent, 1);
 
   assert.deepEqual(summary.participation.byCategory, [
-    { categoryId: "sound", slots: 1, filled: 0, open: 1, assignments: 0 },
-    { categoryId: "leader", slots: 2, filled: 2, open: 0, assignments: 3 },
+    { definitionId: "sound", slots: 1, filled: 0, open: 1, assignments: 0 },
+    { definitionId: "leader", slots: 2, filled: 2, open: 0, assignments: 3 },
   ]);
   assert.deepEqual(summary.participation.byPerson, [
     { key: "member-1", memberId: "member-1", name: "Ana", assignments: 2, events: 1 },

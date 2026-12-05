@@ -151,7 +151,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
 });
 
 test("Planning route preloader registers all routes for idle prefetch", () => {
-  assert.equal(prefetchQueue.length, 9);
+  assert.equal(prefetchQueue.length, 10);
   assert.equal(isRoutePreloaded("/org/calendar"), false);
   assert.equal(isRoutePreloaded("/org/unknown"), false);
 });
