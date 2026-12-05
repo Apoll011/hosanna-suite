@@ -193,10 +193,10 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
     setFillError(null);
     try {
       await onConfirmSuggestion(category.id, result.memberIds, result.strategy, result.ruleId);
-      setFillSuggestions(
-        (current) =>
-          current?.filter((suggestion) => suggestion.category.id !== category.id) ?? null,
-      );
+      setFillSuggestions((current) => {
+        const next = current?.filter((suggestion) => suggestion.category.id !== category.id);
+        return next && next.length > 0 ? next : null;
+      });
     } catch {
       setFillError(t("agenda.suggestionSaveError"));
     } finally {
