@@ -311,6 +311,9 @@ export interface AvailabilityBlockout {
   createdById?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  purgeAt?: string | null;
+  isDeleted?: boolean;
+  _deleted?: boolean;
 }
 
 export type AvailabilityConflictBehavior = "warn" | "block";

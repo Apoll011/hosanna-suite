@@ -2123,8 +2123,16 @@ export interface operations {
         };
         content: {
           "application/json": {
-            /** @description Count of purged items */
-            purged?: number;
+            /** @description Rows permanently deleted per collection */
+            purged?: {
+              songs?: number;
+              folders?: number;
+              collections?: number;
+              services?: number;
+              agendaEvents?: number;
+              availabilityBlockouts?: number;
+              reminderDispatches?: number;
+            };
           };
         };
       };
@@ -2146,8 +2154,16 @@ export interface operations {
         };
         content: {
           "application/json": {
-            /** @description Count of purged items */
-            purged?: number;
+            /** @description Rows permanently deleted per collection */
+            purged?: {
+              songs?: number;
+              folders?: number;
+              collections?: number;
+              services?: number;
+              agendaEvents?: number;
+              availabilityBlockouts?: number;
+              reminderDispatches?: number;
+            };
           };
         };
       };

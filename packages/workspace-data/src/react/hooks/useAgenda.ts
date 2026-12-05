@@ -147,7 +147,11 @@ export function useAgenda() {
 
         availabilitySub = db.availabilityBlockouts.find({ selector: {} }).$.subscribe((docs) => {
           if (!isSubscribed) return;
-          setBlockouts(docs.map((doc) => doc.toJSON() as unknown as AvailabilityBlockout));
+          setBlockouts(
+            docs
+              .filter((doc) => !doc.isDeleted)
+              .map((doc) => doc.toJSON() as unknown as AvailabilityBlockout),
+          );
         });
       } catch (err) {
         console.error("Failed to query agenda data from RxDB", err);

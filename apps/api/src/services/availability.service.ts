@@ -117,7 +117,7 @@ export class AvailabilityService {
   }
 
   async list(input: { memberId?: string; from?: string; to?: string }) {
-    const where = input.memberId ? { memberId: input.memberId } : {};
+    const where = { deleted: false, ...(input.memberId ? { memberId: input.memberId } : {}) };
     const rows = await this.db.availabilityBlockout.findMany({
       where,
       orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
@@ -132,7 +132,7 @@ export class AvailabilityService {
   }
 
   async getById(id: string) {
-    const row = await this.db.availabilityBlockout.findFirst({ where: { id } });
+    const row = await this.db.availabilityBlockout.findFirst({ where: { id, deleted: false } });
     if (!row) {
       throw AppError.notFound(
         "AVAILABILITY_BLOCKOUT_NOT_FOUND",
@@ -208,9 +208,13 @@ export class AvailabilityService {
   async delete(id: string, access: { memberId: string; canManage: boolean }) {
     const current = await this.getById(id);
     this.assertRowAccess(current.memberId, access);
-    await this.db.availabilityBlockout.delete({ where: { id } });
+    const purgeAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await this.db.availabilityBlockout.update({
+      where: { id },
+      data: { deleted: true, purgeAt },
+    });
     await this.invalidateCache();
-    return { id: current.id, deleted: true };
+    return { id: current.id, deleted: true, purgeAt: purgeAt.toISOString() };
   }
 
   private assertRowAccess(memberId: string, access: { memberId: string; canManage: boolean }) {

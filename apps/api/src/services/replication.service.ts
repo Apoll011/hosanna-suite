@@ -249,7 +249,8 @@ function toWireAvailabilityBlockout(doc: any): any {
     createdById: doc.createdById ?? null,
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
     updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
-    isDeleted: false,
+    purgeAt: doc.purgeAt instanceof Date ? doc.purgeAt.toISOString() : (doc.purgeAt ?? null),
+    isDeleted: Boolean(doc.deleted),
     _deleted: false,
   };
 }

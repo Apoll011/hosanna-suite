@@ -78,7 +78,7 @@ paths:
         - Billing
       summary: Org subscription entitlement
       operationId: getBillingEntitlement
-      security: &a16
+      security: &a17
         - cookieAuth: []
         - bearerAuth: []
       description: Check active subscription entitlements and feature gates for the authenticated organization.
@@ -132,17 +132,32 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
+              schema: &a2
                 type: object
                 properties:
                   purged:
-                    type: integer
-                    description: Count of purged items
+                    type: object
+                    description: Rows permanently deleted per collection
+                    properties:
+                      songs:
+                        type: integer
+                      folders:
+                        type: integer
+                      collections:
+                        type: integer
+                      services:
+                        type: integer
+                      agendaEvents:
+                        type: integer
+                      availabilityBlockouts:
+                        type: integer
+                      reminderDispatches:
+                        type: integer
       tags:
         - Cron
       description: Trigger background job to purge soft-deleted items whose purgeAt date has expired.
       operationId: getCronPurgeTrash
-      security: &a2
+      security: &a3
         - cronSecret: []
     post:
       summary: "Cron: purge-trash"
@@ -151,17 +166,12 @@ paths:
           description: OK
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  purged:
-                    type: integer
-                    description: Count of purged items
+              schema: *a2
       tags:
         - Cron
       description: Trigger background job to purge soft-deleted items whose purgeAt date has expired.
       operationId: postCronPurgeTrash
-      security: *a2
+      security: *a3
   /songs/import/jobs:
     post:
       summary: Start a Logos AI song-import job (photo/gallery/PDF)
@@ -187,7 +197,7 @@ paths:
         - Songs
       description: Accepts a sheet-music image (and optional extra page screenshots for PDFs). Returns 202 with a job id immediately; poll GET /songs/import/jobs/{id} for real step progress. Cancel with DELETE. Does not persist a song — the client reviews the draft then creates locally.
       operationId: createSongImportJob
-      security: &a3
+      security: &a4
         - cookieAuth: []
         - bearerAuth: []
       requestBody:
@@ -246,7 +256,7 @@ paths:
         - Songs
       description: Poll import job status, progress steps, and extracted ChordPro content.
       operationId: getSongImportJob
-      security: *a3
+      security: *a4
       parameters:
         - name: id
           in: path
@@ -267,7 +277,7 @@ paths:
         - Songs
       description: Cancel an active song import pipeline job.
       operationId: cancelSongImportJob
-      security: *a3
+      security: *a4
       parameters:
         - name: id
           in: path
@@ -302,7 +312,7 @@ paths:
         - Songs
       description: Paginated song library query with optional text search, tag filtering, folder scoping, and sort order.
       operationId: listSongs
-      security: *a3
+      security: *a4
       parameters:
         - name: page
           in: query
@@ -380,7 +390,7 @@ paths:
         - Songs
       description: Create a new song document with ChordPro content and folder assignment.
       operationId: createSong
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -431,7 +441,7 @@ paths:
         - Songs
       description: Batch import or insert multiple song records in a single transactional request.
       operationId: createSongsBatch
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -466,7 +476,7 @@ paths:
         - Songs
       description: Apply tag modifications (append, replace, or remove) across multiple song IDs.
       operationId: batchUpdateSongTags
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -511,8 +521,8 @@ paths:
         - Songs
       description: Retrieve a single song by its UUID.
       operationId: getSong
-      security: *a3
-      parameters: &a4
+      security: *a4
+      parameters: &a5
         - name: id
           in: path
           required: true
@@ -535,8 +545,8 @@ paths:
         - Songs
       description: Update song metadata, title, or ChordPro content. Enforces optimistic concurrency via updatedAt.
       operationId: updateSong
-      security: *a3
-      parameters: *a4
+      security: *a4
+      parameters: *a5
       requestBody:
         required: true
         content:
@@ -583,8 +593,8 @@ paths:
         - Songs
       description: Soft-delete a song into trash.
       operationId: deleteSong
-      security: *a3
-      parameters: *a4
+      security: *a4
+      parameters: *a5
   /songs/{id}/download:
     get:
       summary: Download song ChordPro
@@ -599,8 +609,8 @@ paths:
         - Songs
       description: Download raw ChordPro text representation as a file attachment.
       operationId: downloadSong
-      security: *a3
-      parameters: *a4
+      security: *a4
+      parameters: *a5
   /songs/{id}/move:
     put:
       summary: Move song
@@ -615,8 +625,8 @@ paths:
         - Songs
       description: Move song into another folder or to library root (null folderId).
       operationId: moveSong
-      security: *a3
-      parameters: *a4
+      security: *a4
+      parameters: *a5
       requestBody:
         required: true
         content:
@@ -655,7 +665,7 @@ paths:
         - Folders
       description: Retrieve complete folder hierarchy with song and subfolder counts.
       operationId: listFolders
-      security: *a3
+      security: *a4
     post:
       summary: Create folder
       responses:
@@ -669,7 +679,7 @@ paths:
         - Folders
       description: Create a new folder in library root or as a child of parentId.
       operationId: createFolder
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -709,7 +719,7 @@ paths:
         - Folders
       description: Retrieve a flat unnested list of all folders in the active organization.
       operationId: listFoldersFlat
-      security: *a3
+      security: *a4
   /folders/{id}:
     put:
       summary: Update folder
@@ -724,9 +734,9 @@ paths:
         - Folders
       description: Update folder name, color, icon, or parent location with concurrency check.
       operationId: updateFolder
-      security: *a3
-      parameters: &a6
-        - &a5
+      security: *a4
+      parameters: &a7
+        - &a6
           name: id
           in: path
           required: true
@@ -774,9 +784,9 @@ paths:
         - Folders
       description: Delete folder according to the action query strategy.
       operationId: deleteFolder
-      security: *a3
+      security: *a4
       parameters:
-        - *a5
+        - *a6
         - name: action
           in: query
           required: false
@@ -805,8 +815,8 @@ paths:
         - Folders
       description: Delete folder and move its songs and subfolders to organization root.
       operationId: deleteFolderMoveContentToRoot
-      security: *a3
-      parameters: *a6
+      security: *a4
+      parameters: *a7
   /folders/{id}/with-content:
     delete:
       summary: Delete folder with content
@@ -822,8 +832,8 @@ paths:
         - Folders
       description: Cascade delete a folder and all contained songs and subfolders into trash.
       operationId: deleteFolderWithContent
-      security: *a3
-      parameters: *a6
+      security: *a4
+      parameters: *a7
   /services:
     get:
       summary: List services
@@ -840,7 +850,7 @@ paths:
         - Services
       description: List scheduled services with optional archived status and metadata-only filters.
       operationId: listServices
-      security: *a3
+      security: *a4
       parameters:
         - name: archived
           in: query
@@ -865,7 +875,7 @@ paths:
         - Services
       description: Create an order of service with service date and optional element sequence. New services start as drafts unless draft=false.
       operationId: createService
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -903,8 +913,8 @@ paths:
         - Services
       description: Retrieve a service order and its ordered elements by UUID.
       operationId: getService
-      security: *a3
-      parameters: &a7
+      security: *a4
+      parameters: &a8
         - name: id
           in: path
           required: true
@@ -925,8 +935,8 @@ paths:
         - Services
       description: Update service details, notes, draft state, or archived status with concurrency check.
       operationId: updateService
-      security: *a3
-      parameters: *a7
+      security: *a4
+      parameters: *a8
       requestBody:
         required: true
         content:
@@ -1003,8 +1013,8 @@ paths:
         - Services
       description: Soft-delete service into trash.
       operationId: deleteService
-      security: *a3
-      parameters: *a7
+      security: *a4
+      parameters: *a8
   /services/{id}/elements:
     put:
       summary: Replace service elements
@@ -1019,8 +1029,8 @@ paths:
         - Services
       description: Reorder or replace the full element sequence for a service.
       operationId: updateServiceElements
-      security: *a3
-      parameters: *a7
+      security: *a4
+      parameters: *a8
       requestBody:
         required: true
         content:
@@ -1054,7 +1064,7 @@ paths:
         - ServiceNotes
       description: List musician and team notes attached to a service or specific element.
       operationId: listServiceNotes
-      security: *a3
+      security: *a4
       parameters:
         - name: id
           in: path
@@ -1088,7 +1098,7 @@ paths:
         - ServiceNotes
       description: Attach a new collaborative note to a service or service element.
       operationId: createServiceNote
-      security: *a3
+      security: *a4
       parameters:
         - name: id
           in: path
@@ -1130,8 +1140,8 @@ paths:
         - ServiceNotes
       description: Edit text or privacy of an existing service note.
       operationId: updateServiceNote
-      security: *a3
-      parameters: &a8
+      security: *a4
+      parameters: &a9
         - name: id
           in: path
           required: true
@@ -1164,8 +1174,8 @@ paths:
         - ServiceNotes
       description: Delete a service note.
       operationId: deleteServiceNote
-      security: *a3
-      parameters: *a8
+      security: *a4
+      parameters: *a9
   /agenda-events:
     get:
       summary: List agenda events
@@ -1182,7 +1192,7 @@ paths:
         - Agenda
       description: Retrieve non-deleted agenda events ordered by date and time.
       operationId: listAgendaEvents
-      security: *a3
+      security: *a4
       parameters:
         - name: from
           in: query
@@ -1217,7 +1227,7 @@ paths:
         - Agenda
       description: Retrieve an agenda event by ID.
       operationId: getAgendaEvent
-      security: *a3
+      security: *a4
       parameters:
         - name: id
           in: path
@@ -1234,20 +1244,20 @@ paths:
           description: OK
           content:
             application/json:
-              schema: &a10
+              schema: &a11
                 type: object
                 required:
                   - responsibilities
                 properties:
                   responsibilities:
                     type: array
-                    items: &a9
+                    items: &a10
                       $ref: "#/components/schemas/ResponsibilityDefinition"
       tags:
         - Responsibilities
       description: List organization responsibility definitions in display order.
       operationId: listResponsibilities
-      security: *a3
+      security: *a4
       parameters:
         - name: includeArchived
           in: query
@@ -1262,12 +1272,12 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a9
+              schema: *a10
       tags:
         - Responsibilities
       description: Create a responsibility definition with an optional pool and strategy.
       operationId: createResponsibility
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -1446,12 +1456,12 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a10
+              schema: *a11
       tags:
         - Responsibilities
       description: Replace the active definition order with the supplied id sequence.
       operationId: reorderResponsibilities
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -1478,13 +1488,13 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a9
+              schema: *a10
       tags:
         - Responsibilities
       description: Update fields, archive with archived=true, or restore with archived=false. Requires updatedAt.
       operationId: updateResponsibility
-      security: *a3
-      parameters: &a11
+      security: *a4
+      parameters: &a12
         - name: id
           in: path
           required: true
@@ -1667,13 +1677,13 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a9
+              schema: *a10
       tags:
         - Responsibilities
       description: Soft-archive a responsibility. Events keep their existing assignments.
       operationId: archiveResponsibility
-      security: *a3
-      parameters: *a11
+      security: *a4
+      parameters: *a12
   /availability:
     get:
       summary: List availability blockouts
@@ -1689,13 +1699,13 @@ paths:
                 properties:
                   blockouts:
                     type: array
-                    items: &a12
+                    items: &a13
                       $ref: "#/components/schemas/AvailabilityBlockout"
       tags:
         - Availability
       description: List the caller's blockouts, or another member's when the caller can view availability.
       operationId: listAvailabilityBlockouts
-      security: *a3
+      security: *a4
       parameters:
         - name: memberId
           in: query
@@ -1725,12 +1735,12 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a12
+              schema: *a13
       tags:
         - Availability
       description: Create a one-off or recurring blockout. Set memberId to manage another member's availability.
       operationId: createAvailabilityBlockout
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -1798,13 +1808,13 @@ paths:
           description: OK
           content:
             application/json:
-              schema: &a13
+              schema: &a14
                 $ref: "#/components/schemas/AvailabilitySettings"
       tags:
         - Availability
       description: Read conflict handling preferences for the caller or another member.
       operationId: getAvailabilitySettings
-      security: *a3
+      security: *a4
       parameters:
         - name: memberId
           in: query
@@ -1820,12 +1830,12 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a13
+              schema: *a14
       tags:
         - Availability
       description: Update conflict handling preferences for the caller or another member.
       operationId: updateAvailabilitySettings
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -1853,13 +1863,13 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a12
+              schema: *a13
       tags:
         - Availability
       description: Update a blockout. Requires updatedAt for optimistic concurrency.
       operationId: updateAvailabilityBlockout
-      security: *a3
-      parameters: &a14
+      security: *a4
+      parameters: &a15
         - name: id
           in: path
           required: true
@@ -1944,8 +1954,8 @@ paths:
         - Availability
       description: Delete a blockout.
       operationId: deleteAvailabilityBlockout
-      security: *a3
-      parameters: *a14
+      security: *a4
+      parameters: *a15
   /annotation/services/{serviceId}/songs/{songId}/annotation:
     get:
       summary: Get song annotation
@@ -1962,7 +1972,7 @@ paths:
         - Annotations
       description: Retrieve sheet music pencil/stroke drawing annotations for a song in a service.
       operationId: getAnnotation
-      security: *a3
+      security: *a4
       parameters:
         - name: serviceId
           in: path
@@ -1996,7 +2006,7 @@ paths:
         - Annotations
       description: Save updated stroke annotation canvas data.
       operationId: putAnnotation
-      security: *a3
+      security: *a4
       parameters:
         - name: serviceId
           in: path
@@ -2033,7 +2043,7 @@ paths:
         - Replication
       description: Pull changes for a single collection since the supplied checkpoint.
       operationId: pullCollection
-      security: *a3
+      security: *a4
       parameters:
         - name: collection
           in: path
@@ -2062,7 +2072,7 @@ paths:
         - Replication
       description: Pull updates across multiple collections in a single round-trip.
       operationId: pullAllCollections
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -2096,7 +2106,7 @@ paths:
         - Replication
       description: Push local change rows to the server for replication merge.
       operationId: pushCollection
-      security: *a3
+      security: *a4
       parameters:
         - name: collection
           in: path
@@ -2145,7 +2155,7 @@ paths:
         - Trash
       description: List soft-deleted songs, folders, and services pending purge.
       operationId: listTrash
-      security: *a3
+      security: *a4
   /trash/songs/{id}/restore:
     post:
       summary: Restore trashed song
@@ -2161,8 +2171,8 @@ paths:
         - Trash
       description: Restore a soft-deleted song back to the active library.
       operationId: restoreTrashSong
-      security: *a3
-      parameters: &a15
+      security: *a4
+      parameters: &a16
         - name: id
           in: path
           required: true
@@ -2185,8 +2195,8 @@ paths:
         - Trash
       description: Restore a soft-deleted folder back to the active folder tree.
       operationId: restoreTrashFolder
-      security: *a3
-      parameters: *a15
+      security: *a4
+      parameters: *a16
   /trash/services/{id}/restore:
     post:
       summary: Restore trashed service
@@ -2202,15 +2212,15 @@ paths:
         - Trash
       description: Restore a soft-deleted service back to scheduled services.
       operationId: restoreTrashService
-      security: *a3
-      parameters: *a15
+      security: *a4
+      parameters: *a16
   /backup:
     get:
       tags:
         - Backup
       summary: Export backup
       operationId: exportBackup
-      security: *a16
+      security: *a17
       description: Export organization content, settings, members, invitations, and non-private service notes as JSON. Available in read-only billing mode.
       responses:
         "200":
@@ -2225,7 +2235,7 @@ paths:
         - Backup
       summary: Restore backup
       operationId: restoreBackup
-      security: *a16
+      security: *a17
       description: Restore organization library from an uploaded backup JSON file.
       requestBody:
         required: true
@@ -2271,7 +2281,7 @@ paths:
         - AI
       description: Retrieve active organization AI configuration and enabled capabilities.
       operationId: getAiSettings
-      security: *a3
+      security: *a4
     put:
       summary: Update AI settings
       responses:
@@ -2286,7 +2296,7 @@ paths:
         - AI
       description: Update org AI provider, model selection, custom instructions, or memory toggles.
       operationId: updateAiSettings
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -2354,7 +2364,7 @@ paths:
         - AI
       description: Remove custom BYOK provider API key.
       operationId: deleteAiSettingsKey
-      security: *a3
+      security: *a4
   /ai/billing:
     get:
       summary: AI provider billing/balance
@@ -2370,7 +2380,7 @@ paths:
         - AI
       description: Fetch DeepSeek/OpenAI balance and quota status.
       operationId: getAiBilling
-      security: *a3
+      security: *a4
   /ai/memory:
     get:
       summary: List organization AI memory
@@ -2402,7 +2412,7 @@ paths:
         - AI
       description: List shared organization AI memory items.
       operationId: listAiMemory
-      security: *a3
+      security: *a4
     post:
       summary: Add organization AI memory
       responses:
@@ -2417,7 +2427,7 @@ paths:
         - AI
       description: Add a persistent memory note to the organization AI context.
       operationId: createAiMemory
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -2445,7 +2455,7 @@ paths:
         - AI
       description: Clear all organization shared AI memory items.
       operationId: clearAiMemory
-      security: *a3
+      security: *a4
   /ai/memory/{id}:
     delete:
       summary: Delete organization AI memory item
@@ -2456,7 +2466,7 @@ paths:
         - AI
       description: Remove a single AI memory note by ID.
       operationId: deleteAiMemory
-      security: *a3
+      security: *a4
       parameters:
         - name: id
           in: path
@@ -2494,7 +2504,7 @@ paths:
         - AI
       description: List personal musician AI memory items.
       operationId: listPersonalAiMemory
-      security: *a3
+      security: *a4
     post:
       summary: Add personal AI memory
       responses:
@@ -2509,7 +2519,7 @@ paths:
         - AI
       description: Save a personal preference or context item for AI.
       operationId: createPersonalAiMemory
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -2537,7 +2547,7 @@ paths:
         - AI
       description: Clear all personal AI memory items.
       operationId: clearPersonalAiMemory
-      security: *a3
+      security: *a4
   /ai/memory/personal/{id}:
     delete:
       summary: Delete personal AI memory item
@@ -2548,7 +2558,7 @@ paths:
         - AI
       description: Delete a personal AI memory entry by ID.
       operationId: deletePersonalAiMemory
-      security: *a3
+      security: *a4
       parameters:
         - name: id
           in: path
@@ -2570,7 +2580,7 @@ paths:
         - AI
       description: Validate and execute a user-confirmed destructive AI tool action.
       operationId: confirmAiAction
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -2612,7 +2622,7 @@ paths:
         - AI
       description: Streaming worship assistant conversation supporting tool calls and UI messages.
       operationId: aiChat
-      security: *a3
+      security: *a4
       requestBody:
         required: true
         content:
@@ -2663,7 +2673,7 @@ paths:
         - Integrations
       description: Inspect video title and duration from a YouTube URL or video ID.
       operationId: getYoutubeDuration
-      security: *a3
+      security: *a4
       parameters:
         - name: url
           in: query
@@ -2686,7 +2696,7 @@ paths:
         - Integrations
       description: Scrape and parse public chord charts from online tablature sites.
       operationId: importCifra
-      security: *a3
+      security: *a4
       parameters:
         - name: url
           in: query
@@ -2700,7 +2710,7 @@ paths:
         - Notifications
       summary: Send notification (hosted on auth.hosanna.live)
       operationId: sendNotification
-      security: *a16
+      security: *a17
       description: Unified multi-channel dispatch (inbox, push, email) with user/org/team targeting.
       requestBody:
         required: true
@@ -2778,7 +2788,7 @@ paths:
         - Notifications
       summary: Register a push device
       operationId: registerNotificationDevice
-      security: *a16
+      security: *a17
       description: Register a Firebase Installation ID (FID). The legacy token field remains accepted during client migration.
       requestBody:
         required: true
@@ -2835,7 +2845,7 @@ paths:
         - Notifications
       summary: Disable a push device
       operationId: disableNotificationDevice
-      security: *a16
+      security: *a17
       requestBody:
         required: true
         content:

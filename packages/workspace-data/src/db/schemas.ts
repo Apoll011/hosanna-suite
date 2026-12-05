@@ -158,5 +158,7 @@ export interface AvailabilityBlockoutDocType {
   createdById?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  purgeAt?: string | null;
+  isDeleted?: boolean;
   _deleted?: boolean;
 }

@@ -572,6 +572,7 @@ async function loadPlanningContext(ctx: McpContext, event: PlanningEvent) {
   const [directory, blockouts, eventRows] = await Promise.all([
     loadDirectory(ctx),
     ctx.db.availabilityBlockout.findMany({
+      where: { deleted: false },
       select: {
         memberId: true,
         startDate: true,

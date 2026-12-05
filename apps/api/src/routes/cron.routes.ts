@@ -35,18 +35,25 @@ async function purgeTrashHandler(_req: Request, res: Response) {
   const dispatchCutoff = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
 
   const songs = await prisma.song.deleteMany({ where: trashWhere });
-  const [folders, collections, services, agendaEvents, reminderDispatches] = await Promise.all([
-    prisma.folder.deleteMany({ where: trashWhere }),
-    prisma.collection.deleteMany({ where: trashWhere }),
-    prisma.service.deleteMany({ where: trashWhere }),
-    prisma.agendaEvent.deleteMany({ where: trashWhere }),
-    prisma.agendaReminderDispatch.deleteMany({
-      where: { sentAt: { lt: dispatchCutoff } },
-    }),
-  ]);
+  const [folders, collections, services, agendaEvents, availabilityBlockouts, reminderDispatches] =
+    await Promise.all([
+      prisma.folder.deleteMany({ where: trashWhere }),
+      prisma.collection.deleteMany({ where: trashWhere }),
+      prisma.service.deleteMany({ where: trashWhere }),
+      prisma.agendaEvent.deleteMany({ where: trashWhere }),
+      prisma.availabilityBlockout.deleteMany({ where: trashWhere }),
+      prisma.agendaReminderDispatch.deleteMany({
+        where: { sentAt: { lt: dispatchCutoff } },
+      }),
+    ]);
 
   const totalPurged =
-    songs.count + folders.count + collections.count + services.count + agendaEvents.count;
+    songs.count +
+    folders.count +
+    collections.count +
+    services.count +
+    agendaEvents.count +
+    availabilityBlockouts.count;
   if (totalPurged > 0) {
     await syncCache.invalidateAll();
   }
@@ -58,6 +65,7 @@ async function purgeTrashHandler(_req: Request, res: Response) {
       collections: collections.count,
       services: services.count,
       agendaEvents: agendaEvents.count,
+      availabilityBlockouts: availabilityBlockouts.count,
       reminderDispatches: reminderDispatches.count,
     },
   });
