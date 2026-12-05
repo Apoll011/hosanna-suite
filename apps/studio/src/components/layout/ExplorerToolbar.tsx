@@ -6,9 +6,7 @@
 import { Button, Can, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 
-import { Service } from "@hosanna/workspace-data/types";
 import {
-  Archive,
   ArrowUpDown,
   Edit2,
   Filter,
@@ -32,9 +30,6 @@ export interface CollectionToolbarActions {
 interface ExplorerToolbarProps {
   view: ViewName;
   activeFiltersCount: number;
-  showArchived: boolean;
-  setShowArchived: React.Dispatch<React.SetStateAction<boolean>>;
-  archivedServices: Service[];
   sortBy: "title" | "artist" | "updatedAt" | "number";
   sortOrder: "asc" | "desc";
   onSortChange: (sb: "title" | "artist" | "updatedAt" | "number", so: "asc" | "desc") => void;
@@ -55,9 +50,6 @@ const MENU_ICON = "w-4 h-4 text-m3-secondary shrink-0";
 export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
   view,
   activeFiltersCount,
-  showArchived,
-  setShowArchived,
-  archivedServices,
   sortBy,
   sortOrder,
   onSortChange,
@@ -70,14 +62,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
 }) => {
   const { t } = useI18n();
   const sortOptions = useMemo<SpringDropdownOption<string>[]>(() => {
-    if (view === "services") {
-      return [
-        { id: "updatedAt-desc", label: t("toolbar.dateDesc") },
-        { id: "updatedAt-asc", label: t("toolbar.dateAsc") },
-        { id: "title-asc", label: t("toolbar.nameAsc") },
-        { id: "title-desc", label: t("toolbar.nameDesc") },
-      ];
-    }
     if (view === "collections") {
       return [
         { id: "number-asc", label: t("toolbar.songNumberAsc") },
@@ -106,10 +90,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
     ],
     [t],
   );
-  // Services and collections share the songs sort state, whose defaults ("number")
-  // have no matching option here. Map them onto the sort actually applied.
   const activeSortBy = useMemo(() => {
-    if (view === "services") return sortBy === "title" ? "title" : "updatedAt";
     if (view === "collections") return sortBy === "artist" ? "updatedAt" : sortBy;
     return sortBy;
   }, [view, sortBy]);
@@ -137,7 +118,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
 
   if (
     view !== "explorer" &&
-    view !== "services" &&
     view !== "songs" &&
     view !== "collections" &&
     view !== "collection-detail"
@@ -163,7 +143,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
               onSortChange(sortField, order);
             }
           }}
-          ariaLabel={view === "services" ? t("toolbar.sortServices") : t("toolbar.sortFiles")}
+          ariaLabel={t("toolbar.sortFiles")}
           startAdornment={<ArrowUpDown className="h-4 w-4" aria-hidden="true" />}
           className="h-10"
         />
@@ -183,27 +163,6 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
             {activeFiltersCount > 0 && (
               <span className="w-4.5 h-4.5 rounded-full bg-m3-primary text-white text-[10px] font-semibold flex items-center justify-center shadow-sm">
                 {activeFiltersCount}
-              </span>
-            )}
-          </button>
-        )}
-
-        {view === "services" && (
-          <button
-            type="button"
-            onClick={() => setShowArchived((v) => !v)}
-            className={`flex items-center gap-2 px-4 py-1.5 min-h-10 rounded-md border text-label transition-colors cursor-pointer shrink-0 ${
-              showArchived
-                ? "bg-m3-primary/10 border-m3-primary/30 text-m3-primary"
-                : "bg-m3-card border-m3-border text-m3-secondary hover:bg-m3-hover hover:text-m3-text hover:border-m3-primary/30"
-            }`}
-            title={showArchived ? t("toolbar.hideArchived") : t("toolbar.showArchived")}
-          >
-            <Archive className="w-4 h-4" />
-            <span>{t("toolbar.archived")}</span>
-            {showArchived && archivedServices.length > 0 && (
-              <span className="w-4.5 h-4.5 rounded-full bg-m3-primary text-white text-[10px] font-semibold flex items-center justify-center">
-                {archivedServices.length}
               </span>
             )}
           </button>

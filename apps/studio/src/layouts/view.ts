@@ -14,14 +14,10 @@ export type ViewName =
   | "explorer"
   | "songs"
   | "song-editor"
-  | "services"
-  | "service-editor"
   | "collections"
   | "collection-detail"
   | "settings"
   | "analytics"
-  | "agenda"
-  | "calendar"
   | "trash";
 
 /**
@@ -37,12 +33,8 @@ export function deriveView(pathname: string, slugPrefix: string): ViewName {
 
   if (path === "/songs") return "songs";
   if (path.startsWith("/songs/")) return "song-editor";
-  if (path === "/services") return "services";
-  if (path.startsWith("/services/")) return "service-editor";
   if (path === "/collections") return "collections";
   if (path.startsWith("/collections/")) return "collection-detail";
-  if (path.includes("/agenda")) return "agenda";
-  if (path === "/calendar") return "calendar";
   if (path.includes("/settings")) return "settings";
   if (path.includes("/analytics")) return "analytics";
   if (path.includes("/trash")) return "trash";

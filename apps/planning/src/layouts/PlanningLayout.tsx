@@ -5,6 +5,7 @@ import {
   AccountMenu,
   Badge,
   InboxButton,
+  Spinner,
   SyncStatusBadge,
   ToastContainer,
   WorkspaceAddressBar,
@@ -17,8 +18,18 @@ import {
   type WorkspaceSidebarItem,
 } from "@hosanna/ui";
 import { useService } from "@hosanna/workspace-data/react";
-import { Building2, CalendarDays, CalendarRange, Church, Trash2, UserRound } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Building2,
+  BarChart3,
+  CalendarDays,
+  CalendarRange,
+  Church,
+  Home,
+  Settings,
+  Trash2,
+  UserRound,
+} from "lucide-react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { authClient } from "../lib/authClient";
@@ -26,14 +37,17 @@ import { useAuth } from "../contexts/AuthContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useSync } from "../contexts/SyncContext";
 import { useAgendaEvent } from "../hooks/useAgendaEvent";
+import { usePlanningSettings } from "../hooks/usePersonalSettings";
 import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
 import { useI18n } from "../lib/i18n";
 import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
 import { PlanningCommandPalette } from "../components/PlanningCommandPalette";
+import { PlanningCreateMenu } from "../components/PlanningCreateMenu";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
+import { PLANNING_ANALYTICS_PERMISSIONS } from "../utils/planningAnalyticsAccess";
 
 function NavCountBadge({
   active,
@@ -64,6 +78,15 @@ function NavCountBadge({
   );
 }
 
+function OutletLoader() {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-1 items-center justify-center bg-m3-bg">
+      <Spinner size="lg" label={t("common.loading")} />
+    </div>
+  );
+}
+
 export function PlanningLayout() {
   const { t, tc, language } = useI18n();
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
@@ -79,21 +102,29 @@ export function PlanningLayout() {
     "service.create",
     "agenda.create",
   ]);
+  const { granted: canViewAnalytics, loading: isAnalyticsPermissionLoading } = useCanAny([
+    ...PLANNING_ANALYTICS_PERMISSIONS,
+  ]);
+  const { settings, updateSetting } = usePlanningSettings();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const sidebarCollapsed = settings.sidebarCollapsed;
+  const toggleSidebarCollapsed = useCallback(() => {
+    updateSetting("sidebarCollapsed", !sidebarCollapsed);
+  }, [sidebarCollapsed, updateSetting]);
   const [searchQuery, setSearchQuery] = useState("");
   const organizationSlug = organization?.slug ?? null;
   const slugPrefix = organizationSlug ? `/${organizationSlug}` : "";
   const page = location.pathname.slice(slugPrefix.length).split("/").filter(Boolean);
-  const activePage = page[0] ?? "calendar";
+  const activePage = page[0] ?? "home";
   const serviceId = activePage === "services" ? (page[1] ?? null) : null;
   const serviceDetail = serviceId !== null;
   const { data: service, isLoading: isServiceLoading } = useService(serviceId);
+  const eventRouteId = activePage === "events" ? (page[1] ?? null) : null;
   const eventId =
-    activePage === "events" || activePage === "calendar"
+    eventRouteId ??
+    (activePage === "events" || activePage === "calendar"
       ? new URLSearchParams(location.search).get("event")
-      : null;
+      : null);
   const { data: event, isLoading: isEventLoading } = useAgendaEvent(
     eventId,
     organization?.id ?? null,
@@ -128,6 +159,13 @@ export function PlanningLayout() {
 
   const navItems = useMemo<WorkspaceSidebarItem[]>(
     () => [
+      {
+        id: "home",
+        label: t("planningApp.home"),
+        icon: <Home className="h-4 w-4" />,
+        active: activePage === "home",
+        onSelect: () => select("home"),
+      },
       {
         id: "calendar",
         label: t("planningApp.calendar"),
@@ -203,9 +241,14 @@ export function PlanningLayout() {
     }
     const pageName = activePage === "agenda" ? "events" : activePage;
     const pagePath: PlanningPagePath =
-      pageName === "events" || pageName === "services" || pageName === "trash"
+      pageName === "events" ||
+      pageName === "home" ||
+      pageName === "services" ||
+      pageName === "analytics" ||
+      pageName === "trash" ||
+      pageName === "settings"
         ? pageName
-        : "calendar";
+        : "home";
     return { kind: "page", page: pagePath };
   }, [
     activePage,
@@ -222,19 +265,26 @@ export function PlanningLayout() {
       resolvePlanningBreadcrumbs({
         route: breadcrumbRoute,
         labels: {
-          home: t("common.home"),
+          home: t("planningApp.home"),
           calendar: t("planningApp.calendar"),
           events: t("planningApp.events"),
           services: t("common.services"),
+          analytics: t("analytics.title"),
           trash: t("common.trash"),
+          settings: t("common.settings"),
           missingService: t("serviceDetailPage.serviceNotFound"),
           missingEvent: t("routes.notFound.title"),
         },
         paths: {
+          home: organizationSlug ? planningPagePath(organizationSlug, "home") : "/home",
           calendar: organizationSlug ? planningPagePath(organizationSlug, "calendar") : "/calendar",
           events: organizationSlug ? planningPagePath(organizationSlug, "events") : "/events",
           services: organizationSlug ? planningPagePath(organizationSlug, "services") : "/services",
+          analytics: organizationSlug
+            ? planningPagePath(organizationSlug, "analytics")
+            : "/analytics",
           trash: organizationSlug ? planningPagePath(organizationSlug, "trash") : "/trash",
+          settings: organizationSlug ? planningPagePath(organizationSlug, "settings") : "/settings",
         },
         homePath: organizationSlug ? planningHomePath(organizationSlug) : "/",
         navigate,
@@ -277,11 +327,9 @@ export function PlanningLayout() {
         logout={logout}
         currentService={serviceDetail ? (service ?? null) : null}
         sidebarCollapsed={sidebarCollapsed}
-        toggleSidebar={() => setSidebarCollapsed((value) => !value)}
+        toggleSidebar={toggleSidebarCollapsed}
         toggleTheme={toggleDarkMode}
-        setViewMode={setViewMode}
         printService={printService}
-        showServiceViewActions={activePage === "services" && !serviceDetail}
       >
         <>
           <WorkspaceFrame>
@@ -299,7 +347,7 @@ export function PlanningLayout() {
               open={sidebarOpen}
               collapsed={sidebarCollapsed}
               onDismiss={() => setSidebarOpen(false)}
-              onToggleCollapse={() => setSidebarCollapsed((value) => !value)}
+              onToggleCollapse={toggleSidebarCollapsed}
               collapseLabel={t("sidebar.collapse")}
               expandLabel={t("sidebar.expand")}
               navigationLabel={t("sidebar.mainMenu")}
@@ -367,6 +415,36 @@ export function PlanningLayout() {
                         theme={{ value: theme, onChange: setTheme }}
                         hide={{ language: true }}
                         links={accountLinks}
+                        sections={(close) => (
+                          <>
+                            <button
+                              type="button"
+                              role="menuitem"
+                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
+                              onClick={() => {
+                                close();
+                                select("settings");
+                              }}
+                            >
+                              <Settings className="h-4 w-4 text-m3-secondary" aria-hidden />
+                              {t("common.settings")}
+                            </button>
+                            {!isAnalyticsPermissionLoading && canViewAnalytics ? (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
+                                onClick={() => {
+                                  close();
+                                  select("analytics");
+                                }}
+                              >
+                                <BarChart3 className="h-4 w-4 text-m3-secondary" aria-hidden />
+                                {t("sidebar.openAnalytics")}
+                              </button>
+                            ) : null}
+                          </>
+                        )}
                         renderLink={(link, className, onNavigate) => (
                           <button
                             key={link.href}
@@ -413,7 +491,15 @@ export function PlanningLayout() {
                           clearLabel: t("addressBar.clearSearch"),
                           onChange: setSearchQuery,
                         }
-                      : undefined
+                      : activePage === "events" && !eventRouteId
+                        ? {
+                            value: searchQuery,
+                            placeholder: t("addressBar.searchEvents"),
+                            label: t("addressBar.searchEvents"),
+                            clearLabel: t("addressBar.clearSearch"),
+                            onChange: setSearchQuery,
+                          }
+                        : undefined
                   }
                   actions={
                     <div className="flex w-full items-center justify-end gap-2 md:w-auto">
@@ -430,17 +516,19 @@ export function PlanningLayout() {
                       <AiChatToggle />
                       <InboxButton client={authClient} language={language} className="shrink-0" />
                       <PlanningAppSwitcher />
+                      <PlanningCreateMenu slugPrefix={slugPrefix} navigate={navigate} />
                     </div>
                   }
                 />
                 <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg">
-                  <Outlet
-                    context={{
-                      viewMode,
-                      density: "comfortable",
-                      searchQuery,
-                    }}
-                  />
+                  <Suspense fallback={<OutletLoader />}>
+                    <div
+                      key={`${activePage}:${serviceId ?? eventRouteId ?? ""}`}
+                      className="planning-page-enter flex min-h-0 flex-1 flex-col overflow-hidden"
+                    >
+                      <Outlet context={{ searchQuery, setSearchQuery }} />
+                    </div>
+                  </Suspense>
                 </div>
               </WorkspaceSurface>
             </WorkspaceMain>

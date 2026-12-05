@@ -52,12 +52,6 @@ export const lazyImport = <T>(componentImport: LazyImportFn<T>): LazyPreloadable
   return LazyComp;
 };
 
-export const AgendaPage = lazyImport(() =>
-  import("../pages/AgendaPage").then((m) => ({ default: m.AgendaPage })),
-);
-export const CalendarPage = lazyImport(() =>
-  import("../pages/CalendarPage").then((m) => ({ default: m.CalendarPage })),
-);
 export const DemoPage = lazyImport(() =>
   import("../pages/DemoPage").then((m) => ({ default: m.DemoPage })),
 );
@@ -70,16 +64,6 @@ export const SongsPage = lazyImport(() =>
 export const SongEditorPage = lazyImport(() =>
   import("../pages/Songs/SongEditorPage").then((m) => ({
     default: m.SongEditorPage,
-  })),
-);
-export const ServicesPage = lazyImport(() =>
-  import("../pages/Services/ServicesPage").then((m) => ({
-    default: m.ServicesPage,
-  })),
-);
-export const ServiceDetailPage = lazyImport(() =>
-  import("../pages/Services/ServiceDetailPage").then((m) => ({
-    default: m.ServiceDetailPage,
   })),
 );
 export const SettingsPage = lazyImport(() =>
@@ -116,8 +100,6 @@ export const routePreloaders: Array<{
     pattern: /\/collections(\/|\?|#|$)/,
     preload: () => CollectionsPage.preload(),
   },
-  { pattern: /\/services\/[^/]+/, preload: () => ServiceDetailPage.preload() },
-  { pattern: /\/services(\/|\?|#|$)/, preload: () => ServicesPage.preload() },
   { pattern: /\/folders(\/|\?|#|$)/, preload: () => FoldersPage.preload() },
   { pattern: /\/trash(\/|\?|#|$)/, preload: () => TrashPage.preload() },
   { pattern: /\/settings(\/|\?|#|$)/, preload: () => SettingsPage.preload() },
@@ -125,8 +107,6 @@ export const routePreloaders: Array<{
     pattern: /\/analytics(\/|\?|#|$)/,
     preload: () => AnalyticsPage.preload(),
   },
-  { pattern: /\/agenda(\/|\?|#|$)/, preload: () => AgendaPage.preload() },
-  { pattern: /\/calendar(\/|\?|#|$)/, preload: () => CalendarPage.preload() },
   { pattern: /\/demo(\/|\?|#|$)/, preload: () => DemoPage.preload() },
 ];
 

@@ -15,6 +15,7 @@ export const es: typeof pt = {
     root: "Raíz",
     song: "Canción",
     songs: "Canciones",
+    collection: "Colección",
     folder: "Carpeta",
     score: "Puntuación",
     location: "Ubicación",
@@ -54,10 +55,6 @@ export const es: typeof pt = {
   toolbar: {
     filters: "Filtros",
     openFilters: "Abrir Filtros Avanzados",
-    archived: "Archivados",
-    showArchived: "Mostrar archivados",
-    hideArchived: "Ocultar archivados",
-    sortServices: "Organizar cultos",
     sortFiles: "Organizar archivos",
     dateDesc: "Fecha: Reciente",
     dateAsc: "Fecha: Antigua",
@@ -82,11 +79,9 @@ export const es: typeof pt = {
     },
     navDrive: "Ir a Drive (Inicio)",
     navSongs: "Ir a Biblioteca de Canciones",
-    navServices: "Ir a Cultos / Planes",
     navSettings: "Ir a Configuración del Sistema",
     navOrganization: "Ir a ajustes de impresión",
     navAnalytics: "Ir a Analíticas",
-    navAgenda: "Ir a Agenda",
     createSong: "Crear Nueva Canción",
     importCifra: "Importar Canción de CifraClub",
     createFolder: "Crear Nueva Carpeta",
@@ -95,28 +90,16 @@ export const es: typeof pt = {
     printSong: 'Imprimir Canción: "{title}"',
     moveSong: 'Mover Canción: "{title}"',
     deleteSong: 'Eliminar Canción: "{title}"',
-    deleteService: 'Eliminar Culto: "{name}"',
   },
   palette: {
     searchPlaceholder: "Escriba un comando o busque en Hosanna Studio...",
   },
   settings: {
-    pageDesc: "Apariencia, duraciones, responsabilidades y funciones de Studio.",
+    pageDesc: "Apariencia y funciones de Studio.",
     tabs: {
       app: "Aplicación",
       features: "Funcionalidades y soporte",
       about: "Acerca de",
-      services: "Cultos",
-      responsibilities: "Responsabilidades",
-    },
-    services: {
-      pageDesc: "Hora habitual de inicio y comportamiento al editar cultos.",
-    },
-    durations: {
-      pageDesc: "Duración predeterminada de canciones y sermones al armar un culto.",
-    },
-    responsibilities: {
-      pageDesc: "Roles de la agenda que puedes asignar al planificar cultos.",
     },
     billing: {
       planName: "Hosanna Cloud",
@@ -208,46 +191,6 @@ export const es: typeof pt = {
       orgSaved: "¡Configuración de la organización guardada con éxito!",
       orgSaveError: "Error al guardar la configuración: {error}",
     },
-    general: {
-      readOnly: "Solo Lectura",
-      durationsDesc:
-        "Introduzca los tiempos promedio en minutos y segundos para estimar la duración de los cultos.",
-      songLabel: "Canción / Música",
-      sermonLabel: "Predicación / Sermón",
-      usualStartTime: "Hora habitual de inicio del culto",
-      usualStartTimeDesc:
-        "Hora propuesta para eventos de tipo Culto Dominical y usada al imprimir cuando no hay evento de agenda vinculado.",
-      behaviorTitle: "Comportamiento del Orden del Culto",
-      showDuration: "Mostrar Duración Total Estimada",
-      showDurationDesc:
-        "Suma los minutos de canciones y momentos de palabra para calcular el tiempo total del culto.",
-      showNotes: "Activar Notas e Indicaciones Técnicas",
-      showNotesDesc:
-        "Permite a los líderes y al equipo añadir notas de dinámica, tono y observaciones en cada elemento.",
-      autoSave: "Guardar Borradores Automáticamente (Autoguardado)",
-      autoSaveDesc: "Guarda cambios continuos mientras prepara y reorganiza el orden musical.",
-      reset: "Restablecer Valores",
-      saving: "Guardando preferencias...",
-      save: "Guardar Preferencias",
-      loading: "Cargando preferencias de la organización...",
-      commError: "Error de comunicación",
-      responsibilities: {
-        title: "Responsabilidades de la Agenda",
-        count: {
-          one: "{count} responsabilidad",
-          other: "{count} responsabilidades",
-        },
-        empty: "Aún no se ha creado ninguna responsabilidad.",
-        hint: "Los cambios se aplican al guardar los ajustes.",
-        newLabel: "Nueva responsabilidad",
-        nameLabel: "Nombre",
-        namePlaceholder: "Ej: Vídeo, Transmisión...",
-        iconLabel: "Icono",
-        colorLabel: "Color",
-        add: "Añadir",
-        remove: "Eliminar responsabilidad",
-      },
-    },
     workspace: {
       switchOrgError: "No se pudo cambiar de organización: {error}",
     },
@@ -301,23 +244,15 @@ export const es: typeof pt = {
         title: "Colecciones",
         description: "Agrupa canciones en listas reutilizables para ensayos o temas.",
       },
-      services: {
-        title: "Servicios",
-        description: "Arma el orden de alabanza con canciones, notas y momentos del servicio.",
-      },
-      agenda: {
-        title: "Agenda",
-        description: "Planifica eventos y vincúlalos a servicios cuando lo necesites.",
-      },
       search: {
         title: "Búsqueda",
         description:
-          "Encuentra rápido carpetas, canciones y servicios. Hay sintaxis avanzada en el icono de ayuda.",
+          "Encuentra rápido carpetas y canciones. Hay sintaxis avanzada en el icono de ayuda.",
       },
       create: {
         title: "Crear",
         description:
-          "Usa el botón + para crear canciones, carpetas, servicios y más, según tus permisos.",
+          "Usa el botón + para crear canciones, carpetas, colecciones y más, según tus permisos.",
       },
       settings: {
         title: "Cuenta y ajustes",
@@ -442,37 +377,6 @@ export const es: typeof pt = {
           title: "Añadir a la colección",
           description:
             "En el menú, elige “Añadir a la Colección” y confirma la colección que creaste.",
-        },
-      },
-      services: {
-        nav: {
-          title: "Servicios",
-          description: "Abre Servicios en la barra lateral.",
-        },
-        create: {
-          title: "Crear un servicio",
-          description:
-            "Crea un servicio nuevo. Luego el tour te pedirá abrirlo y armar el orden de alabanza.",
-        },
-        builder: {
-          title: "Constructor del culto",
-          description:
-            "Abre el servicio (doble clic) para ver el constructor: canciones, anuncios, escritura y más.",
-        },
-        elements: {
-          title: "Elementos del culto",
-          description:
-            "Añade canciones y reordena elementos. Esta es la herramienta principal del equipo de alabanza.",
-        },
-      },
-      agenda: {
-        nav: {
-          title: "Agenda",
-          description: "Abre la Agenda en la barra lateral.",
-        },
-        create: {
-          title: "Crear un evento",
-          description: "Crea un evento y, si quieres, vincúlalo a un servicio.",
         },
       },
       finish: {
@@ -771,7 +675,6 @@ export const es: typeof pt = {
     modals: {
       createSongInFolder: 'Crear Nueva Canción en "{folder}"',
       createSongInRoot: "Crear Nueva Canción en la Raíz",
-      createServiceTitle: "Crear Plan de Culto",
       createFolderInFolder: 'Crear Carpeta dentro de "{folder}"',
       createFolderInRoot: "Crear Nueva Carpeta en la Raíz",
       renameFolderTitle: 'Renombrar Carpeta "{folder}"',
@@ -796,8 +699,7 @@ export const es: typeof pt = {
       emptyFolderDelete: "Eliminar carpeta",
       emptyFolderDeleteDesc: "La carpeta está vacía y será eliminada",
       deleteSongTitle: 'Eliminar Canción "{title}"',
-      deleteSongWarning:
-        '¿Está seguro de que desea eliminar permanentemente "{title}"? Esto también lo eliminará de cualquier culto programado.',
+      deleteSongWarning: '¿Está seguro de que desea eliminar permanentemente "{title}"?',
       deleteSongBtn: "Eliminar Canción",
       filterTitle: "Filtros Avanzados de Búsqueda",
       searchScope: "Ámbito de búsqueda:",
@@ -844,11 +746,12 @@ export const es: typeof pt = {
   },
   analytics: {
     title: "Analíticas",
-    desc: "Uso, setlist y salud de la biblioteca.",
+    desc: "Uso, salud de la biblioteca, repertorio y actividad.",
     tabs: {
       usage: "Uso",
-      setlist: "Setlist",
       libraryHealth: "Salud de la Biblioteca",
+      repertoire: "Repertorio",
+      activity: "Actividad",
     },
     usage: {
       title: "Uso",
@@ -863,8 +766,6 @@ export const es: typeof pt = {
       resources: {
         songs: "Canciones",
         members: "Miembros",
-        services: "Cultos",
-        events: "Eventos",
         collections: "Colecciones",
         folders: "Carpetas",
         storage: "Almacenamiento local",
@@ -872,8 +773,6 @@ export const es: typeof pt = {
       sections: {
         library: "Biblioteca",
         workspace: "Espacio de trabajo",
-        services: "Cultos",
-        agenda: "Agenda y papelera",
       },
       details: {
         songs: "Canciones en la biblioteca",
@@ -885,52 +784,7 @@ export const es: typeof pt = {
         members: "Miembros",
         pendingInvites: "Invitaciones pendientes",
         roleCount: "{role}",
-        servicesTotal: "Cultos totales",
-        servicesActive: "Activos",
-        servicesArchived: "Archivados",
-        eventsTotal: "Eventos totales",
-        eventsUpcoming: "Próximos",
-        eventsPast: "Pasados",
         trash: "Elementos en la papelera",
-      },
-    },
-    setlist: {
-      title: "Setlist",
-      desc: "Historial de uso desde tus planes de culto.",
-      statPlayed: "Canciones tocadas",
-      statNever: "Nunca tocadas",
-      statTotalPlays: "Usos totales",
-      statServices: "Cultos analizados",
-      plays: "{count}×",
-      neverPlayed: "Nunca tocada",
-      playedToday: "Tocada hoy",
-      playedYesterday: "Tocada ayer",
-      daysAgo: "hace {count} d · {date}",
-      upcoming: "{count} próximo(s)",
-      searchPlaceholder: "Buscar canciones…",
-      allSongs: "Todas las canciones",
-      allSongsDesc: "Recuento de usos en cultos pasados.",
-      noMatch: "Ninguna canción coincide con la búsqueda.",
-      emptyPlays: "Aún no se han usado canciones en cultos.",
-      emptyRecent: "Ninguna canción tocada en las últimas dos semanas.",
-      emptyOverdue: "Ninguna canción sin uso durante 28+ días.",
-      emptyNever: "Todas las canciones han aparecido en un culto.",
-      sort: {
-        frequency: "Frecuencia",
-        lastPlayed: "Última vez",
-        title: "Título",
-      },
-      sections: {
-        mostPlayed: "Más tocadas",
-        mostPlayedDesc: "Canciones que aparecen con más frecuencia en tus setlists.",
-        recent: "Recientes",
-        recentDesc: "Usadas en un culto en los últimos 14 días.",
-        overdue: "Sin uso 28+ días",
-        overdueDesc: "Ya tocadas, sin uso durante 28+ días.",
-        never: "Nunca tocadas",
-        neverDesc: "Canciones aún no usadas en un culto.",
-        rarely: "Menos tocadas",
-        rarelyDesc: "Canciones con menos usos.",
       },
     },
     libraryHealth: {
@@ -962,6 +816,88 @@ export const es: typeof pt = {
         songNumber: "Número de canción faltante",
         youtube: "Enlace de YouTube faltante",
         duration: "Duración faltante",
+      },
+    },
+    repertoire: {
+      emptyTitle: "Aún no hay canciones",
+      emptyDesc:
+        "Añade canciones a la biblioteca para ver tonalidades, tempo y cobertura de metadatos.",
+      stats: {
+        songs: "Canciones",
+        keys: "Tonalidades distintas",
+        tempo: "Tempo medio",
+        tempoValue: "{bpm} BPM",
+        chords: "Media de acordes por canción",
+        chordsHint: "{count} secciones por canción",
+      },
+      coverage: {
+        title: "Cobertura de metadatos",
+        desc: "Canciones con cada campo completado.",
+        key: "Tonalidad",
+        tempo: "Tempo",
+        capo: "Cejilla",
+        youtube: "Enlace de YouTube",
+        duration: "Duración",
+        songNumber: "Número de canción",
+        share: "{percentage}% de la biblioteca",
+      },
+      tempo: {
+        title: "Distribución de tempo",
+        desc: "Canciones agrupadas por pulsaciones por minuto.",
+        average: "Media de {bpm} BPM",
+        buckets: {
+          slow: "Lento (<70 BPM)",
+          moderate: "Moderado (70–99 BPM)",
+          upbeat: "Animado (100–139 BPM)",
+          fast: "Rápido (140+ BPM)",
+          unknown: "Sin tempo",
+        },
+      },
+      keys: {
+        title: "Tonalidades en uso",
+        desc: "Tonalidades más comunes en la biblioteca.",
+        empty: "Aún no se detectaron tonalidades.",
+        unknown: "{count} canciones sin tonalidad",
+      },
+      artists: {
+        title: "Artistas principales",
+        desc: "Artistas con más canciones.",
+        empty: "Aún no hay artistas registrados.",
+        unknown: "{count} canciones sin artista",
+      },
+      tags: {
+        title: "Etiquetas principales",
+        desc: "Etiquetas más usadas en la biblioteca.",
+        empty: "Aún no hay etiquetas.",
+      },
+    },
+    activity: {
+      emptyTitle: "Aún no hay canciones",
+      emptyDesc: "Añade canciones a la biblioteca para ver la actividad.",
+      stats: {
+        added: "Añadidas en los últimos 30 días",
+        updated: "Actualizadas en los últimos 30 días",
+        stale: "Canciones desactualizadas",
+        staleHint: "Sin actualizaciones en 90+ días",
+        averageAge: "Tiempo medio desde la actualización",
+        days: "{days} días",
+      },
+      growth: {
+        title: "Crecimiento de la biblioteca",
+        desc: "Canciones añadidas y actualizadas por mes.",
+        added: "Añadidas",
+        updated: "Actualizadas",
+        empty: "Sin cambios en la biblioteca en los últimos 6 meses.",
+      },
+      recentUpdated: {
+        title: "Actualizadas recientemente",
+        desc: "Últimos cambios en las canciones.",
+        empty: "Aún no hay actualizaciones.",
+      },
+      recentAdded: {
+        title: "Añadidas recientemente",
+        desc: "Canciones más recientes de la biblioteca.",
+        empty: "Aún no se añadieron canciones.",
       },
     },
   },

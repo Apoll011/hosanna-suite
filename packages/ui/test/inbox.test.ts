@@ -6,8 +6,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { LANGUAGES } from "@hosanna/i18n";
-import { inboxBadgeLabel } from "../src/Inbox";
-import { sharedUiT } from "../src/sharedT";
+import { inboxBadgeLabel } from "../src/suite/inbox/index.js";
+import { sharedUiT } from "../src/utils/i18n.js";
 
 const INBOX_KEYS = [
   "title",

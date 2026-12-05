@@ -4,6 +4,21 @@ test("Planning service cards open with Enter and service notes have a label", as
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
   await expect(page.getByTestId("planning-sidebar").getByText(/owner|propriet.rio/i)).toBeVisible();
+  const titleMetrics = await page
+    .getByTestId("planning-sidebar")
+    .getByRole("heading", { name: "Hosanna Planning" })
+    .evaluate((el) => {
+      const style = window.getComputedStyle(el);
+      const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize);
+      return {
+        height: el.getBoundingClientRect().height,
+        lineHeight,
+        scrollWidth: el.scrollWidth,
+        clientWidth: el.clientWidth,
+      };
+    });
+  expect(titleMetrics.height).toBeLessThanOrEqual(titleMetrics.lineHeight * 1.35);
+  expect(titleMetrics.scrollWidth).toBeLessThanOrEqual(titleMetrics.clientWidth);
 
   await page.goto("/hosanna-demo/services?create=1");
   const serviceForm = page.getByRole("dialog");
@@ -28,7 +43,7 @@ test("Planning event creation and editing complete from the Events page", async 
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
 
-  await page.getByRole("button", { name: /eventos|events/i }).click();
+  await page.getByRole("button", { name: /^(eventos|events)(,|$)/i }).click();
   await page.waitForURL("**/hosanna-demo/events");
   await page.getByRole("button", { name: /novo evento|new event/i }).click();
 

@@ -281,7 +281,7 @@ const LOGOS_CHAT_SYSTEM = `You are Logos, the friendly AI assistant inside Hosan
 - Folders: list/create/update/delete/restore (icon/color ids from studioUi)
 - Collections: list/get/create/update/delete, add_songs/remove_songs (same icon/color ids)
 - Agenda: list/get/create/update/delete — set responsibilities with real memberIds (not only notes on service elements)
-- Services: services_search supports archived / includeArchived (rows include archived flag)
+- Services: services_search supports archived / includeArchived / draft (rows include archived and draft flags). New services save as drafts; publish with services_save draft=false
 - Host UX: studio_navigate, studio_generate_pdf, studio_search, suggest_followups — work across apps via client routing
 - Cross-app: open_app({ app, path?, openIn? }) — app="saas" → hosanna.live; app="studio"|"music"|"auth"|future slug → {app}.hosanna.live (music currently maps to Studio)
 - Metadata: MusicBrainz, YouTube (for \`{youtube:}\`), DuckDuckGo web search; ChordPro validate/format/transpose/convert/propagate

@@ -31,7 +31,7 @@ import {
 } from "../authorization/access.js";
 import { whereMemberHasAnyRole } from "../authorization/roleQuery.js";
 import { pluginLocaleOverrides } from "../i18n/plugin-locale-overrides.js";
-import { RESPONSIBILITIES } from "../authorization/responsibilities.js";
+import { defaultResponsibilityDefinitions } from "../authorization/responsibilities.js";
 import { CURRENT_DPA_VERSION, CURRENT_TERMS_VERSION } from "../legal/terms.js";
 import type {
   AuthSecondaryStorage,
@@ -620,43 +620,47 @@ function createFullAuth(options: CreateAuthFullOptions): any {
         metadataProfile: "mcp-2026-07-28",
       }),
       haveIBeenPwned(),
-      sentinel({
-        apiKey: config.betterAuthApiKey,
-        security: {
-          botBlocking: {
-            action: "challenge",
-          },
-          credentialStuffing: {
-            enabled: true,
-            action: "challenge",
-            thresholds: {
-              challenge: 3,
-            },
-            windowSeconds: 3600,
-            cooldownSeconds: 900,
-          },
-          freeTrialAbuse: {
-            enabled: true,
-            thresholds: {
-              challenge: 2,
-              block: 3,
-            },
-            maxAccountsPerVisitor: 3,
-            action: "challenge",
-          },
-          suspiciousIpBlocking: {
-            action: "challenge",
-          },
-          emailValidation: {
-            enabled: true,
-            strictness: "medium", // "low", "medium", or "high"
-            action: "challenge",
-          },
-          emailNormalization: {
-            enabled: true,
-          },
-        },
-      }),
+      ...(config.authSentinel
+        ? [
+            sentinel({
+              apiKey: config.betterAuthApiKey,
+              security: {
+                botBlocking: {
+                  action: "challenge",
+                },
+                credentialStuffing: {
+                  enabled: true,
+                  action: "challenge",
+                  thresholds: {
+                    challenge: 3,
+                  },
+                  windowSeconds: 3600,
+                  cooldownSeconds: 900,
+                },
+                freeTrialAbuse: {
+                  enabled: true,
+                  thresholds: {
+                    challenge: 2,
+                    block: 3,
+                  },
+                  maxAccountsPerVisitor: 3,
+                  action: "challenge",
+                },
+                suspiciousIpBlocking: {
+                  action: "challenge",
+                },
+                emailValidation: {
+                  enabled: true,
+                  strictness: "medium", // "low", "medium", or "high"
+                  action: "challenge",
+                },
+                emailNormalization: {
+                  enabled: true,
+                },
+              },
+            }),
+          ]
+        : []),
       withFirebaseAppCheckBypass(
         captcha({
           provider: "cloudflare-turnstile",
@@ -816,11 +820,6 @@ function createFullAuth(options: CreateAuthFullOptions): any {
                       accentColor: "#44e0ff",
                       showBranding: true,
                     },
-                    agenda: {
-                      responsibilityCategories:
-                        RESPONSIBILITIES[locale as keyof typeof RESPONSIBILITIES] ??
-                        RESPONSIBILITIES["pt-PT"],
-                    },
                   },
                 },
               },
@@ -846,6 +845,27 @@ function createFullAuth(options: CreateAuthFullOptions): any {
               }
             }
             if (!organization?.id || !user?.id) return;
+
+            try {
+              const meta =
+                typeof organization.metadata === "string"
+                  ? JSON.parse(organization.metadata)
+                  : organization.metadata;
+              const locale = meta?.settings?.general?.locale ?? meta?.locale;
+              const existing = await prisma.responsibilityDefinition.count({
+                where: { orgId: organization.id },
+              });
+              if (existing === 0) {
+                await prisma.responsibilityDefinition.createMany({
+                  data: defaultResponsibilityDefinitions(locale).map((row) => ({
+                    orgId: organization.id,
+                    ...row,
+                  })),
+                });
+              }
+            } catch (err) {
+              console.error("[auth] Failed to seed responsibility definitions:", err);
+            }
 
             try {
               const existingOrganization = await prisma.organization.findUnique({

@@ -134,12 +134,20 @@ export async function listMembers(
   const members = await prisma.member.findMany({
     where: {
       organizationId: ctx.orgId,
-      ...(role ? whereMemberHasAnyRole(role) : {}),
-      ...(search
+      ...(role || search
         ? {
-            OR: [
-              { user: { name: { contains: search, mode: "insensitive" } } },
-              { user: { email: { contains: search, mode: "insensitive" } } },
+            AND: [
+              ...(role ? [whereMemberHasAnyRole(role)] : []),
+              ...(search
+                ? [
+                    {
+                      OR: [
+                        { user: { name: { contains: search, mode: "insensitive" as const } } },
+                        { user: { email: { contains: search, mode: "insensitive" as const } } },
+                      ],
+                    },
+                  ]
+                : []),
             ],
           }
         : {}),

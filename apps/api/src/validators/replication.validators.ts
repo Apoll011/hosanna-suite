@@ -2,7 +2,14 @@
 import { z } from "zod";
 
 export const collectionParamSchema = z.object({
-  collection: z.enum(["songs", "folders", "collections", "services", "agendaEvents"]),
+  collection: z.enum([
+    "songs",
+    "folders",
+    "collections",
+    "services",
+    "agendaEvents",
+    "responsibilityDefinitions",
+  ]),
 });
 
 const checkpointSchema = z
@@ -23,6 +30,7 @@ export const replicatedCollectionSchema = z.enum([
   "collections",
   "services",
   "agendaEvents",
+  "responsibilityDefinitions",
 ]);
 
 export const pullAllBodySchema = z.object({

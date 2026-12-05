@@ -8,7 +8,7 @@ This is not a new brand brief. It records what already ships. Prefer tokens and 
 
 | Layer             | Where                                                                                                                                                                                                       |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSS tokens        | `packages/ui/src/workspace.css`, imported by Studio and Planning; Auth mirrors the suite tokens in `apps/auth/app/globals.css`                                                                              |
+| CSS tokens        | `packages/ui/src/styles/workspace.css`, imported by Studio and Planning; Auth mirrors the suite tokens in `apps/auth/app/globals.css`                                                                       |
 | Shared primitives | `packages/ui` (`Button`, `Input`, `Badge`, `Tabs`, `Modal`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
 | Workspace chrome  | `@hosanna/ui` workspace shell, shared tokens and primitives; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                |
 | Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                     |
@@ -180,7 +180,7 @@ Before building a UI element, inspect `@hosanna/ui` and use the closest existing
 
 If a needed shared pattern is missing, check whether it belongs in `@hosanna/ui`; extend the shared component when multiple hosts can use it, and keep app-specific composition in the host. Preserve the shared component's accessibility, localization, and interaction contract.
 
-Use [SpringDropdown](../packages/ui/src/SpringDropdown.tsx) as the reference for selection menus: anchored placement, spring-based selection and hover feedback, keyboard navigation, and reduced-motion-aware tuning. Prefer the component itself over reproducing its behavior.
+Use [SpringDropdown](../packages/ui/src/primitives/SpringDropdown.tsx) as the reference for selection menus: anchored placement, spring-based selection and hover feedback, keyboard navigation, and reduced-motion-aware tuning. Prefer the component itself over reproducing its behavior.
 
 ### Buttons
 
@@ -311,7 +311,7 @@ On phone, a covering panel may **translate** instead of changing width — same 
 
 `prefers-reduced-motion: reduce` collapses durations to near zero. Do not substitute a flashier animation.
 
-Shared interaction primitives in `@hosanna/ui` include `SpringDropdown` for spring-positioned selection menus, shared spring physics and presets in `motion.ts`, and `usePresence` for coordinated surface exit. Follow [AppSwitcher](../packages/ui/src/AppSwitcher.tsx) for transient card-like surfaces: keep the panel mounted long enough to show its exit, use paired `.hosanna-surface-enter` / `.hosanna-surface-exit` states, and set the transform origin toward its trigger. Start closing interaction and focus handling immediately, so an exiting panel cannot receive pointer or keyboard input. Apply this to menus and popovers, not to static content cards, modal dialogs with their own shared component, or every item in a list.
+Shared interaction primitives in `@hosanna/ui` include `SpringDropdown` for spring-positioned selection menus, shared spring physics and presets in `utils/motion.ts`, and `usePresence` for coordinated surface exit. Follow [AppSwitcher](../packages/ui/src/suite/AppSwitcher.tsx) for transient card-like surfaces: keep the panel mounted long enough to show its exit, use paired `.hosanna-surface-enter` / `.hosanna-surface-exit` states, and set the transform origin toward its trigger. Start closing interaction and focus handling immediately, so an exiting panel cannot receive pointer or keyboard input. Apply this to menus and popovers, not to static content cards, modal dialogs with their own shared component, or every item in a list.
 
 `SpringInput` provides focus feedback, `HoldButton` deliberate destructive confirmation, `FileDrop` file selection and drop feedback, and `CheckboxList` compact checklist presentation. They use the existing M3 palette and preserve native keyboard and file input behavior. Keep motion brief, interruptible when input can change mid-transition, and tied to user intent. Honor reduced motion with the shared behavior; do not add a separate animation engine or substitute a more elaborate animation.
 

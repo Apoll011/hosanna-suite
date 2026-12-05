@@ -1,6 +1,7 @@
 # Domain rules — Services
 
 - A **service** is a worship plan: `name`, `date`, `notes`, and `elements` (JSON array).
+- Lifecycle: new services are **drafts** (`draft: true`). Set `draft: false` to publish; archived services stay archived regardless of draft state. `services_search` rows expose both flags, and `services_save`/`services_publish` create published plans.
 - Element types: `welcome`, `scripture`, `message`, `announcement`, `custom`, `song`.
 - Song elements **must** include a valid `songId` that exists in the org library.
 - Ordering uses optional `position` (0-based). Prefer contiguous positions.

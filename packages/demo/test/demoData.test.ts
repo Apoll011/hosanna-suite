@@ -118,10 +118,9 @@ test("demo records keep valid cross-entity relationships", () => {
     );
     for (const responsibility of event.responsibilities) {
       for (const assignee of responsibility.assignees) {
-        assert.ok(
-          assignee.memberId && memberIds.has(assignee.memberId),
-          `bad member ${assignee.memberId}`,
-        );
+        assert.equal(assignee.type, "member");
+        if (assignee.type !== "member") continue;
+        assert.ok(memberIds.has(assignee.memberId), `bad member ${assignee.memberId}`);
       }
     }
   }

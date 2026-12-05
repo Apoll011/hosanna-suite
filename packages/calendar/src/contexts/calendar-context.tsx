@@ -3,6 +3,7 @@
 
 import { createContext, useContext, useMemo, useState } from "react";
 import { getEventStart } from "../helpers";
+import { resolveWeekStartsOn } from "../utils/locale";
 
 import type { Dispatch, SetStateAction } from "react";
 import type { AgendaEvent, IUser, ResponsibilityCategory, Service } from "../interfaces";
@@ -19,7 +20,9 @@ export interface CalendarProviderProps {
   initialDate?: Date;
   initialEventId?: string | null;
   view?: TCalendarView;
+  defaultView?: TCalendarView;
   locale?: string;
+  weekStartsOn?: number;
   onViewChange?: (view: TCalendarView) => void;
   onDateChange?: (date: Date) => void;
   onEventCreate?: (event: AgendaEvent) => void;
@@ -29,6 +32,10 @@ export interface CalendarProviderProps {
   onAddResponsibility?: (eventId: string) => void;
   onEditAssignees?: (eventId: string, respId: string) => void;
   onRemoveResponsibility?: (eventId: string, respId: string) => void;
+  onNotifyAssignments?: () => void;
+  canNotify?: boolean;
+  unnotifiedCount?: number;
+  isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
   onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
@@ -42,6 +49,7 @@ interface ICalendarContext {
   view: TCalendarView;
   setView: (view: TCalendarView) => void;
   locale?: string;
+  weekStartsOn: number;
   selectedDate: Date;
   setSelectedDate: (date: Date | undefined) => void;
   selectedUserId: IUser["id"] | "all";
@@ -67,6 +75,10 @@ interface ICalendarContext {
   addResponsibility?: (eventId: string) => void;
   editAssignees?: (eventId: string, respId: string) => void;
   removeResponsibility?: (eventId: string, respId: string) => void;
+  notifyAssignments?: () => void;
+  canNotify: boolean;
+  unnotifiedCount: number;
+  isNotifying: boolean;
   printEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
   onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
@@ -91,7 +103,9 @@ export function CalendarProvider({
   initialDate,
   initialEventId = null,
   view: controlledView,
+  defaultView,
   locale,
+  weekStartsOn: weekStartsOnProp,
   onViewChange,
   onDateChange,
   onEventCreate,
@@ -101,6 +115,10 @@ export function CalendarProvider({
   onAddResponsibility,
   onEditAssignees,
   onRemoveResponsibility,
+  onNotifyAssignments,
+  canNotify = false,
+  unnotifiedCount = 0,
+  isNotifying = false,
   onPrintEvent,
   onOpenService,
   onRequestCreateEvent,
@@ -109,13 +127,14 @@ export function CalendarProvider({
   canUpdate = true,
   canDelete = true,
 }: CalendarProviderProps) {
+  const weekStartsOn = resolveWeekStartsOn(locale, weekStartsOnProp);
   const [badgeVariant, setBadgeVariant] = useState<TBadgeVariant>("colored");
   const [visibleHours, setVisibleHours] = useState<TVisibleHours>(initialVisibleHours);
   const [workingHours, setWorkingHours] = useState<TWorkingHours | null | undefined>(
     initialWorkingHours,
   );
 
-  const [uncontrolledView, setUncontrolledView] = useState<TCalendarView>("month");
+  const [uncontrolledView, setUncontrolledView] = useState<TCalendarView>(defaultView ?? "month");
   const view = controlledView ?? uncontrolledView;
   const setView = (nextView: TCalendarView) => {
     if (controlledView === undefined) setUncontrolledView(nextView);
@@ -181,6 +200,7 @@ export function CalendarProvider({
         view,
         setView,
         locale,
+        weekStartsOn,
         selectedDate,
         setSelectedDate,
         selectedUserId,
@@ -206,6 +226,10 @@ export function CalendarProvider({
         addResponsibility: onAddResponsibility,
         editAssignees: onEditAssignees,
         removeResponsibility: onRemoveResponsibility,
+        notifyAssignments: onNotifyAssignments,
+        canNotify,
+        unnotifiedCount,
+        isNotifying,
         printEvent: onPrintEvent,
         onOpenService,
         onRequestCreateEvent,

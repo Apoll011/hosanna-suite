@@ -411,7 +411,7 @@ export interface paths {
     put?: never;
     /**
      * Create service
-     * @description Create an order of service with service date and optional element sequence.
+     * @description Create an order of service with service date and optional element sequence. New services start as drafts unless draft=false.
      */
     post: operations["createService"];
     delete?: never;
@@ -434,7 +434,7 @@ export interface paths {
     get: operations["getService"];
     /**
      * Update service
-     * @description Update service details, notes, or archived status with concurrency check.
+     * @description Update service details, notes, draft state, or archived status with concurrency check.
      */
     put: operations["updateService"];
     post?: never;
@@ -511,6 +511,114 @@ export interface paths {
      * @description Delete a service note.
      */
     delete: operations["deleteServiceNote"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/agenda-events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List agenda events
+     * @description Retrieve non-deleted agenda events ordered by date and time.
+     */
+    get: operations["listAgendaEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/agenda-events/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get agenda event
+     * @description Retrieve an agenda event by ID.
+     */
+    get: operations["getAgendaEvent"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/responsibilities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List responsibilities
+     * @description List organization responsibility definitions in display order.
+     */
+    get: operations["listResponsibilities"];
+    put?: never;
+    /**
+     * Create responsibility
+     * @description Create a responsibility definition with an optional pool and strategy.
+     */
+    post: operations["createResponsibility"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/responsibilities/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Reorder responsibilities
+     * @description Replace the active definition order with the supplied id sequence.
+     */
+    put: operations["reorderResponsibilities"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/responsibilities/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Update responsibility
+     * @description Update fields, archive with archived=true, or restore with archived=false. Requires updatedAt.
+     */
+    put: operations["updateResponsibility"];
+    post?: never;
+    /**
+     * Archive responsibility
+     * @description Soft-archive a responsibility. Events keep their existing assignments.
+     */
+    delete: operations["archiveResponsibility"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1163,10 +1271,7 @@ export interface components {
       id: string;
       /** @description Service name or theme */
       name: string;
-      /**
-       * Format: date-time
-       * @description Scheduled service date and time
-       */
+      /** @description Service date (YYYY-MM-DD) */
       date: string;
       /** @description General notes for musicians and tech team */
       notes?: string | null;
@@ -1204,6 +1309,11 @@ export interface components {
        * @default false
        */
       archived: boolean;
+      /**
+       * @description Draft flag; published when false and not archived
+       * @default true
+       */
+      draft: boolean;
       /**
        * Format: date-time
        * @description Creation timestamp (ISO 8601)
@@ -1331,7 +1441,40 @@ export interface components {
        * @description Team responsibilities and assignees
        * @default []
        */
-      responsibilities: unknown[];
+      responsibilities: {
+        /** @description Assignment row id, stable per event responsibility */
+        id: string;
+        /**
+         * Format: uuid
+         * @description Responsibility definition UUID
+         */
+        definitionId: string;
+        /** @description Matched assignment rule id, when applicable */
+        ruleId?: string;
+        /** @default [] */
+        assignees: (
+          | {
+              /** @constant */
+              type: "member";
+              /** @description Better Auth member id */
+              memberId: string;
+              /** @description Notification delivered for this entry */
+              notified?: boolean;
+            }
+          | {
+              /** @constant */
+              type: "external";
+              /** @description Free-text external name, no linked member */
+              name: string;
+              /** @description Notification delivered for this entry */
+              notified?: boolean;
+            }
+        )[];
+        /** @description "manual" or "auto:<strategy>" */
+        source: string;
+        /** @enum {string} */
+        status: "pending" | "accepted" | "declined";
+      }[];
       /**
        * @description Replication tombstone flag
        * @default false
@@ -1348,6 +1491,121 @@ export interface components {
        */
       updatedAt: string;
     };
+    /** @description Organization-defined service responsibility */
+    ResponsibilityDefinition: {
+      /**
+       * Format: uuid
+       * @description Definition UUID
+       */
+      id: string;
+      /** @description Display label */
+      label: string;
+      /** @description Icon key */
+      icon: string;
+      /** @description Palette key */
+      color: string;
+      /** @description Internal description */
+      description?: string | null;
+      /** @description Guidance for assignees */
+      instructions?: string | null;
+      /** @description Order in settings and event tabs */
+      sortOrder: number;
+      /**
+       * @description Teams in the assignment pool
+       * @default []
+       */
+      teamIds: string[];
+      /**
+       * @description Individual members in the pool
+       * @default []
+       */
+      memberIds: string[];
+      /**
+       * @description Fallback auto-fill strategy
+       * @enum {string}
+       */
+      strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+      /**
+       * @description Strategy options
+       * @default {}
+       */
+      strategyConfig: {
+        [key: string]: unknown;
+      };
+      /**
+       * @description Ordered event-matching assignment rules
+       * @default {
+       *       "version": 1,
+       *       "rules": []
+       *     }
+       */
+      assignmentRules: {
+        /** @constant */
+        version: 1;
+        rules: {
+          [key: string]: unknown;
+        }[];
+      };
+      /** @description Archive timestamp, null when active */
+      archivedAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /** @description Per-event responsibility assignment */
+    ResponsibilityAssignment: {
+      /** @description Assignment row id, stable per event responsibility */
+      id: string;
+      /**
+       * Format: uuid
+       * @description Responsibility definition UUID
+       */
+      definitionId: string;
+      /** @description Matched assignment rule id, when applicable */
+      ruleId?: string;
+      /** @default [] */
+      assignees: (
+        | {
+            /** @constant */
+            type: "member";
+            /** @description Better Auth member id */
+            memberId: string;
+            /** @description Notification delivered for this entry */
+            notified?: boolean;
+          }
+        | {
+            /** @constant */
+            type: "external";
+            /** @description Free-text external name, no linked member */
+            name: string;
+            /** @description Notification delivered for this entry */
+            notified?: boolean;
+          }
+      )[];
+      /** @description "manual" or "auto:<strategy>" */
+      source: string;
+      /** @enum {string} */
+      status: "pending" | "accepted" | "declined";
+    };
+    /** @description Responsibility assignee, either a linked member or an external name */
+    ResponsibilityAssignee:
+      | {
+          /** @constant */
+          type: "member";
+          /** @description Better Auth member id */
+          memberId: string;
+          /** @description Notification delivered for this entry */
+          notified?: boolean;
+        }
+      | {
+          /** @constant */
+          type: "external";
+          /** @description Free-text external name, no linked member */
+          name: string;
+          /** @description Notification delivered for this entry */
+          notified?: boolean;
+        };
     /** @description Public subscription plan pricing tiers */
     PlanPricing: {
       /**
@@ -1449,7 +1707,12 @@ export interface components {
      * @enum {string}
      */
     ReplicationCollection:
-      "songs" | "folders" | "services" | "collections" | "service_notes" | "agenda_events";
+      | "songs"
+      | "folders"
+      | "collections"
+      | "services"
+      | "agendaEvents"
+      | "responsibilityDefinitions";
     /** @description Multi-collection pull request payload */
     PullRequest: {
       /** @description Current client checkpoint per collection */
@@ -2327,6 +2590,8 @@ export interface operations {
           name: string;
           date: string;
           notes?: string;
+          /** @default true */
+          draft?: boolean;
           elements?: components["schemas"]["ServiceElement"][];
         };
       };
@@ -2383,6 +2648,7 @@ export interface operations {
           date?: string;
           notes?: string;
           archived?: boolean;
+          draft?: boolean;
           elements?: {
             id: string;
             /** @enum {string} */
@@ -2566,6 +2832,283 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  listAgendaEvents: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgendaEvent"][];
+        };
+      };
+    };
+  };
+  getAgendaEvent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgendaEvent"];
+        };
+      };
+    };
+  };
+  listResponsibilities: {
+    parameters: {
+      query?: {
+        includeArchived?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            responsibilities: components["schemas"]["ResponsibilityDefinition"][];
+          };
+        };
+      };
+    };
+  };
+  createResponsibility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          label: string;
+          /** @default mic */
+          icon?: string;
+          /** @default amber */
+          color?: string;
+          description?: string | null;
+          instructions?: string | null;
+          /** @default [] */
+          teamIds?: string[];
+          /** @default [] */
+          memberIds?: string[];
+          /**
+           * @default manual
+           * @enum {string}
+           */
+          strategy?: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+          /** @default {} */
+          strategyConfig?: {
+            [key: string]: unknown;
+          };
+          assignmentRules?: {
+            /** @constant */
+            version: 1;
+            rules: {
+              id: string;
+              name: string;
+              /** @enum {string} */
+              conditionType: "weekday" | "eventType" | "dateRange";
+              /** @default {} */
+              conditions: {
+                weekdays?: number[];
+                eventTypes?: string[];
+                /** Format: date */
+                startsOn?: string;
+                /** Format: date */
+                endsOn?: string;
+              };
+              pool?: {
+                /** @default [] */
+                teamIds: string[];
+                /** @default [] */
+                memberIds: string[];
+              };
+              /** @enum {string} */
+              strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+              /** @default {} */
+              strategyConfig: {
+                [key: string]: unknown;
+              };
+            }[];
+          };
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResponsibilityDefinition"];
+        };
+      };
+    };
+  };
+  reorderResponsibilities: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          ids: string[];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            responsibilities: components["schemas"]["ResponsibilityDefinition"][];
+          };
+        };
+      };
+    };
+  };
+  updateResponsibility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: date-time */
+          updatedAt: string;
+          label?: string;
+          /** @default mic */
+          icon?: string;
+          /** @default amber */
+          color?: string;
+          description?: string | null;
+          instructions?: string | null;
+          /** @default [] */
+          teamIds?: string[];
+          /** @default [] */
+          memberIds?: string[];
+          /**
+           * @default manual
+           * @enum {string}
+           */
+          strategy?: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+          /** @default {} */
+          strategyConfig?: {
+            [key: string]: unknown;
+          };
+          assignmentRules?: {
+            /** @constant */
+            version: 1;
+            rules: {
+              id: string;
+              name: string;
+              /** @enum {string} */
+              conditionType: "weekday" | "eventType" | "dateRange";
+              /** @default {} */
+              conditions: {
+                weekdays?: number[];
+                eventTypes?: string[];
+                /** Format: date */
+                startsOn?: string;
+                /** Format: date */
+                endsOn?: string;
+              };
+              pool?: {
+                /** @default [] */
+                teamIds: string[];
+                /** @default [] */
+                memberIds: string[];
+              };
+              /** @enum {string} */
+              strategy: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+              /** @default {} */
+              strategyConfig: {
+                [key: string]: unknown;
+              };
+            }[];
+          };
+          archived?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResponsibilityDefinition"];
+        };
+      };
+    };
+  };
+  archiveResponsibility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResponsibilityDefinition"];
+        };
       };
     };
   };

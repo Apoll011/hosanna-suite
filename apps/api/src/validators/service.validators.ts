@@ -8,6 +8,7 @@ export const createServiceSchema = z.object({
   date: z.string().trim().min(1, "date is required"),
   notes: z.string().optional(),
   elements: serviceElementsSchema.optional(),
+  draft: z.boolean().optional().default(true),
 });
 
 export const updateServiceSchema = concurrencySchema.extend({
@@ -15,6 +16,7 @@ export const updateServiceSchema = concurrencySchema.extend({
   date: z.string().trim().min(1).optional(),
   notes: z.string().optional(),
   archived: z.boolean().optional(),
+  draft: z.boolean().optional(),
   elements: serviceElementsSchema.optional(),
 });
 

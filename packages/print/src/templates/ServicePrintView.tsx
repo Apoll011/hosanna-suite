@@ -63,7 +63,7 @@ export const ServicePrintView: React.FC<ServicePrintViewProps> = ({
   options,
   brand,
 }) => {
-  const { t, agendaEvents, usualStartTime } = usePrintRuntime();
+  const { t, agendaEvents = [], usualStartTime = "" } = usePrintRuntime();
 
   const elements = useMemo(() => service.elements || [], [service.elements]);
   const totalSeconds = elements.reduce((acc, el) => acc + (el.duration || 0), 0);

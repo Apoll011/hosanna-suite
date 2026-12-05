@@ -7,17 +7,115 @@
 
 /* First-paint fallback; runtime tokens come from SUITE_APP_REGISTRY planning. */
 :root {
-  --brand-500: #c49a3a;
-  --brand-600: #8b6928;
-  --brand-400: #d8b76d;
-  --brand-100: #f3e8cc;
-  --m3-primary: #c49a3a;
-  --m3-primary-dark: #8b6928;
-  --m3-primary-light: #f3e8cc;
+  --brand-500: #167c62;
+  --brand-600: #104638;
+  --brand-400: #39a889;
+  --brand-100: #d9eee6;
+  --m3-primary: #167c62;
+  --m3-primary-dark: #104638;
+  --m3-primary-light: #d9eee6;
 }
 
 :root.dark {
-  --m3-primary: #d9bd7f;
-  --m3-primary-dark: #cfac5d;
-  --m3-primary-light: #372b10;
+  --m3-primary: #25836b;
+  --m3-primary-dark: #1c705c;
+  --m3-primary-light: #102a24;
+  --m3-on-primary: #ffffff;
+}
+
+.planning-todo-checkbox[data-checked] {
+  background-color: var(--m3-success);
+  transform: scale(1.04);
+}
+
+.planning-todo-checkbox path {
+  stroke: white;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.8;
+  transition: stroke-dashoffset 220ms ease-out;
+}
+
+.planning-todo-checkbox[data-checked] path {
+  stroke-dashoffset: 0;
+}
+
+.planning-todo-label::after {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  transition: width 240ms ease-out;
+}
+
+.planning-todo-label[data-checked]::after {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planning-todo-checkbox path,
+  .planning-todo-label::after {
+    transition-duration: 1ms;
+  }
+}
+
+@keyframes planning-page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.planning-page-enter {
+  animation: planning-page-enter 150ms ease-out;
+}
+
+@keyframes planning-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.planning-drawer-in {
+  animation: planning-drawer-in 340ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.planning-drawer-out {
+  animation: planning-drawer-in 200ms cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+
+@keyframes planning-drawer-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.planning-drawer-scrim-in {
+  animation: planning-drawer-scrim-in 260ms ease-out both;
+}
+
+.planning-drawer-scrim-out {
+  animation: planning-drawer-scrim-in 200ms ease-in reverse both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planning-drawer-in,
+  .planning-drawer-out,
+  .planning-drawer-scrim-in,
+  .planning-drawer-scrim-out {
+    animation-duration: 1ms;
+  }
 }

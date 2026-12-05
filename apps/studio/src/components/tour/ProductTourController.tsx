@@ -84,7 +84,7 @@ export const ProductTourController: React.FC = () => {
       requestAnimationFrame(() => {
         const started = runProductTour({
           role,
-          flags: { collectionsEnabled: true, agendaEnabled: true },
+          flags: { collectionsEnabled: true },
           t,
           labels: {
             next: t("tour.product.controls.next"),

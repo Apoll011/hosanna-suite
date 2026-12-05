@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { localizeSuiteApp, resolveSuiteAppLabel } from "../src/suiteLabels";
+import { localizeSuiteApp, resolveSuiteAppLabel } from "../src/suite/suiteLabels.js";
 
 const app = {
   id: "music",

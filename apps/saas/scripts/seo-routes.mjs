@@ -18,11 +18,20 @@ export const ROUTES = [
     priority: "1.0",
   },
   {
-    path: "/chordpro",
-    title: "ChordPro Guide | Hosanna Songbook",
+    path: "/docs",
+    title: "Documentation | Hosanna",
     description:
-      "Learn ChordPro in Hosanna — the open format behind our music songbook app: chords, directives, grids, tabs, and editor shortcuts for worship teams.",
-    url: `${SITE_URL}/chordpro`,
+      "Practical Hosanna guides: ChordPro charts, keys, capo, shortcuts, validation, library, import and export for worship teams.",
+    url: `${SITE_URL}/docs`,
+    changefreq: "monthly",
+    priority: "0.8",
+  },
+  {
+    path: "/docs/chordpro",
+    title: "ChordPro | Hosanna Docs",
+    description:
+      "Full ChordPro reference for Hosanna: every directive, sections, keys, capo, grids, tabs, shortcuts, linter messages, library and import/export.",
+    url: `${SITE_URL}/docs/chordpro`,
     changefreq: "monthly",
     priority: "0.8",
   },

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  countActiveEvents,
   countActiveServices,
   countCalendarEvents,
   countTrash,
@@ -32,6 +33,16 @@ test("Events counts non-deleted events that start now or later", () => {
   ];
 
   assert.equal(countUpcomingEvents(events, now), 3);
+});
+
+test("Events count includes past standalone events but excludes service-linked events", () => {
+  const events = [
+    { date: "2026-06-01", time: "09:00" },
+    { date: "2026-06-20", time: "09:00", linkedServiceId: "service-1" },
+    { date: "2026-06-20", time: "09:00", isDeleted: true },
+  ];
+
+  assert.equal(countActiveEvents(events), 1);
 });
 
 test("Services count excludes archived and deleted records", () => {

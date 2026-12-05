@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { format, isSameDay, areIntervalsOverlapping } from "date-fns";
+import { format, isSameDay, isToday, areIntervalsOverlapping } from "date-fns";
 import { sharedUiT } from "@hosanna/ui";
 
 import { useCalendar } from "../../contexts/calendar-context";
@@ -36,7 +36,7 @@ export function CalendarWeekView({
   multiDayEvents,
   fillAvailableSpace = false,
 }: IProps) {
-  const { selectedDate, workingHours, visibleHours, locale } = useCalendar();
+  const { selectedDate, workingHours, visibleHours, locale, weekStartsOn } = useCalendar();
   const t = sharedUiT();
   const dateLocale = calendarDateLocale(locale);
 
@@ -45,7 +45,7 @@ export function CalendarWeekView({
     singleDayEvents,
   );
 
-  const weekDays = calendarWeekDays(selectedDate, locale);
+  const weekDays = calendarWeekDays(selectedDate, locale, weekStartsOn);
 
   return (
     <>
@@ -70,17 +70,27 @@ export function CalendarWeekView({
           <div className="relative z-20 flex border-b">
             <div className="w-18"></div>
             <div className="grid flex-1 grid-cols-7 divide-x divide-m3-border">
-              {weekDays.map((day, index) => (
-                <span
-                  key={index}
-                  className="py-2 text-center text-xs font-medium text-m3-secondary"
-                >
-                  {format(day, "EE", { locale: dateLocale })}{" "}
-                  <span className="ml-1 font-semibold text-m3-text">
-                    {format(day, "d", { locale: dateLocale })}
+              {weekDays.map((day, index) => {
+                const currentDay = isToday(day);
+
+                return (
+                  <span
+                    key={index}
+                    className="flex items-center justify-center gap-1 py-2 text-center text-xs font-medium text-m3-secondary"
+                  >
+                    {format(day, "EE", { locale: dateLocale })}
+                    <span
+                      aria-current={currentDay ? "date" : undefined}
+                      className={cn(
+                        "inline-flex size-6 items-center justify-center rounded-full font-semibold tabular-nums",
+                        currentDay ? "bg-m3-primary text-white shadow-xs" : "text-m3-text",
+                      )}
+                    >
+                      {format(day, "d", { locale: dateLocale })}
+                    </span>
                   </span>
-                </span>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

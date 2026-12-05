@@ -2,14 +2,29 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { mergeAssigneeNotificationState } from "../../agendaNotify";
 import {
+  buildResponsibilityHistory,
+  findAssignmentConflicts,
+  resolvePool,
+  suggestAssignment,
+  type ResolvedPool,
+} from "../../responsibilities";
+import {
   getDatabase,
   getPurgeAt,
   validateAgendaEventRules,
   type AgendaEventDocType,
 } from "../../db";
-import type { AgendaEvent, Assignee, ReminderSettings, Responsibility } from "../../types";
+import type {
+  AgendaEvent,
+  DelegationStrategyId,
+  ReminderSettings,
+  ResponsibilityAssignee,
+  ResponsibilityAssignment,
+  ResponsibilityDefinition,
+  ResponsibilitySource,
+  ResponsibilityStatus,
+} from "../../types";
 import { useWorkspaceDataBindings } from "../context";
-import { useOrgSettings } from "./useOrgSettings";
 
 const DEFAULT_REMINDER: ReminderSettings = {
   enabled: false,
@@ -22,16 +37,59 @@ const byDateThenTime = (a: AgendaEvent, b: AgendaEvent) =>
   a.date === b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date);
 
 let cachedEvents: AgendaEvent[] | null = null;
+let cachedDefinitions: ResponsibilityDefinition[] | null = null;
+
+const bySortOrder = (a: ResponsibilityDefinition, b: ResponsibilityDefinition) =>
+  a.sortOrder === b.sortOrder ? a.label.localeCompare(b.label) : a.sortOrder - b.sortOrder;
+
+function toDefinition(doc: Record<string, unknown>): ResponsibilityDefinition {
+  return {
+    id: String(doc.id),
+    label: String(doc.label ?? ""),
+    icon: (doc.icon ?? "mic") as ResponsibilityDefinition["icon"],
+    color: (doc.color ?? "amber") as ResponsibilityDefinition["color"],
+    description: (doc.description ?? null) as string | null,
+    instructions: (doc.instructions ?? null) as string | null,
+    sortOrder: Number(doc.sortOrder ?? 0),
+    teamIds: Array.isArray(doc.teamIds) ? (doc.teamIds as string[]) : [],
+    memberIds: Array.isArray(doc.memberIds) ? (doc.memberIds as string[]) : [],
+    strategy: (doc.strategy ?? "manual") as DelegationStrategyId,
+    strategyConfig:
+      doc.strategyConfig && typeof doc.strategyConfig === "object"
+        ? (doc.strategyConfig as ResponsibilityDefinition["strategyConfig"])
+        : {},
+    assignmentRules:
+      doc.assignmentRules && typeof doc.assignmentRules === "object"
+        ? (doc.assignmentRules as ResponsibilityDefinition["assignmentRules"])
+        : undefined,
+    archivedAt: (doc.archivedAt ?? null) as string | null,
+  };
+}
+
+export interface SuggestAssignmentsResult {
+  definitionId: string;
+  memberIds: string[];
+  reason: string;
+  pool: ResolvedPool;
+  historySize: number;
+  conflicts: ReturnType<typeof findAssignmentConflicts>;
+  strategy: DelegationStrategyId;
+  ruleId?: string;
+}
 
 export function useAgenda() {
-  const { organization, showToast, t, track } = useWorkspaceDataBindings();
-  const { settings, savedSettings } = useOrgSettings();
+  const { organization, teams = [], showToast, t, track } = useWorkspaceDataBindings();
 
   const [events, setEvents] = useState<AgendaEvent[]>(() => {
     if (cachedEvents) return [...cachedEvents].sort(byDateThenTime);
     return [];
   });
+  const [definitions, setDefinitions] = useState<ResponsibilityDefinition[]>(() =>
+    cachedDefinitions ? [...cachedDefinitions].sort(bySortOrder) : [],
+  );
   const [isLoading, setIsLoading] = useState(() => cachedEvents === null);
+  const [isError, setIsError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isCreating, setIsCreating] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -46,6 +104,7 @@ export function useAgenda() {
   useEffect(() => {
     let isSubscribed = true;
     let rxSub: { unsubscribe: () => void } | null = null;
+    let defSub: { unsubscribe: () => void } | null = null;
 
     async function subscribeEvents() {
       try {
@@ -65,10 +124,23 @@ export function useAgenda() {
             const data = docs.map((d) => d.toJSON() as AgendaEvent).sort(byDateThenTime);
             cachedEvents = data;
             setEvents(data);
+            setIsError(false);
             setIsLoading(false);
           });
+
+        defSub = db.responsibilityDefinitions.find({ selector: {} }).$.subscribe((docs) => {
+          if (!isSubscribed) return;
+          const data = docs
+            .map((doc) => toDefinition(doc.toJSON() as Record<string, unknown>))
+            .filter((definition) => !definition.archivedAt)
+            .sort(bySortOrder);
+          cachedDefinitions = data;
+          setDefinitions(data);
+        });
       } catch (err) {
-        console.error("Failed to query agenda events from RxDB", err);
+        console.error("Failed to query agenda data from RxDB", err);
+        if (!isSubscribed) return;
+        setIsError(true);
         setIsLoading(false);
       }
     }
@@ -78,10 +150,21 @@ export function useAgenda() {
     return () => {
       isSubscribed = false;
       if (rxSub) rxSub.unsubscribe();
+      if (defSub) defSub.unsubscribe();
     };
+  }, [reloadKey]);
+
+  const reload = useCallback(() => {
+    setIsError(false);
+    setIsLoading(true);
+    setReloadKey((value) => value + 1);
   }, []);
 
-  const categories = settings.agenda.responsibilityCategories;
+  const definitionsById = useMemo(() => {
+    const map: Record<string, ResponsibilityDefinition> = {};
+    for (const definition of definitions) map[definition.id] = definition;
+    return map;
+  }, [definitions]);
 
   const getEventsForDate = useCallback(
     (date: string) => events.filter((ev) => ev.date === date),
@@ -104,60 +187,101 @@ export function useAgenda() {
 
   const manualAssignees = useMemo(() => {
     const seen = new Set<string>();
-    const out: Assignee[] = [];
+    const out: ResponsibilityAssignee[] = [];
     for (const ev of events) {
       for (const r of ev.responsibilities) {
-        for (const a of r.assignees) {
-          if (a.memberId) continue;
-          const key = a.name.trim().toLowerCase();
+        for (const assignee of r.assignees) {
+          if (assignee.type !== "external") continue;
+          const key = assignee.name.trim().toLowerCase();
           if (!key || seen.has(key)) continue;
           seen.add(key);
-          out.push(a);
+          out.push(assignee);
         }
       }
     }
     return out;
   }, [events]);
 
-  const persistedCategoryIds = useMemo(
-    () => new Set(savedSettings.agenda.responsibilityCategories.map((c) => c.id)),
-    [savedSettings.agenda.responsibilityCategories],
+  const resolveDefinitionPool = useCallback(
+    (definition: ResponsibilityDefinition): ResolvedPool => {
+      const members = (organization?.members ?? []).map((member) => ({
+        memberId: member.id,
+      }));
+      const teamDirectory = teams.map((team) => ({
+        id: team.id,
+        memberIds: team.memberIds,
+      }));
+      return resolvePool({
+        teamIds: definition.teamIds,
+        memberIds: definition.memberIds,
+        members,
+        teams: teamDirectory,
+        knownMemberIds: members.map((member) => member.memberId),
+      });
+    },
+    [organization?.members, teams],
   );
 
-  useEffect(() => {
-    if (!organization) return;
-    let cancelled = false;
+  const suggestAssignments = useCallback(
+    (
+      eventId: string,
+      definitionId: string,
+      options: { excludeAssignmentId?: string } = {},
+    ): SuggestAssignmentsResult | null => {
+      const event = events.find((candidate) => candidate.id === eventId);
+      const definition = definitionsById[definitionId];
+      if (!event || !definition) return null;
 
-    void (async () => {
-      try {
-        const db = await getDatabase();
-        if (cancelled) return;
+      const pool = resolveDefinitionPool(definition);
+      const history = buildResponsibilityHistory(events, definitionId, {
+        beforeDate: event.date,
+        excludeEventId: eventId,
+      });
+      const result = suggestAssignment({
+        definition,
+        pool,
+        event: {
+          id: event.id,
+          date: event.date,
+          type: event.type,
+          time: event.time,
+          durationMinutes: event.durationMinutes,
+          title: event.title,
+        },
+        history,
+        resolveRulePool: (rule) =>
+          rule.pool
+            ? resolvePool({
+                teamIds: rule.pool.teamIds,
+                memberIds: rule.pool.memberIds,
+                members: (organization?.members ?? []).map((member) => ({
+                  memberId: member.id,
+                })),
+                teams: teams.map((team) => ({ id: team.id, memberIds: team.memberIds })),
+                knownMemberIds: (organization?.members ?? []).map((member) => member.id),
+              })
+            : pool,
+      });
 
-        const live = await db.agendaEvents
-          .find({
-            selector: { isDeleted: { $ne: true } },
-          })
-          .exec();
+      return {
+        definitionId,
+        memberIds: result.memberIds,
+        reason: result.reason,
+        pool,
+        historySize: history.length,
+        conflicts: findAssignmentConflicts(events, eventId, result.memberIds, definitionId),
+        strategy: result.strategy,
+        ...(result.ruleId ? { ruleId: result.ruleId } : {}),
+      };
+    },
+    [definitionsById, events, organization?.members, resolveDefinitionPool, teams],
+  );
 
-        const timestamp = new Date().toISOString();
-        for (const doc of live) {
-          const kept = doc.responsibilities.filter((r) => persistedCategoryIds.has(r.categoryId));
-          if (kept.length !== doc.responsibilities.length) {
-            await doc.patch({
-              responsibilities: kept,
-              updatedAt: timestamp,
-            });
-          }
-        }
-      } catch (err) {
-        console.error("Failed to scrub agenda responsibilities", err);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [organization, persistedCategoryIds]);
+  const getAssignmentConflicts = useCallback(
+    (eventId: string, definitionId: string, memberIds: string[]) =>
+      findAssignmentConflicts(events, eventId, memberIds, definitionId),
+    [events],
+  );
 
   const addEvent = useCallback(
     async (
@@ -208,7 +332,11 @@ export function useAgenda() {
   );
 
   const updateEvent = useCallback(
-    async (id: string, patch: Partial<AgendaEvent>): Promise<void> => {
+    async (
+      id: string,
+      patch: Partial<AgendaEvent>,
+      options: { silent?: boolean } = {},
+    ): Promise<void> => {
       setIsUpdating(true);
       try {
         const db = await getDatabase();
@@ -245,7 +373,7 @@ export function useAgenda() {
         if (patch.responsibilities !== undefined) next.responsibilities = patch.responsibilities;
 
         await doc.patch(next);
-        showToast(t("hooks.agenda.updated"), "success");
+        if (!options.silent) showToast(t("hooks.agenda.updated"), "success");
         track("agenda_event_updated");
       } catch (err: unknown) {
         if (err && typeof err === "object" && "message" in err) {
@@ -323,7 +451,7 @@ export function useAgenda() {
   );
 
   const setResponsibilities = useCallback(
-    async (eventId: string, responsibilities: Responsibility[]): Promise<void> => {
+    async (eventId: string, responsibilities: ResponsibilityAssignment[]): Promise<void> => {
       try {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();
@@ -344,23 +472,53 @@ export function useAgenda() {
   );
 
   const addResponsibility = useCallback(
-    async (eventId: string, categoryId: string, assignees: Assignee[] = []): Promise<string> => {
+    async (
+      eventId: string,
+      definitionId: string,
+      assignees: ResponsibilityAssignee[] = [],
+      options: {
+        source?: ResponsibilitySource;
+        status?: ResponsibilityStatus;
+        ruleId?: string;
+      } = {},
+    ): Promise<string> => {
       const id = newId("resp");
-      const responsibility: Responsibility = {
+      const responsibility: ResponsibilityAssignment = {
         id,
-        categoryId,
-        assignees: assignees.map((a) => (a.notified === undefined ? { ...a, notified: false } : a)),
+        definitionId,
+        assignees: assignees.map((assignee) =>
+          assignee.notified === undefined ? { ...assignee, notified: false } : assignee,
+        ),
+        source: options.source ?? "manual",
+        status: options.status ?? "pending",
+        ...(options.ruleId ? { ruleId: options.ruleId } : {}),
       };
       try {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();
         if (!doc) throw new Error("Event not found");
+        const existing = doc.responsibilities.find((entry) => entry.definitionId === definitionId);
+        if (
+          existing &&
+          existing.source === "manual" &&
+          existing.assignees.length > 0 &&
+          options.source?.startsWith("auto:")
+        ) {
+          throw new Error("Auto suggestions cannot replace manual assignments");
+        }
+        const nextResponsibilities = existing
+          ? doc.responsibilities.map((entry) =>
+              entry.definitionId === definitionId
+                ? { ...entry, ...responsibility, id: entry.id }
+                : entry,
+            )
+          : [...doc.responsibilities, responsibility];
         await doc.patch({
-          responsibilities: [...doc.responsibilities, responsibility],
+          responsibilities: nextResponsibilities,
           updatedAt: new Date().toISOString(),
         });
         track("agenda_responsibility_added", { assignee_count: assignees.length });
-        return id;
+        return existing ? existing.id : id;
       } catch (err: unknown) {
         if (err && typeof err === "object" && "message" in err)
           showToast(
@@ -376,7 +534,7 @@ export function useAgenda() {
   );
 
   const updateResponsibilityAssignees = useCallback(
-    async (eventId: string, respId: string, assignees: Assignee[]): Promise<void> => {
+    async (eventId: string, respId: string, assignees: ResponsibilityAssignee[]): Promise<void> => {
       try {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();
@@ -388,12 +546,41 @@ export function useAgenda() {
               ? {
                   ...r,
                   assignees: mergeAssigneeNotificationState(previous, assignees),
+                  source: "manual",
+                  ruleId: undefined,
                 }
               : r,
           ),
           updatedAt: new Date().toISOString(),
         });
         track("agenda_responsibility_assignees_changed", { assignee_count: assignees.length });
+      } catch (err: unknown) {
+        if (err && typeof err === "object" && "message" in err)
+          showToast(
+            t("hooks.agenda.saveError", {
+              error: (err as Error).message || "",
+            }),
+            "error",
+          );
+        throw err;
+      }
+    },
+    [showToast, t, track],
+  );
+
+  const setResponsibilityStatus = useCallback(
+    async (eventId: string, respId: string, status: ResponsibilityStatus): Promise<void> => {
+      try {
+        const db = await getDatabase();
+        const doc = await db.agendaEvents.findOne(eventId).exec();
+        if (!doc) return;
+        await doc.patch({
+          responsibilities: doc.responsibilities.map((r) =>
+            r.id === respId ? { ...r, status } : r,
+          ),
+          updatedAt: new Date().toISOString(),
+        });
+        track("agenda_responsibility_status_changed", { status });
       } catch (err: unknown) {
         if (err && typeof err === "object" && "message" in err)
           showToast(
@@ -433,14 +620,54 @@ export function useAgenda() {
     [showToast, t, track],
   );
 
+  const markResponsibilityNotified = useCallback(
+    async (eventId: string, respId: string): Promise<void> => {
+      try {
+        const db = await getDatabase();
+        const doc = await db.agendaEvents.findOne(eventId).exec();
+        if (!doc) return;
+        await doc.patch({
+          responsibilities: doc.responsibilities.map((r) =>
+            r.id === respId
+              ? {
+                  ...r,
+                  assignees: r.assignees.map((assignee) => ({ ...assignee, notified: true })),
+                }
+              : r,
+          ),
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (err: unknown) {
+        if (err && typeof err === "object" && "message" in err)
+          showToast(
+            t("hooks.agenda.saveError", {
+              error: (err as Error).message || "",
+            }),
+            "error",
+          );
+        throw err;
+      }
+    },
+    [showToast, t],
+  );
+
   return {
     events,
+    responsibilities: definitions,
+    categories: definitions,
+    definitions,
+    definitionsById,
     upcomingEventCount,
     isLoading,
-    categories,
+    isError,
+    reload,
+    definitionsLoading: cachedDefinitions === null,
     manualAssignees,
     getEventsForDate,
     getResponsibilitiesForEvent,
+    resolveDefinitionPool,
+    suggestAssignments,
+    getAssignmentConflicts,
     addEvent,
     updateEvent,
     deleteEvent,
@@ -448,7 +675,9 @@ export function useAgenda() {
     setResponsibilities,
     addResponsibility,
     updateResponsibilityAssignees,
+    setResponsibilityStatus,
     removeResponsibility,
+    markResponsibilityNotified,
     isCreating,
     isUpdating,
     isDeleting,

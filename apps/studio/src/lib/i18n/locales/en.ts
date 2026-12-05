@@ -15,6 +15,7 @@ export const en: typeof pt = {
     root: "Root",
     song: "Song",
     songs: "Songs",
+    collection: "Collection",
     folder: "Folder",
     score: "Score",
     location: "Location",
@@ -54,10 +55,6 @@ export const en: typeof pt = {
   toolbar: {
     filters: "Filters",
     openFilters: "Open Advanced Filters",
-    archived: "Archived",
-    showArchived: "Show archived",
-    hideArchived: "Hide archived",
-    sortServices: "Sort services",
     sortFiles: "Sort files",
     dateDesc: "Date: Newest",
     dateAsc: "Date: Oldest",
@@ -82,11 +79,9 @@ export const en: typeof pt = {
     },
     navDrive: "Go to Drive (Home)",
     navSongs: "Go to Song Library",
-    navServices: "Go to Services / Plans",
     navSettings: "Go to System Settings",
     navOrganization: "Go to Printing settings",
     navAnalytics: "Go to Analytics",
-    navAgenda: "Go to Agenda",
     createSong: "Create New Song",
     importCifra: "Import Song from CifraClub",
     createFolder: "Create New Folder",
@@ -95,28 +90,16 @@ export const en: typeof pt = {
     printSong: 'Print Song: "{title}"',
     moveSong: 'Move Song: "{title}"',
     deleteSong: 'Delete Song: "{title}"',
-    deleteService: 'Delete Service: "{name}"',
   },
   palette: {
     searchPlaceholder: "Type a command or search Hosanna Studio...",
   },
   settings: {
-    pageDesc: "Appearance, durations, responsibilities, and studio features.",
+    pageDesc: "Appearance and studio features.",
     tabs: {
       app: "Application",
       features: "Features & Support",
       about: "About",
-      services: "Services",
-      responsibilities: "Responsibilities",
-    },
-    services: {
-      pageDesc: "Usual start time and how services behave while editing.",
-    },
-    durations: {
-      pageDesc: "Default song and sermon lengths when building a service.",
-    },
-    responsibilities: {
-      pageDesc: "Agenda roles you can assign when planning services.",
     },
     billing: {
       planName: "Hosanna Cloud",
@@ -206,45 +189,6 @@ export const en: typeof pt = {
       orgSaved: "Organization settings saved successfully!",
       orgSaveError: "Error saving settings: {error}",
     },
-    general: {
-      readOnly: "Read Only",
-      durationsDesc: "Enter average times in minutes and seconds to estimate service duration.",
-      songLabel: "Song / Music",
-      sermonLabel: "Preaching / Sermon",
-      usualStartTime: "Usual service start time",
-      usualStartTimeDesc:
-        "Proposed start for Sunday Service events, and used when printing a service with no linked agenda event.",
-      behaviorTitle: "Service & Order of Service Behavior",
-      showDuration: "Show Estimated Total Duration",
-      showDurationDesc:
-        "Sums up minutes of songs and speaking moments to calculate total service time.",
-      showNotes: "Enable Technical & Dynamic Notes",
-      showNotesDesc:
-        "Allows leaders and team to add key, dynamic, and observation notes to each item.",
-      autoSave: "Save Drafts Automatically (Autosave)",
-      autoSaveDesc: "Continuously saves changes while preparing and reordering the musical lineup.",
-      reset: "Reset Values",
-      saving: "Saving preferences...",
-      save: "Save Preferences",
-      loading: "Loading organization preferences...",
-      commError: "Communication error",
-      responsibilities: {
-        title: "Agenda Responsibilities",
-        count: {
-          one: "{count} responsibility",
-          other: "{count} responsibilities",
-        },
-        empty: "No responsibilities created yet.",
-        hint: "Changes are applied when you save the settings.",
-        newLabel: "New responsibility",
-        nameLabel: "Name",
-        namePlaceholder: "e.g. Video, Livestream...",
-        iconLabel: "Icon",
-        colorLabel: "Color",
-        add: "Add",
-        remove: "Remove responsibility",
-      },
-    },
     workspace: {
       switchOrgError: "Could not switch workspace: {error}",
     },
@@ -298,23 +242,14 @@ export const en: typeof pt = {
         title: "Collections",
         description: "Group songs into reusable lists for rehearsals or themes.",
       },
-      services: {
-        title: "Services",
-        description: "Build your order of worship with songs, notes, and service moments.",
-      },
-      agenda: {
-        title: "Agenda",
-        description: "Plan events and link them to services when you need to.",
-      },
       search: {
         title: "Search",
-        description:
-          "Quickly find folders, songs, and services. Advanced syntax is in the help icon.",
+        description: "Quickly find folders and songs. Advanced syntax is in the help icon.",
       },
       create: {
         title: "Create",
         description:
-          "Use the + button to create songs, folders, services, and more, based on your permissions.",
+          "Use the + button to create songs, folders, collections, and more, based on your permissions.",
       },
       settings: {
         title: "Account & settings",
@@ -434,37 +369,6 @@ export const en: typeof pt = {
           title: "Add to collection",
           description:
             "In the menu, choose “Add to Collection” and pick the collection you created.",
-        },
-      },
-      services: {
-        nav: {
-          title: "Services",
-          description: "Open Services in the sidebar.",
-        },
-        create: {
-          title: "Create a service",
-          description:
-            "Create a new service. Next the tour will ask you to open it and build the order of worship.",
-        },
-        builder: {
-          title: "Service builder",
-          description:
-            "Open the service (double-click) to see the builder, songs, announcements, scripture, and more.",
-        },
-        elements: {
-          title: "Service elements",
-          description:
-            "Add songs and reorder elements. This is the main tool for the worship team.",
-        },
-      },
-      agenda: {
-        nav: {
-          title: "Agenda",
-          description: "Open Agenda in the sidebar.",
-        },
-        create: {
-          title: "Create an event",
-          description: "Create an event and optionally link it to a service.",
         },
       },
       finish: {
@@ -761,7 +665,6 @@ export const en: typeof pt = {
     modals: {
       createSongInFolder: 'Create New Song in "{folder}"',
       createSongInRoot: "Create New Song at Root",
-      createServiceTitle: "Create Service Plan",
       createFolderInFolder: 'Create Folder inside "{folder}"',
       createFolderInRoot: "Create New Folder at Root",
       renameFolderTitle: 'Rename Folder "{folder}"',
@@ -785,8 +688,7 @@ export const en: typeof pt = {
       emptyFolderDelete: "Delete folder",
       emptyFolderDeleteDesc: "The folder is empty and will be deleted",
       deleteSongTitle: 'Delete Song "{title}"',
-      deleteSongWarning:
-        'Are you sure you want to permanently delete "{title}"? This will also remove it from any scheduled services.',
+      deleteSongWarning: 'Are you sure you want to permanently delete "{title}"?',
       deleteSongBtn: "Delete Song",
       filterTitle: "Advanced Search Filters",
       searchScope: "Search scope:",
@@ -833,11 +735,12 @@ export const en: typeof pt = {
   },
   analytics: {
     title: "Analytics",
-    desc: "Usage, setlist, and library health.",
+    desc: "Usage, library health, repertoire and activity.",
     tabs: {
       usage: "Usage",
-      setlist: "Setlist",
       libraryHealth: "Library Health",
+      repertoire: "Repertoire",
+      activity: "Activity",
     },
     usage: {
       title: "Usage",
@@ -852,8 +755,6 @@ export const en: typeof pt = {
       resources: {
         songs: "Songs",
         members: "Members",
-        services: "Services",
-        events: "Events",
         collections: "Collections",
         folders: "Folders",
         storage: "Local storage",
@@ -861,8 +762,6 @@ export const en: typeof pt = {
       sections: {
         library: "Library",
         workspace: "Workspace",
-        services: "Services",
-        agenda: "Agenda & trash",
       },
       details: {
         songs: "Songs in library",
@@ -874,52 +773,7 @@ export const en: typeof pt = {
         members: "Members",
         pendingInvites: "Pending invitations",
         roleCount: "{role}",
-        servicesTotal: "Total services",
-        servicesActive: "Active",
-        servicesArchived: "Archived",
-        eventsTotal: "Total events",
-        eventsUpcoming: "Upcoming",
-        eventsPast: "Past",
         trash: "Items in trash",
-      },
-    },
-    setlist: {
-      title: "Setlist",
-      desc: "Play history from your service plans.",
-      statPlayed: "Songs played",
-      statNever: "Never played",
-      statTotalPlays: "Total plays",
-      statServices: "Services analyzed",
-      plays: "{count}×",
-      neverPlayed: "Never played",
-      playedToday: "Played today",
-      playedYesterday: "Played yesterday",
-      daysAgo: "{count}d ago · {date}",
-      upcoming: "{count} upcoming",
-      searchPlaceholder: "Search songs…",
-      allSongs: "All songs",
-      allSongsDesc: "Play count from past services.",
-      noMatch: "No songs match your search.",
-      emptyPlays: "No songs have been used in services yet.",
-      emptyRecent: "No songs played in the last two weeks.",
-      emptyOverdue: "No songs unused for 28+ days.",
-      emptyNever: "Every song has appeared in a service.",
-      sort: {
-        frequency: "Frequency",
-        lastPlayed: "Last played",
-        title: "Title",
-      },
-      sections: {
-        mostPlayed: "Most played",
-        mostPlayedDesc: "Songs that appear most often in your setlists.",
-        recent: "Recently played",
-        recentDesc: "Used in a service within the last 14 days.",
-        overdue: "Unused 28+ days",
-        overdueDesc: "Played before, unused for 28+ days.",
-        never: "Never played",
-        neverDesc: "Songs not yet used in a service.",
-        rarely: "Least played",
-        rarelyDesc: "Songs with the fewest plays.",
       },
     },
     libraryHealth: {
@@ -951,6 +805,87 @@ export const en: typeof pt = {
         songNumber: "Missing song number",
         youtube: "Missing YouTube link",
         duration: "Missing duration",
+      },
+    },
+    repertoire: {
+      emptyTitle: "No songs yet",
+      emptyDesc: "Add songs to the library to see keys, tempo and metadata coverage.",
+      stats: {
+        songs: "Songs",
+        keys: "Distinct keys",
+        tempo: "Average tempo",
+        tempoValue: "{bpm} BPM",
+        chords: "Avg. chords per song",
+        chordsHint: "{count} sections per song",
+      },
+      coverage: {
+        title: "Metadata coverage",
+        desc: "Songs with each field filled in.",
+        key: "Key",
+        tempo: "Tempo",
+        capo: "Capo",
+        youtube: "YouTube link",
+        duration: "Duration",
+        songNumber: "Song number",
+        share: "{percentage}% of the library",
+      },
+      tempo: {
+        title: "Tempo distribution",
+        desc: "Songs grouped by beats per minute.",
+        average: "Average {bpm} BPM",
+        buckets: {
+          slow: "Slow (<70 BPM)",
+          moderate: "Moderate (70–99 BPM)",
+          upbeat: "Upbeat (100–139 BPM)",
+          fast: "Fast (140+ BPM)",
+          unknown: "No tempo",
+        },
+      },
+      keys: {
+        title: "Keys in use",
+        desc: "Most common keys across the library.",
+        empty: "No keys detected yet.",
+        unknown: "{count} songs without a key",
+      },
+      artists: {
+        title: "Top artists",
+        desc: "Artists with the most songs.",
+        empty: "No artists recorded yet.",
+        unknown: "{count} songs without an artist",
+      },
+      tags: {
+        title: "Top tags",
+        desc: "Most used tags in the library.",
+        empty: "No tags yet.",
+      },
+    },
+    activity: {
+      emptyTitle: "No songs yet",
+      emptyDesc: "Add songs to the library to see activity insights.",
+      stats: {
+        added: "Added in last 30 days",
+        updated: "Updated in last 30 days",
+        stale: "Stale songs",
+        staleHint: "Not updated in 90+ days",
+        averageAge: "Average time since update",
+        days: "{days} days",
+      },
+      growth: {
+        title: "Library growth",
+        desc: "Songs added and updated per month.",
+        added: "Added",
+        updated: "Updated",
+        empty: "No library changes in the last 6 months.",
+      },
+      recentUpdated: {
+        title: "Recently updated",
+        desc: "Latest changes to songs.",
+        empty: "No updates yet.",
+      },
+      recentAdded: {
+        title: "Recently added",
+        desc: "Newest songs in the library.",
+        empty: "No songs added yet.",
       },
     },
   },

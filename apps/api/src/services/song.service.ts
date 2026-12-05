@@ -94,7 +94,10 @@ export class SongService {
     if (query.search && fields.tags) {
       const q = query.search.toLowerCase();
       const allSongs = await this.songRepo.findMany(
-        query.folder ? { folderId: where.folderId } : {},
+        {
+          deleted: false,
+          ...(query.folder ? { folderId: where.folderId } : {}),
+        },
         {},
       );
       const extraMatches = allSongs.filter(

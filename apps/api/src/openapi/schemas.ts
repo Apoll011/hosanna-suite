@@ -88,13 +88,14 @@ export const ServiceSchema = z
   .object({
     id: z.string().uuid().describe("Unique service UUID"),
     name: z.string().describe("Service name or theme"),
-    date: z.string().datetime().describe("Scheduled service date and time"),
+    date: z.string().describe("Service date (YYYY-MM-DD)"),
     notes: z.string().nullable().optional().describe("General notes for musicians and tech team"),
     elements: z
       .array(ServiceElementSchema)
       .default([])
       .describe("Ordered list of service elements"),
     archived: z.boolean().default(false).describe("Archived service flag"),
+    draft: z.boolean().default(true).describe("Draft flag; published when false and not archived"),
     createdAt: z.string().datetime().describe("Creation timestamp (ISO 8601)"),
     updatedAt: z.string().datetime().describe("Last updated timestamp (ISO 8601)"),
     isDeleted: z.boolean().default(false).describe("Replication sync tombstone alias"),
@@ -133,6 +134,32 @@ export const CollectionSchema = z
   })
   .describe("Custom song collection / tag grouping");
 
+export const ResponsibilityAssigneeSchema = z
+  .union([
+    z.object({
+      type: z.literal("member"),
+      memberId: z.string().describe("Better Auth member id"),
+      notified: z.boolean().optional().describe("Notification delivered for this entry"),
+    }),
+    z.object({
+      type: z.literal("external"),
+      name: z.string().describe("Free-text external name, no linked member"),
+      notified: z.boolean().optional().describe("Notification delivered for this entry"),
+    }),
+  ])
+  .describe("Responsibility assignee, either a linked member or an external name");
+
+export const ResponsibilityAssignmentSchema = z
+  .object({
+    id: z.string().describe("Assignment row id, stable per event responsibility"),
+    definitionId: z.string().uuid().describe("Responsibility definition UUID"),
+    ruleId: z.string().optional().describe("Matched assignment rule id, when applicable"),
+    assignees: z.array(ResponsibilityAssigneeSchema).default([]),
+    source: z.string().describe('"manual" or "auto:<strategy>"'),
+    status: z.enum(["pending", "accepted", "declined"]),
+  })
+  .describe("Per-event responsibility assignment");
+
 export const AgendaEventSchema = z
   .object({
     id: z.string().uuid().describe("Event unique UUID"),
@@ -151,15 +178,53 @@ export const AgendaEventSchema = z
       .nullable()
       .optional()
       .describe("Linked worship service UUID"),
-    responsibilities: z.array(z.any()).default([]).describe("Team responsibilities and assignees"),
+    responsibilities: z
+      .array(ResponsibilityAssignmentSchema)
+      .default([])
+      .describe("Team responsibilities and assignees"),
     isDeleted: z.boolean().default(false).describe("Replication tombstone flag"),
     createdAt: z.string().datetime().describe("Creation timestamp (ISO 8601)"),
     updatedAt: z.string().datetime().describe("Last updated timestamp (ISO 8601)"),
   })
   .describe("Agenda calendar event for ministry teams");
 
+export const ResponsibilityDefinitionSchema = z
+  .object({
+    id: z.string().uuid().describe("Definition UUID"),
+    label: z.string().describe("Display label"),
+    icon: z.string().describe("Icon key"),
+    color: z.string().describe("Palette key"),
+    description: z.string().nullable().optional().describe("Internal description"),
+    instructions: z.string().nullable().optional().describe("Guidance for assignees"),
+    sortOrder: z.number().int().describe("Order in settings and event tabs"),
+    teamIds: z.array(z.string()).default([]).describe("Teams in the assignment pool"),
+    memberIds: z.array(z.string()).default([]).describe("Individual members in the pool"),
+    strategy: z
+      .enum(["manual", "all", "rotate", "fixed", "periodRotate"])
+      .describe("Fallback auto-fill strategy"),
+    strategyConfig: z.record(z.string(), z.any()).default({}).describe("Strategy options"),
+    assignmentRules: z
+      .object({
+        version: z.literal(1),
+        rules: z.array(z.record(z.string(), z.any())),
+      })
+      .default({ version: 1, rules: [] })
+      .describe("Ordered event-matching assignment rules"),
+    archivedAt: z.string().datetime().nullable().describe("Archive timestamp, null when active"),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+  })
+  .describe("Organization-defined service responsibility");
+
 export const ReplicationCollectionSchema = z
-  .enum(["songs", "folders", "services", "collections", "service_notes", "agenda_events"])
+  .enum([
+    "songs",
+    "folders",
+    "collections",
+    "services",
+    "agendaEvents",
+    "responsibilityDefinitions",
+  ])
   .describe("Supported replication collection name");
 
 export const PullRequestSchema = z
@@ -274,6 +339,9 @@ export function getApiComponentSchemas(): Record<string, Record<string, unknown>
     Service: cleanJsonSchema(z.toJSONSchema(ServiceSchema)),
     ServiceNote: cleanJsonSchema(z.toJSONSchema(ServiceNoteSchema)),
     Collection: cleanJsonSchema(z.toJSONSchema(CollectionSchema)),
+    ResponsibilityDefinition: cleanJsonSchema(z.toJSONSchema(ResponsibilityDefinitionSchema)),
+    ResponsibilityAssignment: cleanJsonSchema(z.toJSONSchema(ResponsibilityAssignmentSchema)),
+    ResponsibilityAssignee: cleanJsonSchema(z.toJSONSchema(ResponsibilityAssigneeSchema)),
     AgendaEvent: cleanJsonSchema(z.toJSONSchema(AgendaEventSchema)),
     ReplicationCollection: cleanJsonSchema(z.toJSONSchema(ReplicationCollectionSchema)),
     PullRequest: cleanJsonSchema(z.toJSONSchema(PullRequestSchema)),

@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/dashboard",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -18,6 +18,14 @@
       "types": "./src/react/index.ts",
       "default": "./src/react/index.ts"
     },
+    "./catalogs/planning": {
+      "types": "./src/catalogs/planning.ts",
+      "default": "./src/catalogs/planning.ts"
+    },
+    "./catalogs/auth": {
+      "types": "./src/catalogs/auth.ts",
+      "default": "./src/catalogs/auth.ts"
+    },
     "./gridstack": {
       "types": "./src/adapters/gridstack/index.ts",
       "default": "./src/adapters/gridstack/index.ts"
@@ -31,7 +39,8 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "gridstack": "^13.3.0"
+    "gridstack": "^13.3.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@hosanna/config": "workspace:*",

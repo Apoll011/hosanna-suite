@@ -21,10 +21,8 @@ import {
 import {
   BarChart3,
   Building2,
-  Calendar1,
   Check,
   ChevronDown,
-  Church,
   HardDrive,
   LibraryBig,
   Music,
@@ -53,10 +51,8 @@ interface AppSidebarProps {
   rootSongsCount: number;
   rootFoldersCount: number;
   totalSongs: number;
-  totalServices: number;
   totalCollections: number;
   trashCount: number;
-  eventCount: number;
   allFolders: Folder[];
   folderTree: FolderTreeNode[];
   expandedFolderIds: Set<string>;
@@ -83,10 +79,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   rootSongsCount,
   rootFoldersCount,
   totalSongs,
-  totalServices,
   totalCollections,
   trashCount,
-  eventCount,
   allFolders,
   folderTree,
   expandedFolderIds,
@@ -102,7 +96,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const { theme, setTheme } = useTheme();
   const { granted: canViewLibraryHealth } = useCan("library.health");
   const { granted: canAccessCollections } = useCan("collection.access");
-  const { granted: canAccessAgenda } = useCan("agenda.access");
   const isDemo = isDemoMode();
   const shortName = organization?.metadata?.shortName || "";
   const [isOrgMenuOpen, setIsOrgMenuOpen] = useState(false);
@@ -192,38 +185,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             },
           ]
         : []),
-      {
-        id: "services",
-        label: t("common.services"),
-        icon: <Church className="h-4 w-4" />,
-        active: view === "services" || view === "service-editor",
-        tourId: "nav-services",
-        badge: (
-          <Badge variant={view === "services" || view === "service-editor" ? "accent" : "neutral"}>
-            {totalServices}
-          </Badge>
-        ),
-        onSelect: () => select(`${slugPrefix}/services`),
-      },
-      ...(canAccessAgenda
-        ? [
-            {
-              id: "agenda",
-              label: t("common.agenda"),
-              icon: <Calendar1 className="h-4 w-4" />,
-              active: view === "agenda",
-              tourId: "nav-agenda",
-              badge: <Badge variant={view === "agenda" ? "accent" : "neutral"}>{eventCount}</Badge>,
-              onSelect: () => select(`${slugPrefix}/agenda`),
-            },
-          ]
-        : []),
     ];
     return items;
   }, [
-    canAccessAgenda,
     canAccessCollections,
-    eventCount,
     onSelectFolder,
     rootFoldersCount,
     rootSongsCount,
@@ -232,7 +197,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     slugPrefix,
     t,
     totalCollections,
-    totalServices,
     totalSongs,
     view,
   ]);

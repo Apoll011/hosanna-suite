@@ -10,6 +10,7 @@ import { getEventStart, getEventEnd, getEventColor } from "../../helpers";
 import { Avatar, AvatarFallback, AvatarImage } from "../../ui/avatar";
 
 import type { AgendaEvent } from "../../interfaces";
+import { assigneeAvatarUrl, assigneeName } from "../../interfaces";
 import type { VariantProps } from "class-variance-authority";
 
 const agendaEventCardVariants = cva(
@@ -47,7 +48,7 @@ interface IProps {
 }
 
 export function AgendaEventCard({ event, eventCurrentDay, eventTotalDays }: IProps) {
-  const { badgeVariant, selectEvent, categories, selectedEventId } = useCalendar();
+  const { badgeVariant, selectEvent, categories, selectedEventId, users } = useCalendar();
 
   const startDate = getEventStart(event);
   const endDate = getEventEnd(event);
@@ -68,6 +69,7 @@ export function AgendaEventCard({ event, eventCurrentDay, eventTotalDays }: IPro
   };
 
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
+  const usersById = new Map(users.map((user) => [user.id, user]));
   const allAssignees = event.responsibilities?.flatMap((r) => r.assignees) ?? [];
 
   return (
@@ -132,7 +134,7 @@ export function AgendaEventCard({ event, eventCurrentDay, eventTotalDays }: IPro
         {event.responsibilities && event.responsibilities.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mt-1">
             {event.responsibilities.map((r) => {
-              const cat = categoriesById.get(r.categoryId);
+              const cat = categoriesById.get(r.definitionId);
               return (
                 <div
                   key={r.id}
@@ -140,7 +142,12 @@ export function AgendaEventCard({ event, eventCurrentDay, eventTotalDays }: IPro
                 >
                   <span className="font-medium text-m3-text">{cat?.label ?? "Resp"}:</span>
                   <span className="text-m3-secondary">
-                    {r.assignees.length > 0 ? r.assignees.map((a) => a.name).join(", ") : "No one"}
+                    {r.assignees.length > 0
+                      ? r.assignees
+                          .map((a) => assigneeName(a, usersById))
+                          .filter(Boolean)
+                          .join(", ")
+                      : "No one"}
                   </span>
                 </div>
               );
@@ -153,8 +160,11 @@ export function AgendaEventCard({ event, eventCurrentDay, eventTotalDays }: IPro
         <div className="flex -space-x-1.5 overflow-hidden shrink-0">
           {allAssignees.slice(0, 3).map((assignee, idx) => (
             <Avatar key={idx} className="size-6 border border-m3-card text-[10px]">
-              <AvatarImage src={assignee.avatarUrl} alt={assignee.name} />
-              <AvatarFallback>{assignee.name[0] ?? "?"}</AvatarFallback>
+              <AvatarImage
+                src={assigneeAvatarUrl(assignee, usersById) ?? undefined}
+                alt={assigneeName(assignee, usersById)}
+              />
+              <AvatarFallback>{assigneeName(assignee, usersById)[0] ?? "?"}</AvatarFallback>
             </Avatar>
           ))}
           {allAssignees.length > 3 && (

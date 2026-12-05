@@ -30,3 +30,38 @@ export const RESPONSIBILITIES = {
     { id: "welcome", label: "Bienvenida", icon: "heart", color: "emerald" },
   ],
 } as const;
+
+export type ResponsibilityLocale = keyof typeof RESPONSIBILITIES;
+
+export function resolveResponsibilityLocale(locale?: string | null): ResponsibilityLocale {
+  const normalized = (locale ?? "").toLowerCase();
+  if (normalized.startsWith("en")) return "en";
+  if (normalized.startsWith("es")) return "es";
+  return "pt-PT";
+}
+
+export interface DefaultResponsibilityDefinition {
+  label: string;
+  icon: string;
+  color: string;
+  sortOrder: number;
+  teamIds: string[];
+  memberIds: string[];
+  strategy: "manual";
+  strategyConfig: Record<string, never>;
+}
+
+export function defaultResponsibilityDefinitions(
+  locale?: string | null,
+): DefaultResponsibilityDefinition[] {
+  return RESPONSIBILITIES[resolveResponsibilityLocale(locale)].map((entry, index) => ({
+    label: entry.label,
+    icon: entry.icon,
+    color: entry.color,
+    sortOrder: index,
+    teamIds: [],
+    memberIds: [],
+    strategy: "manual" as const,
+    strategyConfig: {},
+  }));
+}

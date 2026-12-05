@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
   ],
   serverExternalPackages: ["handlebars", "pg", "@prisma/client", "@prisma/adapter-pg"],
   experimental: {
-    optimizePackageImports: ["lucide-react", "@hosanna/ui"],
+    optimizePackageImports: ["lucide-react"],
   },
   async headers() {
     return [

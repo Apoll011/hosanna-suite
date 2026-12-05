@@ -31,6 +31,7 @@ export const workspacePt = {
   addressBar: {
     back: "Voltar",
     searchServices: "Pesquisar cultos...",
+    searchEvents: "Pesquisar eventos...",
     clearSearch: "Limpar pesquisa",
     newService: "Novo Plano de Culto",
   },
@@ -171,6 +172,28 @@ export const workspacePt = {
     addResponsibility: "Adicionar Responsabilidade",
     removeResponsibility: "Remover responsabilidade",
     noResponsibilities: "Ainda não há responsabilidades para este evento.",
+    assignmentStatus: "Estado da atribuição",
+    autoSuggestion: "Sugestão automática: {strategy}",
+    status: {
+      pending: "A aguardar resposta",
+      accepted: "Aceite",
+      declined: "Recusada",
+    },
+    teamAccountableNoPerson: "Esta equipa é responsável; ainda não foi escolhida uma pessoa.",
+    suggestAssignments: "Sugerir pessoas",
+    fillResponsibilities: "Preencher responsabilidades",
+    fillResponsibilitiesHint:
+      "Adicione uma estratégia automática e pessoas elegíveis nas Definições para gerar sugestões.",
+    fillReviewTitle: "Rever atribuições sugeridas",
+    fillReviewDescription: "Escolha as sugestões a adicionar. Nada é atribuído até confirmar.",
+    fillNoSuggestions: "Não foram encontradas pessoas disponíveis nestes grupos.",
+    fillReviewNotifications:
+      "Confirmar uma atribuição não envia uma notificação. As notificações são enviadas separadamente.",
+    suggestionNoAvailablePeople: "Não há pessoas disponíveis neste grupo.",
+    suggestionConflicts: "{count} conflito(s) com atribuições sobrepostas",
+    existingAssignmentConflicts: "Conflita com {events} devido a horários sobrepostos.",
+    suggestionSaveError: "Não foi possível guardar a atribuição. A sugestão continua disponível.",
+    confirmSuggestion: "Confirmar e atribuir",
     assigneesGetNotified:
       "Use «Notificar atribuições» nos detalhes do evento para avisar quem ainda não foi notificado.",
     type: "Tipo",
@@ -436,6 +459,13 @@ export const workspacePt = {
     restoreSong: "Restaurar cântico",
     removeFromPlan: "Remover do plano",
     readingKeys: "Setas para avançar",
+    statusDraft: "Rascunho",
+    statusPublished: "Publicado",
+    statusArchived: "Arquivado",
+    publish: "Publicar",
+    publishing: "A publicar...",
+    publishedSuccess: "Culto publicado",
+    publishError: "Não foi possível publicar o culto.",
   },
   serviceModals: {
     announcement: {
@@ -577,6 +607,7 @@ export const workspaceEn: typeof workspacePt = {
   addressBar: {
     back: "Back",
     searchServices: "Search services...",
+    searchEvents: "Search events...",
     clearSearch: "Clear search",
     newService: "New Service Plan",
   },
@@ -716,6 +747,29 @@ export const workspaceEn: typeof workspacePt = {
     addResponsibility: "Add Responsibility",
     removeResponsibility: "Remove responsibility",
     noResponsibilities: "There are no responsibilities for this event yet.",
+    assignmentStatus: "Assignment status",
+    autoSuggestion: "Auto suggestion: {strategy}",
+    status: {
+      pending: "Awaiting response",
+      accepted: "Accepted",
+      declined: "Declined",
+    },
+    teamAccountableNoPerson: "This team is accountable; no individual has been selected yet.",
+    suggestAssignments: "Suggest people",
+    fillResponsibilities: "Fill responsibilities",
+    fillResponsibilitiesHint:
+      "Add an automatic strategy and eligible people in Settings to generate suggestions.",
+    fillReviewTitle: "Review suggested assignments",
+    fillReviewDescription:
+      "Choose which suggestions to add. Nothing is assigned until you confirm it.",
+    fillNoSuggestions: "No available people matched these responsibility pools.",
+    fillReviewNotifications:
+      "Confirming an assignment does not send a notification. Notifications are sent separately.",
+    suggestionNoAvailablePeople: "No available people match this pool.",
+    suggestionConflicts: "{count} overlapping assignment conflict(s)",
+    existingAssignmentConflicts: "Conflicts with {events} because the times overlap.",
+    suggestionSaveError: "The assignment could not be saved. The suggestion is still available.",
+    confirmSuggestion: "Confirm and assign",
     assigneesGetNotified:
       'Use "Notify assignments" in the event details to alert anyone not yet notified.',
     type: "Type",
@@ -982,6 +1036,13 @@ export const workspaceEn: typeof workspacePt = {
     restoreSong: "Restore song",
     removeFromPlan: "Remove from plan",
     readingKeys: "Arrow keys to move",
+    statusDraft: "Draft",
+    statusPublished: "Published",
+    statusArchived: "Archived",
+    publish: "Publish",
+    publishing: "Publishing...",
+    publishedSuccess: "Service published",
+    publishError: "Could not publish the service.",
   },
   serviceModals: {
     announcement: {
@@ -1123,6 +1184,7 @@ export const workspaceEs: typeof workspacePt = {
   addressBar: {
     back: "Volver",
     searchServices: "Buscar cultos...",
+    searchEvents: "Buscar eventos...",
     clearSearch: "Limpiar búsqueda",
     newService: "Nuevo Plan de Culto",
   },
@@ -1263,6 +1325,29 @@ export const workspaceEs: typeof workspacePt = {
     addResponsibility: "Añadir Responsabilidad",
     removeResponsibility: "Eliminar responsabilidad",
     noResponsibilities: "Aún no hay responsabilidades para este evento.",
+    assignmentStatus: "Estado de asignación",
+    autoSuggestion: "Sugerencia automática: {strategy}",
+    status: {
+      pending: "Pendiente de respuesta",
+      accepted: "Aceptada",
+      declined: "Rechazada",
+    },
+    teamAccountableNoPerson: "Esta equipo es responsable; aún no se ha elegido a una persona.",
+    suggestAssignments: "Sugerir personas",
+    fillResponsibilities: "Completar responsabilidades",
+    fillResponsibilitiesHint:
+      "Añade una estrategia automática y personas elegibles en Ajustes para generar sugerencias.",
+    fillReviewTitle: "Revisar asignaciones sugeridas",
+    fillReviewDescription:
+      "Elige qué sugerencias añadir. No se asignará a nadie hasta que lo confirmes.",
+    fillNoSuggestions: "No hay personas disponibles que coincidan con estos grupos.",
+    fillReviewNotifications:
+      "Confirmar una asignación no envía una notificación. Las notificaciones se envían por separado.",
+    suggestionNoAvailablePeople: "No hay personas disponibles en este grupo.",
+    suggestionConflicts: "{count} conflicto(s) con asignaciones coincidentes",
+    existingAssignmentConflicts: "Se solapa con {events} por coincidencia de horario.",
+    suggestionSaveError: "No se pudo guardar la asignación. La sugerencia sigue disponible.",
+    confirmSuggestion: "Confirmar y asignar",
     assigneesGetNotified:
       "Use «Notificar asignaciones» en los detalles del evento para avisar a quien aún no fue notificado.",
     type: "Tipo",
@@ -1529,6 +1614,13 @@ export const workspaceEs: typeof workspacePt = {
     restoreSong: "Restaurar canción",
     removeFromPlan: "Quitar del plan",
     readingKeys: "Flechas para avanzar",
+    statusDraft: "Borrador",
+    statusPublished: "Publicado",
+    statusArchived: "Archivado",
+    publish: "Publicar",
+    publishing: "Publicando...",
+    publishedSuccess: "Culto publicado",
+    publishError: "No se pudo publicar el culto.",
   },
   serviceModals: {
     announcement: {

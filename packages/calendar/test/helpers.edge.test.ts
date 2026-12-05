@@ -57,6 +57,22 @@ describe("calendar date helpers", () => {
     assert.match(rangeText("week", date), /Feb 25, 2024 - Mar 2, 2024/);
   });
 
+  it("uses the configured week start for week ranges and event counts", () => {
+    const sunday = new Date(2026, 2, 1);
+    assert.match(rangeText("week", sunday, undefined, 0), /Mar 1, 2026 - Mar 7, 2026/);
+    assert.match(rangeText("week", sunday, undefined, 1), /Feb 23, 2026 - Mar 1, 2026/);
+    assert.match(rangeText("week", sunday, undefined, 6), /Feb 28, 2026 - Mar 6, 2026/);
+
+    const events = [
+      event("sunday", "2026-03-01T10:00:00", "2026-03-01T11:00:00"),
+      event("monday", "2026-03-02T10:00:00", "2026-03-02T11:00:00"),
+      event("saturday", "2026-02-28T10:00:00", "2026-02-28T11:00:00"),
+    ];
+    assert.equal(getEventsCount(events, sunday, "week", undefined, 0), 2);
+    assert.equal(getEventsCount(events, sunday, "week", undefined, 1), 2);
+    assert.equal(getEventsCount(events, sunday, "week", undefined, 6), 3);
+  });
+
   it("makes complete calendar grids for months starting on Sunday and Saturday", () => {
     const sunday = getCalendarCells(new Date(2026, 1, 1));
     const saturday = getCalendarCells(new Date(2026, 7, 1));

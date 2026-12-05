@@ -133,8 +133,11 @@ export interface Service {
   id: string;
   orgId?: string;
   name: string;
+  /** Local calendar date "yyyy-mm-dd" — never timezone-shifted. */
   date: string;
   archived: boolean;
+  /** New services start as drafts; publishing sets this to false. */
+  draft?: boolean;
   notes?: string | null; // Service-wide planning notes
   elements?: ServiceElement[];
   createdAt?: string;
@@ -144,11 +147,9 @@ export interface Service {
 }
 
 /**
- * A responsibility category ("Líder do Culto", "Som", "Projeção"...) that can
- * be assigned to agenda events. The master list lives in the org metadata
- * (`metadata.settings.agenda.responsibilityCategories`, see
- * `useOrgSettings`) so it's shared between the Agenda page and the Settings →
- * General "Responsabilidades" card — not per-user local storage.
+ * A responsibility definition ("Worship Leader", "Sound", "Projection"...)
+ * that can be assigned to agenda events. Definitions are organization-scoped
+ * database rows and replicate to clients read-only.
  */
 export type ResponsibilityColor =
   "amber" | "violet" | "sky" | "rose" | "emerald" | "cyan" | "slate" | "indigo";
@@ -166,39 +167,86 @@ export type ResponsibilityIconKey =
   | "camera"
   | "custom";
 
-export interface ResponsibilityCategory {
+export type DelegationStrategyId = "manual" | "all" | "rotate" | "fixed" | "periodRotate";
+
+export type ResponsibilitySource = "manual" | `auto:${DelegationStrategyId}`;
+
+export type ResponsibilityStatus = "pending" | "accepted" | "declined";
+
+export interface ResponsibilityStrategyConfig {
+  count?: number;
+  memberId?: string;
+  anchorDate?: string;
+  period?: "week" | "month" | "days";
+  interval?: number;
+  sequence?: string[];
+  avoidTogether?: [string, string][];
+  [key: string]: unknown;
+}
+
+export interface ResponsibilityRuleConditions {
+  weekdays?: number[];
+  eventTypes?: string[];
+  startsOn?: string;
+  endsOn?: string;
+}
+
+export interface ResponsibilityRulePool {
+  teamIds: string[];
+  memberIds: string[];
+}
+
+export type ResponsibilityRuleConditionType = "weekday" | "eventType" | "dateRange";
+
+export interface ResponsibilityAssignmentRule {
+  id: string;
+  name: string;
+  conditionType: ResponsibilityRuleConditionType;
+  conditions: ResponsibilityRuleConditions;
+  pool?: ResponsibilityRulePool;
+  strategy: DelegationStrategyId;
+  strategyConfig: ResponsibilityStrategyConfig;
+}
+
+export interface ResponsibilityRuleSet {
+  version: 1;
+  rules: ResponsibilityAssignmentRule[];
+}
+
+export interface ResponsibilityDefinition {
   id: string;
   label: string;
   icon: ResponsibilityIconKey;
   color: ResponsibilityColor;
+  description?: string | null;
+  instructions?: string | null;
+  sortOrder: number;
+  teamIds: string[];
+  memberIds: string[];
+  strategy: DelegationStrategyId;
+  strategyConfig: ResponsibilityStrategyConfig;
+  assignmentRules?: ResponsibilityRuleSet;
+  archivedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-export interface Assignee {
+export type ResponsibilityAssignee =
+  | { type: "member"; memberId: string; notified?: boolean }
+  | { type: "external"; name: string; notified?: boolean };
+
+export interface ResponsibilityAssignment {
   id: string;
-  name: string;
-  memberId?: string;
-  avatarUrl?: string | null;
-  /**
-   * Notification state of THIS assignment entry, kept in the extensible
-   * responsibility JSON (no dedicated column/table per responsibility type):
-   *
-   *   { "responsibility": "music", "assignees": [{ "userId": "…", "notified": false }] }
-   *
-   * - `false`/`undefined` → still pending: the next "notify assignments" press
-   *   includes this entry.
-   * - `true` → already delivered; never re-sent, until a NEW responsibility is
-   *   assigned to the same person (that new entry starts at `false` again).
-   * - Removing the assignee removes its notification state with it, so a stale
-   *   entry can never trigger a notification later.
-   */
-  notified?: boolean;
+  definitionId: string;
+  ruleId?: string;
+  assignees: ResponsibilityAssignee[];
+  source: ResponsibilitySource;
+  status: ResponsibilityStatus;
 }
 
-export interface Responsibility {
-  id: string;
-  categoryId: string;
-  assignees: Assignee[];
-}
+export type Assignee = ResponsibilityAssignee;
+export type Responsibility = ResponsibilityAssignment;
+export type ResponsibilityCategory = ResponsibilityDefinition;
 
 export interface ReminderSettings {
   enabled: boolean;
@@ -219,7 +267,7 @@ export interface AgendaEvent {
   color?: TEventColor | null;
   reminder: ReminderSettings;
   linkedServiceId?: string | null;
-  responsibilities: Responsibility[];
+  responsibilities: ResponsibilityAssignment[];
   createdAt?: string;
   updatedAt?: string;
   isDeleted?: boolean;

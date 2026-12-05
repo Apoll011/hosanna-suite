@@ -6,7 +6,7 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
 
   await expect(page.getByTestId("planning-sidebar")).toBeVisible();
   await expect(page.getByRole("button", { name: /calend.rio|calendar/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /eventos|events/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(eventos|events)(,|$)/i })).toBeVisible();
 
   await expect(page.getByText("Sunday Service").first()).toBeVisible();
 
@@ -27,7 +27,7 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
   await expect(page.getByText("Sunday Service").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /home|início/i })).toBeVisible();
   await page.getByRole("button", { name: /home|início/i }).click();
-  await page.waitForURL("**/hosanna-demo/calendar");
+  await page.waitForURL("**/hosanna-demo/home");
   await page.goBack();
   await page.waitForURL("**/hosanna-demo/events");
 
@@ -54,4 +54,102 @@ test("Planning Trash is available from the sidebar and shows its empty state", a
   await page.waitForURL("**/hosanna-demo/trash");
   await expect(page.getByRole("heading", { name: "Lixeira" })).toBeVisible();
   await expect(page.getByText("O lixo está vazio")).toBeVisible();
+});
+
+test("Planning keeps collapsed sidebar state and mounted layout across page transitions", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  const sidebar = page.getByTestId("planning-sidebar");
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar).not.toHaveAttribute("data-collapsed", "true");
+
+  await sidebar.evaluate((el) => {
+    (window as Window & { __planningSidebarEl?: Element }).__planningSidebarEl = el;
+  });
+
+  await page.getByRole("button", { name: /recolher|collapse/i }).click();
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  await page.getByRole("button", { name: /cultos|services/i }).click();
+  await page.waitForURL("**/hosanna-demo/services");
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  await page.getByRole("button", { name: /^(eventos|events)(,|$)/i }).click();
+  await page.waitForURL("**/hosanna-demo/events");
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  await page.goBack();
+  await page.waitForURL("**/hosanna-demo/services");
+  await expect(sidebar).toHaveAttribute("data-collapsed", "true");
+
+  const stayedMounted = await sidebar.evaluate(
+    (el) => (window as Window & { __planningSidebarEl?: Element }).__planningSidebarEl === el,
+  );
+  expect(stayedMounted).toBe(true);
+
+  await page.reload();
+  await page.waitForURL("**/hosanna-demo/services", { timeout: 30_000 });
+  await expect(page.getByTestId("planning-sidebar")).toHaveAttribute("data-collapsed", "true");
+});
+
+test("Planning opens the calendar on the saved default view", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await page.goto("/hosanna-demo/settings");
+  await page.getByRole("combobox", { name: /vista predefinida|default view/i }).click();
+  await page.getByRole("option", { name: /^semana$|^week$/i }).click();
+
+  await page.goto("/hosanna-demo/calendar");
+  await expect(page.getByRole("button", { name: /ver por semana|view by week/i })).toHaveClass(
+    /bg-m3-primary/,
+  );
+});
+
+test("unknown Planning routes redirect to Home without appending the path", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await page.goto("/hosanna-demo/not-a-real-route");
+  await expect(page).toHaveURL(/\/hosanna-demo\/home$/, { timeout: 30_000 });
+
+  await page.waitForTimeout(500);
+  expect(new URL(page.url()).pathname).toBe("/hosanna-demo/home");
+  await expect(page.getByTestId("planning-sidebar")).toBeVisible();
+});
+
+test("Planning home offers presets and restores setup after removing every widget", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page.goto("/hosanna-demo/home");
+
+  await expect(
+    page.getByRole("heading", { name: /choose a starting dashboard|escolha um painel inicial/i }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /use this dashboard|usar este painel/i })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("button", { name: /customize dashboard|personalizar painel/i }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /customize dashboard|personalizar painel/i }).click();
+  await expect(page.getByRole("button", { name: /add widget|adicionar widget/i })).toBeVisible();
+
+  const removeButtons = page.getByRole("button", { name: /^(remove|remover) /i });
+  const widgetCount = await removeButtons.count();
+  expect(widgetCount).toBeGreaterThan(0);
+  for (let removed = 0; removed < widgetCount; removed += 1) {
+    await removeButtons.first().click();
+    await expect(removeButtons).toHaveCount(widgetCount - removed - 1);
+  }
+
+  await expect(
+    page.getByRole("heading", { name: /choose a starting dashboard|escolha um painel inicial/i }),
+  ).toBeVisible();
 });

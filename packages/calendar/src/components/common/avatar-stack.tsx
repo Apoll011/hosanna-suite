@@ -1,70 +1,87 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import React from "react";
-import type { Assignee } from "../../interfaces";
+import { assigneeAvatarUrl, assigneeName, type Assignee, type IUser } from "../../interfaces";
 import { getAvatarGradient, getInitials } from "../../utils/icon-map";
 
 interface AvatarStackProps {
   assignees: Assignee[];
+  usersById?: Map<string, IUser>;
   max?: number;
   size?: "sm" | "md";
+  unassignedLabel?: string;
 }
 
-export const AvatarStack: React.FC<AvatarStackProps> = ({ assignees, max = 4, size = "sm" }) => {
+export const AvatarStack: React.FC<AvatarStackProps> = ({
+  assignees,
+  usersById,
+  max = 4,
+  size = "sm",
+  unassignedLabel = "Unassigned",
+}) => {
   const dim = size === "sm" ? "w-7 h-7 text-[10px]" : "w-9 h-9 text-xs";
-  const visible = assignees.slice(0, max);
-  const overflow = assignees.length - visible.length;
+  const resolved = assignees
+    .map((assignee) => ({
+      assignee,
+      name: assigneeName(assignee, usersById),
+      avatarUrl: assigneeAvatarUrl(assignee, usersById),
+    }))
+    .filter((entry) => entry.name.length > 0);
+  const visible = resolved.slice(0, max);
+  const overflow = resolved.length - visible.length;
 
-  if (assignees.length === 0) {
-    return <span className="text-[11px] font-semibold text-m3-secondary italic">Unassigned</span>;
+  if (resolved.length === 0) {
+    return (
+      <span className="text-[11px] font-semibold text-m3-secondary italic">{unassignedLabel}</span>
+    );
   }
 
-  if (assignees.length === 1) {
-    const a = assignees[0];
+  if (resolved.length === 1) {
+    const entry = resolved[0];
     return (
       <div className="flex items-center gap-2">
         <div
-          title={a.name}
+          title={entry.name}
           className={`${dim} rounded-full ring-2 ${
-            a.memberId ? "ring-green-600" : "ring-gray-400"
+            entry.assignee.type === "member" ? "ring-green-600" : "ring-gray-400"
           } dark:ring-slate-900 flex items-center justify-center font-extrabold text-white shrink-0 bg-gradient-to-tr ${getAvatarGradient(
-            a.name,
+            entry.name,
           )}`}
         >
-          {a.avatarUrl ? (
+          {entry.avatarUrl ? (
             <img
-              src={a.avatarUrl}
-              alt={a.name}
+              src={entry.avatarUrl}
+              alt={entry.name}
               className="w-full h-full rounded-full object-cover"
             />
           ) : (
-            getInitials(a.name)
+            getInitials(entry.name)
           )}
         </div>
-        <span className="text-xs font-bold text-m3-text truncate min-w-0">{a.name}</span>
+        <span className="text-xs font-bold text-m3-text truncate min-w-0">{entry.name}</span>
       </div>
     );
   }
 
   return (
     <div className="flex items-center -space-x-2">
-      {visible.map((a, idx) => (
+      {visible.map((entry, idx) => (
         <div
-          key={a.id ?? idx}
-          title={a.name}
+          key={entry.assignee.type === "member" ? entry.assignee.memberId : idx}
+          title={entry.name}
           className={`${dim} rounded-full ring-2 ${
-            a.memberId ? "ring-green-600" : "ring-gray-400"
+            entry.assignee.type === "member" ? "ring-green-600" : "ring-gray-400"
           } dark:ring-slate-900 flex items-center justify-center font-extrabold text-white shrink-0 bg-gradient-to-tr ${getAvatarGradient(
-            a.name,
+            entry.name,
           )}`}
         >
-          {a.avatarUrl ? (
+          {entry.avatarUrl ? (
             <img
-              src={a.avatarUrl}
-              alt={a.name}
+              src={entry.avatarUrl}
+              alt={entry.name}
               className="w-full h-full rounded-full object-cover"
             />
           ) : (
-            getInitials(a.name)
+            getInitials(entry.name)
           )}
         </div>
       ))}

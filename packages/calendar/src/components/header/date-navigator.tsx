@@ -19,7 +19,7 @@ interface IProps {
 }
 
 export function DateNavigator({ view, events, locale }: IProps) {
-  const { selectedDate, setSelectedDate } = useCalendar();
+  const { selectedDate, setSelectedDate, weekStartsOn } = useCalendar();
   const t = calendarT(locale);
   const dateLocale = calendarDateLocale(locale);
 
@@ -27,8 +27,8 @@ export function DateNavigator({ view, events, locale }: IProps) {
   const year = selectedDate.getFullYear();
 
   const eventCount = useMemo(
-    () => getEventsCount(events, selectedDate, view, dateLocale),
-    [events, selectedDate, view, dateLocale],
+    () => getEventsCount(events, selectedDate, view, dateLocale, weekStartsOn),
+    [events, selectedDate, view, dateLocale, weekStartsOn],
   );
 
   const handlePrevious = () => setSelectedDate(navigateDate(selectedDate, view, "previous"));
@@ -53,7 +53,9 @@ export function DateNavigator({ view, events, locale }: IProps) {
           <ChevronLeft />
         </Button>
 
-        <p className="text-sm text-m3-secondary">{rangeText(view, selectedDate, dateLocale)}</p>
+        <p className="text-sm text-m3-secondary">
+          {rangeText(view, selectedDate, dateLocale, weekStartsOn)}
+        </p>
 
         <Button
           variant="outline"

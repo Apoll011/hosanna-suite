@@ -6,7 +6,7 @@ import { useCalendar } from "../../contexts/calendar-context";
 import { DayCell } from "./day-cell";
 
 import { getCalendarCells, calculateMonthEventPositions } from "../../helpers";
-import { calendarWeekdayNames, calendarWeekStartsOn } from "../../utils/locale";
+import { calendarWeekdayNames } from "../../utils/locale";
 
 import type { AgendaEvent } from "../../interfaces";
 
@@ -23,14 +23,14 @@ export function CalendarMonthView({
   onDateClick,
   fillAvailableSpace = false,
 }: IProps) {
-  const { selectedDate, locale } = useCalendar();
+  const { selectedDate, locale, weekStartsOn } = useCalendar();
 
   const allEvents = [...multiDayEvents, ...singleDayEvents];
-  const weekDays = calendarWeekdayNames(locale);
+  const weekDays = calendarWeekdayNames(locale, "short", weekStartsOn);
 
   const cells = useMemo(
-    () => getCalendarCells(selectedDate, calendarWeekStartsOn(locale)),
-    [selectedDate, locale],
+    () => getCalendarCells(selectedDate, weekStartsOn),
+    [selectedDate, weekStartsOn],
   );
 
   const eventPositions = useMemo(

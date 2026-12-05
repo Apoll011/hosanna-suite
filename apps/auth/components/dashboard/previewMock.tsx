@@ -49,7 +49,7 @@ const FALLBACK_APPS: AppItem[] = [
     homeUrl: "https://planning.hosanna.live",
     status: "available",
     accessible: true,
-    accent: "#C49A3A",
+    accent: "#167C62",
   },
 ];
 

@@ -25,15 +25,11 @@ const PageLoader = () => {
 };
 
 import {
-  AgendaPage,
-  CalendarPage,
   AnalyticsPage,
   CollectionDetailPage,
   CollectionsPage,
   DemoPage,
   FoldersPage,
-  ServiceDetailPage,
-  ServicesPage,
   SettingsPage,
   SongEditorPage,
   SongsPage,
@@ -200,14 +196,11 @@ export const AppRoutes: React.FC = () => {
                 <Route path="songs/:id" element={<SongEditorPage />} />
                 <Route path="collections" element={<CollectionsPage />} />
                 <Route path="collections/:id" element={<CollectionDetailPage />} />
-                <Route path="services" element={<ServicesPage />} />
-                <Route path="services/:id" element={<ServiceDetailPage />} />
-                <Route
-                  path="teams"
-                  element={<ExternalAuthRedirect path="/account/organization/teams" />}
-                />
-                <Route path="agenda" element={<AgendaPage />} />
-                <Route path="calendar" element={<CalendarPage />} />
+                <Route path="services" element={<Navigate to="folders" replace />} />
+                <Route path="services/:id" element={<Navigate to="folders" replace />} />
+                <Route path="teams" element={<Navigate to="folders" replace />} />
+                <Route path="agenda" element={<Navigate to="folders" replace />} />
+                <Route path="calendar" element={<Navigate to="folders" replace />} />
                 <Route path="trash" element={<TrashPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="organization" element={<OrganizationRedirect />} />

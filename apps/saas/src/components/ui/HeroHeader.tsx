@@ -8,16 +8,14 @@ import LanguageToggle, { FlagIcon, LANGUAGE_OPTIONS, type LanguageCode } from ".
 import TryPlayButton from "./TryPlayButton";
 
 export type { LanguageCode };
-export type NavItem = "features" | "chordpro" | "price" | "about" | "contact";
+export type NavItem = "features" | "price" | "about" | "contact";
 
-const NAV_ITEMS: NavItem[] = ["features", "chordpro", "price", "about", "contact"];
+const NAV_ITEMS: NavItem[] = ["features", "price", "about", "contact"];
 
 function getNavTarget(id: NavItem): { to: string; hash?: string } {
   switch (id) {
     case "features":
       return { to: "/", hash: "features" };
-    case "chordpro":
-      return { to: "/chordpro" };
     case "price":
       return { to: "/", hash: "pricing" };
     case "about":
@@ -62,7 +60,6 @@ export default function HeroHeader({
       return propActiveNav === id;
     }
     if (location.pathname === "/about") return id === "about";
-    if (location.pathname === "/chordpro") return id === "chordpro";
     if (location.pathname === "/contact") return id === "contact";
     if (location.pathname === "/") {
       if (location.hash === "pricing") return id === "price";
@@ -77,7 +74,7 @@ export default function HeroHeader({
     propOnSelectNav ||
     ((item: NavItem) => {
       setLocalActiveNav(item);
-      if (item === "chordpro" || item === "about" || item === "contact") {
+      if (item === "about" || item === "contact") {
         navigate({ to: `/${item}`, viewTransition: true });
         return;
       }

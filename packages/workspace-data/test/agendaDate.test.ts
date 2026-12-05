@@ -48,3 +48,24 @@ test("formatShortDate returns empty or raw input when invalid", () => {
   assert.equal(formatShortDate("not-a-date", t), "not-a-date");
   assert.equal(formatShortDate("2026", t), "2026");
 });
+
+test("calendar dates stay on the same day across timezones and DST boundaries", () => {
+  const previous = process.env.TZ;
+  const cases = [
+    ["Europe/Lisbon", ["2026-03-29", "2026-10-25"]],
+    ["America/New_York", ["2026-03-08", "2026-11-01"]],
+    ["Pacific/Auckland", ["2026-04-05", "2026-09-27"]],
+  ] as const;
+
+  try {
+    for (const [timezone, dates] of cases) {
+      process.env.TZ = timezone;
+      for (const date of dates) {
+        assert.equal(formatShortDate(date, t), formatShortDate(`${date}T12:00:00.000Z`, t));
+        assert.equal(formatShortDate(date, t), formatShortDate(`${date}T00:00:00.000Z`, t));
+      }
+    }
+  } finally {
+    process.env.TZ = previous;
+  }
+});

@@ -15,8 +15,20 @@ import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentM
 import { useAuth } from "@/src/contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useAgenda, useAgendaNotifications, useServices } from "@hosanna/workspace-data/react";
+import {
+  useAgenda,
+  useAgendaNotifications,
+  useOrgSettings,
+  useServices,
+} from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
+import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "@/src/lib/eventTypes";
 import { assigneeKey, collectEventMembers, groupAssignees } from "@hosanna/workspace-data";
 import type { AgendaEvent, Assignee, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 
@@ -32,10 +44,23 @@ type PendingRemoval =
 
 export function CalendarPage() {
   const { t, locale } = useI18n();
-  const { organization } = useAuth();
+  const { organization, teams } = useAuth();
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
+  const { settings: organizationSettings } = useOrgSettings();
+  const { settings: planningSettings } = usePlanningSettings();
+  const defaultEventTypes = getDefaultEventTypes(t);
   const store = useAgenda();
+  const eventTypes = resolveEventTypes(organizationSettings.agenda.eventTypes, defaultEventTypes, [
+    ...store.events.map((event) => event.type),
+    ...(organizationSettings.agenda.eventTypes === undefined
+      ? [organizationSettings.services.defaultEventType]
+      : []),
+  ]);
+  const defaultEventType = resolveDefaultEventType(
+    organizationSettings.services.defaultEventType,
+    eventTypes,
+  );
   const { printEvent } = usePrint();
   const { granted: canCreateAgenda } = useCan("agenda.create");
   const { granted: canUpdateAgenda } = useCan("agenda.update");
@@ -111,7 +136,7 @@ export function CalendarPage() {
   const notifications = useAgendaNotifications({
     event: selectedEvent ?? undefined,
     store,
-    categoriesById,
+    definitionsById: categoriesById,
   });
 
   const deleteAffectedCount = useMemo(
@@ -124,7 +149,7 @@ export function CalendarPage() {
     const target = store.events.find((e) => e.id === pendingRemoval.eventId);
     const responsibility = target?.responsibilities.find((r) => r.id === pendingRemoval.respId);
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
     return pendingRemoval.kind === "responsibility"
       ? {
@@ -134,7 +159,14 @@ export function CalendarPage() {
         }
       : {
           title: t("agenda.notify.removeAssigneesTitle"),
-          summary: pendingRemoval.removed.map((a) => a.name).join(", "),
+          summary: pendingRemoval.removed
+            .map((assignee) =>
+              assignee.type === "external"
+                ? assignee.name
+                : (organization?.members?.find((member) => member.id === assignee.memberId)?.user
+                    .name ?? assignee.memberId),
+            )
+            .join(", "),
           count: pendingRemoval.removed.length,
         };
   }, [pendingRemoval, store.events, categoriesById, t]);
@@ -145,7 +177,7 @@ export function CalendarPage() {
     const target = store.events.find((e) => e.id === eventId);
     const responsibility = target?.responsibilities.find((r) => r.id === respId);
     const label = responsibility
-      ? (categoriesById[responsibility.categoryId]?.label ?? t("agenda.responsibility"))
+      ? (categoriesById[responsibility.definitionId]?.label ?? t("agenda.responsibility"))
       : t("agenda.responsibility");
 
     setIsRemoving(true);
@@ -236,11 +268,12 @@ export function CalendarPage() {
           className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
           fillAvailableSpace
           locale={locale}
+          weekStartsOn={planningSettings.weekStartsOn}
           events={store.events}
           categories={store.categories}
           users={memberUsers}
           services={servicesQuery.data ?? []}
-          defaultView="month"
+          defaultView={planningSettings.calendarView}
           workingHours={null}
           canCreate={canCreateAgenda}
           canUpdate={canUpdateAgenda}
@@ -273,6 +306,10 @@ export function CalendarPage() {
               respId,
             });
           }}
+          onNotifyAssignments={notifications.notifyAssignments}
+          canNotify={notifications.canNotify}
+          unnotifiedCount={notifications.unnotifiedCount}
+          isNotifying={notifications.isNotifying}
           onPrintEvent={(ev) => printEvent(ev as unknown as AgendaEvent, store.categories)}
         />
       )}
@@ -285,6 +322,9 @@ export function CalendarPage() {
         submitLabel={t("agenda.createEvent")}
         services={servicesQuery.data ?? []}
         servicesLoading={servicesQuery.isLoading}
+        eventTypes={eventTypes}
+        defaultType={defaultEventType}
+        usualStartTime={organizationSettings.services.usualStartTime}
         initial={eventFormInitial}
       />
 
@@ -318,6 +358,9 @@ export function CalendarPage() {
           submitLabel={t("common.save")}
           services={servicesQuery.data ?? []}
           servicesLoading={servicesQuery.isLoading}
+          eventTypes={eventTypes}
+          defaultType={defaultEventType}
+          usualStartTime={organizationSettings.services.usualStartTime}
           initial={selectedEvent as unknown as EventFormValue}
         />
       )}
@@ -327,7 +370,7 @@ export function CalendarPage() {
           isOpen={isAddResponsibilityOpen}
           onClose={() => setIsAddResponsibilityOpen(false)}
           categories={store.categories}
-          existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.categoryId)}
+          existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.definitionId)}
           manualSuggestions={store.manualAssignees}
           onSubmit={async (categoryId, assignees) => {
             await store.addResponsibility(selectedEvent.id, categoryId, assignees);
@@ -341,8 +384,16 @@ export function CalendarPage() {
           isOpen={!!editingAssigneesFor}
           onClose={() => setEditingAssigneesFor(null)}
           categoryLabel={
-            categoriesById[editingAssigneesResp.responsibility.categoryId]?.label ?? ""
+            categoriesById[editingAssigneesResp.responsibility.definitionId]?.label ?? ""
           }
+          eligibleMemberIds={getEligibleResponsibilityMemberIds(
+            categoriesById[editingAssigneesResp.responsibility.definitionId] ?? {
+              memberIds: [],
+              teamIds: [],
+            },
+            organization,
+            teams,
+          )}
           assignees={editingAssigneesResp.responsibility.assignees}
           manualSuggestions={store.manualAssignees}
           onSubmit={async (assignees) => {

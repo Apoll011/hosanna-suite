@@ -7,13 +7,13 @@ Hosanna is not a single app — it is a small constellation of repos that share 
 | Path / package                         | Role                           | Stack                                       |
 | -------------------------------------- | ------------------------------ | ------------------------------------------- |
 | `Hosanna-server` · `@hosanna/backend`  | Production REST + MCP API      | Express, Prisma, Better Auth, Vercel        |
-| `Hosana-dashboard` · `@hosanna/studio` | Studio SPA (planning, org, AI) | Preact/Vite PWA, IndexedDB replication      |
+| `hosanna-suite` · `@hosanna/studio`    | Studio SPA (planning, org, AI) | Preact/Vite PWA, IndexedDB replication      |
 | `Hosanna`                              | Musician mobile/desktop app    | Flutter, Riverpod, Drift/SQLite             |
 | `hosanna-shared` · `@hosanna/chordpro` | Shared ChordPro engine         | TypeScript (parser, editor, renderer, diff) |
 | `hosanna-saas` · `@hosanna/saas`       | Marketing / landing            | Vite, React, TanStack Router                |
 | `hosanna-blog`                         | Content / SEO blog             | Astro, MDX, Cloudflare Workers / Netlify    |
 
-Spelling note: the Studio folder is historically `Hosana-dashboard` (one “n”); the product name is **Hosanna**.
+Spelling note: the Studio folder is historically `hosanna-suite` (one “n”); the product name is **Hosanna**.
 
 ## Domains
 

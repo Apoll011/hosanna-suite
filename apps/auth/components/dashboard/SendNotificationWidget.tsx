@@ -36,8 +36,8 @@ import {
   prefersReducedMotion,
   stepSpring,
   tuneSpring,
-  type SpringState,
-} from "./springMotion";
+  type SpringValue as SpringState,
+} from "@hosanna/ui/motion";
 
 type TeamRow = {
   id: string;

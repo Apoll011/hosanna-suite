@@ -21,8 +21,6 @@ import {
   X,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { EventFormModal, type EventFormValue } from "@hosanna/calendar";
-import { ServiceForm } from "@hosanna/ui";
 import { FolderTreeNode, getFolderDescendantIds, MoveFolderTreeItem } from "../explorer";
 import { FolderForm } from "../forms/FolderForm";
 import { SongForm } from "../forms/SongForm";
@@ -37,9 +35,7 @@ import { ThirdPartyProvidersModal } from "../modals/ThirdPartyProvidersModal";
 export type ActiveModal =
   | "cifra-import"
   | "create-song"
-  | "create-service"
   | "create-folder"
-  | "create-event"
   | "create-collection"
   | "filter"
   | "batch-move"
@@ -458,10 +454,6 @@ interface ExplorerModalsProps {
     tags: string[];
   }) => Promise<void>;
 
-  onCreateServiceSubmit: (data: { name: string; date: string; notes: string }) => Promise<void>;
-
-  onCreateEventSubmit?: (value: EventFormValue) => Promise<void>;
-
   onCreateFolderSubmit: (name: string) => Promise<void>;
 
   renameTarget: Folder | null;
@@ -536,8 +528,6 @@ export const ExplorerModals: React.FC<ExplorerModalsProps> = ({
   currentFolderId,
   allFolders = [],
   onCreateSongSubmit,
-  onCreateServiceSubmit,
-  onCreateEventSubmit,
   onCreateFolderSubmit,
   renameTarget,
   setRenameTarget,
@@ -590,12 +580,8 @@ export const ExplorerModals: React.FC<ExplorerModalsProps> = ({
       emitOnboardingEvent("create-folder-modal-opened");
     } else if (activeModal === "create-song") {
       emitOnboardingEvent("create-song-modal-opened");
-    } else if (activeModal === "create-service") {
-      emitOnboardingEvent("create-service-modal-opened");
     } else if (activeModal === "create-collection") {
       emitOnboardingEvent("create-collection-modal-opened");
-    } else if (activeModal === "create-event") {
-      emitOnboardingEvent("create-event-modal-opened");
     }
   }, [activeModal]);
 
@@ -626,25 +612,6 @@ export const ExplorerModals: React.FC<ExplorerModalsProps> = ({
           onCancel={onCloseModal}
         />
       </Modal>
-
-      <Modal
-        isOpen={activeModal === "create-service"}
-        onClose={onCloseModal}
-        dataTour="create-service-modal"
-        title={t("explorer.modals.createServiceTitle")}
-      >
-        <ServiceForm onSubmit={onCreateServiceSubmit} onCancel={onCloseModal} />
-      </Modal>
-
-      {onCreateEventSubmit && (
-        <EventFormModal
-          isOpen={activeModal === "create-event"}
-          onClose={onCloseModal}
-          onSubmit={onCreateEventSubmit}
-          title={t("agenda.newEvent")}
-          submitLabel={t("agenda.createEvent")}
-        />
-      )}
 
       <Modal
         isOpen={activeModal === "create-folder"}

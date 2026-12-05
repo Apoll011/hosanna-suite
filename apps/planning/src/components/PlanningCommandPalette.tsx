@@ -7,6 +7,7 @@ import {
   CommandPalette,
   CommandPaletteProvider,
   useCan,
+  useCanAny,
   useCommandPalette,
   type CommandAction,
 } from "@hosanna/ui";
@@ -16,21 +17,22 @@ import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import type { Service, Song } from "@hosanna/workspace-data/types";
 import { getServiceSongs } from "../utils/serviceSongs";
 import {
+  BarChart3,
   CalendarDays,
   CalendarPlus,
   Church,
   ChevronRight,
-  LayoutGrid,
-  List,
   LogOut,
   Moon,
   Plus,
   Printer,
+  Settings,
 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useI18n, type TranslationKey } from "../lib/i18n";
+import { PLANNING_ANALYTICS_PERMISSIONS } from "../utils/planningAnalyticsAccess";
 
 type PlanningCommandPaletteProps = {
   children: ReactNode;
@@ -41,9 +43,7 @@ type PlanningCommandPaletteProps = {
   sidebarCollapsed: boolean;
   toggleSidebar: () => void;
   toggleTheme: () => void;
-  setViewMode: (mode: "grid" | "list") => void;
   printService: (service: Service, songs?: Song[]) => void;
-  showServiceViewActions: boolean;
 };
 
 function PaletteActions({
@@ -55,18 +55,19 @@ function PaletteActions({
   sidebarCollapsed,
   toggleSidebar,
   toggleTheme,
-  setViewMode,
   printService,
-  showServiceViewActions,
 }: PlanningCommandPaletteProps) {
   const { t, language } = useI18n();
   const { granted: canCreateAgenda } = useCan("agenda.create");
   const { granted: canCreateService } = useCan("service.create");
+  const { granted: canViewAnalytics } = useCanAny([...PLANNING_ANALYTICS_PERMISSIONS]);
   const { servicesQuery } = useServices(true);
   const agenda = useAgenda();
   const { printEvent } = usePrint();
   const location = useLocation();
-  const requestedEventId = new URLSearchParams(location.search).get("event");
+  const eventRouteMatch = location.pathname.slice(slugPrefix.length).match(/^\/events\/([^/?#]+)/);
+  const requestedEventId =
+    eventRouteMatch?.[1] ?? new URLSearchParams(location.search).get("event");
   const currentEvent = agenda.events.find((event) => event.id === requestedEventId) ?? null;
   useLogosCommandPaletteActions(t);
 
@@ -99,6 +100,19 @@ function PaletteActions({
         icon: <Church className="h-4 w-4 text-m3-secondary" />,
         perform: () => navigate(`${slugPrefix}/services`),
       },
+      ...(canViewAnalytics
+        ? [
+            {
+              id: "planning-nav-analytics",
+              name: t("analytics.title"),
+              shortcut: ["g", "a"],
+              keywords: "analytics insights metrics reports",
+              section: t("commandPalette.sections.navigation"),
+              icon: <BarChart3 className="h-4 w-4 text-m3-secondary" />,
+              perform: () => navigate(`${slugPrefix}/analytics`),
+            } satisfies CommandAction,
+          ]
+        : []),
       ...(canCreateService
         ? [
             {
@@ -125,6 +139,15 @@ function PaletteActions({
             } satisfies CommandAction,
           ]
         : []),
+      {
+        id: "planning-nav-settings",
+        name: t("common.settings"),
+        shortcut: ["g", "p"],
+        keywords: "settings preferences configuration",
+        section: t("commandPalette.sections.navigation"),
+        icon: <Settings className="h-4 w-4 text-m3-secondary" />,
+        perform: () => navigate(`${slugPrefix}/settings`),
+      },
       {
         id: "planning-toggle-theme",
         name: t("commandPalette.toggleTheme"),
@@ -178,30 +201,11 @@ function PaletteActions({
             } satisfies CommandAction,
           ]
         : []),
-      ...(showServiceViewActions
-        ? [
-            {
-              id: "planning-view-grid",
-              name: t("commandPalette.viewGrid"),
-              keywords: "grid cards view",
-              section: t("commandPalette.sections.visualization"),
-              icon: <LayoutGrid className="h-4 w-4 text-m3-secondary" />,
-              perform: () => setViewMode("grid"),
-            } satisfies CommandAction,
-            {
-              id: "planning-view-list",
-              name: t("commandPalette.viewList"),
-              keywords: "list table view",
-              section: t("commandPalette.sections.visualization"),
-              icon: <List className="h-4 w-4 text-m3-secondary" />,
-              perform: () => setViewMode("list"),
-            } satisfies CommandAction,
-          ]
-        : []),
     ],
     [
       canCreateAgenda,
       canCreateService,
+      canViewAnalytics,
       currentService,
       currentEvent,
       agenda.categories,
@@ -209,9 +213,7 @@ function PaletteActions({
       navigate,
       printEvent,
       printService,
-      setViewMode,
       sidebarCollapsed,
-      showServiceViewActions,
       slugPrefix,
       t,
       toggleSidebar,
@@ -230,7 +232,7 @@ function PaletteActions({
       .map<CommandAction>((service) => ({
         id: `planning-search-service-${service.id}`,
         name: service.name,
-        subtitle: service.date,
+        subtitle: service.date.slice(0, 10),
         keywords: `${service.name} ${service.date} service plan`,
         section: t("common.services"),
         icon: <Church className="h-4 w-4 text-m3-secondary" />,
@@ -249,10 +251,7 @@ function PaletteActions({
         keywords: `${event.title} ${event.location ?? ""} ${event.date} event`,
         section: t("planningApp.events"),
         icon: <CalendarDays className="h-4 w-4 text-m3-secondary" />,
-        perform: () =>
-          navigate(
-            `${slugPrefix}/events?date=${encodeURIComponent(event.date)}&event=${encodeURIComponent(event.id)}`,
-          ),
+        perform: () => navigate(`${slugPrefix}/events/${event.id}`),
       }));
 
     return [...serviceActions, ...eventActions];

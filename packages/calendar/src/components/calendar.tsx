@@ -38,6 +38,10 @@ export interface CalendarProps {
   onAddResponsibility?: (eventId: string) => void;
   onEditAssignees?: (eventId: string, respId: string) => void;
   onRemoveResponsibility?: (eventId: string, respId: string) => void;
+  onNotifyAssignments?: () => void;
+  canNotify?: boolean;
+  unnotifiedCount?: number;
+  isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
   onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
@@ -49,6 +53,7 @@ export interface CalendarProps {
   toolbarTitle?: string;
   fillAvailableSpace?: boolean;
   locale?: string;
+  weekStartsOn?: number;
 }
 
 export function Calendar({
@@ -71,6 +76,10 @@ export function Calendar({
   onAddResponsibility,
   onEditAssignees,
   onRemoveResponsibility,
+  onNotifyAssignments,
+  canNotify = false,
+  unnotifiedCount = 0,
+  isNotifying = false,
   onPrintEvent,
   onOpenService,
   onRequestCreateEvent,
@@ -82,6 +91,7 @@ export function Calendar({
   toolbarTitle,
   fillAvailableSpace = false,
   locale,
+  weekStartsOn,
 }: CalendarProps) {
   return (
     <CalendarProvider
@@ -94,7 +104,9 @@ export function Calendar({
       initialDate={initialDate}
       initialEventId={initialEventId}
       view={view}
+      defaultView={defaultView}
       locale={locale}
+      weekStartsOn={weekStartsOn}
       onViewChange={onViewChange}
       onDateChange={onDateChange}
       onEventCreate={onEventCreate}
@@ -104,6 +116,10 @@ export function Calendar({
       onAddResponsibility={onAddResponsibility}
       onEditAssignees={onEditAssignees}
       onRemoveResponsibility={onRemoveResponsibility}
+      onNotifyAssignments={onNotifyAssignments}
+      canNotify={canNotify}
+      unnotifiedCount={unnotifiedCount}
+      isNotifying={isNotifying}
       onPrintEvent={onPrintEvent}
       onOpenService={onOpenService}
       onRequestCreateEvent={onRequestCreateEvent}
@@ -114,7 +130,6 @@ export function Calendar({
     >
       <CalendarContent
         className={className}
-        defaultView={defaultView}
         toolbarTitle={toolbarTitle}
         fillAvailableSpace={fillAvailableSpace}
         locale={locale}
@@ -130,29 +145,32 @@ function CalendarContent({
   locale,
 }: {
   className?: string;
-  defaultView?: TCalendarView;
   toolbarTitle?: string;
   fillAvailableSpace?: boolean;
   locale?: string;
 }) {
-  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate } = useCalendar();
+  const { view, setView, selectedDate, selectedUserId, events, setSelectedDate, weekStartsOn } =
+    useCalendar();
+
+  const userEvents = useMemo(() => {
+    return events.filter((event) => {
+      if (selectedUserId === "all") return true;
+      return (
+        event.user?.id === selectedUserId ||
+        (event.responsibilities?.some((r) =>
+          r.assignees.some(
+            (assignee) => assignee.type === "member" && assignee.memberId === selectedUserId,
+          ),
+        ) ??
+          false)
+      );
+    });
+  }, [events, selectedUserId]);
 
   const filteredEvents = useMemo(() => {
-    return events.filter((event) => {
+    return userEvents.filter((event) => {
       const start = getEventStart(event);
       const end = getEventEnd(event);
-      const userMatch =
-        selectedUserId === "all" ||
-        event.user?.id === selectedUserId ||
-        (event.responsibilities &&
-          event.responsibilities.some((r) =>
-            r.assignees.some(
-              (a) =>
-                a.memberId === selectedUserId ||
-                a.name.toLowerCase() === selectedUserId.toLowerCase(),
-            ),
-          ));
-      if (!userMatch) return false;
 
       if (view === "year") {
         return (
@@ -168,7 +186,7 @@ function CalendarContent({
         );
       }
       if (view === "week") {
-        const weekDays = calendarWeekDays(selectedDate, locale);
+        const weekDays = calendarWeekDays(selectedDate, locale, weekStartsOn);
         const weekStart = weekDays[0]!;
         const weekEnd = new Date(weekDays[6]!);
         weekEnd.setHours(23, 59, 59, 999);
@@ -189,7 +207,7 @@ function CalendarContent({
       );
       return start <= dayEnd && end >= dayStart;
     });
-  }, [events, selectedDate, selectedUserId, view, locale]);
+  }, [userEvents, selectedDate, view, locale, weekStartsOn]);
 
   const singleDayEvents = filteredEvents.filter((event) =>
     isSameDay(getEventStart(event), getEventEnd(event)),
@@ -223,6 +241,7 @@ function CalendarContent({
             <CalendarDayView
               singleDayEvents={singleDayEvents}
               multiDayEvents={multiDayEvents}
+              sideCalendarEvents={userEvents}
               fillAvailableSpace={fillAvailableSpace}
             />
           )}

@@ -47,6 +47,15 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 | Edit proposal   | `services_propose_edit`                                                   |
 | Validate        | `services_validate`                                                       |
 | Persist         | `services_save` (`create` or `update` + `updatedAt`)                      |
+| Publish         | `services_save` `draft=false`, or `services_publish` (service + agenda)   |
+
+## Lifecycle
+
+- New services are created as **drafts** (`draft: true`). A draft is not published yet.
+- A service is **published** when `draft=false` and `archived=false`.
+- Set `draft=false` to publish a draft; `archived` remains a separate flag that wins over draft state.
+- `services_search` rows expose `draft` and supports a `draft` filter (`true` → drafts only, `false` → published only).
+- Publish or archive only when the user asks; never flip state as part of an unrelated edit.
 
 ## Create workflow
 
@@ -54,14 +63,14 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 2. Search the library for each requested song; record ids.
 3. Build elements with ids/positions; set song `duration` in **seconds**.
 4. `services_create_draft` → `services_validate` (or trust draft validation).
-5. Present the draft; after approval `services_save` `mode=create`.
+5. Present the draft; after approval `services_save` `mode=create` (pass `draft=false` to publish it right away).
 
 ## Edit workflow
 
 1. `services_get` — keep `updatedAt`.
 2. Change only what the user asked; preserve unrelated elements.
 3. `services_propose_edit` → `services_validate`.
-4. Present; `services_save` `mode=update` with `serviceId` + `updatedAt`.
+4. Present; `services_save` `mode=update` with `serviceId` + `updatedAt` (add `draft=false` only to publish).
 
 ## Fix / complete
 

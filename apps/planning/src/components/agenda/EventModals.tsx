@@ -6,7 +6,14 @@
 import { useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
-import { Button, Input, Modal } from "@hosanna/ui";
+import { Button, Input, Modal, SpringDropdown, useFocusTrap, usePresence } from "@hosanna/ui";
+import { useAuth } from "@/src/contexts/AuthContext";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
+import {
+  getDefaultEventTypes,
+  resolveDefaultEventType,
+  resolveEventTypes,
+} from "@/src/lib/eventTypes";
 import {
   Calendar,
   CheckCircle2,
@@ -21,11 +28,11 @@ import {
   MapPin,
   Minus,
   Plus,
-  Tag,
   Trash2,
   Users,
+  X,
 } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssigneeTagInput } from "./AssigneeTagInput";
 import { ServiceLinkField } from "./ServiceLinkField";
 
@@ -161,16 +168,11 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   const servicesLoading = servicesQuery.isLoading;
   const usualStartTime = settings.services.usualStartTime || "10:00";
 
-  const eventTypeOptions = [
-    t("agenda.eventTypes.sundayService"),
-    t("agenda.eventTypes.prayerService"),
-    t("agenda.eventTypes.worshipRehearsal"),
-    t("agenda.eventTypes.bibleStudy"),
-    t("agenda.eventTypes.teamMeeting"),
-    t("agenda.eventTypes.specialEvent"),
-  ];
-  const sundayServiceType = eventTypeOptions[0] ?? "";
-  const defaultType = sundayServiceType;
+  const defaultTypes = getDefaultEventTypes(t);
+  const eventTypeOptions = resolveEventTypes(settings.agenda.eventTypes, defaultTypes, [
+    initial?.type,
+  ]);
+  const defaultType = resolveDefaultEventType(undefined, eventTypeOptions);
 
   const [form, setForm] = useState<EventFormValue>(() =>
     emptyEventForm(initial, defaultType, usualStartTime),
@@ -197,7 +199,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
       type,
       // Propose the org's usual start when picking Sunday Service (create flow
       // or when the user hasn't already typed a different time for this draft).
-      time: type === sundayServiceType ? usualStartTime : f.time,
+      time: type === defaultType ? usualStartTime : f.time,
     }));
   };
 
@@ -223,6 +225,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     setForm((f) => ({
       ...f,
       linkedServiceId: serviceId,
+      type: settings.services.defaultEventType || f.type,
       date: service.date.slice(0, 10) || f.date,
       durationMinutes: seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : f.durationMinutes,
       title: f.title.trim() ? f.title : service.name,
@@ -293,35 +296,16 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             )}
           </div>
           <div>
-            <FieldLabel>{t("agenda.type")}</FieldLabel>
-            <div className="relative">
-              <Tag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-m3-secondary pointer-events-none" />
-              <input
-                list="agenda-event-types"
-                value={form.type}
-                onChange={(e) => applyEventType(e.target.value)}
-                placeholder={t("agenda.typePlaceholder")}
-                className={fieldInputClass}
+            <div className="space-y-1.5">
+              <FieldLabel>{t("agenda.type")}</FieldLabel>
+              <SpringDropdown
+                ariaLabel={t("agenda.type")}
+                options={eventTypeOptions.map((type) => ({ id: type, label: type }))}
+                mode="single"
+                selected={form.type}
+                onChange={applyEventType}
+                className="w-full"
               />
-            </div>
-            <datalist id="agenda-event-types">
-              {eventTypeOptions.map((opt) => (
-                <option key={opt} value={opt} />
-              ))}
-            </datalist>
-            <div className="flex flex-wrap gap-1.5 mt-2">
-              {eventTypeOptions
-                .filter((opt) => opt !== form.type)
-                .map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => applyEventType(opt)}
-                    className="px-2.5 h-7 rounded-md text-[11px] font-semibold border border-m3-border text-m3-secondary hover:border-m3-primary/50 hover:text-m3-primary transition-colors cursor-pointer"
-                  >
-                    {opt}
-                  </button>
-                ))}
             </div>
           </div>
           <div>
@@ -501,7 +485,7 @@ interface AddResponsibilityModalProps {
   categories: ResponsibilityCategory[];
   existingCategoryIds: string[];
   manualSuggestions?: Assignee[];
-  onSubmit: (categoryId: string, assignees: Assignee[]) => void;
+  onSubmit: (definitionId: string, assignees: Assignee[]) => void;
 }
 
 export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
@@ -513,6 +497,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
+  const { organization, teams } = useAuth();
   const available = useMemo(
     () => categories.filter((c) => !existingCategoryIds.includes(c.id)),
     [categories, existingCategoryIds],
@@ -521,6 +506,10 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   const [assignees, setAssignees] = useState<Assignee[]>([]);
   const [prevOpen, setPrevOpen] = useState(isOpen);
   const [prevAvailable, setPrevAvailable] = useState(available);
+  const selectedCategory = available.find((category) => category.id === categoryId);
+  const eligibleMemberIds = selectedCategory
+    ? getEligibleResponsibilityMemberIds(selectedCategory, organization, teams)
+    : [];
   if (isOpen !== prevOpen || available !== prevAvailable) {
     setPrevOpen(isOpen);
     setPrevAvailable(available);
@@ -602,6 +591,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
                 assignees={assignees}
                 onChange={setAssignees}
                 manualSuggestions={manualSuggestions}
+                eligibleMemberIds={eligibleMemberIds}
               />
             </section>
           </>
@@ -626,6 +616,7 @@ interface EditAssigneesModalProps {
   categoryLabel: string;
   assignees: Assignee[];
   manualSuggestions?: Assignee[];
+  eligibleMemberIds: string[];
   onSubmit: (assignees: Assignee[]) => void;
 }
 
@@ -635,9 +626,13 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
   categoryLabel,
   assignees,
   manualSuggestions,
+  eligibleMemberIds,
   onSubmit,
 }) => {
   const { t, tc } = useI18n();
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const mounted = usePresence(isOpen, 220);
   const [value, setValue] = useState<Assignee[]>(assignees);
   const [prevOpen, setPrevOpen] = useState(isOpen);
   const [prevAssignees, setPrevAssignees] = useState(assignees);
@@ -647,38 +642,78 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
     if (isOpen) setValue(assignees);
   }
 
-  if (!isOpen) return null;
+  useFocusTrap(isOpen && mounted, panelRef, { focusPanel: true });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  if (!mounted) return null;
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t("agenda.assigneesTitle", { category: categoryLabel })}
-    >
-      <div className="space-y-5 pt-2">
-        <SectionHeader
-          icon={<Users className="w-3.5 h-3.5" />}
-          title={categoryLabel}
-          hint={
-            value.length > 0
-              ? tc("agenda.assignedAssignees", value.length)
-              : t("agenda.noAssigneesYet")
-          }
-        />
-        <AssigneeTagInput
-          assignees={value}
-          onChange={setValue}
-          manualSuggestions={manualSuggestions}
-        />
-        <div className="flex justify-end gap-2 pt-2 border-t border-m3-border/40">
-          <Button variant="outline" type="button" onClick={onClose}>
+    <div className="fixed inset-0 z-50 overscroll-contain">
+      <button
+        type="button"
+        aria-label={t("common.close")}
+        onClick={onClose}
+        className={`absolute inset-0 cursor-default bg-m3-bg/55 ${isOpen ? "planning-drawer-scrim-in" : "planning-drawer-scrim-out"}`}
+      />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none ${isOpen ? "planning-drawer-in" : "planning-drawer-out"}`}
+      >
+        <header className="flex items-center justify-between gap-3 border-b border-m3-border px-5 py-4 sm:px-6">
+          <h2 id={titleId} className="text-title text-m3-text">
+            {t("agenda.assigneesTitle", { category: categoryLabel })}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close")}
+            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </header>
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+          <SectionHeader
+            icon={<Users className="w-3.5 h-3.5" />}
+            title={categoryLabel}
+            hint={
+              value.length > 0
+                ? tc("agenda.assignedAssignees", value.length)
+                : t("agenda.noAssigneesYet")
+            }
+          />
+          <AssigneeTagInput
+            assignees={value}
+            onChange={setValue}
+            manualSuggestions={manualSuggestions}
+            eligibleMemberIds={eligibleMemberIds}
+          />
+        </div>
+        <footer className="flex justify-end gap-2 border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">
+          <Button variant="ghost" type="button" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button variant="primary" type="button" onClick={() => onSubmit(value)}>
             {t("common.save")}
           </Button>
-        </div>
+        </footer>
       </div>
-    </Modal>
+    </div>
   );
 };

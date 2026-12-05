@@ -67,7 +67,7 @@ export const ResponsibilitiesPanel: React.FC<ResponsibilitiesPanelProps> = ({
               <ResponsibilityRow
                 key={r.id}
                 responsibility={r}
-                category={categories[r.categoryId]}
+                category={categories[r.definitionId]}
                 canUpdate={canUpdate}
                 onEditAssignees={() => onEditAssignees(r.id)}
                 onRemove={() => onRemoveResponsibility(r.id)}

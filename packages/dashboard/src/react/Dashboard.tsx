@@ -5,7 +5,11 @@ import type { DashboardLayout, WidgetInstance } from "../core/types.js";
 import type { WidgetDefinition } from "../core/types.js";
 import type { WidgetRegistry } from "../core/registry.js";
 
-export type WidgetRendererProps = { instance: WidgetInstance };
+export type WidgetRendererUpdate = Partial<Pick<WidgetInstance, "config" | "data">>;
+export type WidgetRendererProps = {
+  instance: WidgetInstance;
+  onUpdate?: (update: WidgetRendererUpdate) => void;
+};
 export type WidgetRenderers = Readonly<Record<string, ComponentType<WidgetRendererProps>>>;
 
 export function Dashboard({
@@ -13,6 +17,7 @@ export function Dashboard({
   registry,
   renderers,
   onRemove,
+  onUpdate,
   editable = false,
   removeLabel,
   errorLabel,
@@ -22,6 +27,7 @@ export function Dashboard({
   registry: WidgetRegistry;
   renderers: WidgetRenderers;
   onRemove?: (instanceId: string) => void;
+  onUpdate?: (instanceId: string, update: WidgetRendererUpdate) => void;
   editable?: boolean;
   removeLabel: string;
   errorLabel: string;
@@ -85,9 +91,14 @@ export function Dashboard({
                 </svg>
               </button>
             ) : null}
-            <div className={editable ? "h-full pointer-events-none select-none" : "h-full"}>
+            <div className="h-full">
               <WidgetErrorBoundary errorLabel={errorLabel}>
-                <Renderer instance={instance} />
+                <Renderer
+                  instance={instance}
+                  onUpdate={
+                    onUpdate ? (update) => onUpdate(instance.instanceId, update) : undefined
+                  }
+                />
               </WidgetErrorBoundary>
             </div>
           </section>

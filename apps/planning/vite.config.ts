@@ -50,7 +50,7 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
-        theme_color: "#c49a3a",
+        theme_color: "#167c62",
         background_color: "#f4f6f8",
         lang: "en",
         icons: [
@@ -104,6 +104,9 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     sourcemap: true,
+  },
+  define: {
+    APP_VERSION: JSON.stringify(process.env.npm_package_version),
   },
   server: {
     port: 5175,

@@ -1,19 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { AgendaEvent, Assignee, Responsibility, ResponsibilityCategory } from "./types";
+import type {
+  AgendaEvent,
+  ResponsibilityAssignment,
+  ResponsibilityAssignee,
+  ResponsibilityDefinition,
+} from "./types";
 
 export type AssignmentGroup = {
   memberId: string;
   labels: string[];
 };
 
-export const assigneeKey = (a: Assignee): string =>
-  a.memberId ? `member:${a.memberId}` : `name:${a.name.trim().toLowerCase()}`;
+export const assigneeKey = (assignee: ResponsibilityAssignee): string =>
+  assignee.type === "member"
+    ? `member:${assignee.memberId}`
+    : `name:${assignee.name.trim().toLowerCase()}`;
 
 export const responsibilityLabel = (
-  responsibility: Responsibility,
-  categoriesById: Record<string, ResponsibilityCategory>,
+  responsibility: ResponsibilityAssignment,
+  definitionsById: Record<string, ResponsibilityDefinition>,
   fallback: string,
-): string => categoriesById[responsibility.categoryId]?.label ?? fallback;
+): string => definitionsById[responsibility.definitionId]?.label ?? fallback;
 
 export const bulletList = (labels: string[]): string =>
   labels.map((label) => `• ${label}`).join("\n");
@@ -29,15 +36,15 @@ const pushLabel = (map: Map<string, AssignmentGroup>, memberId: string, label: s
 
 export function collectUnnotifiedAssignments(
   event: AgendaEvent,
-  categoriesById: Record<string, ResponsibilityCategory>,
+  definitionsById: Record<string, ResponsibilityDefinition>,
   fallbackLabel: string,
   isReachable: (memberId: string) => boolean = () => true,
 ): AssignmentGroup[] {
   const groups = new Map<string, AssignmentGroup>();
   for (const responsibility of event.responsibilities) {
-    const label = responsibilityLabel(responsibility, categoriesById, fallbackLabel);
+    const label = responsibilityLabel(responsibility, definitionsById, fallbackLabel);
     for (const assignee of responsibility.assignees) {
-      if (!assignee.memberId) continue;
+      if (assignee.type !== "member") continue;
       if (assignee.notified === true) continue;
       if (!isReachable(assignee.memberId)) continue;
       pushLabel(groups, assignee.memberId, label);
@@ -53,7 +60,7 @@ export function collectEventMembers(
   const members = new Set<string>();
   for (const responsibility of event.responsibilities) {
     for (const assignee of responsibility.assignees) {
-      if (!assignee.memberId) continue;
+      if (assignee.type !== "member") continue;
       if (!isReachable(assignee.memberId)) continue;
       members.add(assignee.memberId);
     }
@@ -62,13 +69,13 @@ export function collectEventMembers(
 }
 
 export function groupAssignees(
-  assignees: Assignee[],
+  assignees: ResponsibilityAssignee[],
   label: string,
   isReachable: (memberId: string) => boolean = () => true,
 ): AssignmentGroup[] {
   const groups = new Map<string, AssignmentGroup>();
   for (const assignee of assignees) {
-    if (!assignee.memberId) continue;
+    if (assignee.type !== "member") continue;
     if (!isReachable(assignee.memberId)) continue;
     pushLabel(groups, assignee.memberId, label);
   }
@@ -76,15 +83,15 @@ export function groupAssignees(
 }
 
 export function markMembersNotified(
-  responsibilities: Responsibility[],
+  responsibilities: ResponsibilityAssignment[],
   memberIds: string[],
-): Responsibility[] {
+): ResponsibilityAssignment[] {
   if (memberIds.length === 0) return responsibilities;
   const sent = new Set(memberIds);
   return responsibilities.map((responsibility) => ({
     ...responsibility,
     assignees: responsibility.assignees.map((assignee) =>
-      assignee.memberId && sent.has(assignee.memberId) && assignee.notified !== true
+      assignee.type === "member" && sent.has(assignee.memberId) && assignee.notified !== true
         ? { ...assignee, notified: true }
         : assignee,
     ),
@@ -92,10 +99,12 @@ export function markMembersNotified(
 }
 
 export function mergeAssigneeNotificationState(
-  previous: Assignee[],
-  incoming: Assignee[],
-): Assignee[] {
-  const stateByKey = new Map(previous.map((a) => [assigneeKey(a), a.notified]));
+  previous: ResponsibilityAssignee[],
+  incoming: ResponsibilityAssignee[],
+): ResponsibilityAssignee[] {
+  const stateByKey = new Map(
+    previous.map((assignee) => [assigneeKey(assignee), assignee.notified]),
+  );
   return incoming.map((assignee) => {
     const notified = stateByKey.get(assigneeKey(assignee));
     if (notified === undefined) {

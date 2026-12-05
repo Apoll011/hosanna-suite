@@ -8,7 +8,6 @@ import {
   type PrintRuntime,
 } from "@hosanna/print";
 import { useCan } from "@hosanna/ui";
-import { useAgenda, useOrgSettings } from "@hosanna/workspace-data/react";
 import { loadSongPitchOverlay } from "@hosanna/print";
 import { authClient } from "../lib/authClient";
 import { useAuth } from "./AuthContext";
@@ -18,8 +17,6 @@ import { track } from "../lib/posthog";
 
 export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
   const { organization, refetch } = useAuth();
-  const { events, categories } = useAgenda();
-  const { settings } = useOrgSettings();
   const { language, locale, t, tc } = useI18n();
   const { showToast } = useSync();
   const { granted: canSave } = useCan("organization.update");
@@ -53,9 +50,6 @@ export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
       language,
       locale,
       organization,
-      agendaEvents: events,
-      responsibilityCategories: categories,
-      usualStartTime: settings.services.usualStartTime,
       printDefaults: {
         defaults,
         canSave,
@@ -67,20 +61,7 @@ export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
       },
       track: (event, properties) => track(event as Parameters<typeof track>[0], properties),
     }),
-    [
-      t,
-      tc,
-      language,
-      locale,
-      organization,
-      events,
-      categories,
-      settings.services.usualStartTime,
-      defaults,
-      canSave,
-      save,
-      showToast,
-    ],
+    [t, tc, language, locale, organization, defaults, canSave, save, showToast],
   );
 
   return <PrintProvider runtime={runtime}>{children}</PrintProvider>;

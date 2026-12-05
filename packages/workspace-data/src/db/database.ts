@@ -21,6 +21,7 @@ import type {
   AgendaEventDocType,
   CollectionDocType,
   FolderDocType,
+  ResponsibilityDefinitionDocType,
   ServiceDocType,
   SongDocType,
 } from "./schemas";
@@ -28,16 +29,18 @@ import type {
 // Bump this number whenever store structure changes (new indexes etc.).
 // v2: collections store.
 // v3: `meta` store — durable org-slug stamp for local data isolation.
+// v4: responsibilityDefinitions store.
 // Note: Checkpoints are stored in a SEPARATE dedicated IDB ("hosana_checkpoints")
 // so they survive even if the main data IDB is wiped.
 // Demo/onboarding uses `hosana_idb_demo` via getMainDbName().
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 const STORE_SONGS = "songs";
 const STORE_FOLDERS = "folders";
 const STORE_COLLECTIONS = "collections";
 const STORE_SERVICES = "services";
 const STORE_AGENDA = "agendaEvents";
+const STORE_RESPONSIBILITIES = "responsibilityDefinitions";
 
 // HosanaCollection<T> requires T extends AnyDoc = {id:string} & Record<string,unknown>.
 // Our doc types have explicit fields but no index signature.
@@ -49,6 +52,7 @@ type AsFolderDoc = FolderDocType & Record<string, unknown>;
 type AsCollectionDoc = CollectionDocType & Record<string, unknown>;
 type AsServiceDoc = ServiceDocType & Record<string, unknown>;
 type AsAgendaDoc = AgendaEventDocType & Record<string, unknown>;
+type AsResponsibilityDefinitionDoc = ResponsibilityDefinitionDocType & Record<string, unknown>;
 
 export interface HosanaDatabaseCollections {
   songs: HosanaCollection<AsSongDoc>;
@@ -56,6 +60,7 @@ export interface HosanaDatabaseCollections {
   collections: HosanaCollection<AsCollectionDoc>;
   services: HosanaCollection<AsServiceDoc>;
   agendaEvents: HosanaCollection<AsAgendaDoc>;
+  responsibilityDefinitions: HosanaCollection<AsResponsibilityDefinitionDoc>;
 }
 
 export type HosanaDatabase = HosanaDatabaseCollections & {
@@ -154,15 +159,27 @@ async function _open(retried = false): Promise<HosanaDatabase> {
         db.createObjectStore(META_STORE, { keyPath: "key" });
       }
     }
+
+    if (oldVersion < 4) {
+      if (!db.objectStoreNames.contains(STORE_RESPONSIBILITIES)) {
+        const responsibilitiesStore = db.createObjectStore(STORE_RESPONSIBILITIES, {
+          keyPath: "id",
+        });
+        responsibilitiesStore.createIndex("updatedAt", "updatedAt");
+        responsibilitiesStore.createIndex("sortOrder", "sortOrder");
+      }
+    }
   });
 
-  const [rawSongs, rawFolders, rawCollections, rawServices, rawAgenda] = await Promise.all([
-    idbGetAll<AsSongDoc>(idb, STORE_SONGS),
-    idbGetAll<AsFolderDoc>(idb, STORE_FOLDERS),
-    idbGetAll<AsCollectionDoc>(idb, STORE_COLLECTIONS),
-    idbGetAll<AsServiceDoc>(idb, STORE_SERVICES),
-    idbGetAll<AsAgendaDoc>(idb, STORE_AGENDA),
-  ]);
+  const [rawSongs, rawFolders, rawCollections, rawServices, rawAgenda, rawResponsibilities] =
+    await Promise.all([
+      idbGetAll<AsSongDoc>(idb, STORE_SONGS),
+      idbGetAll<AsFolderDoc>(idb, STORE_FOLDERS),
+      idbGetAll<AsCollectionDoc>(idb, STORE_COLLECTIONS),
+      idbGetAll<AsServiceDoc>(idb, STORE_SERVICES),
+      idbGetAll<AsAgendaDoc>(idb, STORE_AGENDA),
+      idbGetAll<AsResponsibilityDefinitionDoc>(idb, STORE_RESPONSIBILITIES),
+    ]);
 
   const initialFolders = recalculateFolderCounts(rawFolders, rawSongs);
   const initialCollections = recalculateCollectionCounts(rawCollections, rawSongs);
@@ -183,6 +200,11 @@ async function _open(retried = false): Promise<HosanaDatabase> {
     }),
     services: new HosanaCollection<AsServiceDoc>(idb, STORE_SERVICES, rawServices),
     agendaEvents: new HosanaCollection<AsAgendaDoc>(idb, STORE_AGENDA, rawAgenda),
+    responsibilityDefinitions: new HosanaCollection<AsResponsibilityDefinitionDoc>(
+      idb,
+      STORE_RESPONSIBILITIES,
+      rawResponsibilities,
+    ),
   };
 
   // Persist derived counts (memory already corrected above; this writes IDB).

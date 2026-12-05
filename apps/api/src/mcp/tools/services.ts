@@ -38,14 +38,18 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Search services",
       description:
-        "List/search services (metadata only: id, name, date YYYY-MM-DD, notes, elementCount, hasSongs, archived, updatedAt). Use services_get for elements. archived=true → archived only; includeArchived=true → active+archived; default active only.",
+        "List/search services (metadata only: id, name, date YYYY-MM-DD, notes, elementCount, hasSongs, archived, draft, updatedAt). A draft stays unpublished until draft=false; published means neither draft nor archived. Use services_get for elements. archived=true → archived only; includeArchived=true → active+archived; default active only. draft filter: true → drafts only, false → published only.",
       inputSchema: z.object({
         archived: z.boolean().optional().default(false),
         includeArchived: z.boolean().optional().default(false),
+        draft: z
+          .boolean()
+          .optional()
+          .describe("true → drafts only; false → published only; omit for any"),
         search: z.string().optional(),
       }),
     },
-    async ({ archived, includeArchived, search }) => {
+    async ({ archived, includeArchived, draft, search }) => {
       try {
         const ctx = requireMcpContext(authInfo);
         requirePermission(ctx, "service.access");
@@ -54,6 +58,9 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           includeArchived,
           metadataOnly: true,
         });
+        if (draft !== undefined) {
+          list = list.filter((s) => Boolean(s.draft) === draft);
+        }
         if (search?.trim()) {
           const q = search.toLowerCase();
           list = list.filter(
@@ -105,6 +112,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           notes: raw.notes ?? "",
           elements: raw.elements ?? [],
           archived: Boolean(raw.archived),
+          draft: Boolean(raw.draft),
           deleted: Boolean(raw.deleted),
           purgeAt: raw.purgeAt?.toISOString() ?? null,
           elementCount: Array.isArray(raw.elements) ? raw.elements.length : 0,
@@ -210,6 +218,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               notes: raw.notes ?? "",
               elements: raw.elements ?? [],
               archived: Boolean(raw.archived),
+              draft: Boolean(raw.draft),
               deleted: Boolean(raw.deleted),
               purgeAt: raw.purgeAt?.toISOString() ?? null,
               elementCount: Array.isArray(raw.elements) ? raw.elements.length : 0,
@@ -325,7 +334,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Propose service edit",
       description:
-        "Load a service, apply changes, validate references, return proposal (not saved).",
+        "Load a service, apply changes, validate references, return proposal (not saved). Pass draft to preview publishing (draft=false) or reverting to a draft.",
       inputSchema: z.object({
         serviceId: z.string().uuid(),
         name: z.string().optional(),
@@ -333,6 +342,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         notes: z.string().optional(),
         elements: serviceElementsSchema.optional(),
         archived: z.boolean().optional(),
+        draft: z.boolean().optional(),
       }),
     },
     async (args) => {
@@ -342,11 +352,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         const current = await serviceService(ctx).getByIdSerialized(args.serviceId);
         const elements = args.elements ?? (Array.isArray(current.elements) ? current.elements : []);
         const validation = await validateServicePlan(elements, songService(ctx));
-        const dateOnly =
-          args.date ??
-          (current.date instanceof Date
-            ? current.date.toISOString().slice(0, 10)
-            : String(current.date).slice(0, 10));
+        const dateOnly = args.date ?? current.date;
         return jsonResult({
           status: "draft",
           proposal: {
@@ -356,6 +362,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
             notes: args.notes ?? current.notes ?? "",
             elements,
             archived: args.archived,
+            draft: args.draft,
             updatedAt:
               current.updatedAt instanceof Date
                 ? current.updatedAt.toISOString()
@@ -404,7 +411,8 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     "services_save",
     {
       title: "Save service",
-      description: "Persist a validated service create or update after user approval.",
+      description:
+        "Persist a validated service create or update after user approval. New services save as drafts unless draft=false; pass draft=false to publish an existing draft.",
       inputSchema: z.object({
         mode: z.enum(["create", "update"]),
         serviceId: z.string().uuid().optional(),
@@ -414,6 +422,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         notes: z.string().optional(),
         elements: serviceElementsSchema.optional(),
         archived: z.boolean().optional(),
+        draft: z.boolean().optional(),
         allowInvalid: z.boolean().optional().default(false),
         clientRequestId: z
           .string()
@@ -448,9 +457,10 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               requirePermission(ctx, "service.create");
               const created = await serviceService(ctx).create({
                 name: args.name,
-                date: new Date(`${args.date}T12:00:00.000Z`),
+                date: args.date,
                 notes: args.notes,
                 elements,
+                draft: args.draft,
               });
               const service = await serviceService(ctx).getByIdForMcp(created.id);
               return jsonResult({
@@ -459,8 +469,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                 service,
                 validation,
                 dateFormat: "YYYY-MM-DD",
-                dateStorageNote:
-                  "Calendar date YYYY-MM-DD; stored at noon UTC to avoid timezone day-shifts.",
+                dateStorageNote: "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
               });
             }
 
@@ -473,10 +482,11 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               new Date(args.updatedAt),
               {
                 name: args.name,
-                date: new Date(`${args.date}T12:00:00.000Z`),
+                date: args.date,
                 notes: args.notes,
                 elements,
                 archived: args.archived,
+                draft: args.draft,
               },
             );
             const service = await serviceService(ctx).getByIdForMcp(updated.id);
@@ -486,8 +496,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               service,
               validation,
               dateFormat: "YYYY-MM-DD",
-              dateStorageNote:
-                "Calendar date YYYY-MM-DD; stored at noon UTC to avoid timezone day-shifts.",
+              dateStorageNote: "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
             });
           },
           payload,
@@ -596,9 +605,10 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           if (!progress?.serviceId) {
             const created = await serviceService(ctx).create({
               name: args.name,
-              date: new Date(`${args.date}T12:00:00.000Z`),
+              date: args.date,
               notes: args.notes,
               elements,
+              draft: false,
             });
             const service = await serviceService(ctx).getByIdForMcp(created.id);
             progress = {
@@ -729,8 +739,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
             memberResolution: report.memberResolution ?? null,
             validation: verifiedValidation,
             dateFormat: "YYYY-MM-DD",
-            dateStorageNote:
-              "Calendar date YYYY-MM-DD; stored at noon UTC to avoid timezone day-shifts.",
+            dateStorageNote: "Calendar date YYYY-MM-DD; stored as a timezone-independent date.",
             studioNote:
               "studio_sync is Studio-only — open Studio to refresh UI, or wait for replication poll.",
           };

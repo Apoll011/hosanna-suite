@@ -8,10 +8,22 @@ test.describe("SaaS content pages", () => {
     await expect(page.getByRole("img", { name: "Hosanna Studio" }).first()).toBeVisible();
   });
 
-  test("chordpro guide page renders", async ({ page }) => {
+  test("docs hub lists the ChordPro topic", async ({ page }) => {
+    await page.goto("/docs");
+    await expect(page).toHaveTitle(/Documentation/i);
+    await expect(page.getByRole("link", { name: /ChordPro/i }).first()).toBeVisible();
+  });
+
+  test("chordpro docs page renders the full reference", async ({ page }) => {
+    await page.goto("/docs/chordpro");
+    await expect(page).toHaveTitle(/ChordPro/i);
+    await expect(page.getByRole("heading", { level: 1, name: "ChordPro" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Directive reference/i })).toBeVisible();
+  });
+
+  test("legacy chordpro path redirects to docs", async ({ page }) => {
     await page.goto("/chordpro");
-    await expect(page).toHaveTitle(/ChordPro Guide/i);
-    await expect(page.getByText(/ChordPro/i).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/docs\/chordpro$/);
   });
 
   test("privacy policy page renders", async ({ page }) => {

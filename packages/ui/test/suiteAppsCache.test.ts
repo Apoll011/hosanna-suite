@@ -6,7 +6,7 @@ import {
   loadSuiteApps,
   peekSuiteAppsCache,
   resetSuiteAppsCacheForTests,
-} from "../src/suiteAppsCache";
+} from "../src/suite/suiteAppsCache.js";
 
 describe("suiteAppsCache", () => {
   afterEach(() => {

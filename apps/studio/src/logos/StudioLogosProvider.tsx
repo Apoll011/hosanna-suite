@@ -18,14 +18,12 @@ import { useCan } from "@hosanna/ui";
 import React, { useMemo } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { aiApi } from "@hosanna/workspace-data/api";
-import { servicesApi } from "@hosanna/workspace-data/api/services";
 import { songsApi } from "@hosanna/workspace-data/api/songs";
 import { useAuth } from "../contexts/AuthContext";
 import { useSong, useSongMutations } from "@hosanna/workspace-data/react";
 import { deriveView } from "../layouts/view";
 import { useI18n } from "../lib/i18n";
 import { renderPdfPages } from "../lib/import/pdfRenderer";
-import type { ServiceElement } from "@hosanna/workspace-data/types";
 
 function useStudioSong(id: string | null | undefined) {
   return useSong(id ?? null);
@@ -54,12 +52,11 @@ export function StudioLogosProvider({ children }: { children: React.ReactNode })
   const { user, organization } = useAuth();
   const { granted: canUseAi } = useCan("ai.use");
   const { granted: canUpdateSong } = useCan("song.update");
-  const { granted: canUpdateService } = useCan("service.update");
 
   const catalog = useMemo(
     () =>
       createCatalog({
-        canUpdate: { song: canUpdateSong, service: canUpdateService },
+        canUpdate: { song: canUpdateSong },
         handlers: {
           song: {
             get: async (id) => {
@@ -81,52 +78,9 @@ export function StudioLogosProvider({ children }: { children: React.ReactNode })
               await songsApi.updateSong(id, patch);
             },
           },
-          service: {
-            get: async (id) => {
-              try {
-                const service = await servicesApi.getServiceById(id);
-                return {
-                  id: service.id,
-                  name: service.name,
-                  date: service.date,
-                  notes: service.notes,
-                  elements: (service.elements ??
-                    []) as import("@hosanna/logos-ai").CatalogServiceElement[],
-                  updatedAt: service.updatedAt,
-                };
-              } catch {
-                return null;
-              }
-            },
-            update: async (id, patch) => {
-              let updatedAt = patch.updatedAt;
-              if (!updatedAt) {
-                updatedAt = (await servicesApi.getServiceById(id)).updatedAt;
-              }
-              if (patch.elements) {
-                const updated = await servicesApi.updateServiceElements(id, {
-                  updatedAt,
-                  elements: patch.elements as ServiceElement[],
-                });
-                if (patch.name !== undefined || patch.notes !== undefined) {
-                  await servicesApi.updateService(id, {
-                    updatedAt: updated.updatedAt,
-                    ...(patch.name !== undefined ? { name: patch.name } : {}),
-                    ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
-                  });
-                }
-                return;
-              }
-              await servicesApi.updateService(id, {
-                updatedAt,
-                ...(patch.name !== undefined ? { name: patch.name } : {}),
-                ...(patch.notes !== undefined ? { notes: patch.notes } : {}),
-              });
-            },
-          },
         },
       }),
-    [canUpdateSong, canUpdateService],
+    [canUpdateSong],
   );
 
   const host = useMemo(

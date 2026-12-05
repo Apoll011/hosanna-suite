@@ -10,19 +10,20 @@ import {
 } from "../src/resources";
 
 test("planning seeds only the resources it reads", () => {
-  assert.deepEqual(resolveDemoResources("planning"), ["songs", "services", "agendaEvents"]);
+  assert.deepEqual(resolveDemoResources("planning"), [
+    "songs",
+    "services",
+    "agendaEvents",
+    "responsibilityDefinitions",
+  ]);
   assert.ok(!resolveDemoResources("planning").includes("folders"));
   assert.ok(!resolveDemoResources("planning").includes("collections"));
 });
 
-test("studio seeds the full library and planning set", () => {
-  assert.deepEqual(resolveDemoResources("studio"), [
-    "folders",
-    "songs",
-    "collections",
-    "services",
-    "agendaEvents",
-  ]);
+test("studio seeds only the library resources it reads", () => {
+  assert.deepEqual(resolveDemoResources("studio"), ["folders", "songs", "collections"]);
+  assert.ok(!resolveDemoResources("studio").includes("services"));
+  assert.ok(!resolveDemoResources("studio").includes("agendaEvents"));
 });
 
 test("resource resolution deduplicates extras and exposes landing paths", () => {
@@ -31,9 +32,11 @@ test("resource resolution deduplicates extras and exposes landing paths", () => 
     "songs",
     "services",
     "agendaEvents",
+    "responsibilityDefinitions",
     "folders",
   ]);
   assert.equal(getDemoAppConfig("planning").landingPath, "calendar");
   assert.equal(getDemoAppConfig("studio").landingPath, "folders");
-  assert.ok(DEMO_APP_CONFIGS.studio.resources.length > DEMO_APP_CONFIGS.planning.resources.length);
+  assert.ok(DEMO_APP_CONFIGS.studio.resources.includes("collections"));
+  assert.ok(DEMO_APP_CONFIGS.planning.resources.includes("services"));
 });

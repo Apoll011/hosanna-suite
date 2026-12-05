@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from "react";
-import type { ResponsibilityCategory } from "../../types";
 import { useWorkspaceDataBindings } from "../context";
 
 export interface OrgServicesSettings {
   sermonDuration: number;
   songDuration: number;
   usualStartTime: string;
+  defaultEventType?: string;
   showNotes: boolean;
   showServiceDuration: boolean;
   autoSave: boolean;
@@ -18,14 +18,12 @@ export interface OrgGeneralSettings {
   weekStartsOn: number;
 }
 
-export interface OrgAgendaSettings {
-  responsibilityCategories: ResponsibilityCategory[];
-}
-
 export interface OrgSettings {
   general: OrgGeneralSettings;
   services: OrgServicesSettings;
-  agenda: OrgAgendaSettings;
+  agenda: {
+    eventTypes?: string[];
+  };
 }
 
 interface OrgMetadataStructure {
@@ -34,27 +32,18 @@ interface OrgMetadataStructure {
     services?: {
       defaultDurations?: { sermon?: number; song?: number };
       usualStartTime?: string;
+      defaultEventType?: string;
       showNotes?: boolean;
       showServiceDuration?: boolean;
       autoSave?: boolean;
     };
     agenda?: {
-      responsibilityCategories?: ResponsibilityCategory[];
+      eventTypes?: unknown;
     };
     [key: string]: unknown;
   };
   [key: string]: unknown;
 }
-
-export const DEFAULT_RESPONSIBILITY_CATEGORIES: ResponsibilityCategory[] = [
-  { id: "leader", label: "Líder do Culto", icon: "mic", color: "amber" },
-  { id: "musicians", label: "Músicos", icon: "music", color: "violet" },
-  { id: "sound", label: "Som", icon: "volume", color: "sky" },
-  { id: "lighting", label: "Iluminação", icon: "light", color: "rose" },
-  { id: "projection", label: "Projeção", icon: "monitor", color: "cyan" },
-  { id: "preacher", label: "Pregador", icon: "book", color: "indigo" },
-  { id: "welcome", label: "Bem-vindos", icon: "heart", color: "emerald" },
-];
 
 export const DEFAULT_ORG_SETTINGS: OrgSettings = {
   general: {
@@ -70,9 +59,7 @@ export const DEFAULT_ORG_SETTINGS: OrgSettings = {
     showServiceDuration: true,
     autoSave: true,
   },
-  agenda: {
-    responsibilityCategories: DEFAULT_RESPONSIBILITY_CATEGORIES,
-  },
+  agenda: {},
 };
 
 export function normalizeUsualStartTime(value: unknown, fallback = "10:00"): string {
@@ -90,7 +77,7 @@ function parseOrgSettings(metadata: OrgMetadataStructure): OrgSettings {
   const g = s.general || {};
   const svc = s.services || {};
   const dur = svc.defaultDurations || {};
-  const agenda = s.agenda || {};
+  const eventTypes = s.agenda?.eventTypes;
 
   return {
     general: {
@@ -105,14 +92,19 @@ function parseOrgSettings(metadata: OrgMetadataStructure): OrgSettings {
         svc.usualStartTime,
         DEFAULT_ORG_SETTINGS.services.usualStartTime,
       ),
+      ...(typeof svc.defaultEventType === "string"
+        ? { defaultEventType: svc.defaultEventType }
+        : {}),
       showNotes: svc.showNotes ?? DEFAULT_ORG_SETTINGS.services.showNotes,
       showServiceDuration:
         svc.showServiceDuration ?? DEFAULT_ORG_SETTINGS.services.showServiceDuration,
       autoSave: svc.autoSave ?? DEFAULT_ORG_SETTINGS.services.autoSave,
     },
     agenda: {
-      responsibilityCategories:
-        agenda.responsibilityCategories ?? DEFAULT_ORG_SETTINGS.agenda.responsibilityCategories,
+      ...(Array.isArray(eventTypes) &&
+      eventTypes.every((eventType) => typeof eventType === "string")
+        ? { eventTypes }
+        : {}),
     },
   };
 }
@@ -130,8 +122,6 @@ export interface UseOrgSettingsReturn {
   set: (next: OrgSettings) => void;
   reset: () => void;
   save: () => Promise<void>;
-  addResponsibilityCategory: (category: Omit<ResponsibilityCategory, "id">) => void;
-  removeResponsibilityCategory: (id: string) => void;
 }
 
 export function useOrgSettings(): UseOrgSettingsReturn {
@@ -172,27 +162,6 @@ export function useOrgSettings(): UseOrgSettingsReturn {
 
   const reset = () => setSettings(savedSettings);
 
-  const addResponsibilityCategory = (category: Omit<ResponsibilityCategory, "id">) => {
-    const id = `cat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setSettings((prev) => ({
-      ...prev,
-      agenda: {
-        ...prev.agenda,
-        responsibilityCategories: [...prev.agenda.responsibilityCategories, { ...category, id }],
-      },
-    }));
-  };
-
-  const removeResponsibilityCategory = (id: string) => {
-    setSettings((prev) => ({
-      ...prev,
-      agenda: {
-        ...prev.agenda,
-        responsibilityCategories: prev.agenda.responsibilityCategories.filter((c) => c.id !== id),
-      },
-    }));
-  };
-
   const save = async () => {
     if (!organization) return;
     if (!updateOrganizationMetadata) {
@@ -219,13 +188,18 @@ export function useOrgSettings(): UseOrgSettingsReturn {
               song: settings.services.songDuration,
             },
             usualStartTime: normalizeUsualStartTime(settings.services.usualStartTime),
+            ...(settings.services.defaultEventType !== undefined
+              ? { defaultEventType: settings.services.defaultEventType }
+              : {}),
             showNotes: settings.services.showNotes,
             showServiceDuration: settings.services.showServiceDuration,
             autoSave: settings.services.autoSave,
           },
           agenda: {
             ...currentMetadata.settings?.agenda,
-            responsibilityCategories: settings.agenda.responsibilityCategories,
+            ...(settings.agenda.eventTypes !== undefined
+              ? { eventTypes: settings.agenda.eventTypes }
+              : {}),
           },
         },
       });
@@ -245,7 +219,5 @@ export function useOrgSettings(): UseOrgSettingsReturn {
     set,
     reset,
     save,
-    addResponsibilityCategory,
-    removeResponsibilityCategory,
   };
 }

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
-import { Calendar, Folder as FolderIcon, Music } from "lucide-react";
+import { Folder as FolderIcon, Music } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CommandAction } from "../command-palette.types";
 import { useCommandPalette } from "../contexts/CommandPaletteContext";
-import { Folder, Service, Song } from "@hosanna/workspace-data/types";
+import { Folder, Song } from "@hosanna/workspace-data/types";
 
 interface UseRxDbSearchProps {
   slugPrefix: string;
@@ -12,7 +12,6 @@ interface UseRxDbSearchProps {
   isDataLoading?: boolean;
   searchSongsDb: (query: string) => Promise<Song[]>;
   searchFoldersDb: (query: string) => Promise<Folder[]>;
-  searchServicesDb: (query: string) => Promise<Service[]>;
   getFolderPathString: (parentId?: string | null) => string;
 }
 
@@ -22,12 +21,11 @@ export function useRxDbSearch({
   isDataLoading = false,
   searchSongsDb,
   searchFoldersDb,
-  searchServicesDb,
   getFolderPathString,
 }: UseRxDbSearchProps) {
   const { searchQuery, registerDynamicActions, unregisterDynamicActions, closePalette } =
     useCommandPalette();
-  const { t, tc, locale } = useI18n();
+  const { t, tc } = useI18n();
   const [isDebouncing, setIsDebouncing] = useState(false);
   const trimmed = searchQuery.trim();
   const [prevTrimmed, setPrevTrimmed] = useState(trimmed);
@@ -46,10 +44,9 @@ export function useRxDbSearch({
 
     const timer = setTimeout(async () => {
       try {
-        const [songs, folders, services] = await Promise.all([
+        const [songs, folders] = await Promise.all([
           searchSongsDb(trimmed),
           searchFoldersDb(trimmed),
-          searchServicesDb(trimmed),
         ]);
 
         if (!isSubscribed) return;
@@ -87,21 +84,6 @@ export function useRxDbSearch({
           });
         });
 
-        services.forEach((srv) => {
-          results.push({
-            id: `service-${srv.id}`,
-            name: srv.name,
-            subtitle: new Date(srv.date).toLocaleDateString(locale),
-            keywords: `${srv.name} culto reuniao plano`,
-            section: t("common.services"),
-            icon: <Calendar className="w-4 h-4 text-emerald-500" />,
-            perform: () => {
-              navigate(`${slugPrefix}/services/${srv.id}`);
-              closePalette();
-            },
-          });
-        });
-
         registerDynamicActions("rxdb-results", results);
       } catch (err) {
         console.error("Erro na pesquisa:", err);
@@ -118,7 +100,6 @@ export function useRxDbSearch({
     searchQuery,
     searchSongsDb,
     searchFoldersDb,
-    searchServicesDb,
     slugPrefix,
     navigate,
     getFolderPathString,
@@ -128,7 +109,6 @@ export function useRxDbSearch({
     trimmed,
     t,
     tc,
-    locale,
   ]);
 
   return {

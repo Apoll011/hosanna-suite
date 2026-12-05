@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { FC, MemoExoticComponent, ReactElement } from "react";
-import { Badge, type BadgeProps } from "../src/Badge.js";
-import { Button, type ButtonProps } from "../src/Button.js";
-import { EmptyState } from "../src/EmptyState.js";
-import { SuiteAppIcon } from "../src/SuiteAppIcon.js";
-import { Spinner, type SpinnerProps } from "../src/Spinner.js";
+import { Badge, type BadgeProps } from "../src/primitives/Badge.js";
+import { Button, type ButtonProps } from "../src/primitives/Button.js";
+import { EmptyState } from "../src/primitives/EmptyState.js";
+import { SuiteAppIcon } from "../src/suite/SuiteAppIcon.js";
+import { Spinner, type SpinnerProps } from "../src/primitives/Spinner.js";
 
 function renderComponent<P>(component: FC<P> | MemoExoticComponent<FC<P>>, props: P): ReactElement {
   const render = "type" in component ? (component as MemoExoticComponent<FC<P>>).type : component;

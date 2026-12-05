@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import { InvitationStatus } from "better-auth/plugins/organization";
 import React, {
   createContext,
@@ -77,19 +76,6 @@ export type Organization = {
         locale?: string;
         timezone?: string;
         weekStartsOn?: number;
-      };
-      services?: {
-        defaultDurations?: {
-          sermon?: number;
-          song?: number;
-        };
-        usualStartTime?: string;
-        showNotes?: boolean;
-        showServiceDuration?: boolean;
-        autoSave?: boolean;
-      };
-      agenda?: {
-        responsibilityCategories?: ResponsibilityCategory[];
       };
       appearance?: {
         accentColor?: string;

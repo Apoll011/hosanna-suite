@@ -22,6 +22,8 @@
 import { Prisma } from "@hosanna/db";
 import { v4 as uuid } from "uuid";
 import { prisma, type OrgScopedPrisma, type OrgScopedTx } from "../database/prisma.js";
+import { AppError } from "../utils/errors.js";
+import { parseServiceDate, toServiceDateKey } from "../utils/serviceDate.js";
 import { syncCache } from "./syncCache.service.js";
 
 const MAX_LIMIT = 2000;
@@ -63,7 +65,7 @@ export interface PushRequest<T> {
 }
 
 export type ReplicatedCollection =
-  "songs" | "folders" | "collections" | "services" | "agendaEvents";
+  "songs" | "folders" | "collections" | "services" | "agendaEvents" | "responsibilityDefinitions";
 
 export const ALL_COLLECTIONS: readonly ReplicatedCollection[] = [
   "songs",
@@ -71,6 +73,7 @@ export const ALL_COLLECTIONS: readonly ReplicatedCollection[] = [
   "collections",
   "services",
   "agendaEvents",
+  "responsibilityDefinitions",
 ] as const;
 
 const DELEGATE_BY_COLLECTION = {
@@ -79,6 +82,7 @@ const DELEGATE_BY_COLLECTION = {
   collections: "collection",
   services: "service",
   agendaEvents: "agendaEvent",
+  responsibilityDefinitions: "responsibilityDefinition",
 } as const;
 
 const DEFAULT_REMINDER = Object.freeze({ enabled: false, label: "" });
@@ -89,6 +93,15 @@ function parseDate(value: unknown): Date | null {
   if (value instanceof Date) return isNaN(value.getTime()) ? null : value;
   const d = new Date(value as string | number);
   return isNaN(d.getTime()) ? null : d;
+}
+
+function parseServiceDateOrNull(value: unknown): Date | null {
+  if (!value) return null;
+  try {
+    return parseServiceDate(value as Date | string);
+  } catch {
+    return null;
+  }
 }
 
 function defaultPurgeAt(): Date {
@@ -180,10 +193,11 @@ function toWireService(doc: any): any {
   return {
     id: doc.id,
     name: doc.name,
-    date: doc.date instanceof Date ? doc.date.toISOString() : doc.date,
+    date: toServiceDateKey(doc.date),
     notes: doc.notes ?? "",
     elements: doc.elements ?? [],
     archived: Boolean(doc.archived),
+    draft: Boolean(doc.draft),
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
     updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
     purgeAt: doc.purgeAt instanceof Date ? doc.purgeAt.toISOString() : (doc.purgeAt ?? null),
@@ -214,6 +228,33 @@ function toWireAgendaEvent(doc: any): any {
   };
 }
 
+function toWireResponsibilityDefinition(doc: any): any {
+  return {
+    id: doc.id,
+    label: doc.label,
+    icon: doc.icon,
+    color: doc.color,
+    description: doc.description ?? null,
+    instructions: doc.instructions ?? null,
+    sortOrder: doc.sortOrder,
+    teamIds: Array.isArray(doc.teamIds) ? doc.teamIds : [],
+    memberIds: Array.isArray(doc.memberIds) ? doc.memberIds : [],
+    strategy: doc.strategy ?? "manual",
+    strategyConfig:
+      doc.strategyConfig && typeof doc.strategyConfig === "object" ? doc.strategyConfig : {},
+    assignmentRules:
+      doc.assignmentRules && typeof doc.assignmentRules === "object"
+        ? doc.assignmentRules
+        : { version: 1, rules: [] },
+    archivedAt:
+      doc.archivedAt instanceof Date ? doc.archivedAt.toISOString() : (doc.archivedAt ?? null),
+    createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
+    isDeleted: false,
+    _deleted: false,
+  };
+}
+
 export function toWireDoc(
   doc: any,
   collection: ReplicatedCollection,
@@ -230,6 +271,8 @@ export function toWireDoc(
       return toWireService(doc);
     case "agendaEvents":
       return toWireAgendaEvent(doc);
+    case "responsibilityDefinitions":
+      return toWireResponsibilityDefinition(doc);
   }
 }
 
@@ -1039,11 +1082,15 @@ async function pushServices(
       } else {
         const serviceData: Record<string, unknown> = {};
         if (doc.name !== undefined) serviceData.name = doc.name;
-        if (doc.date !== undefined) serviceData.date = parseDate(doc.date);
+        if (doc.date !== undefined) {
+          const date = parseServiceDateOrNull(doc.date);
+          if (date) serviceData.date = date;
+        }
         if (doc.notes !== undefined) serviceData.notes = doc.notes;
         if (doc.elements !== undefined && Array.isArray(doc.elements))
           serviceData.elements = doc.elements;
         if (doc.archived !== undefined) serviceData.archived = Boolean(doc.archived);
+        if (doc.draft !== undefined) serviceData.draft = Boolean(doc.draft);
         applyTrashFields(serviceData, doc);
         assignClientTimestamps(serviceData, doc);
 
@@ -1060,10 +1107,11 @@ async function pushServices(
       const createData: Record<string, unknown> = {
         id: newId,
         name: doc.name,
-        date: parseDate(doc.date) ?? new Date(),
+        date: parseServiceDateOrNull(doc.date) ?? new Date(),
         notes: doc.notes ?? "",
         elements: Array.isArray(doc.elements) ? doc.elements : [],
         archived: Boolean(doc.archived),
+        draft: doc.draft === undefined ? true : Boolean(doc.draft),
         deleted: Boolean(doc.isDeleted),
         purgeAt: doc.isDeleted
           ? (parseDate(doc.purgeAt) ?? defaultPurgeAt())
@@ -1229,6 +1277,11 @@ const pushHandlers: Record<
   collections: pushCollections,
   services: pushServices,
   agendaEvents: pushAgendaEvents,
+  responsibilityDefinitions: async () => {
+    throw AppError.badRequest(
+      "Responsibility definitions are managed through the /responsibilities API, not replication push.",
+    );
+  },
 };
 
 export class ReplicationService {

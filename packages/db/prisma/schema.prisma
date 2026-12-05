@@ -214,6 +214,42 @@ model AgendaReminderDispatch {
   @@map("agenda_reminder_dispatches")
 }
 
+/// Organization-defined responsibility slot for agenda events.
+///
+/// The pool is stored as id arrays because it is configuration, not a row with
+/// per-link metadata. The resolver filters ids that no longer exist in the
+/// organization directory, which is also required for offline caches.
+model ResponsibilityDefinition {
+  id String @id @default(uuid())
+
+  orgId String
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  label        String
+  icon         String  @default("mic")
+  color        String  @default("amber")
+  description  String? @db.Text
+  instructions String? @db.Text
+
+  sortOrder Int @default(0)
+
+  teamIds   String[] @default([])
+  memberIds String[] @default([])
+
+  /// manual | all | rotate
+  strategy       String @default("manual")
+  strategyConfig Json   @default("{}")
+  assignmentRules Json  @default("{\"version\":1,\"rules\":[]}")
+
+  archivedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId, archivedAt, sortOrder])
+  @@map("responsibility_definitions")
+}
+
 model Service {
   id String @id @default(uuid())
 
@@ -229,6 +265,7 @@ model Service {
   updatedAt DateTime @updatedAt
 
   archived               Boolean                 @default(false)
+  draft                  Boolean                 @default(true)
   deleted                Boolean                 @default(false) @map("_deleted")
   purgeAt                DateTime?               @map("purge_at")
   serviceSongAnnotations ServiceSongAnnotation[]
@@ -453,6 +490,7 @@ model Organization {
   songs                  Song[]
   services               Service[]
   agendaEvents           AgendaEvent[]
+  responsibilityDefinitions ResponsibilityDefinition[]
   serviceSongAnnotations ServiceSongAnnotation[]
   serviceNotes           ServiceNote[]
   aiConfig               OrgAiConfig?

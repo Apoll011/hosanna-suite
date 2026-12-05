@@ -26,6 +26,7 @@ import {
   addYears,
   isSameYear,
   isWithinInterval,
+  type Day,
   type Locale,
 } from "date-fns";
 
@@ -54,9 +55,13 @@ export function getEventColor(event: AgendaEvent): TEventColor {
 
 // ================ Header helper functions ================ //
 
-export function rangeText(view: TCalendarView, date: Date, locale?: Locale) {
+export function rangeText(view: TCalendarView, date: Date, locale?: Locale, weekStartsOn?: number) {
   const formatString = "PP";
   const formatDate = (value: Date) => format(value, formatString, locale ? { locale } : undefined);
+  const weekOptions =
+    locale || weekStartsOn !== undefined
+      ? { locale, weekStartsOn: weekStartsOn as Day | undefined }
+      : undefined;
   let start: Date;
   let end: Date;
 
@@ -74,8 +79,8 @@ export function rangeText(view: TCalendarView, date: Date, locale?: Locale) {
       end = endOfMonth(date);
       break;
     case "week":
-      start = startOfWeek(date, locale ? { locale } : undefined);
-      end = endOfWeek(date, locale ? { locale } : undefined);
+      start = startOfWeek(date, weekOptions);
+      end = endOfWeek(date, weekOptions);
       break;
     case "day":
       return formatDate(date);
@@ -107,12 +112,17 @@ export function getEventsCount(
   date: Date,
   view: TCalendarView,
   locale?: Locale,
+  weekStartsOn?: number,
 ): number {
+  const weekOptions =
+    locale || weekStartsOn !== undefined
+      ? { locale, weekStartsOn: weekStartsOn as Day | undefined }
+      : undefined;
   const compareFns = {
     agenda: isSameMonth,
     year: isSameYear,
     day: isSameDay,
-    week: (a: Date, b: Date) => isSameWeek(a, b, locale ? { locale } : undefined),
+    week: (a: Date, b: Date) => isSameWeek(a, b, weekOptions),
     month: isSameMonth,
   };
 

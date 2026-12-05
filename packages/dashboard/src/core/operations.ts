@@ -24,6 +24,7 @@ export function addWidget(
           ...(definition.config?.defaults
             ? { config: structuredClone(definition.config.defaults) }
             : {}),
+          ...(definition.defaultData ? { data: structuredClone(definition.defaultData) } : {}),
         },
       ],
     },

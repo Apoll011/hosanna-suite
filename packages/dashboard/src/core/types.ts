@@ -33,6 +33,7 @@ export type WidgetDefinition = {
   group?: string;
   searchPatterns?: readonly string[];
   config?: WidgetConfigDefinition;
+  defaultData?: Record<string, unknown>;
 };
 export type WidgetInstance = {
   instanceId: string;
@@ -43,6 +44,7 @@ export type WidgetInstance = {
   h: number;
   config?: Record<string, unknown>;
   configVersion?: number;
+  data?: Record<string, unknown>;
   [extra: string]: unknown;
 };
 export type DashboardLayout = {

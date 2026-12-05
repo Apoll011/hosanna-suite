@@ -37,20 +37,6 @@ export const PRODUCT_TOUR_BLOCKS: TourBlockDefinition[] = [
     align: "start",
   },
   {
-    id: "nav.services",
-    element: "[data-tour='nav-services']",
-    requireAll: ["service.access"],
-    side: "right",
-    align: "start",
-  },
-  {
-    id: "nav.agenda",
-    element: "[data-tour='nav-agenda']",
-    requireAll: ["agenda.access"],
-    side: "right",
-    align: "start",
-  },
-  {
     id: "toolbar.search",
     element: "[data-tour='toolbar-search']",
     side: "bottom",
@@ -59,14 +45,7 @@ export const PRODUCT_TOUR_BLOCKS: TourBlockDefinition[] = [
   {
     id: "toolbar.create",
     element: "[data-tour='toolbar-create']",
-    requireAny: [
-      "song.create",
-      "folder.create",
-      "service.create",
-      "collection.create",
-      "agenda.create",
-      "song.import",
-    ],
+    requireAny: ["song.create", "folder.create", "collection.create", "song.import"],
     side: "bottom",
     align: "end",
   },

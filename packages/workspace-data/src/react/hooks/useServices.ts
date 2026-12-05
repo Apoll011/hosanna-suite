@@ -7,6 +7,17 @@ import { useWorkspaceDataBindings } from "../context";
 const cachedServicesMap: Map<string, Service[]> = new Map();
 const cachedSingleServices: Map<string, Service> = new Map();
 
+function serviceDateKey(value: string | undefined): string | undefined {
+  return value ? value.slice(0, 10) : undefined;
+}
+
+function todayDateKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate(),
+  ).padStart(2, "0")}`;
+}
+
 export function useServices(includeArchived: boolean = false) {
   const { showToast, t } = useWorkspaceDataBindings();
   const cacheKey = includeArchived ? "archived_included" : "active_only";
@@ -66,16 +77,18 @@ export function useServices(includeArchived: boolean = false) {
     async (data: Partial<Service>) => {
       setIsCreating(true);
       try {
-        validateServiceRules(data);
+        const date = serviceDateKey(data.date) ?? todayDateKey();
+        validateServiceRules({ ...data, date });
         const db = await getDatabase();
         const now = new Date().toISOString();
         const newService = {
           id: data.id || crypto.randomUUID(),
           name: data.name!.trim(),
-          date: data.date || now,
+          date,
           notes: data.notes ?? null,
           elements: data.elements || [],
           archived: !!data.archived,
+          draft: data.draft ?? true,
           createdAt: data.createdAt || now,
           updatedAt: now,
           _deleted: false,
@@ -103,39 +116,45 @@ export function useServices(includeArchived: boolean = false) {
   );
 
   const updateService = useCallback(
-    async ({ id, data }: { id: string; data: Partial<Service> }) => {
+    async (
+      { id, data }: { id: string; data: Partial<Service> },
+      options: { silent?: boolean } = {},
+    ) => {
       setIsUpdating(true);
       try {
-        validateServiceRules(data, { partial: true });
+        const date = serviceDateKey(data.date);
+        const patch = date ? { ...data, date } : data;
+        validateServiceRules(patch, { partial: true });
         const db = await getDatabase();
         const doc = await db.services.findOne(id).exec();
         const now = new Date().toISOString();
 
         if (doc) {
           await doc.patch({
-            ...data,
-            name: data.name !== undefined ? data.name.trim() : doc.name,
+            ...patch,
+            name: patch.name !== undefined ? patch.name.trim() : doc.name,
             updatedAt: now,
             _deleted: false,
           });
           const updated = doc.toJSON() as Service;
-          showToast(t("hooks.services.updated"), "success");
+          if (!options.silent) showToast(t("hooks.services.updated"), "success");
           return updated;
         } else {
           const newDoc = await db.services.upsert({
             id,
-            name: (data.name || t("forms.untitled")).trim(),
-            date: data.date || now,
-            notes: data.notes ?? null,
-            elements: data.elements || [],
-            archived: !!data.archived,
-            createdAt: data.createdAt || now,
+            name: (patch.name || t("forms.untitled")).trim(),
+            date: patch.date || todayDateKey(),
+            notes: patch.notes ?? null,
+            elements: patch.elements || [],
+            archived: !!patch.archived,
+            draft: patch.draft ?? false,
+            createdAt: patch.createdAt || now,
             updatedAt: now,
             _deleted: false,
-            ...data,
+            ...patch,
           });
           const result = newDoc.toJSON() as Service;
-          showToast(t("hooks.services.updated"), "success");
+          if (!options.silent) showToast(t("hooks.services.updated"), "success");
           return result;
         }
       } catch (err: unknown) {

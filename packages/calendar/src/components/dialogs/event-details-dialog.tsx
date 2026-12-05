@@ -27,8 +27,14 @@ export function EventDetailsDialog({ event, children }: IProps) {
   const startDate = getEventStart(event);
   const endDate = getEventEnd(event);
 
+  const firstAssignee = event.responsibilities?.[0]?.assignees?.[0];
   const userName =
-    event.user?.name || (event.responsibilities?.[0]?.assignees?.[0]?.name ?? "No assignee");
+    event.user?.name ||
+    (firstAssignee?.type === "external"
+      ? firstAssignee.name
+      : firstAssignee?.type === "member"
+        ? firstAssignee.memberId
+        : "No assignee");
 
   return (
     <Dialog>

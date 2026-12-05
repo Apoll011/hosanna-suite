@@ -3,19 +3,20 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { ActivityTab } from "@/src/components/analytics/ActivityTab";
 import { LibraryHealthTab } from "@/src/components/analytics/LibraryHealthTab";
-import { SetlistInsightsTab } from "@/src/components/analytics/SetlistInsightsTab";
+import { RepertoireTab } from "@/src/components/analytics/RepertoireTab";
 import { UsageOverviewTab } from "@/src/components/analytics/UsageOverviewTab";
 import { useI18n } from "@/src/lib/i18n";
 import { PageHeader, Tabs, useCan } from "@hosanna/ui";
 
-import { Gauge, HeartPulse, ListMusic } from "lucide-react";
+import { CalendarClock, Gauge, HeartPulse, ListMusic } from "lucide-react";
 import React, { useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 
-type TabType = "usage" | "setlist" | "libraryHealth";
+type TabType = "usage" | "libraryHealth" | "repertoire" | "activity";
 
-const VALID_TABS: TabType[] = ["usage", "setlist", "libraryHealth"];
+const VALID_TABS: TabType[] = ["usage", "libraryHealth", "repertoire", "activity"];
 
 export const AnalyticsPage: React.FC = () => {
   const { t } = useI18n();
@@ -52,14 +53,19 @@ export const AnalyticsPage: React.FC = () => {
       icon: <Gauge className="w-4 h-4" />,
     },
     {
-      id: "setlist",
-      label: t("analytics.tabs.setlist"),
-      icon: <ListMusic className="w-4 h-4" />,
-    },
-    {
       id: "libraryHealth",
       label: t("analytics.tabs.libraryHealth"),
       icon: <HeartPulse className="w-4 h-4" />,
+    },
+    {
+      id: "repertoire",
+      label: t("analytics.tabs.repertoire"),
+      icon: <ListMusic className="w-4 h-4" />,
+    },
+    {
+      id: "activity",
+      label: t("analytics.tabs.activity"),
+      icon: <CalendarClock className="w-4 h-4" />,
     },
   ];
 
@@ -83,8 +89,9 @@ export const AnalyticsPage: React.FC = () => {
 
         <div className="pt-2 pb-12">
           <UsageOverviewTab active={activeTab === "usage"} />
-          <SetlistInsightsTab active={activeTab === "setlist"} />
           <LibraryHealthTab active={activeTab === "libraryHealth"} />
+          <RepertoireTab active={activeTab === "repertoire"} />
+          <ActivityTab active={activeTab === "activity"} />
         </div>
       </div>
     </div>

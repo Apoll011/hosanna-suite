@@ -23,6 +23,7 @@ export type SuiteAppBrandTokens = {
   accentOnDark: string;
   accentOnDarkSoft: string;
   accentOnDarkPressed: string;
+  onDarkText: string;
 };
 
 function clampByte(n: number): number {
@@ -81,6 +82,7 @@ export function brandTokensFromAccent(accent: string): SuiteAppBrandTokens {
     accentOnDark: toHex(...onDark),
     accentOnDarkSoft: toHex(...onDarkSoft),
     accentOnDarkPressed: toHex(...onDarkPressed),
+    onDarkText: "#0b0d12",
   };
 }
 
@@ -97,6 +99,10 @@ export function getSuiteAppBrandTokens(id: SuiteAppId): SuiteAppBrandTokens {
     accentDark: normalizeHex(app.palette.dark),
     accentBright: normalizeHex(app.palette.bright),
     accentSoft: normalizeHex(app.palette.container),
+    accentOnDark: normalizeHex(app.palette.onDark ?? tokens.accentOnDark),
+    accentOnDarkPressed: normalizeHex(app.palette.onDarkPressed ?? tokens.accentOnDarkPressed),
+    accentOnDarkSoft: normalizeHex(app.palette.onDarkContainer ?? tokens.accentOnDarkSoft),
+    onDarkText: normalizeHex(app.palette.onDarkText ?? tokens.onDarkText),
   };
 }
 
@@ -120,6 +126,7 @@ export function suiteAppAccentDarkCssVars(id: SuiteAppId): Record<string, string
     "--m3-primary": t.accentOnDark,
     "--m3-primary-dark": t.accentOnDarkPressed,
     "--m3-primary-light": t.accentOnDarkSoft,
+    "--m3-on-primary": t.onDarkText,
   };
 }
 

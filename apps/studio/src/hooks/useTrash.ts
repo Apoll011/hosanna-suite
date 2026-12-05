@@ -4,12 +4,12 @@
  */
 
 import { useEffect, useState } from "react";
-import { useAgenda, useFolders, useServices, useSongs } from "@hosanna/workspace-data/react";
+import { useCollectionsData, useFolders, useSongs } from "@hosanna/workspace-data/react";
 import { getDatabase } from "@hosanna/workspace-data/db";
 
 export interface TrashItem {
   id: string;
-  type: "folder" | "song" | "service" | "agenda";
+  type: "folder" | "song" | "collection";
   name: string;
   updatedAt: string;
   purgeAt: string | null;
@@ -18,8 +18,7 @@ export interface TrashItem {
 let cachedTrashMap = {
   folders: [] as TrashItem[],
   songs: [] as TrashItem[],
-  services: [] as TrashItem[],
-  agendaEvents: [] as TrashItem[],
+  collections: [] as TrashItem[],
 };
 let isTrashCached = false;
 
@@ -27,19 +26,13 @@ export function invalidateTrashCache(): void {
   cachedTrashMap = {
     folders: [],
     songs: [],
-    services: [],
-    agendaEvents: [],
+    collections: [],
   };
   isTrashCached = false;
 }
 
 function getCombinedTrashItems(): TrashItem[] {
-  return [
-    ...cachedTrashMap.folders,
-    ...cachedTrashMap.songs,
-    ...cachedTrashMap.services,
-    ...cachedTrashMap.agendaEvents,
-  ];
+  return [...cachedTrashMap.folders, ...cachedTrashMap.songs, ...cachedTrashMap.collections];
 }
 
 export function useTrash() {
@@ -50,8 +43,7 @@ export function useTrash() {
 
   const { restoreFolder, isRestoring: isRestoringFolder } = useFolders();
   const { restoreSong, isRestoring: isRestoringSong } = useSongs();
-  const { restoreService, isRestoring: isRestoringService } = useServices();
-  const { restoreEvent, isRestoring: isRestoringEvent } = useAgenda();
+  const { restoreCollection, isRestoring: isRestoringCollection } = useCollectionsData();
 
   useEffect(() => {
     let isSubscribed = true;
@@ -63,16 +55,14 @@ export function useTrash() {
 
       let receivedFolders = isTrashCached;
       let receivedSongs = isTrashCached;
-      let receivedServices = isTrashCached;
-      let receivedAgendaEvents = isTrashCached;
+      let receivedCollections = isTrashCached;
 
       const emit = () => {
-        if (!receivedFolders || !receivedSongs || !receivedServices || !receivedAgendaEvents) {
+        if (!receivedFolders || !receivedSongs || !receivedCollections) {
           return;
         }
         isTrashCached = true;
-        const allItems = getCombinedTrashItems();
-        setItems(allItems);
+        setItems(getCombinedTrashItems());
         setIsLoading(false);
       };
 
@@ -107,31 +97,16 @@ export function useTrash() {
       );
 
       subs.push(
-        db.services.find({ selector: { isDeleted: true } }).$.subscribe((docs) => {
+        db.collections.find({ selector: { isDeleted: true } }).$.subscribe((docs) => {
           if (!isSubscribed) return;
-          cachedTrashMap.services = docs.map((d) => ({
+          cachedTrashMap.collections = docs.map((d) => ({
             id: d.id,
-            type: "service" as const,
+            type: "collection" as const,
             name: d.name,
             updatedAt: d.updatedAt,
             purgeAt: d.purgeAt ?? null,
           }));
-          receivedServices = true;
-          emit();
-        }),
-      );
-
-      subs.push(
-        db.agendaEvents.find({ selector: { isDeleted: true } }).$.subscribe((docs) => {
-          if (!isSubscribed) return;
-          cachedTrashMap.agendaEvents = docs.map((d) => ({
-            id: d.id,
-            type: "agenda" as const,
-            name: d.title,
-            updatedAt: d.updatedAt,
-            purgeAt: d.purgeAt ?? null,
-          }));
-          receivedAgendaEvents = true;
+          receivedCollections = true;
           emit();
         }),
       );
@@ -148,14 +123,13 @@ export function useTrash() {
   const restoreItem = async (item: TrashItem) => {
     if (item.type === "folder") await restoreFolder(item.id);
     else if (item.type === "song") await restoreSong(item.id);
-    else if (item.type === "service") await restoreService(item.id);
-    else await restoreEvent(item.id);
+    else await restoreCollection(item.id);
   };
 
   return {
     items,
     isLoading,
     restoreItem,
-    isRestoring: isRestoringFolder || isRestoringSong || isRestoringService || isRestoringEvent,
+    isRestoring: isRestoringFolder || isRestoringSong || isRestoringCollection,
   };
 }

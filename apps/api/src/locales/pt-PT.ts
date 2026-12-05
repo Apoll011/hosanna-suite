@@ -27,6 +27,8 @@ const ptPT = {
     song: "Esta música foi modificada por outra pessoa desde a última vez que a carregou.",
     folder: "Esta pasta foi modificada por outra pessoa desde a última vez que a carregou.",
     service: "Este culto foi modificado por outra pessoa desde a última vez que o carregou.",
+    responsibility:
+      "Esta responsabilidade foi modificada por outra pessoa desde a última vez que a carregou.",
   },
 
   // ── songs ───────────────────────────────────────────────────────────────
@@ -45,6 +47,10 @@ const ptPT = {
   // ── services ────────────────────────────────────────────────────────────
   service: {
     not_found: "O culto não existe.",
+  },
+
+  responsibility: {
+    not_found: "A responsabilidade não existe.",
   },
 
   // ── service notes ───────────────────────────────────────────────────────

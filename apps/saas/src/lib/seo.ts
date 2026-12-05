@@ -32,11 +32,17 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       "Why we built Hosanna: an open-source music songbook and live worship planning app for churches, started by two cousins on a worship team.",
     url: `${SITE_URL}/about`,
   },
-  "/chordpro": {
-    title: "ChordPro Guide | Hosanna Songbook",
+  "/docs": {
+    title: "Documentation | Hosanna",
     description:
-      "Learn ChordPro in Hosanna — the open format behind our music songbook app: chords, directives, grids, tabs, and editor shortcuts for worship teams.",
-    url: `${SITE_URL}/chordpro`,
+      "Practical Hosanna guides: ChordPro charts, keys, capo, shortcuts, validation, library, import and export for worship teams.",
+    url: `${SITE_URL}/docs`,
+  },
+  "/docs/chordpro": {
+    title: "ChordPro | Hosanna Docs",
+    description:
+      "Full ChordPro reference for Hosanna: every directive, sections, keys, capo, grids, tabs, shortcuts, linter messages, library and import/export.",
+    url: `${SITE_URL}/docs/chordpro`,
   },
   "/contact": {
     title: "Contact | Hosanna",

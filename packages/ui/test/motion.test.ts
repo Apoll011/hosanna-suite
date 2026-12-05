@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clamp, createSpring, stepSpring, tuneSpring } from "../src/motion";
+import { clamp, createSpring, stepSpring, tuneSpring } from "../src/utils/motion.js";
 
 test("spring values move toward their target", () => {
   const value = createSpring(0, 300, 23);

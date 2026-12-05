@@ -6,6 +6,7 @@
 export interface PlanningNavCountEvent {
   date: string;
   time: string;
+  linkedServiceId?: string | null;
   isDeleted?: boolean;
 }
 
@@ -17,7 +18,7 @@ export interface PlanningNavCountService {
 export interface PlanningNavCounts {
   /** Events starting in the current calendar month. */
   calendar: number;
-  /** Events starting now or later. */
+  /** Non-deleted standalone events. */
   events: number;
   /** Non-archived services. */
   services: number;
@@ -42,6 +43,10 @@ export function countUpcomingEvents(events: readonly PlanningNavCountEvent[], no
   }).length;
 }
 
+export function countActiveEvents(events: readonly PlanningNavCountEvent[]): number {
+  return events.filter((event) => !event.isDeleted && !event.linkedServiceId).length;
+}
+
 export function countActiveServices(services: readonly PlanningNavCountService[]): number {
   return services.filter((service) => !service.isDeleted && !service.archived).length;
 }
@@ -63,7 +68,7 @@ export function getPlanningNavCounts(
 ): PlanningNavCounts {
   return {
     calendar: countCalendarEvents(events, now),
-    events: countUpcomingEvents(events, now),
+    events: countActiveEvents(events),
     services: countActiveServices(services),
     trash: countTrash(services, events),
   };

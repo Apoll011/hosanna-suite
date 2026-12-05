@@ -1,8 +1,11 @@
 export const PLANNING_PAGE_PATHS = {
+  home: "home",
   calendar: "calendar",
   events: "events",
   services: "services",
+  analytics: "analytics",
   trash: "trash",
+  settings: "settings",
 } as const;
 
 export type PlanningPagePath = keyof typeof PLANNING_PAGE_PATHS;
@@ -12,5 +15,9 @@ export function planningPagePath(organizationSlug: string, page: PlanningPagePat
 }
 
 export function planningHomePath(organizationSlug: string): string {
-  return planningPagePath(organizationSlug, "calendar");
+  return planningPagePath(organizationSlug, "home");
+}
+
+export function planningEventPath(organizationSlug: string, eventId: string): string {
+  return `${planningPagePath(organizationSlug, "events")}/${eventId}`;
 }

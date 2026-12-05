@@ -1,33 +1,71 @@
 {
   "name": "@hosanna/ui",
-  "version": "2.4.0",
+  "version": "3.2.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Hosanna shared UI primitives for Studio, Planning, Auth, and SaaS",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     },
+    "./primitives": {
+      "types": "./src/primitives/index.ts",
+      "default": "./src/primitives/index.ts"
+    },
+    "./hooks": {
+      "types": "./src/hooks/index.ts",
+      "default": "./src/hooks/index.ts"
+    },
+    "./utils": {
+      "types": "./src/utils/index.ts",
+      "default": "./src/utils/index.ts"
+    },
+    "./motion": {
+      "types": "./src/utils/motion.ts",
+      "default": "./src/utils/motion.ts"
+    },
+    "./icons": {
+      "types": "./src/icons/index.ts",
+      "default": "./src/icons/index.ts"
+    },
+    "./command-palette": {
+      "types": "./src/command-palette/index.ts",
+      "default": "./src/command-palette/index.ts"
+    },
     "./permissions": {
       "types": "./src/permissions/index.ts",
       "default": "./src/permissions/index.ts"
     },
+    "./suite": {
+      "types": "./src/suite/index.ts",
+      "default": "./src/suite/index.ts"
+    },
+    "./settings": {
+      "types": "./src/settings/index.ts",
+      "default": "./src/settings/index.ts"
+    },
+    "./workspace": {
+      "types": "./src/workspace/index.ts",
+      "default": "./src/workspace/index.ts"
+    },
     "./notification-chat-box": {
-      "types": "./src/NotificationChatBox.tsx",
-      "default": "./src/NotificationChatBox.tsx"
+      "types": "./src/suite/NotificationChatBox.tsx",
+      "default": "./src/suite/NotificationChatBox.tsx"
     },
     "./spring-dropdown": {
-      "types": "./src/SpringDropdown.tsx",
-      "default": "./src/SpringDropdown.tsx"
+      "types": "./src/primitives/SpringDropdown.tsx",
+      "default": "./src/primitives/SpringDropdown.tsx"
     },
     "./css": {
-      "types": "./src/global.css.d.ts",
-      "default": "./src/global.css"
+      "types": "./src/styles/global.css.d.ts",
+      "default": "./src/styles/global.css"
     },
-    "./workspace.css": "./src/workspace.css"
+    "./workspace.css": "./src/styles/workspace.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -42,17 +80,20 @@
   "peerDependencies": {
     "@hosanna/auth": "workspace:*",
     "lucide-react": ">=0.400.0",
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@hosanna/auth": "workspace:*",
     "@hosanna/config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.32.0",
     "lucide-react": "^0.546.0",
     "react": "^19.2.0",
+    "react-dom": "^19.3.1",
     "tsx": "^4.23.15",
-    "typescript": "catalog:",
-    "eslint": "^9.32.0"
+    "typescript": "catalog:"
   }
 }

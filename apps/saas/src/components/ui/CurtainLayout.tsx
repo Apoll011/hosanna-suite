@@ -64,7 +64,7 @@ export function Footer() {
 
   const colProduct = [
     { label: t("landing.footer.features"), href: "/#features", isInternal: false },
-    { label: t("landing.footer.chordproGuide"), href: "/chordpro", isInternal: true },
+    { label: t("landing.footer.docs"), href: "/docs", isInternal: true },
     { label: t("landing.footer.pricing"), href: "/#pricing", isInternal: false },
     { label: t("landing.footer.downloadApp"), href: "/#mobile", isInternal: false },
     { label: t("landing.footer.openSource"), href: "/#open-source", isInternal: false },

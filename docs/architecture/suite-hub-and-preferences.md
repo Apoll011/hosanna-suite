@@ -44,7 +44,9 @@ Product copy for the grid / switcher lives in `@hosanna/i18n` under `suite.*`.
 
 @hosanna/dashboard is the reusable engine. Its core export owns serializable widget definitions, registry composition, layout normalization, defaults, configuration schemas, and persistence contracts without React or Hosanna application imports. The react export renders CSS Grid view mode and widget configuration. The gridstack export is loaded only when Auth enters desktop customization; Gridstack positions outer shells and React renders widget contents.
 
-Auth registers widgets separately from their renderers in apps/auth/components/dashboard/. Widget ownership is the suite app ID (auth or music), while the dashboard itself belongs to Auth. Registry entries for unimplemented or coming-soon apps stay unavailable until the suite catalog marks the owner live.
+Auth registers widgets separately from their renderers in apps/auth/components/dashboard/. Widget ownership is the suite app ID (auth or music), while the dashboard itself belongs to Auth. Registry entries for unimplemented or coming-soon apps stay unavailable until the suite catalog marks the owner live. The reusable `WidgetGallery` in `@hosanna/dashboard/react` provides the searchable, previewable widget picker to Auth and Planning; each host supplies its translations, eligible widgets, renderers, and preview context.
+
+On first use, Auth presents three curated dashboard starting layouts for the member's highest organization role (owner, admin, or member). Choosing one stores the resulting organization-scoped layout in the same home settings scope as later edits. An empty saved layout reopens this choice; existing non-empty layouts load unchanged and remain customizable.
 
 Layouts and favorites are stored in the registered apps.home personal-settings scope. Layouts are keyed by organization ID, normalized when loaded, and saved only when customization is committed. Layouts use a versioned 12-column desktop grid; mobile renders one column in stored vertical/horizontal order and uses keyboard controls instead of drag editing.
 

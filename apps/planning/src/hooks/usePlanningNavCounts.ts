@@ -72,6 +72,7 @@ export function usePlanningNavCounts(): PlanningNavCountsResult {
             events = docs.map((doc) => ({
               date: doc.date,
               time: doc.time,
+              linkedServiceId: doc.linkedServiceId,
               isDeleted: doc.isDeleted,
             }));
             emit();
