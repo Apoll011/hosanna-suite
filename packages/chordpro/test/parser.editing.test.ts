@@ -41,9 +41,9 @@ describe("authoring — realistic song bodies", () => {
       "[Am]Elevamos o teu [C]nome",
       "{end_of_bridge}",
       "",
-      "{start_of_outro: Final}",
+      "{start_of_part: Final}",
       "[G]Amém",
-      "{end_of_outro}",
+      "{end_of_part}",
     ].join("\n"),
   );
 
@@ -60,7 +60,7 @@ describe("authoring — realistic song bodies", () => {
   it("keeps the authored section order", () => {
     assert.deepEqual(
       song.sections.map((section) => section.type),
-      ["part", "verse", "comment", "chorus", "bridge", "outro"],
+      ["part", "verse", "comment", "chorus", "bridge", "part"],
     );
   });
 
@@ -258,6 +258,33 @@ describe("authoring — loose text and directive placement", () => {
     const song = parseChordPro("{comment: Chave: G}\n{title: A: B}");
     assert.equal(song.metadata.title, "A: B");
     assert.equal(song.sections[0].lines[0].type, "comment");
+  });
+});
+
+describe("authoring — transpose alias", () => {
+  it("maps {transpose} to the keyShift metadata", () => {
+    assert.equal(parseChordPro("{transpose: 2}").metadata.keyShift, "2");
+    assert.equal(parseChordPro("{transpose: -3}").metadata.keyShift, "-3");
+  });
+
+  it("is case-insensitive", () => {
+    assert.equal(parseChordPro("{Transpose: 4}").metadata.keyShift, "4");
+  });
+
+  it("keeps the last value when mixed with key_shift", () => {
+    assert.equal(parseChordPro("{transpose: 2}\n{key_shift: -1}").metadata.keyShift, "-1");
+    assert.equal(parseChordPro("{key_shift: -1}\n{transpose: 3}").metadata.keyShift, "3");
+  });
+
+  it("applies inside a version", () => {
+    const variant = parseChordProDocument(
+      "{transpose: 1}\n{start_of_version: Alt}\n{transpose: 5}\nx\n{end_of_version}",
+    ).variants[0];
+    assert.equal(variant.metadata.keyShift, "5");
+  });
+
+  it("ignores an empty transpose directive", () => {
+    assert.equal(parseChordPro("{transpose: }\nlyrics").metadata.keyShift, undefined);
   });
 });
 

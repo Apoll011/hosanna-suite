@@ -19,51 +19,21 @@ describe("formatter — named structural directives", () => {
     assert.deepEqual(result.warnings, []);
   });
 
-  it("recognizes refrain, lead, middle, and outro blocks without warnings", () => {
-    const content = [
-      "{start_of_refrain: R}",
-      "x",
-      "{end_of_refrain}",
-      "{start_of_lead: L}",
-      "x",
-      "{end_of_lead}",
-      "{start_of_middle: M}",
-      "x",
-      "{end_of_middle}",
-      "{start_of_outro: O}",
-      "x",
-      "{end_of_outro}",
-    ].join("\n");
-    const result = formatChordPro(content);
-    assert.deepEqual(result.warnings, []);
+  it("no longer recognizes outro, lead, refrain, or middle blocks", () => {
+    const result = formatChordPro(
+      [
+        "{start_of_outro: O}",
+        "{start_of_lead: L}",
+        "{start_of_refrain: R}",
+        "{start_of_middle: M}",
+      ].join("\n"),
+    );
     assert.equal(result.changed, false);
   });
 
-  it("expands the refrain, lead, middle, and outro aliases", () => {
-    const result = formatChordPro(
-      [
-        "{sor: R}",
-        "x",
-        "{eor}",
-        "{sol: L}",
-        "x",
-        "{eol}",
-        "{som: M}",
-        "x",
-        "{eom}",
-        "{soe: O}",
-        "x",
-        "{eoe}",
-      ].join("\n"),
-    );
-    assert.match(result.content, /\{start_of_refrain: R\}/);
-    assert.match(result.content, /\{end_of_refrain\}/);
-    assert.match(result.content, /\{start_of_lead: L\}/);
-    assert.match(result.content, /\{end_of_lead\}/);
-    assert.match(result.content, /\{start_of_middle: M\}/);
-    assert.match(result.content, /\{end_of_middle\}/);
-    assert.match(result.content, /\{start_of_outro: O\}/);
-    assert.match(result.content, /\{end_of_outro\}/);
+  it("expands the transpose alias to keyshift", () => {
+    const result = formatChordPro("{transpose: -2}");
+    assert.equal(result.content, "{keyshift: -2}");
     assert.deepEqual(result.warnings, []);
   });
 
@@ -91,8 +61,8 @@ describe("formatter — named structural directives", () => {
     assert.match(formatted.content, /\{end_of_version\}/);
   });
 
-  it("does not warn about unknown directives for the new blocks", () => {
-    const result = formatChordPro("{sop}\n{start_of_refrain}\n{soe}\n");
+  it("does not warn about unknown directives for part blocks", () => {
+    const result = formatChordPro("{sop}\n{eop}\n");
     assert.ok(!result.warnings.some((warning) => warning.type === "unknown_directive"));
   });
 });

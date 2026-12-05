@@ -19,8 +19,21 @@ Log of bugs surfaced while expanding package test coverage. Each entry records t
 ### `@hosanna/chordpro`: `start_of_part` was metadata instead of a section, so part titles never rendered
 
 - **Situation:** the linter already knew `start_of_part` / `sop` as structural blocks, but the parser had no aliases for them, so the directive was stored as `metadata.startOfPart` and the renderer had no part section to draw. Parts written inside versions therefore also disappeared from variant bodies.
-- **Fix:** add first-class `part`, `refrain`, `lead`, `middle`, and `outro` section types with their long and short directives, update capabilities, formatter aliases, and known directives, and render part sections with a visible title. Other named sections render through the existing labeled-section branch.
+- **Fix:** add `part` / `sop` / `eop` as first-class sections, update capabilities, formatter aliases, and known directives, and render part sections with a visible title.
 - **Guard:** `packages/chordpro/test/parser.structure.test.ts`, `test/parser.versions.deep.test.ts`, `test/renderer.test.ts`, and `test/formatter.structure.test.ts` cover parsing, labels, variant scoping, formatting, and rendered titles.
+- **Decision:** `start_of_outro`, `start_of_lead`, `start_of_refrain`, and `start_of_middle` stay unsupported. They are no longer first-class parser sections, editor snippets, formatter aliases, or saas documentation entries. Tests assert they fall back to generic metadata and that the formatter leaves them untouched.
+
+### `@hosanna/chordpro`: standalone comment boxes rendered as plain text
+
+- **Situation:** a `{comment_box}` at the top level, outside any section, is parsed into a `comment` section. The section-level renderer joined every line's text and ignored the line type, so styled boxes and italic comments only rendered correctly when they appeared inside a verse or another section.
+- **Fix:** the comment section renderer now delegates each line to the regular line renderer, so `comment`, `comment_italic`, and `comment_box` keep their own styling wherever they appear. `{comment: text|warning}` and `{ci: text|style=tip}` now honour the style suffix documented in the README instead of rendering as plain text.
+- **Guard:** `packages/chordpro/test/renderer.test.ts` checks standalone boxes for every style, styled plain and italic comments, standalone italic comments, and a box inside a section.
+
+### `@hosanna/chordpro`: `transpose` was not accepted as a `key_shift` alias
+
+- **Situation:** song authors write `{transpose: 2}`, but only `key_shift`, `keyshift`, and `ks` were recognized. The directive fell through to generic camelCase metadata, so the initial transposition was ignored.
+- **Fix:** map `transpose` to `key_shift` in the parser, linter validation, formatter aliases, and saas docs.
+- **Guard:** `packages/chordpro/test/parser.editing.test.ts` covers metadata mapping, negative values, casing, version blocks, and mixed directives; `test/linter.test.ts` and `test/formatter.structure.test.ts` cover validation and normalization.
 
 ### `@hosanna/chordpro`: chorus recall state leaked across version boundaries
 

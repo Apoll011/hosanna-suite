@@ -32,14 +32,6 @@ const BLOCK_START_ALIASES: Record<string, string> = {
   start_of_grid: "grid",
   sop: "part",
   start_of_part: "part",
-  sol: "lead",
-  start_of_lead: "lead",
-  sor: "refrain",
-  start_of_refrain: "refrain",
-  som: "middle",
-  start_of_middle: "middle",
-  soe: "outro",
-  start_of_outro: "outro",
   sov_ver: "version",
   start_of_version: "version",
 };
@@ -57,28 +49,11 @@ const BLOCK_END_ALIASES: Record<string, string> = {
   end_of_grid: "grid",
   eop: "part",
   end_of_part: "part",
-  eol: "lead",
-  end_of_lead: "lead",
-  eor: "refrain",
-  end_of_refrain: "refrain",
-  eom: "middle",
-  end_of_middle: "middle",
-  eoe: "outro",
-  end_of_outro: "outro",
   eov_ver: "version",
   end_of_version: "version",
 };
 
-const MAJOR_SECTIONS = new Set([
-  "verse",
-  "chorus",
-  "bridge",
-  "version",
-  "part",
-  "refrain",
-  "lead",
-  "outro",
-]);
+const MAJOR_SECTIONS = new Set(["verse", "chorus", "bridge", "version", "part"]);
 
 const TEXT_METADATA_DIRECTIVES = new Set([
   "title",
@@ -741,7 +716,12 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
         continue;
       }
 
-      if (lowerName === "keyshift" || lowerName === "key_shift" || lowerName === "ks") {
+      if (
+        lowerName === "keyshift" ||
+        lowerName === "key_shift" ||
+        lowerName === "ks" ||
+        lowerName === "transpose"
+      ) {
         if (!value) {
           diagnostics.push({
             line: i,

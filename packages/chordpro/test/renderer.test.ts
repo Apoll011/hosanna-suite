@@ -107,27 +107,37 @@ describe("renderer — sections", () => {
     assert.ok(html.includes("Ponte"));
   });
 
-  it("renders refrain, lead, middle, and outro labels through the default branch", () => {
+  it("renders a standalone comment box with its styled container", () => {
     const html = render(
-      [
-        "{start_of_refrain: Refrain A}",
-        "x",
-        "{end_of_refrain}",
-        "{start_of_lead: Lead Break}",
-        "x",
-        "{end_of_lead}",
-        "{start_of_middle: Middle 8}",
-        "x",
-        "{end_of_middle}",
-        "{start_of_outro: Outro}",
-        "x",
-        "{end_of_outro}",
-      ].join("\n"),
+      "{comment_box: Comentário em caixa}\n{start_of_verse}\nline\n{end_of_verse}",
     );
-    assert.ok(html.includes("Refrain A"));
-    assert.ok(html.includes("Lead Break"));
-    assert.ok(html.includes("Middle 8"));
-    assert.ok(html.includes("Outro"));
+    assert.ok(html.includes("Comentário em caixa"));
+    assert.ok(html.includes("border-l-4"));
+    assert.ok(html.includes("bg-amber-100"));
+  });
+
+  it("renders a standalone comment box with each style", () => {
+    for (const [style, className] of [
+      ["warning", "bg-red-100"],
+      ["success", "bg-emerald-100"],
+      ["tip", "bg-sky-100"],
+    ] as const) {
+      const html = render(`{comment_box: Note|${style}}\nlyrics`);
+      assert.ok(html.includes("Note"), style);
+      assert.ok(html.includes(className), style);
+    }
+  });
+
+  it("renders standalone italic comments with italics", () => {
+    const html = render("{comment_italic: Comentário em itálico}\nlyrics");
+    assert.ok(html.includes("Comentário em itálico"));
+    assert.ok(html.includes("italic"));
+  });
+
+  it("renders a comment box inside a section", () => {
+    const html = render("{start_of_verse}\nline\n{comment_box: Inside}\n{end_of_verse}");
+    assert.ok(html.includes("Inside"));
+    assert.ok(html.includes("border-l-4"));
   });
 
   it("renders an empty chorus recall as a hint", () => {
@@ -176,6 +186,25 @@ describe("renderer — sections", () => {
   it("renders comment box text", () => {
     const html = render("{comment_box: Watch the key change|warning}\nlyrics");
     assert.ok(html.includes("Watch the key change"));
+  });
+
+  it("renders a styled plain comment with the requested box", () => {
+    const html = render("{comment: Softly|warning}\nlyrics");
+    assert.ok(html.includes("Softly"));
+    assert.ok(html.includes("bg-red-100"));
+  });
+
+  it("renders a styled plain comment using the style= form", () => {
+    const html = render("{c: Note|style=tip}\nlyrics");
+    assert.ok(html.includes("Note"));
+    assert.ok(html.includes("bg-sky-100"));
+  });
+
+  it("renders a styled italic comment with italics inside the box", () => {
+    const html = render("{comment_italic: Quiet|success}\nlyrics");
+    assert.ok(html.includes("Quiet"));
+    assert.ok(html.includes("bg-emerald-100"));
+    assert.ok(html.includes("italic"));
   });
 
   it("applies the two-column layout class when requested", () => {

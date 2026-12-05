@@ -86,73 +86,36 @@ describe("named part sections", () => {
   });
 });
 
-describe("other named structural sections", () => {
-  const cases: Array<{
-    directive: string;
-    alias: string;
-    end: string;
-    type: string;
-    label: string;
-    fallback: string;
-  }> = [
-    {
-      directive: "start_of_refrain",
-      alias: "sor",
-      end: "end_of_refrain",
-      type: "refrain",
-      label: "Refrain A",
-      fallback: "Refrão",
-    },
-    {
-      directive: "start_of_lead",
-      alias: "sol",
-      end: "end_of_lead",
-      type: "lead",
-      label: "Lead",
-      fallback: "Lead",
-    },
-    {
-      directive: "start_of_middle",
-      alias: "som",
-      end: "end_of_middle",
-      type: "middle",
-      label: "Middle 8",
-      fallback: "Ponte",
-    },
-    {
-      directive: "start_of_outro",
-      alias: "soe",
-      end: "end_of_outro",
-      type: "outro",
-      label: "Outro",
-      fallback: "Final",
-    },
+describe("unsupported named sections", () => {
+  const cases = [
+    { directive: "start_of_outro", alias: "soe", end: "end_of_outro" },
+    { directive: "start_of_lead", alias: "sol", end: "end_of_lead" },
+    { directive: "start_of_refrain", alias: "sor", end: "end_of_refrain" },
+    { directive: "start_of_middle", alias: "som", end: "end_of_middle" },
   ];
 
   for (const entry of cases) {
-    it(`parses ${entry.directive} with an explicit label`, () => {
-      const song = parseChordPro(`{${entry.directive}: ${entry.label}}\nx\n{${entry.end}}`);
-      assert.equal(song.sections[0].type, entry.type);
-      assert.equal(song.sections[0].label, entry.label);
+    it(`does not create a section for ${entry.directive}`, () => {
+      const song = parseChordPro(`{${entry.directive}: Label}\nlyrics\n{${entry.end}}`);
+      assert.equal(song.sections.length, 1);
+      assert.equal(song.sections[0].type, "verse");
+      assert.equal(song.sections[0].label, undefined);
     });
 
-    it(`parses the ${entry.alias} alias and defaultValue`, () => {
-      const song = parseChordPro(`{${entry.alias}}\nx`);
-      assert.equal(song.sections[0].type, entry.type);
-      assert.equal(song.sections[0].label, entry.fallback);
+    it(`does not recognize the ${entry.alias} alias as a section`, () => {
+      const song = parseChordPro(`{${entry.alias}}\nlyrics`);
+      assert.equal(song.sections.length, 1);
+      assert.equal(song.sections[0].type, "verse");
     });
   }
 
-  it("keeps named sections out of metadata", () => {
-    const song = parseChordPro(
-      "{start_of_refrain: R}\nx\n{end_of_refrain}\n{start_of_outro: O}\ny\n{end_of_outro}",
-    );
+  it("leaves unsupported named section directives as generic metadata", () => {
+    const song = parseChordPro("{start_of_outro: Final}\nlyrics");
+    assert.equal(song.metadata.startOfOutro, "Final");
     assert.deepEqual(
       song.sections.map((section) => section.type),
-      ["refrain", "outro"],
+      ["verse"],
     );
-    assert.equal(song.metadata.startOfRefrain, undefined);
-    assert.equal(song.metadata.startOfOutro, undefined);
   });
 });
 

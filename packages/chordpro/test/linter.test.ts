@@ -74,6 +74,20 @@ describe("ChordPro linter — capo / keyshift validation", () => {
     assert.ok(!d.some((x) => x.code === "invalid-keyshift-value"));
   });
 
+  it("validates the transpose alias", () => {
+    assert.deepEqual(lintChordPro("{transpose: 2}"), []);
+    assert.deepEqual(lintChordPro("{transpose: -3}"), []);
+    const invalid = lintChordPro("{transpose: abc}");
+    assert.ok(invalid.some((x) => x.code === "invalid-keyshift-value"));
+    const empty = lintChordPro("{transpose: }");
+    assert.ok(empty.some((x) => x.code === "empty-directive-value"));
+  });
+
+  it("validates the uppercase transpose alias", () => {
+    const d = lintChordPro("{Transpose: 2}");
+    assert.deepEqual(d, []);
+  });
+
   it("warns on empty capo or keyshift", () => {
     const d = lintChordPro("{capo}\n{keyshift: }");
     assert.equal(d.filter((x) => x.code === "empty-directive-value").length, 2);
@@ -94,14 +108,14 @@ describe("ChordPro linter — section interlocking and nesting", () => {
     assert.equal(nested.line, 2);
   });
 
-  it("handles user example variation with {sol} alias", () => {
-    const song = "{sol}\nlyrics\n{soc}\nddd\n{eov}\n{eoc}";
+  it("handles a custom block closed by a different section end", () => {
+    const song = "{start_of_lead}\nlyrics\n{soc}\nddd\n{eov}\n{eoc}";
     const d = lintChordPro(song);
     assert.ok(d.some((x) => x.code === "mismatched-block-end" || x.code === "unmatched-block-end"));
   });
 
-  it("detects interlocking with {sol} and {eol}", () => {
-    const song = "{sol}\nlyrics\n{soc}\nddd\n{eol}\n{eoc}";
+  it("detects interlocking with canonical custom blocks", () => {
+    const song = "{start_of_lead}\nlyrics\n{soc}\nddd\n{end_of_lead}\n{eoc}";
     const d = lintChordPro(song);
     const interlocked = d.find((x) => x.code === "interlocked-blocks");
     assert.ok(interlocked);

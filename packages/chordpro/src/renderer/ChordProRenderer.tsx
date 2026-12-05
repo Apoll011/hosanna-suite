@@ -457,9 +457,17 @@ const ChordProRenderer = React.memo(
                   return (
                     <div
                       key={secIdx}
-                      className={`my-2 select-none pl-3 text-[11px] italic text-m3-secondary/70 dark:text-m3-dark-secondary/70 ${twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""}`}
+                      className={`my-2 ${twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""}`}
                     >
-                      {section.lines.map((l) => l.text).join(", ")}
+                      {section.lines.map((line, lineIdx) => (
+                        <LineRenderer
+                          key={lineIdx}
+                          line={line}
+                          showChords={showChords}
+                          transpose={0}
+                          onChordClick={handleChordClick}
+                        />
+                      ))}
                     </div>
                   );
                 }
@@ -649,16 +657,18 @@ const LineRenderer = React.memo(
 );
 
 // Plain, unobtrusive comment (`{comment}` / `{c}`) — small, muted, upright text.
-const CommentRenderer = React.memo(({ line }: { line: LineAST }) => (
-  <div className="text-xs text-slate-400 dark:text-slate-500 my-1">{line.text}</div>
-));
+const CommentRenderer = React.memo(({ line }: { line: LineAST }) => {
+  if (line.style) return <CommentBoxRenderer line={line} />;
+  return <div className="text-xs text-slate-400 dark:text-slate-500 my-1">{line.text}</div>;
+});
 
 // Italic comment (`{comment_italic}` / `{ci}`) — same weight as a plain
 // comment but visually distinct so the two directives don't collapse into
 // one look.
-const CommentItalicRenderer = React.memo(({ line }: { line: LineAST }) => (
-  <div className="text-xs text-slate-400 dark:text-slate-500 italic my-1">{line.text}</div>
-));
+const CommentItalicRenderer = React.memo(({ line }: { line: LineAST }) => {
+  if (line.style) return <CommentBoxRenderer line={line} italic />;
+  return <div className="text-xs text-slate-400 dark:text-slate-500 italic my-1">{line.text}</div>;
+});
 
 /** Visual styles available to `{comment_box}` (and, via `|style=`, to
  *  `{comment}`/`{comment_italic}`). Adding a new style here is enough to
@@ -693,7 +703,7 @@ const COMMENT_BOX_STYLES: Record<
   },
 };
 
-const CommentBoxRenderer = React.memo(({ line }: { line: LineAST }) => {
+const CommentBoxRenderer = React.memo(({ line, italic }: { line: LineAST; italic?: boolean }) => {
   const style = COMMENT_BOX_STYLES[line.style ?? "info"] ?? COMMENT_BOX_STYLES.info;
   const { Icon } = style;
   return (
@@ -701,7 +711,7 @@ const CommentBoxRenderer = React.memo(({ line }: { line: LineAST }) => {
       className={`${style.container} p-2.5 my-2.5 rounded-r-md text-xs font-bold tracking-wide flex items-center gap-2 shadow-sm max-w-fit`}
     >
       <Icon className={`w-4 h-4 shrink-0 ${style.iconClass}`} />
-      <span>{line.text}</span>
+      <span className={italic ? "italic" : undefined}>{line.text}</span>
     </div>
   );
 });
