@@ -140,7 +140,6 @@ export function useAgenda() {
           if (!isSubscribed) return;
           const data = docs
             .map((doc) => toDefinition(doc.toJSON() as Record<string, unknown>))
-            .filter((definition) => !definition.archivedAt)
             .sort(bySortOrder);
           cachedDefinitions = data;
           setDefinitions(data);
@@ -244,7 +243,7 @@ export function useAgenda() {
     ): SuggestAssignmentsResult | null => {
       const event = events.find((candidate) => candidate.id === eventId);
       const definition = definitionsById[definitionId];
-      if (!event || !definition) return null;
+      if (!event || !definition || definition.archivedAt) return null;
 
       const pool = resolveDefinitionPool(definition);
       const history = buildResponsibilityHistory(events, definitionId, {

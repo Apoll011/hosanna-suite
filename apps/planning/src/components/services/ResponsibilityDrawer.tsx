@@ -52,7 +52,10 @@ export const ResponsibilityDrawer: React.FC<ResponsibilityDrawerProps> = ({
   const mounted = usePresence(isOpen, 220);
 
   const available = useMemo(
-    () => categories.filter((category) => !existingCategoryIds.includes(category.id)),
+    () =>
+      categories.filter(
+        (category) => !category.archivedAt && !existingCategoryIds.includes(category.id),
+      ),
     [categories, existingCategoryIds],
   );
   const [preferredCategoryId, setPreferredCategoryId] = useState(available[0]?.id ?? "");

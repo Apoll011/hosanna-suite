@@ -78,7 +78,7 @@ export function registerResponsibilityTools(server: McpServer, authInfo?: AuthIn
     {
       title: "Create responsibility",
       description:
-        "Create a responsibility definition with an eligible pool (teamIds/memberIds), a default strategy, and optional per-event assignmentRules. Strategies: manual, all (everyone available), rotate (least-recently-assigned), fixed (one memberId), periodRotate (sequence by week/month/days). Rule conditionType is weekday, eventType, or dateRange; each rule can override pool, strategy, and strategyConfig. Use teams_list to discover team ids.",
+        "Create a responsibility definition with an eligible pool (teamIds/memberIds), a default strategy, and optional per-event assignmentRules. Strategies: manual, all (everyone available), rotate (least-recently-assigned), fixed (one memberId), periodRotate (sequence by week/month/days). Rule conditionType is weekday, eventType, or dateRange; each rule can override pool, strategy, and strategyConfig. Set incompatibleDefinitionIds to stop two responsibilities from sharing a person in one event; the API links both sides. Use teams_list to discover team ids.",
       inputSchema: createResponsibilitySchema,
     },
     async (args) => {
@@ -102,7 +102,7 @@ export function registerResponsibilityTools(server: McpServer, authInfo?: AuthIn
     {
       title: "Update responsibility",
       description:
-        "Update a responsibility definition. Requires updatedAt from responsibilities_get/list. Supports label, icon, color, description, instructions, pool, strategy, strategyConfig, assignmentRules, and archived=false to restore. Archiving keeps existing event assignments.",
+        "Update a responsibility definition. Requires updatedAt from responsibilities_get/list. Supports label, icon, color, description, instructions, pool, strategy, strategyConfig, assignmentRules, incompatibleDefinitionIds, and archived=false to restore. Archiving keeps existing event assignments.",
       inputSchema: updateResponsibilityInputSchema,
     },
     async (args) => {

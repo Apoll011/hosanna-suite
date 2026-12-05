@@ -638,6 +638,37 @@ export async function suggestForEvent(
   };
 }
 
+async function conflictsForMembers(
+  ctx: McpContext,
+  event: PlanningEvent,
+  definition: PlanningDefinition,
+  directory: Awaited<ReturnType<typeof loadDirectory>>,
+  memberIds: string[],
+): Promise<AssignmentConflict[]> {
+  if (memberIds.length === 0) return [];
+  const eventRows = await ctx.db.agendaEvent.findMany({
+    where: { deleted: false, date: { lte: event.date } },
+    select: {
+      id: true,
+      title: true,
+      date: true,
+      type: true,
+      time: true,
+      durationMinutes: true,
+      responsibilities: true,
+    },
+    orderBy: [{ date: "asc" }],
+  });
+  return findAssignmentConflicts({
+    events: eventRows as PlanningEvent[],
+    targetEvent: event,
+    memberIds,
+    targetDefinitionId: definition.id,
+    memberNameById: directory.memberNameById,
+    exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
+  });
+}
+
 function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
   if (!Array.isArray(input)) return [];
   return input.flatMap((assignment) => {
@@ -813,6 +844,9 @@ export async function applyAssignment(
     throw new Error(`Unknown org members: ${unknownMemberIds.join(", ")}`);
   }
 
+  const conflicts = suggestion
+    ? suggestion.conflicts
+    : await conflictsForMembers(ctx, event, definition, directory, memberIds);
   const source = useSuggestion && suggestion ? `auto:${suggestion.strategy}` : "manual";
   const assignment: StoredAssignment = {
     id: existing?.id ?? randomUUID(),
@@ -841,7 +875,7 @@ export async function applyAssignment(
     assignment,
     suggestion,
     unavailableMemberIds: suggestion?.unavailableMemberIds ?? [],
-    conflicts: suggestion?.conflicts ?? [],
+    conflicts,
   };
 }
 
@@ -947,21 +981,19 @@ export async function autoAssignEvent(
       status: "suggested",
       suggestion,
     });
-    if (!dryRun) {
-      const assignment: StoredAssignment = {
-        id: existing?.id ?? randomUUID(),
-        definitionId: definition.id,
-        ...(suggestion.ruleId ? { ruleId: suggestion.ruleId } : {}),
-        assignees: suggestion.memberIds.map((memberId) => ({
-          type: "member",
-          memberId,
-          notified: false,
-        })),
-        source: `auto:${suggestion.strategy}`,
-        status: "pending",
-      };
-      nextAssignments = replaceInRawAssignments(nextAssignments, definition.id, assignment);
-    }
+    const assignment: StoredAssignment = {
+      id: existing?.id ?? randomUUID(),
+      definitionId: definition.id,
+      ...(suggestion.ruleId ? { ruleId: suggestion.ruleId } : {}),
+      assignees: suggestion.memberIds.map((memberId) => ({
+        type: "member",
+        memberId,
+        notified: false,
+      })),
+      source: `auto:${suggestion.strategy}`,
+      status: "pending",
+    };
+    nextAssignments = replaceInRawAssignments(nextAssignments, definition.id, assignment);
   }
 
   if (dryRun) {

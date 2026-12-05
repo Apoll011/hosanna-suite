@@ -333,6 +333,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                         canUpdate={canUpdate}
                         onSuggestPeople={
                           canUpdate &&
+                          !categories[responsibility.definitionId]?.archivedAt &&
                           (categories[responsibility.definitionId]?.strategy !== "manual" ||
                             categories[responsibility.definitionId]?.assignmentRules?.rules.some(
                               (rule) => rule.strategy !== "manual",
