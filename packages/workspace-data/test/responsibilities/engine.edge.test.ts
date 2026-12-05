@@ -345,7 +345,7 @@ describe("period rotate strategy", () => {
     assert.deepEqual(result.memberIds, ["member-b"]);
   });
 
-  it("returns explicit reasons for invalid configuration and unavailable picks", () => {
+  it("rolls over daily periods
     const invalid = suggestAssignment({
       definition: {
         ...baseDefinition,

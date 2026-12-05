@@ -105,8 +105,17 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     getDefaultEventTypes(t),
     assignmentRules.flatMap((rule) => rule.conditions.eventTypes ?? []),
   );
-  const { responsibilities, isLoading, isSaving, create, update, archive, restore, reorder } =
-    useResponsibilities({ includeArchived: showArchived });
+  const {
+    responsibilities,
+    isLoading,
+    isSaving,
+    create,
+    update,
+    archive,
+    restore,
+    reorder,
+    reload,
+  } = useResponsibilities({ includeArchived: showArchived });
   const { granted: canUpdateResponsibilities, loading: updateLoading } =
     useCan("responsibility.update");
   const { granted: canCreateResponsibilities, loading: createLoading } =
@@ -124,9 +133,18 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
 
   const activeResponsibilities = responsibilities.filter((entry) => !entry.archivedAt);
   const displayedResponsibilities = showArchived ? responsibilities : activeResponsibilities;
-  const incompatibleOptions = activeResponsibilities
-    .filter((entry) => entry.id !== editingId)
-    .map((entry) => ({ id: entry.id, label: entry.label }));
+  const incompatibleOptions = responsibilities
+    .filter(
+      (entry) =>
+        entry.id !== editingId &&
+        (!entry.archivedAt || incompatibleDefinitionIds.includes(entry.id)),
+    )
+    .map((entry) => ({
+      id: entry.id,
+      label: entry.archivedAt
+        ? `${entry.label} · ${t("settings.responsibilities.archived")}`
+        : entry.label,
+    }));
   const editing = editingId !== null;
   const editorDisabled =
     isSaving || (editing ? !canUpdateResponsibilities : !canCreateResponsibilities);
@@ -374,6 +392,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
         await create(payload);
         resetEditor();
       }
+      await reload();
       showToast({ type: "success", title: t("settings.toast.orgSaved") });
     } catch {
       showToast({

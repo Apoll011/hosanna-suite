@@ -498,7 +498,7 @@ export const AddResponsibilityModal: React.FC<AddResponsibilityModalProps> = ({
   const { t, tc } = useI18n();
   const { organization, teams } = useAuth();
   const available = useMemo(
-    () => categories.filter((c) => !existingCategoryIds.includes(c.id)),
+    () => categories.filter((c) => !c.archivedAt && !existingCategoryIds.includes(c.id)),
     [categories, existingCategoryIds],
   );
   const [categoryId, setCategoryId] = useState(available[0]?.id ?? "");
