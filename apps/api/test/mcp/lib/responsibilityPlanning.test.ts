@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import {
   findAssignmentConflicts,
   findMatchingAssignmentRule,
+  normalizeExternalNames,
   parseRuleSet,
   resolvePool,
   responsibleMemberIds,
@@ -212,6 +213,11 @@ describe("responsibility planning — strategies", () => {
 });
 
 describe("responsibility planning — assignments and conflicts", () => {
+  it("normalizes external assignee names and drops duplicates", () => {
+    assert.deepEqual(normalizeExternalNames([" Guest ", "guest", "", "Ana"]), ["Guest", "Ana"]);
+    assert.deepEqual(normalizeExternalNames(undefined), []);
+  });
+
   it("extracts only linked member assignees", () => {
     assert.deepEqual(
       responsibleMemberIds([

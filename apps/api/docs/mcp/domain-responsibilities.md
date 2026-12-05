@@ -91,7 +91,7 @@ Sources are `manual` or `auto:<strategy>`. Status is `pending`, `accepted`, or `
 5. After approval, call `agenda_assignment_apply` or `agenda_auto_assign` with `dryRun: false`.
 6. Availability conflicts come from `availability_check`; time overlaps are returned as `conflicts`.
 
-Automatic fills never overwrite manual assignees unless `replaceManual` / `overwriteManual` is true.
+Automatic fills never overwrite manual assignees unless `replaceManual` / `overwriteManual` is true. Passing `memberIds` or `externalNames` to `agenda_assignment_apply` creates a manual assignment; `useSuggestion: true` ignores them and applies the computed suggestion.
 
 ## Concurrency and safety
 

@@ -3154,22 +3154,14 @@ export interface operations {
           /** Format: date-time */
           updatedAt: string;
           label?: string;
-          /** @default mic */
           icon?: string;
-          /** @default amber */
           color?: string;
           description?: string | null;
           instructions?: string | null;
-          /** @default [] */
           teamIds?: string[];
-          /** @default [] */
           memberIds?: string[];
-          /**
-           * @default manual
-           * @enum {string}
-           */
+          /** @enum {string} */
           strategy?: "manual" | "all" | "rotate" | "fixed" | "periodRotate";
-          /** @default {} */
           strategyConfig?: {
             [key: string]: unknown;
           };
@@ -3385,7 +3377,6 @@ export interface operations {
           endDate?: string;
           /** @enum {string} */
           recurrence?: "none" | "weekly" | "monthlyNthWeekday";
-          /** @default {} */
           recurrenceConfig?: {
             weekdays?: number[];
             nth?: number;

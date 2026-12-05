@@ -8,7 +8,7 @@ Availability blockouts mark a member as unavailable for calendar days. Planning 
 | --- | --- |
 | List dates | `availability_list` |
 | Block yourself | `availability_create` with no `memberId` |
-| Manage another member | `availability_create` / `availability_update` / `availability_delete` with `memberId` when you have `availability.manage` |
+| Manage another member | `availability_create` with `memberId`, or `availability_update` / `availability_delete` on their blockout id, when you have `availability.manage` |
 | Check before assigning | `availability_check` |
 | Preferences | `availability_settings_get`, `availability_settings_update` |
 

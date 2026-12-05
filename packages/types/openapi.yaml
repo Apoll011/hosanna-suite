@@ -1500,12 +1500,10 @@ paths:
                   minLength: 1
                   maxLength: 80
                 icon:
-                  default: mic
                   type: string
                   minLength: 1
                   maxLength: 40
                 color:
-                  default: amber
                   type: string
                   minLength: 1
                   maxLength: 40
@@ -1520,21 +1518,18 @@ paths:
                       maxLength: 5000
                     - type: "null"
                 teamIds:
-                  default: []
                   maxItems: 500
                   type: array
                   items:
                     type: string
                     minLength: 1
                 memberIds:
-                  default: []
                   maxItems: 2000
                   type: array
                   items:
                     type: string
                     minLength: 1
                 strategy:
-                  default: manual
                   type: string
                   enum:
                     - manual
@@ -1543,7 +1538,6 @@ paths:
                     - fixed
                     - periodRotate
                 strategyConfig:
-                  default: {}
                   type: object
                   propertyNames:
                     type: string
@@ -1885,7 +1879,6 @@ paths:
                     - weekly
                     - monthlyNthWeekday
                 recurrenceConfig:
-                  default: {}
                   type: object
                   properties:
                     weekdays:

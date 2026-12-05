@@ -5,6 +5,8 @@ import { errorResult, jsonResult, requireMcpContext, requirePermission } from ".
 import { AvailabilityService } from "../../services/availability.service.js";
 import {
   availabilityMemberQuerySchema,
+  availabilityRecurrenceConfigUpdateSchema,
+  availabilityRecurrenceSchema,
   availabilitySettingsSchema,
   createAvailabilityBlockoutSchema,
   listAvailabilityQuerySchema,
@@ -60,12 +62,19 @@ const checkSchema = z
     includeSettings: z.boolean().optional().default(true),
   })
   .refine(
-    (value) =>
-      Boolean(value.eventId) ||
-      Boolean(value.date) ||
-      Boolean(value.from && value.to),
+    (value) => Boolean(value.eventId) || Boolean(value.date) || Boolean(value.from && value.to),
     { message: "Provide eventId, date, or a from/to range." },
   );
+
+const updateBlockoutInputSchema = z.object({
+  blockoutId: z.string().uuid(),
+  updatedAt: z.string().min(1).describe("ISO timestamp from availability_list"),
+  startDate: z.iso.date().optional(),
+  endDate: z.iso.date().optional(),
+  recurrence: availabilityRecurrenceSchema.optional(),
+  recurrenceConfig: availabilityRecurrenceConfigUpdateSchema,
+  reason: z.string().trim().max(500).nullable().optional(),
+});
 
 export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo): void {
   server.registerTool(
@@ -122,26 +131,20 @@ export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo
       title: "Update availability blockout",
       description:
         "Update an availability blockout. Requires updatedAt from availability_list. Omit memberId; the blockout owner is read from the row. Other members' blockouts need availability.manage.",
-      inputSchema: updateAvailabilityBlockoutSchema.and(
-        z.object({ blockoutId: z.string().uuid() }),
-      ),
+      inputSchema: updateBlockoutInputSchema,
     },
-    async ({ blockoutId, updatedAt, ...patch }) => {
+    async (args) => {
       try {
         const { ctx, availability } = service(authInfo);
         requirePermission(ctx, "availability.self");
         const self = await availability.selfMemberId();
+        const parsed = updateAvailabilityBlockoutSchema.parse(args);
         return jsonResult({
           updated: true,
-          blockout: await availability.update(
-            blockoutId,
-            new Date(updatedAt),
-            { ...patch, updatedAt: new Date(updatedAt) },
-            {
-              memberId: self,
-              canManage: canManageOthers(authInfo),
-            },
-          ),
+          blockout: await availability.update(args.blockoutId, parsed.updatedAt, parsed, {
+            memberId: self,
+            canManage: canManageOthers(authInfo),
+          }),
         });
       } catch (error) {
         return errorResult(error);
@@ -263,9 +266,12 @@ export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo
               })
             : Promise.resolve([]),
         ]);
-        const memberNameById = new Map(
-          members.map((member) => [member.id, member.user.name]),
-        );
+        const memberNameById = new Map(members.map((member) => [member.id, member.user.name]));
+        const found = new Set(members.map((member) => member.id));
+        const unknown = requested.filter((memberId) => !found.has(memberId));
+        if (unknown.length > 0) {
+          throw new Error(`Unknown org members: ${unknown.join(", ")}`);
+        }
         const settingsByMember = new Map(
           settings.map((row) => [
             row.memberId,

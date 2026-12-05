@@ -76,7 +76,7 @@ export function registerAgendaResponsibilityTools(server: McpServer, authInfo?: 
     {
       title: "Apply responsibility assignment",
       description:
-        "Assign a responsibility to an agenda event. Pass memberIds for an explicit manual assignment, or omit memberIds/useSuggestion=true to apply the computed suggestion. Existing manual assignees are protected unless replaceManual=true. Returns the saved responsibility and any time/availability conflicts.",
+        "Assign a responsibility to an agenda event. Pass memberIds and/or externalNames for an explicit manual assignment, or omit both / set useSuggestion=true to apply the computed suggestion. Existing manual assignees are protected unless replaceManual=true. Returns the saved responsibility and any time/availability conflicts.",
       inputSchema: z.object({
         eventId: z.string().uuid(),
         definitionId: definitionIdSchema,
@@ -84,11 +84,16 @@ export function registerAgendaResponsibilityTools(server: McpServer, authInfo?: 
           .array(z.string().uuid())
           .max(200)
           .optional()
-          .describe("Explicit member ids; omit to use the computed suggestion"),
+          .describe("Explicit org member ids; omit to use the computed suggestion"),
+        externalNames: z
+          .array(z.string().trim().min(1).max(120))
+          .max(50)
+          .optional()
+          .describe("Name-only assignees (guests, people without an org account)"),
         useSuggestion: z
           .boolean()
           .optional()
-          .describe("When true, ignore memberIds and use the strategy suggestion"),
+          .describe("When true, ignore explicit assignees and use the strategy suggestion"),
         replaceManual: z
           .boolean()
           .optional()

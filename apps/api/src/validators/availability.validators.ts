@@ -7,15 +7,17 @@ export const availabilityRecurrenceSchema = z.enum(["none", "weekly", "monthlyNt
 const dateSchema = z.iso.date();
 const weekdaySchema = z.number().int().min(0).max(6);
 
-const recurrenceConfigSchema = z
+const recurrenceConfigShape = z
   .object({
     weekdays: z.array(weekdaySchema).max(7).optional(),
     nth: z.number().int().min(-1).max(5).optional(),
     weekday: weekdaySchema.optional(),
     until: dateSchema.optional(),
   })
-  .strict()
-  .default({});
+  .strict();
+
+export const availabilityRecurrenceConfigSchema = recurrenceConfigShape.default({});
+export const availabilityRecurrenceConfigUpdateSchema = recurrenceConfigShape.optional();
 
 function refineBlockout(
   value: {
@@ -75,7 +77,7 @@ const blockoutFields = {
   startDate: dateSchema,
   endDate: dateSchema,
   recurrence: availabilityRecurrenceSchema.default("none"),
-  recurrenceConfig: recurrenceConfigSchema,
+  recurrenceConfig: availabilityRecurrenceConfigSchema,
   reason: z.string().trim().max(500).nullable().optional(),
 };
 
@@ -88,7 +90,7 @@ export const updateAvailabilityBlockoutSchema = concurrencySchema
     startDate: dateSchema.optional(),
     endDate: dateSchema.optional(),
     recurrence: availabilityRecurrenceSchema.optional(),
-    recurrenceConfig: recurrenceConfigSchema.optional(),
+    recurrenceConfig: availabilityRecurrenceConfigUpdateSchema,
     reason: z.string().trim().max(500).nullable().optional(),
   })
   .superRefine((value, context) => {

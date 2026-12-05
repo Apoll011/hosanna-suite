@@ -6,10 +6,24 @@ import { ResponsibilityService } from "../../services/responsibility.service.js"
 import { serializeResponsibilityDefinition } from "../../services/responsibility.service.js";
 import {
   createResponsibilitySchema,
-  listResponsibilitiesQuerySchema,
   reorderResponsibilitiesSchema,
   updateResponsibilitySchema,
 } from "../../validators/responsibility.validators.js";
+
+const listResponsibilitiesInputSchema = z.object({
+  includeArchived: z
+    .union([z.string(), z.boolean()])
+    .optional()
+    .transform((value) => value === "true" || value === true)
+    .describe("Include archived definitions"),
+});
+
+const updateResponsibilityInputSchema = updateResponsibilitySchema
+  .omit({ updatedAt: true })
+  .extend({
+    responsibilityId: z.string().uuid(),
+    updatedAt: z.string().min(1).describe("ISO timestamp from responsibilities_get/list"),
+  });
 
 function service(authInfo?: AuthInfo) {
   const ctx = requireMcpContext(authInfo);
@@ -26,7 +40,7 @@ export function registerResponsibilityTools(server: McpServer, authInfo?: AuthIn
       title: "List responsibilities",
       description:
         "List the organization's responsibility definitions (label, icon, color, pool, strategy, assignment rules, archived). Use includeArchived=true to see archived definitions. Read this before assigning people to agenda events.",
-      inputSchema: listResponsibilitiesQuerySchema,
+      inputSchema: listResponsibilitiesInputSchema,
     },
     async (args) => {
       try {
@@ -89,18 +103,18 @@ export function registerResponsibilityTools(server: McpServer, authInfo?: AuthIn
       title: "Update responsibility",
       description:
         "Update a responsibility definition. Requires updatedAt from responsibilities_get/list. Supports label, icon, color, description, instructions, pool, strategy, strategyConfig, assignmentRules, and archived=false to restore. Archiving keeps existing event assignments.",
-      inputSchema: updateResponsibilitySchema.extend({
-        responsibilityId: z.string().uuid(),
-      }),
+      inputSchema: updateResponsibilityInputSchema,
     },
-    async ({ responsibilityId, updatedAt, ...patch }) => {
+    async (args) => {
       try {
         const { ctx, responsibilities } = service(authInfo);
         requirePermission(ctx, "responsibility.update");
-        const updated = await responsibilities.update(responsibilityId, new Date(updatedAt), {
-          ...patch,
-          updatedAt: new Date(updatedAt),
-        });
+        const parsed = updateResponsibilitySchema.parse(args);
+        const updated = await responsibilities.update(
+          args.responsibilityId,
+          parsed.updatedAt,
+          parsed,
+        );
         return jsonResult({ updated: true, responsibility: updated });
       } catch (error) {
         return errorResult(error);

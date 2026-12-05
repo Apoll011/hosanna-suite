@@ -162,7 +162,7 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
     {
       title: "Get active organization",
       description:
-        "Return active org profile: name, slug, locale, timezone, and agenda responsibilityCategories (leader, musicians, preacher, …). No org switch — session stays on the current org.",
+        "Return active org profile: name, slug, locale, timezone, active responsibility definitions, and legacy agenda responsibilityCategories. No org switch — session stays on the current org.",
       inputSchema: z.object({}),
     },
     async () => {

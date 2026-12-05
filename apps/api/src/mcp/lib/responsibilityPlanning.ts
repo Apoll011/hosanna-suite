@@ -564,6 +564,13 @@ export async function suggestForEvent(
         teams: directory.teams,
       })
     : undefined;
+  const allowedMemberIds = new Set(pool.members.map((member) => member.memberId));
+  const effectivePool = rulePool
+    ? {
+        ...rulePool,
+        members: rulePool.members.filter((member) => allowedMemberIds.has(member.memberId)),
+      }
+    : pool;
   const history = historyFor(events, definition.id, event.date, event.id);
   const result = suggestAssignment({
     definition,
@@ -582,7 +589,7 @@ export async function suggestForEvent(
       memberId,
       name: directory.memberNameById.get(memberId) ?? memberId,
     })),
-    poolMemberIds: pool.members.map((member) => member.memberId),
+    poolMemberIds: effectivePool.members.map((member) => member.memberId),
     unavailableMemberIds,
     historySize: history.length,
     conflicts: findAssignmentConflicts({
@@ -697,12 +704,28 @@ async function loadDefinition(ctx: McpContext, definitionId: string): Promise<Pl
   return definition as PlanningDefinition;
 }
 
+export function normalizeExternalNames(names: string[] | undefined): string[] {
+  if (!names?.length) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const name of names) {
+    const trimmed = name.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLocaleLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+  }
+  return result;
+}
+
 export async function applyAssignment(
   ctx: McpContext,
   input: {
     eventId: string;
     definitionId: string;
     memberIds?: string[];
+    externalNames?: string[];
     useSuggestion?: boolean;
     status?: "pending" | "accepted" | "declined";
     replaceManual?: boolean;
@@ -716,7 +739,13 @@ export async function applyAssignment(
   const existing = normalizeStoredAssignments(event.responsibilities).find(
     (assignment) => assignment.definitionId === definition.id,
   );
-  const useSuggestion = input.useSuggestion ?? input.memberIds === undefined;
+  const hasExplicitAssignees = input.memberIds !== undefined || input.externalNames !== undefined;
+  const useSuggestion = input.useSuggestion ?? !hasExplicitAssignees;
+  if (!useSuggestion && !hasExplicitAssignees) {
+    throw new Error(
+      "Pass memberIds or externalNames, or omit useSuggestion to apply the computed suggestion.",
+    );
+  }
   if (
     useSuggestion &&
     existing &&
@@ -729,8 +758,9 @@ export async function applyAssignment(
     );
   }
   const suggestion = useSuggestion ? await suggestForEvent(ctx, event, definition) : undefined;
-  const memberIds = input.memberIds ?? suggestion?.memberIds ?? [];
-  if (memberIds.length === 0 && !input.memberIds) {
+  const memberIds = useSuggestion ? (suggestion?.memberIds ?? []) : (input.memberIds ?? []);
+  const externalNames = useSuggestion ? [] : normalizeExternalNames(input.externalNames);
+  if (useSuggestion && memberIds.length === 0) {
     return {
       applied: false,
       reason: suggestion?.reason ?? "no_suggestion",
@@ -752,7 +782,10 @@ export async function applyAssignment(
     id: existing?.id ?? randomUUID(),
     definitionId: definition.id,
     ...(useSuggestion && suggestion?.ruleId ? { ruleId: suggestion.ruleId } : {}),
-    assignees: memberIds.map((memberId) => ({ type: "member", memberId, notified: false })),
+    assignees: [
+      ...memberIds.map((memberId) => ({ type: "member" as const, memberId, notified: false })),
+      ...externalNames.map((name) => ({ type: "external" as const, name, notified: false })),
+    ],
     source,
     status: input.status ?? "pending",
   };
@@ -802,6 +835,14 @@ export async function autoAssignEvent(
     },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   })) as PlanningDefinition[];
+  if (input.definitionIds?.length) {
+    const requested = [...new Set(input.definitionIds)];
+    const found = new Set(definitions.map((definition) => definition.id));
+    const missing = requested.filter((id) => !found.has(id));
+    if (missing.length > 0) {
+      throw new Error(`Unknown or archived responsibilities: ${missing.join(", ")}`);
+    }
+  }
   const current = normalizeStoredAssignments(event.responsibilities);
   const existingByDefinition = new Map(
     current.map((assignment) => [assignment.definitionId, assignment]),

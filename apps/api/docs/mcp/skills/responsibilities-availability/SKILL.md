@@ -50,6 +50,8 @@ Rules:
 
 - Never overwrite manual assignees unless the user explicitly approves `replaceManual` / `overwriteManual`.
 - Never invent member ids.
+- Name-only guests: pass `externalNames` to `agenda_assignment_apply` when someone has no org account.
+- Omit `memberIds` / `externalNames` to apply the computed suggestion; `useSuggestion: true` ignores explicit assignees and uses the suggestion.
 - A no-suggestion result is normal (pool empty, everyone blocked, fixed person unavailable). Explain why; do not force a random person.
 - If someone is blocked, offer an alternative or ask before overriding.
 
