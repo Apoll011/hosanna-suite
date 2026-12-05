@@ -55,7 +55,8 @@ export type NotificationType =
   | "event_cancelled"
   | "service_date_changed"
   | "service_location_changed"
-  | "service_updated";
+  | "service_updated"
+  | "assignment_conflict";
 
 export type NotificationRecipientInput = {
   userId: string;

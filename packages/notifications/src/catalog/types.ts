@@ -128,6 +128,12 @@ export const NOTIFICATION_TYPES: Record<string, NotificationTypeDefinition> = {
     defaultChannels: ["inbox", "push"],
     userOverridable: true,
   },
+  assignment_conflict: {
+    type: "assignment_conflict",
+    category: "agenda",
+    defaultChannels: ["inbox", "push"],
+    userOverridable: true,
+  },
   assignment_removed: {
     type: "assignment_removed",
     category: "agenda",

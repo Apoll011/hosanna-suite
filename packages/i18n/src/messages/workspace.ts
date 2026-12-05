@@ -232,6 +232,9 @@ export const workspacePt = {
       atTime: "às {time}",
       assignmentTitle: "Foi atribuído a {event}",
       assignmentBody: "Data: {date}\n\nResponsabilidades:\n{list}",
+      conflictTitle: "Conflito de disponibilidade em {event}",
+      conflictBody:
+        "Foi agendado para {event} em {date}, mas marcou esse dia como indisponível. Se foi um erro, atualize a sua disponibilidade.",
       removalTitle: "Responsabilidades de {event} atualizadas",
       removalBody:
         "As suas responsabilidades em {event} foram atualizadas.\n\nData: {date}\n\nRemovido:\n{list}",
@@ -816,6 +819,9 @@ export const workspaceEn: typeof workspacePt = {
       atTime: "at {time}",
       assignmentTitle: "Assigned to {event}",
       assignmentBody: "Date: {date}\n\nResponsibilities:\n{list}",
+      conflictTitle: "Availability conflict for {event}",
+      conflictBody:
+        "You are scheduled for {event} on {date}, but you marked that day as unavailable. If this was a mistake, update your availability.",
       removalTitle: "Responsibilities for {event} updated",
       removalBody:
         "Your responsibilities for {event} have been updated.\n\nDate: {date}\n\nRemoved:\n{list}",
@@ -1402,6 +1408,9 @@ export const workspaceEs: typeof workspacePt = {
       atTime: "a las {time}",
       assignmentTitle: "Se le ha asignado {event}",
       assignmentBody: "Fecha: {date}\n\nResponsabilidades:\n{list}",
+      conflictTitle: "Conflicto de disponibilidad en {event}",
+      conflictBody:
+        "Se le ha programado para {event} el {date}, pero marcó ese día como no disponible. Si fue un error, actualice su disponibilidad.",
       removalTitle: "Responsabilidades de {event} actualizadas",
       removalBody:
         "Sus responsabilidades en {event} han sido actualizadas.\n\nFecha: {date}\n\nEliminado:\n{list}",
