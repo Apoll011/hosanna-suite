@@ -99,25 +99,29 @@ export const EventListItem: React.FC<EventListItemProps> = ({
       : 0;
   const notesPreview = event.notes?.trim();
 
+  const handleRowKeyDown = (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
+    if (keyEvent.target !== keyEvent.currentTarget) return;
+    if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+      keyEvent.preventDefault();
+      onOpen();
+    }
+  };
+
   return (
     <li
       data-item-type="event"
       data-event-id={event.id}
       data-event-linked={entry.isLinked ? "true" : "false"}
-      onClick={onOpen}
       onContextMenu={(clickEvent) => {
         clickEvent.preventDefault();
         openMenuAt(clickEvent.clientX, clickEvent.clientY);
       }}
-      className={`group flex cursor-pointer gap-2.5 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 ${
+      className={`group flex gap-2.5 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 ${
         selected ? "bg-m3-primary/5" : "hover:bg-m3-hover/40"
       }`}
     >
       {selectable ? (
-        <label
-          onClick={(clickEvent) => clickEvent.stopPropagation()}
-          className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center self-start"
-        >
+        <label className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center self-start">
           <input
             type="checkbox"
             checked={selected}
@@ -129,133 +133,134 @@ export const EventListItem: React.FC<EventListItemProps> = ({
       ) : null}
 
       <div
-        className="hidden w-18 shrink-0 flex-col items-center self-start border-r border-m3-border/50 pt-0.5 pr-2.5 sm:flex"
-        aria-hidden="true"
+        role="button"
+        tabIndex={0}
+        onClick={onOpen}
+        onKeyDown={handleRowKeyDown}
+        aria-label={t("eventsList.openEventNamed", { name: event.title })}
+        className="flex min-w-0 flex-1 cursor-pointer gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary sm:gap-3"
       >
-        <span className="text-caption uppercase">{weekday}</span>
-        <span className="text-title leading-none tabular-nums">{day}</span>
-        <span className="text-caption">{month}</span>
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span
-            aria-hidden="true"
-            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-              EVENT_COLOR_CLASSES[event.color ?? "blue"] ?? "bg-blue-500"
-            }`}
-          />
-          <button
-            type="button"
-            onClick={(clickEvent) => {
-              clickEvent.stopPropagation();
-              onOpen();
-            }}
-            aria-label={t("eventsList.openEventNamed", { name: event.title })}
-            className="min-w-0 max-w-full truncate rounded-sm text-left text-sm font-semibold text-m3-text hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-          >
-            {event.title}
-          </button>
-          {relativeLabel ? (
-            <span className="shrink-0 rounded-sm bg-m3-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-m3-primary">
-              {relativeLabel}
-            </span>
-          ) : null}
-          <Badge variant={entry.isLinked ? "accent" : "neutral"} className="shrink-0 gap-1">
-            <Link2 className="h-3 w-3" aria-hidden="true" />
-            {entry.isLinked ? t("eventsList.linkedBadge") : t("eventsList.standaloneBadge")}
-          </Badge>
+        <div
+          className="hidden w-18 shrink-0 flex-col items-center self-start border-r border-m3-border/50 pt-0.5 pr-2.5 sm:flex"
+          aria-hidden="true"
+        >
+          <span className="text-caption uppercase">{weekday}</span>
+          <span className="text-title leading-none tabular-nums">{day}</span>
+          <span className="text-caption">{month}</span>
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-secondary">
-          <span className="sm:hidden">{shortDate}</span>
-          <span className="inline-flex items-center gap-1 tabular-nums">
-            <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {timeLabel}
-          </span>
-          {event.location ? (
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{event.location}</span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span
+              aria-hidden="true"
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                EVENT_COLOR_CLASSES[event.color ?? "blue"] ?? "bg-blue-500"
+              }`}
+            />
+            <span className="min-w-0 max-w-full truncate text-left text-sm font-semibold text-m3-text">
+              {event.title}
             </span>
-          ) : null}
-          {event.type ? <span className="truncate">{event.type}</span> : null}
-        </div>
-
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-m3-secondary">
-          {entry.linkedService ? (
-            <button
-              type="button"
-              onClick={(clickEvent) => {
-                clickEvent.stopPropagation();
-                onOpenService(entry.linkedService!.id);
-              }}
-              aria-label={t("eventsList.openServiceNamed", { name: entry.linkedService.name })}
-              className="inline-flex min-w-0 items-center gap-1 rounded-sm text-left text-m3-secondary underline-offset-2 hover:text-m3-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-            >
-              <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="max-w-52 truncate">{entry.linkedService.name}</span>
-            </button>
-          ) : entry.isLinked ? (
-            <span className="inline-flex items-center gap-1 text-m3-secondary">
-              <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t("eventsList.linkedServiceUnavailable")}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-m3-secondary">
-              <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t("eventsList.standaloneDesc")}
-            </span>
-          )}
-
-          {entry.responsibilityCount > 0 ? (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span
-                className={
-                  entry.assignedResponsibilityCount < entry.responsibilityCount
-                    ? "text-m3-warning"
-                    : "text-m3-success"
-                }
-              >
-                {entry.assignedResponsibilityCount < entry.responsibilityCount
-                  ? t("eventsList.assignments", {
-                      filled: entry.assignedResponsibilityCount,
-                      total: entry.responsibilityCount,
-                    })
-                  : t("eventsList.assignmentsComplete")}
+            {relativeLabel ? (
+              <span className="shrink-0 rounded-sm bg-m3-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-m3-primary">
+                {relativeLabel}
               </span>
-              <span
-                className="hidden h-1 w-14 overflow-hidden rounded-full bg-m3-hover sm:block"
-                aria-hidden="true"
+            ) : null}
+            <Badge variant={entry.isLinked ? "accent" : "neutral"} className="shrink-0 gap-1">
+              <Link2 className="h-3 w-3" aria-hidden="true" />
+              {entry.isLinked ? t("eventsList.linkedBadge") : t("eventsList.standaloneBadge")}
+            </Badge>
+          </div>
+
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-secondary">
+            <span className="sm:hidden">{shortDate}</span>
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {timeLabel}
+            </span>
+            {event.location ? (
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{event.location}</span>
+              </span>
+            ) : null}
+            {event.type ? <span className="truncate">{event.type}</span> : null}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-m3-secondary">
+            {entry.linkedService ? (
+              <button
+                type="button"
+                onClick={(clickEvent) => {
+                  clickEvent.stopPropagation();
+                  onOpenService(entry.linkedService!.id);
+                }}
+                aria-label={t("eventsList.openServiceNamed", { name: entry.linkedService.name })}
+                className="inline-flex min-w-0 items-center gap-1 rounded-sm text-left text-m3-secondary underline-offset-2 hover:text-m3-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
               >
+                <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="max-w-52 truncate">{entry.linkedService.name}</span>
+              </button>
+            ) : entry.isLinked ? (
+              <span className="inline-flex items-center gap-1 text-m3-secondary">
+                <Link2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {t("eventsList.linkedServiceUnavailable")}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-m3-secondary">
+                <CalendarRange className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {t("eventsList.standaloneDesc")}
+              </span>
+            )}
+
+            {entry.responsibilityCount > 0 ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span
-                  className={`block h-full rounded-full ${
-                    assignmentPercent === 100 ? "bg-m3-success" : "bg-m3-warning"
-                  }`}
-                  style={{ width: `${assignmentPercent}%` }}
-                />
+                  className={
+                    entry.assignedResponsibilityCount < entry.responsibilityCount
+                      ? "text-m3-warning"
+                      : "text-m3-success"
+                  }
+                >
+                  {entry.assignedResponsibilityCount < entry.responsibilityCount
+                    ? t("eventsList.assignments", {
+                        filled: entry.assignedResponsibilityCount,
+                        total: entry.responsibilityCount,
+                      })
+                    : t("eventsList.assignmentsComplete")}
+                </span>
+                <span
+                  className="hidden h-1 w-14 overflow-hidden rounded-full bg-m3-hover sm:block"
+                  aria-hidden="true"
+                >
+                  <span
+                    className={`block h-full rounded-full ${
+                      assignmentPercent === 100 ? "bg-m3-success" : "bg-m3-warning"
+                    }`}
+                    style={{ width: `${assignmentPercent}%` }}
+                  />
+                </span>
               </span>
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1">
-              <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t("eventsList.noResponsibilities")}
-            </span>
-          )}
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {t("eventsList.noResponsibilities")}
+              </span>
+            )}
 
-          {notesPreview ? (
-            <span className="hidden min-w-0 items-center gap-1 lg:inline-flex">
-              <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="max-w-64 truncate">{notesPreview}</span>
-            </span>
-          ) : null}
+            {notesPreview ? (
+              <span className="hidden min-w-0 items-center gap-1 lg:inline-flex">
+                <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="max-w-64 truncate">{notesPreview}</span>
+              </span>
+            ) : null}
 
-          {updated ? (
-            <span className="hidden text-m3-secondary/80 xl:inline">
-              {t("eventsList.updated", { date: updated })}
-            </span>
-          ) : null}
+            {updated ? (
+              <span className="hidden text-m3-secondary/80 xl:inline">
+                {t("eventsList.updated", { date: updated })}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 

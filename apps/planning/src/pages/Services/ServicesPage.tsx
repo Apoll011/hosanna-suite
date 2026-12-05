@@ -186,7 +186,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
           ? [orgSettings.services.defaultEventType]
           : []),
       ]),
-    [allEntries, orgSettings.agenda.eventTypes, t],
+    [allEntries, orgSettings.agenda.eventTypes, orgSettings.services.defaultEventType, t],
   );
   const hasUnlinkedService = useMemo(
     () => allEntries.some((entry) => !entry.eventType),

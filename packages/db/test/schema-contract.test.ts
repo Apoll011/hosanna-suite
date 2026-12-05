@@ -73,7 +73,7 @@ describe("database schema contract", () => {
   });
 
   it("maps every model to a unique database table", () => {
-    assert.equal(models.size, 35);
+    assert.equal(models.size, 38);
     assert.equal(mappedTables.length, models.size);
     assert.equal(new Set(mappedTables).size, mappedTables.length);
     for (const table of mappedTables) {
@@ -90,7 +90,7 @@ describe("database schema contract", () => {
         /org\s+Organization\s+@relation\(fields: \[orgId\], references: \[id\], onDelete: Cascade\)/,
         `${name} should cascade on organization delete`,
       );
-      if (!/orgId\s+String\s+@id/.test(body)) {
+      if (!/orgId\s+String\s+@id/.test(body) && !/@@id\(\[orgId\b/.test(body)) {
         assert.match(body, /@@index\(\[orgId[^\]]*\]\)/, `${name} should index orgId`);
       }
     }

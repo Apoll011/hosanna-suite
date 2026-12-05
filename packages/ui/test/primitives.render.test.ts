@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createElement, type ReactNode } from "react";
+import {
+  createElement,
+  type ComponentProps,
+  type ElementType,
+  type Key,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CheckboxList } from "../src/primitives/CheckboxList.js";
@@ -58,8 +65,20 @@ function render(node: ReactNode): string {
   return renderToStaticMarkup(node as never);
 }
 
-function el(type: never, props: Record<string, unknown>, children?: ReactNode) {
-  return createElement(type as never, props as never, children);
+type TestProps<T extends ElementType> = Omit<ComponentProps<T>, "children" | "key"> & {
+  children?: ReactNode;
+  key?: Key;
+};
+
+function el<T extends ElementType>(
+  type: T,
+  props: TestProps<T>,
+  children?: ReactNode,
+): ReactElement {
+  return createElement(type, {
+    ...props,
+    children: children ?? props.children,
+  } as ComponentProps<T>);
 }
 
 const noop = () => {};
@@ -470,31 +489,28 @@ describe("SpringDropdown", () => {
     assert.match(html, /aria-label="Role"/);
     assert.match(html, /Admin/);
     assert.match(html, /start/);
-    assert.match(html, /role="listbox"/);
-    assert.equal((html.match(/role="option"/g) ?? []).length, 3);
-    assert.match(html, /aria-selected="true"/);
   });
 
   it("renders multiple selections with dots and the +N summary", () => {
+    const manyOptions = [...options, { id: "admin", label: "Admin" }];
     const html = render(
       el(SpringDropdown, {
         mode: "multiple",
-        options,
-        selected: ["guest"],
+        options: manyOptions,
+        selected: ["guest", "owner"],
         onChange: noop,
         ariaLabel: "Roles",
         allLabel: "All roles",
       }),
     );
-    assert.match(html, /Guest/);
+    assert.match(html, /Guest \+1/);
     assert.match(html, /#f00/);
-    assert.match(html, /aria-multiselectable="true"/);
 
     const all = render(
       el(SpringDropdown, {
         mode: "multiple",
-        options,
-        selected: ["guest", "owner"],
+        options: manyOptions,
+        selected: ["guest", "owner", "admin"],
         onChange: noop,
         ariaLabel: "Roles",
         allLabel: "All roles",

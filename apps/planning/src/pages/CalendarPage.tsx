@@ -169,7 +169,7 @@ export function CalendarPage() {
             .join(", "),
           count: pendingRemoval.removed.length,
         };
-  }, [pendingRemoval, store.events, categoriesById, t]);
+  }, [pendingRemoval, store.events, categoriesById, organization?.members, t]);
 
   const handleConfirmRemoval = async (notifyUser: boolean) => {
     if (!pendingRemoval || !removalInfo) return;

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createElement, type ReactNode } from "react";
+import {
+  createElement,
+  type ComponentProps,
+  type ElementType,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { CommandPaletteProvider } from "../src/command-palette/CommandPaletteContext.js";
@@ -37,8 +43,12 @@ function render(node: ReactNode): string {
   return renderToStaticMarkup(node as never);
 }
 
-function el(type: never, props: Record<string, unknown>, children?: ReactNode) {
-  return createElement(type as never, props as never, children);
+function el<T extends ElementType>(
+  type: T,
+  props: ComponentProps<T>,
+  children?: ReactNode,
+): ReactElement {
+  return createElement(type, props, children);
 }
 
 function permissionsGate(ui: ReactNode) {

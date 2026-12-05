@@ -17,7 +17,7 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FOLDER_COLORS,
   FOLDER_ICONS,
@@ -55,6 +55,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
   const [isCompressing, setIsCompressing] = useState(false);
   const [error, setError] = useState("");
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const [prevOpen, setPrevOpen] = useState(isOpen);
   const [prevCollection, setPrevCollection] = useState(collection);
   if (isOpen !== prevOpen || collection !== prevCollection) {
@@ -78,6 +79,12 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
       setError("");
     }
   }
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const frame = requestAnimationFrame(() => nameInputRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
 
   const filteredIcons = useMemo(() => {
     if (!searchQuery.trim()) return FOLDER_ICONS;
@@ -199,6 +206,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
             {locale === "pt" ? "Nome da Coleção *" : "Collection Name *"}
           </label>
           <Input
+            ref={nameInputRef}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -209,7 +217,6 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
                 ? "Ex: Louvor e Adoração, Jovens, Culto de Domingo..."
                 : "e.g. Praise & Worship, Youth, Sunday Service..."
             }
-            autoFocus
             required
           />
         </div>

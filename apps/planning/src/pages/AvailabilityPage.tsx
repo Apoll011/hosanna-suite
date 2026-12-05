@@ -86,7 +86,7 @@ export const AvailabilityPage: React.FC = () => {
 
   const weekStartsOn =
     (organization?.metadata?.settings?.general?.weekStartsOn as number | undefined) ?? 1;
-  const members = organization?.members ?? [];
+  const members = useMemo(() => organization?.members ?? [], [organization?.members]);
   const selfMember = members.find((member) => member.userId === user?.id);
   const selectedMember = canViewAll
     ? members.find((member) => member.id === memberId)
@@ -94,7 +94,6 @@ export const AvailabilityPage: React.FC = () => {
       ? selfMember
       : undefined;
   const activeMemberId = canViewAll ? selectedMember?.id : selfMember?.id;
-  const isAllMembers = canViewAll && !activeMemberId;
 
   const memberName = (id: string) =>
     members.find((member) => member.id === id)?.user.name ?? t("availability.memberFallback");

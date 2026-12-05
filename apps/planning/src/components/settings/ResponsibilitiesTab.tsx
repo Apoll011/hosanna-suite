@@ -123,7 +123,6 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
 
   const activeResponsibilities = responsibilities.filter((entry) => !entry.archivedAt);
   const displayedResponsibilities = showArchived ? responsibilities : activeResponsibilities;
-  const canManageOrg = canUpdateResponsibilities || canCreateResponsibilities;
   const editing = editingId !== null;
   const editorDisabled =
     isSaving || (editing ? !canUpdateResponsibilities : !canCreateResponsibilities);

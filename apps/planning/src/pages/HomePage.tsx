@@ -650,8 +650,11 @@ function PlanningMetricsWidget() {
     reloadEvents,
     reloadServices,
   } = useDashboardData();
-  const today = toDateKey(new Date());
-  const end = toDateKey(new Date(Date.now() + 29 * 86_400_000));
+  const now = new Date();
+  const endDate = new Date(now);
+  endDate.setDate(now.getDate() + 29);
+  const today = toDateKey(now);
+  const end = toDateKey(endDate);
   const rangeEvents = events.filter((event) => {
     const date = toDateKey(event.date);
     return !event.isDeleted && date >= today && date <= end;

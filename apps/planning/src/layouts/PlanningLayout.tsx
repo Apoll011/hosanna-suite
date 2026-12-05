@@ -232,7 +232,7 @@ export function PlanningLayout() {
           ]
         : []),
     ],
-    [activePage, canViewAvailability, counts, isCountsLoading, select, t],
+    [activePage, canViewAvailability, counts, isCountsLoading, select, t, tc],
   );
 
   const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {

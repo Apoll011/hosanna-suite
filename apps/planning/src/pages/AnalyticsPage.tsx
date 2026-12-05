@@ -56,8 +56,8 @@ export const AnalyticsPage: React.FC = () => {
 
   const now = useMemo(() => new Date(), []);
   const range = useMemo(() => resolvePlanningAnalyticsRange(rangeId, now), [rangeId, now]);
-  const services = servicesQuery.data ?? [];
-  const songs = songsQuery.data?.songs ?? [];
+  const services = useMemo(() => servicesQuery.data ?? [], [servicesQuery.data]);
+  const songs = useMemo(() => songsQuery.data?.songs ?? [], [songsQuery.data]);
 
   const summary = useMemo(
     () =>

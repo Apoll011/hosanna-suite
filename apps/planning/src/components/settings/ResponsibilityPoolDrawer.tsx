@@ -38,6 +38,7 @@ export function ResponsibilityPoolDrawer({
   const mounted = usePresence(isOpen, 220);
   const [tab, setTab] = useState<PoolTab>("people");
   const [search, setSearch] = useState("");
+  const [prevOpen, setPrevOpen] = useState(isOpen);
 
   useFocusTrap(isOpen && mounted, panelRef, { focusPanel: true });
 
@@ -59,12 +60,13 @@ export function ResponsibilityPoolDrawer({
     };
   }, [isOpen]);
 
-  useEffect(() => {
+  if (isOpen !== prevOpen) {
+    setPrevOpen(isOpen);
     if (isOpen) {
       setTab("people");
       setSearch("");
     }
-  }, [isOpen]);
+  }
 
   if (!mounted) return null;
 

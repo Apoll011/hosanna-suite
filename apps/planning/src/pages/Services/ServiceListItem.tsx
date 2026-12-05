@@ -7,7 +7,6 @@ import { Badge } from "@hosanna/ui";
 import type { ServiceListEntry, ServiceStatus } from "@/src/utils/serviceListModel";
 import { useI18n } from "@/src/lib/i18n";
 import {
-  AlertTriangle,
   Archive,
   CheckCircle2,
   Clock,
@@ -110,24 +109,28 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
       ? Math.round((entry.assignedResponsibilityCount / entry.responsibilityCount) * 100)
       : 0;
 
+  const handleRowKeyDown = (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
+    if (keyEvent.target !== keyEvent.currentTarget) return;
+    if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+      keyEvent.preventDefault();
+      onOpen();
+    }
+  };
+
   return (
     <li
       data-item-type="service"
       data-service-id={service.id}
-      onClick={onOpen}
       onContextMenu={(event) => {
         event.preventDefault();
         openMenuAt(event.clientX, event.clientY);
       }}
-      className={`group flex cursor-pointer gap-2.5 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 ${
+      className={`group flex gap-2.5 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 ${
         selected ? "bg-m3-primary/5" : "hover:bg-m3-hover/40"
       }`}
     >
       {selectable ? (
-        <label
-          onClick={(event) => event.stopPropagation()}
-          className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center self-start"
-        >
+        <label className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center self-start">
           <input
             type="checkbox"
             checked={selected}
@@ -139,111 +142,112 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
       ) : null}
 
       <div
-        className="hidden w-18 shrink-0 flex-col items-center self-start border-r border-m3-border/50 pt-0.5 pr-2.5 sm:flex"
-        aria-hidden="true"
+        role="button"
+        tabIndex={0}
+        onClick={onOpen}
+        onKeyDown={handleRowKeyDown}
+        aria-label={t("servicesList.openServiceNamed", { name: service.name })}
+        className="flex min-w-0 flex-1 cursor-pointer gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary sm:gap-3"
       >
-        <span className="text-caption uppercase">{weekday}</span>
-        <span className="text-title leading-none tabular-nums">{day}</span>
-        <span className="text-caption">{month}</span>
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpen();
-            }}
-            aria-label={t("servicesList.openServiceNamed", { name: service.name })}
-            className="min-w-0 max-w-full truncate rounded-sm text-left text-sm font-semibold text-m3-text hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-          >
-            {service.name}
-          </button>
-          <Badge variant={statusMeta.variant} className="shrink-0 gap-1">
-            <StatusIcon className="h-3 w-3" aria-hidden="true" />
-            {statusLabel}
-          </Badge>
+        <div
+          className="hidden w-18 shrink-0 flex-col items-center self-start border-r border-m3-border/50 pt-0.5 pr-2.5 sm:flex"
+          aria-hidden="true"
+        >
+          <span className="text-caption uppercase">{weekday}</span>
+          <span className="text-title leading-none tabular-nums">{day}</span>
+          <span className="text-caption">{month}</span>
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-secondary">
-          <span className="sm:hidden">{shortDate}</span>
-          {timeLabel ? (
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {timeLabel}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 max-w-full truncate text-left text-sm font-semibold text-m3-text">
+              {service.name}
             </span>
-          ) : null}
-          {entry.location ? (
-            <span className="inline-flex min-w-0 items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="truncate">{entry.location}</span>
-            </span>
-          ) : null}
-          {entry.eventType ? (
-            <span className="truncate">{entry.eventType}</span>
-          ) : (
-            <span>{t("servicesList.noEvent")}</span>
-          )}
-        </div>
+            <Badge variant={statusMeta.variant} className="shrink-0 gap-1">
+              <StatusIcon className="h-3 w-3" aria-hidden="true" />
+              {statusLabel}
+            </Badge>
+          </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-m3-secondary">
-          {entry.elementCount > 0 ? (
-            <>
-              <span className="inline-flex items-center gap-1">
-                <ListMusic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {tc("servicesList.planItems", entry.elementCount)}
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-secondary">
+            <span className="sm:hidden">{shortDate}</span>
+            {timeLabel ? (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {timeLabel}
               </span>
-              {entry.songCount > 0 ? (
+            ) : null}
+            {entry.location ? (
+              <span className="inline-flex min-w-0 items-center gap-1">
+                <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{entry.location}</span>
+              </span>
+            ) : null}
+            {entry.eventType ? (
+              <span className="truncate">{entry.eventType}</span>
+            ) : (
+              <span>{t("servicesList.noEvent")}</span>
+            )}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-m3-secondary">
+            {entry.elementCount > 0 ? (
+              <>
                 <span className="inline-flex items-center gap-1">
-                  <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  {tc("servicesList.songs", entry.songCount)}
+                  <ListMusic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {tc("servicesList.planItems", entry.elementCount)}
                 </span>
-              ) : null}
-            </>
-          ) : (
-            <span className="inline-flex items-center gap-1 text-m3-warning">
-              <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              {t("servicesList.noPlanItems")}
-            </span>
-          )}
-
-          {entry.responsibilityCount > 0 ? (
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span
-                className={
-                  entry.assignedResponsibilityCount < entry.responsibilityCount
-                    ? "text-m3-warning"
-                    : "text-m3-success"
-                }
-              >
-                {entry.assignedResponsibilityCount < entry.responsibilityCount
-                  ? t("servicesList.assignments", {
-                      filled: entry.assignedResponsibilityCount,
-                      total: entry.responsibilityCount,
-                    })
-                  : t("servicesList.assignmentsComplete")}
+                {entry.songCount > 0 ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    {tc("servicesList.songs", entry.songCount)}
+                  </span>
+                ) : null}
+              </>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-m3-warning">
+                <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {t("servicesList.noPlanItems")}
               </span>
-              <span
-                className="hidden h-1 w-14 overflow-hidden rounded-full bg-m3-hover sm:block"
-                aria-hidden="true"
-              >
+            )}
+
+            {entry.responsibilityCount > 0 ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span
-                  className={`block h-full rounded-full ${
-                    assignmentPercent === 100 ? "bg-m3-success" : "bg-m3-warning"
-                  }`}
-                  style={{ width: `${assignmentPercent}%` }}
-                />
+                  className={
+                    entry.assignedResponsibilityCount < entry.responsibilityCount
+                      ? "text-m3-warning"
+                      : "text-m3-success"
+                  }
+                >
+                  {entry.assignedResponsibilityCount < entry.responsibilityCount
+                    ? t("servicesList.assignments", {
+                        filled: entry.assignedResponsibilityCount,
+                        total: entry.responsibilityCount,
+                      })
+                    : t("servicesList.assignmentsComplete")}
+                </span>
+                <span
+                  className="hidden h-1 w-14 overflow-hidden rounded-full bg-m3-hover sm:block"
+                  aria-hidden="true"
+                >
+                  <span
+                    className={`block h-full rounded-full ${
+                      assignmentPercent === 100 ? "bg-m3-success" : "bg-m3-warning"
+                    }`}
+                    style={{ width: `${assignmentPercent}%` }}
+                  />
+                </span>
               </span>
-            </span>
-          ) : null}
+            ) : null}
 
-          {updated ? (
-            <span className="hidden text-m3-secondary/80 lg:inline">
-              {t("servicesList.updated", { date: updated })}
-            </span>
-          ) : null}
+            {updated ? (
+              <span className="hidden text-m3-secondary/80 lg:inline">
+                {t("servicesList.updated", { date: updated })}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 
