@@ -241,6 +241,8 @@ model ResponsibilityDefinition {
   strategyConfig Json   @default("{}")
   assignmentRules Json  @default("{\"version\":1,\"rules\":[]}")
 
+  incompatibleDefinitionIds String[] @default([])
+
   archivedAt DateTime?
 
   createdAt DateTime @default(now())
