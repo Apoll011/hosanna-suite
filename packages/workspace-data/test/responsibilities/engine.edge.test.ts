@@ -345,7 +345,32 @@ describe("period rotate strategy", () => {
     assert.deepEqual(result.memberIds, ["member-b"]);
   });
 
-  it("rolls over daily periods
+  it("rolls over daily periods", () => {
+    const definition: ResponsibilityDefinition = {
+      ...baseDefinition,
+      strategy: "periodRotate",
+      strategyConfig: {
+        period: "days",
+        interval: 3,
+        anchorDate: "2026-01-01",
+        sequence: ["member-a", "member-b"],
+      },
+    };
+    const suggestOn = (date: string) =>
+      suggestAssignment({
+        definition,
+        pool: pool(["member-a", "member-b"]),
+        event: { ...EVENT, date },
+        history: [],
+      }).memberIds;
+
+    assert.deepEqual(suggestOn("2026-01-01"), ["member-a"]);
+    assert.deepEqual(suggestOn("2026-01-03"), ["member-a"]);
+    assert.deepEqual(suggestOn("2026-01-04"), ["member-b"]);
+    assert.deepEqual(suggestOn("2026-01-07"), ["member-a"]);
+  });
+
+  it("returns explicit reasons for invalid configuration and unavailable picks", () => {
     const invalid = suggestAssignment({
       definition: {
         ...baseDefinition,
@@ -525,6 +550,21 @@ describe("suggestion exclusions", () => {
   it("returns nobody when everyone is excluded", () => {
     const result = suggestAssignment({
       definition: { ...baseDefinition, strategy: "all" },
+      pool: pool(["member-a"]),
+      event: EVENT,
+      history: [],
+      excludedMemberIds: ["member-a"],
+    });
+    assert.deepEqual(result.memberIds, []);
+  });
+
+  it("never assigns an excluded fixed person", () => {
+    const result = suggestAssignment({
+      definition: {
+        ...baseDefinition,
+        strategy: "fixed",
+        strategyConfig: { memberId: "member-a" },
+      },
       pool: pool(["member-a"]),
       event: EVENT,
       history: [],
@@ -774,6 +814,28 @@ describe("conflict detection", () => {
       },
     ];
     assert.deepEqual(findAssignmentConflicts(nextDay, "event", ["member-a"], "worship"), []);
+  });
+
+  it("reports every exclusive partner that holds a selected member", () => {
+    const event = {
+      ...targetEvent,
+      responsibilities: [
+        assignment("sermon", ["member-a"]),
+        assignment("leader", ["member-b"]),
+      ],
+    };
+    const conflicts = findAssignmentConflicts(
+      [event],
+      "event",
+      ["member-a", "member-b"],
+      "worship",
+      { exclusiveDefinitionIds: ["sermon", "leader"] },
+    );
+
+    assert.deepEqual(
+      conflicts.map((conflict) => `${conflict.definitionId}:${conflict.memberId}`).sort(),
+      ["leader:member-b", "sermon:member-a"],
+    );
   });
 
   it("ignores the responsibility being edited", () => {
