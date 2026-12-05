@@ -21,6 +21,7 @@ export const MCP_TOOL_GROUPS = {
     "members_get",
     "members_resolve",
     "members_invite",
+    "teams_list",
     "org_get",
   ],
   chordpro: [
@@ -81,6 +82,10 @@ export const MCP_TOOL_GROUPS = {
     "agenda_create",
     "agenda_update",
     "agenda_delete",
+    "agenda_assignment_suggest",
+    "agenda_assignment_apply",
+    "agenda_auto_assign",
+    "agenda_assignment_remove",
     "trash_list",
     "trash_get",
     "library_overview",
@@ -88,6 +93,23 @@ export const MCP_TOOL_GROUPS = {
     "metadata_youtube_search",
     "metadata_web_search",
     "metadata_web_fetch",
+  ],
+  responsibilities: [
+    "responsibilities_list",
+    "responsibilities_get",
+    "responsibilities_create",
+    "responsibilities_update",
+    "responsibilities_archive",
+    "responsibilities_reorder",
+  ],
+  availability: [
+    "availability_list",
+    "availability_create",
+    "availability_update",
+    "availability_delete",
+    "availability_settings_get",
+    "availability_settings_update",
+    "availability_check",
   ],
 } as const;
 

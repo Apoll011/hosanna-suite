@@ -58,6 +58,8 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           songs: packGroups["music.song"] ?? [],
           services: packGroups["music.service"] ?? [],
           library: packGroups.library ?? [],
+          responsibilities: packGroups["planning.responsibility"] ?? [],
+          availability: packGroups["planning.availability"] ?? [],
         };
         const ctx = getMcpContext(authInfo);
         const user = ctx?.user ?? null;
@@ -109,6 +111,8 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
             "Never fabricate lyrics. Instrument diagrams are client-render-only.",
             "Folder/collection icon and color must use studioUi ids (or hosanna://domain/library).",
             "Agenda assignees need only name; memberId is optional for existing org members. Do not refuse name-only people.",
+            "Responsibilities use definitionId (from responsibilities_list), assignmentRules, and strategies; use agenda_auto_assign with dryRun=true before applying.",
+            "Availability blockouts accept memberId only when managing another member; omit it for your own dates.",
             "All tool names use snake_case (underscores), never dots.",
           ],
         });

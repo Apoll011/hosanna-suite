@@ -11,7 +11,7 @@ export function buildHosannaMcpInstructions(now = new Date(), timeZone = "Europe
 ${clockContextPromptBlock(now, timeZone)}
 ## Tool surfaces
 
-- **Core MCP tools** (this server): songs, services, agenda, members, folders, collections, metadata, ChordPro — available to external AI clients.
+- **Core MCP tools** (this server): songs, services, agenda, responsibilities, availability, members, teams, folders, collections, metadata, ChordPro — available to external AI clients.
 - **Host UI tools** (\`studio_sync\`, \`studio_navigate\`, \`studio_generate_pdf\`, \`studio_search\`, \`open_app\`): NOT available here. They exist only inside Hosanna embedded chat. Do not call them on this MCP connection.
 
 ## Record status (never confuse these)
@@ -32,6 +32,7 @@ Before doing song or service work, load skills and docs. Skill bodies are NOT in
 5. Agenda assignees require **only \`name\`**. \`memberId\` is optional when the person is already an org member. People without accounts are assigned by name alone — finish the agenda/service first; only afterward mention who has no account. Do **not** refuse the agenda, invent memberIds, or call \`members_invite\` as part of agenda work (\`members_invite\` is a separate org tool, only when the user explicitly asks to invite someone).
 6. For lyric search ignoring chords, use \`songs_search_lyrics\`.
 7. Service \`duration\` is **seconds**. Agenda \`durationMinutes\` is minutes. Service/agenda **dates** are \`YYYY-MM-DD\` calendar dates (timezone-independent). Prefer \`services_publish\` when creating a service + linked agenda in one flow (pass \`clientRequestId\`).
+8. Responsibilities use \`definitionId\` from \`responsibilities_list\` (legacy \`categoryId\` still accepted). Configure pools and rules with \`responsibilities_*\`, preview with \`agenda_assignment_suggest\` / \`agenda_auto_assign\` (dryRun=true by default), then apply after approval. Check \`availability_check\` first; omit \`memberId\` in \`availability_create\` to block yourself.
 
 ## Skill map (read these resources)
 
@@ -44,14 +45,17 @@ Before doing song or service work, load skills and docs. Skill bodies are NOT in
 | Validate / review a song | \`hosanna://skills/songs-validate-review\` |
 | Create / edit a service | \`hosanna://skills/services-create-edit\`, \`hosanna://skills/hosanna-safe-data\` |
 | Plan or complete a service | \`hosanna://skills/services-plan-complete\`, \`hosanna://skills/services-create-edit\` |
+| Configure responsibilities, auto-assign, blockouts | \`hosanna://skills/responsibilities-availability\`, \`hosanna://skills/hosanna-safe-data\` |
 
-Also load supporting resources as needed: \`hosanna://chordpro/guide\`, \`hosanna://chordpro/features\`, \`hosanna://chordpro/examples/*\`, \`hosanna://domain/songs\`, \`hosanna://domain/services\`, \`hosanna://domain/library\`.
+Also load supporting resources as needed: \`hosanna://chordpro/guide\`, \`hosanna://chordpro/features\`, \`hosanna://chordpro/examples/*\`, \`hosanna://domain/songs\`, \`hosanna://domain/services\`, \`hosanna://domain/library\`, \`hosanna://domain/responsibilities\`, \`hosanna://domain/availability\`.
 
 ## Hard rules
 
 - Never fabricate lyrics, chords, verses, or library songs. Ask the user when content is missing.
 - Never silently delete or rewrite unrelated content.
 - Draft / propose first; persist only with \`songs_save\` / \`services_save\` after the user approves.
+- Preview responsibility auto-assignment with dryRun before applying; never overwrite manual assignees without explicit approval.
+- Never change another member's blockouts without \`availability.manage\`.
 - Use only ChordPro features marked implemented/parsed in \`hosanna://chordpro/features\` (or \`chordpro_directives\`). Explain unsupported requests instead of inventing them.
 - Respect auth, org isolation, permissions, subscription entitlement, and \`updatedAt\` concurrency.
 - Instrument diagrams and Ace editor UX are client-only — do not pretend to render them via tools.

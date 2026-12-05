@@ -8,6 +8,8 @@ Markdown and examples served as MCP resources (`hosanna://…`).
 | `domain-songs.md`     | `hosanna://domain/songs`                             |
 | `domain-services.md`  | `hosanna://domain/services`                          |
 | `domain-library.md`   | `hosanna://domain/library`                           |
+| `domain-responsibilities.md` | `hosanna://domain/responsibilities`          |
+| `domain-availability.md` | `hosanna://domain/availability`                 |
 | `examples/*.chordpro` | `hosanna://chordpro/examples/{valid,variants,grids}` |
 
 Capability manifests for directives/features are derived at runtime from `@hosanna/chordpro` (`getChordProCapabilities()`).

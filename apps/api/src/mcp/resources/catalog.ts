@@ -48,6 +48,7 @@ const SKILL_NAMES = [
   "songs-validate-review",
   "services-create-edit",
   "services-plan-complete",
+  "responsibilities-availability",
   "hosanna-safe-data",
 ] as const;
 
@@ -257,6 +258,26 @@ export function registerResources(server: McpServer, _authInfo?: AuthInfo): void
       mimeType: "text/markdown",
     },
     async (uri) => textResource(uri.href, readDoc("domain-library.md")),
+  );
+
+  server.registerResource(
+    "domain-responsibilities",
+    "hosanna://domain/responsibilities",
+    {
+      title: "Responsibility definitions, rules, and event assignment",
+      mimeType: "text/markdown",
+    },
+    async (uri) => textResource(uri.href, readDoc("domain-responsibilities.md")),
+  );
+
+  server.registerResource(
+    "domain-availability",
+    "hosanna://domain/availability",
+    {
+      title: "Member availability and blockouts",
+      mimeType: "text/markdown",
+    },
+    async (uri) => textResource(uri.href, readDoc("domain-availability.md")),
   );
 
   for (const name of SKILL_NAMES) {
