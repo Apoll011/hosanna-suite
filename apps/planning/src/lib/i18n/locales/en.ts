@@ -356,6 +356,9 @@ export const en: typeof pt = {
       anchorDate: "Period anchor date",
       interval: "Repeat every",
       sequence: "Sequence (select in order)",
+      skipUnavailable: "Skip to the next person when unavailable",
+      skipUnavailableHint:
+        "When the anchored person is blocked or already in a conflicting responsibility, use the next available person in the sequence.",
       moveRuleUp: "Move rule up",
       moveRuleDown: "Move rule down",
       removeRule: "Remove rule",

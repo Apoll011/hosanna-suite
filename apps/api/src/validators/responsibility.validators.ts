@@ -36,6 +36,13 @@ const strategyConfigBaseSchema = z
         message: "avoidTogether must contain pairs of distinct member ids.",
       });
     }
+    if (config.skipUnavailable !== undefined && typeof config.skipUnavailable !== "boolean") {
+      context.addIssue({
+        code: "custom",
+        path: ["skipUnavailable"],
+        message: "skipUnavailable must be a boolean.",
+      });
+    }
   });
 const strategyConfigSchema = strategyConfigBaseSchema.default({});
 const dateSchema = z.iso.date();

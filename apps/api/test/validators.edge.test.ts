@@ -141,6 +141,43 @@ describe("responsibility assignment rules", () => {
     );
   });
 
+  it("accepts a boolean skipUnavailable for period rotation and rejects other values", () => {
+    const rotateRule = base.assignmentRules.rules[0];
+    const periodRule = {
+      ...rotateRule,
+      strategy: "periodRotate",
+      strategyConfig: {
+        period: "week",
+        anchorDate: "2026-01-04",
+        interval: 2,
+        sequence: ["member-a", "member-b"],
+        skipUnavailable: true,
+      },
+    };
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: { version: 1, rules: [periodRule] },
+      }).success,
+      true,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...periodRule,
+              strategyConfig: { ...periodRule.strategyConfig, skipUnavailable: "yes" },
+            },
+          ],
+        },
+      }).success,
+      false,
+    );
+  });
+
   it("accepts avoid-together pairs for multi-person rules and rejects self-pairs", () => {
     const rotateRule = base.assignmentRules.rules[0];
     assert.equal(

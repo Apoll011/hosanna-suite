@@ -307,6 +307,10 @@ Built-ins:
   and are available.
 - `periodRotate`: selects from an ordered member sequence by calendar period
   (`week`, `month`, or `days`) relative to an explicit anchor date and interval.
+  By default a blocked anchored person returns no suggestion. Setting
+  `strategyConfig.skipUnavailable` (on the definition or a rule) walks forward
+  through the sequence to the next available person and reports
+  `period_rotate_skipped`.
 
 Assignment rules are version 1 and have one condition kind: weekday, event
 type, or date range. Weekdays use Sunday = 0 through Saturday = 6. A rule can

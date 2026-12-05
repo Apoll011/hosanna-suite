@@ -27,15 +27,15 @@ Read `hosanna://skills/responsibilities-availability` for the workflow.
 
 ## Strategies
 
-| Strategy       | Behavior                                               | `strategyConfig`                                                    |
-| -------------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
-| `manual`       | No automatic suggestion                                | `{}`                                                                |
-| `all`          | Everyone in the pool who is available                  | `{ avoidTogether }`                                                 |
-| `rotate`       | Least-recently-assigned first, then fewest assignments | `{ count, avoidTogether }`                                          |
-| `fixed`        | One specific member                                    | `{ memberId }`                                                      |
-| `periodRotate` | Member sequence by calendar period                     | `{ anchorDate, period: week \| month \| days, interval, sequence }` |
+| Strategy       | Behavior                                               | `strategyConfig`                                                                     |
+| -------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `manual`       | No automatic suggestion                                | `{}`                                                                                 |
+| `all`          | Everyone in the pool who is available                  | `{ avoidTogether }`                                                                  |
+| `rotate`       | Least-recently-assigned first, then fewest assignments | `{ count, avoidTogether }`                                                           |
+| `fixed`        | One specific member                                    | `{ memberId }`                                                                       |
+| `periodRotate` | Member sequence by calendar period                     | `{ anchorDate, period: week \| month \| days, interval, sequence, skipUnavailable }` |
 
-`avoidTogether` is `[memberId, memberId][]`. Blocked members are skipped by every automatic strategy. If the chosen person is blocked, the suggestion returns no one (`*_unavailable` reason). When every candidate is removed by a conflicting responsibility instead, the reason is `all_excluded`, `fixed_member_excluded`, or `period_member_excluded`, so dry runs distinguish exclusions from real unavailability.
+`avoidTogether` is `[memberId, memberId][]`. Blocked members are skipped by every automatic strategy. If the chosen person is blocked, the suggestion returns no one (`*_unavailable` reason). When every candidate is removed by a conflicting responsibility instead, the reason is `all_excluded`, `fixed_member_excluded`, or `period_member_excluded`, so dry runs distinguish exclusions from real unavailability. Set `skipUnavailable: true` on `periodRotate` to move to the next free person in the sequence instead, reported as `period_rotate_skipped`.
 
 `incompatibleDefinitionIds` is the cross-responsibility counterpart. The API keeps both definitions' lists symmetric, and automatic suggestions skip anyone already assigned to an incompatible responsibility on the same event. Reassigning them is still allowed and reports a conflict with `reason: "exclusive"`. Two overlapping events always report a conflict with `reason: "overlap"`.
 

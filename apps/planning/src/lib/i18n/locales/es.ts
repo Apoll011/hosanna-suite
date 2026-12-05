@@ -364,6 +364,9 @@ export const es: typeof pt = {
       anchorDate: "Fecha de referencia",
       interval: "Repetir cada",
       sequence: "Secuencia (selecciona en orden)",
+      skipUnavailable: "Pasar a la persona siguiente cuando no esté disponible",
+      skipUnavailableHint:
+        "Cuando la persona de referencia no está disponible o ya tiene una responsabilidad incompatible, usa la siguiente persona disponible en la secuencia.",
       moveRuleUp: "Mover regla arriba",
       moveRuleDown: "Mover regla abajo",
       removeRule: "Eliminar regla",

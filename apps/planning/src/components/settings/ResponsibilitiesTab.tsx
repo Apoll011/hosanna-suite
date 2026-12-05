@@ -794,6 +794,28 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                         })}
                       </div>
                     </div>
+                    <label className="flex items-start gap-2.5 rounded-lg border border-m3-border px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={strategyConfig.skipUnavailable === true}
+                        onChange={(event) =>
+                          setStrategyConfig((current) => ({
+                            ...current,
+                            skipUnavailable: event.target.checked,
+                          }))
+                        }
+                        disabled={editorDisabled}
+                        className="mt-0.5 h-4 w-4 accent-m3-primary"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-m3-text">
+                          {t("settings.responsibilities.skipUnavailable")}
+                        </span>
+                        <span className="mt-0.5 block text-caption">
+                          {t("settings.responsibilities.skipUnavailableHint")}
+                        </span>
+                      </span>
+                    </label>
                   </>
                 )}
                 {hasIncompleteDefaultStrategy && (

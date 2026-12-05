@@ -132,6 +132,9 @@ function normalizeStrategyConfig(strategy: string, config: unknown): Record<stri
       anchorDate,
       period,
       interval,
+      ...(typeof rawConfig.skipUnavailable === "boolean"
+        ? { skipUnavailable: rawConfig.skipUnavailable }
+        : {}),
       ...(Array.isArray(sequence) ? { sequence: [...new Set(sequence as string[])] } : {}),
     };
   }

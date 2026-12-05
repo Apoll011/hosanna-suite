@@ -13,6 +13,7 @@ export type ResponsibilityStrategyConfig = {
   period?: "week" | "month" | "days";
   interval?: number;
   sequence?: string[];
+  skipUnavailable?: boolean;
   avoidTogether?: [string, string][];
   [key: string]: unknown;
 };
@@ -339,14 +340,31 @@ function resolveStrategy(input: {
         ? [...new Set(configured)]
         : [...eligible].sort((a, b) => a.localeCompare(b));
     if (sequence.length === 0) return { memberIds: [], reason: "empty_pool" };
-    const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
-    if (unavailable.has(memberId)) {
-      return { memberIds: [], reason: "period_member_unavailable" };
+    const start = ((index % sequence.length) + sequence.length) % sequence.length;
+    const anchored = sequence[start]!;
+    if (!unavailable.has(anchored) && !excluded.has(anchored)) {
+      return { memberIds: [anchored], reason: "period_rotate" };
     }
-    if (excluded.has(memberId)) {
-      return { memberIds: [], reason: "period_member_excluded" };
+    if (config.skipUnavailable !== true) {
+      return {
+        memberIds: [],
+        reason: unavailable.has(anchored) ? "period_member_unavailable" : "period_member_excluded",
+      };
     }
-    return { memberIds: [memberId], reason: "period_rotate" };
+    for (let offset = 1; offset < sequence.length; offset += 1) {
+      const candidate = sequence[(start + offset) % sequence.length]!;
+      if (!unavailable.has(candidate) && !excluded.has(candidate)) {
+        return { memberIds: [candidate], reason: "period_rotate_skipped" };
+      }
+    }
+    return {
+      memberIds: [],
+      reason: exclusionReason(
+        { ...pool, members: sequence.map((memberId) => ({ memberId, teamIds: [] })) },
+        input.unavailableMemberIds,
+        excludedMemberIds,
+      ),
+    };
   }
 
   const rawCount = config.count;

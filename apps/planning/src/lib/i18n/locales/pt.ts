@@ -361,6 +361,9 @@ export const pt = {
       anchorDate: "Data de referência",
       interval: "Repetir a cada",
       sequence: "Sequência (selecione por ordem)",
+      skipUnavailable: "Passar para a pessoa seguinte quando indisponível",
+      skipUnavailableHint:
+        "Quando a pessoa de referência está indisponível ou já tem uma responsabilidade incompatível, usa a pessoa seguinte disponível na sequência.",
       moveRuleUp: "Mover regra para cima",
       moveRuleDown: "Mover regra para baixo",
       removeRule: "Remover regra",

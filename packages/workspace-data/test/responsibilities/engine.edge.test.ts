@@ -385,6 +385,42 @@ describe("period rotate strategy", () => {
     assert.equal(result.reason, "period_member_excluded");
   });
 
+  it("skips to the next person only when skipUnavailable is enabled", () => {
+    const skipDefinition: ResponsibilityDefinition = {
+      ...weeklyDefinition,
+      strategyConfig: { ...weeklyDefinition.strategyConfig, skipUnavailable: true },
+    };
+    const unavailable = suggestAssignment({
+      definition: skipDefinition,
+      pool: pool(["member-a", "member-b"]),
+      event: { ...EVENT, date: "2026-01-04" },
+      history: [],
+      unavailableMemberIds: ["member-a"],
+    });
+    assert.deepEqual(unavailable.memberIds, ["member-b"]);
+    assert.equal(unavailable.reason, "period_rotate_skipped");
+
+    const excluded = suggestAssignment({
+      definition: skipDefinition,
+      pool: pool(["member-a", "member-b"]),
+      event: { ...EVENT, date: "2026-01-04" },
+      history: [],
+      excludedMemberIds: ["member-a"],
+    });
+    assert.deepEqual(excluded.memberIds, ["member-b"]);
+
+    const everyoneBlocked = suggestAssignment({
+      definition: skipDefinition,
+      pool: pool(["member-a", "member-b"]),
+      event: { ...EVENT, date: "2026-01-04" },
+      history: [],
+      unavailableMemberIds: ["member-b"],
+      excludedMemberIds: ["member-a"],
+    });
+    assert.deepEqual(everyoneBlocked.memberIds, []);
+    assert.equal(everyoneBlocked.reason, "all_unavailable");
+  });
+
   it("returns explicit reasons for invalid configuration and unavailable picks", () => {
     const invalid = suggestAssignment({
       definition: {

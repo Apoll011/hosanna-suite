@@ -383,4 +383,32 @@ describe("responsibility planning — exclusive responsibilities", () => {
     });
     assert.equal(unavailable.reason, "all_unavailable");
   });
+
+  it("skips to the next person when period rotation opts into skipUnavailable", () => {
+    const result = suggestAssignment({
+      definition: definition({
+        strategy: "periodRotate",
+        strategyConfig: {
+          period: "week",
+          interval: 2,
+          anchorDate: "2026-01-04",
+          sequence: ["mem-a", "mem-b"],
+          skipUnavailable: true,
+        },
+      }),
+      pool: {
+        members: [
+          { memberId: "mem-a", teamIds: [] },
+          { memberId: "mem-b", teamIds: [] },
+        ],
+        missingTeamIds: [],
+        missingMemberIds: [],
+      },
+      event: event({ date: "2026-01-04" }),
+      history: [],
+      unavailableMemberIds: ["mem-a"],
+    });
+    assert.deepEqual(result.memberIds, ["mem-b"]);
+    assert.equal(result.reason, "period_rotate_skipped");
+  });
 });
