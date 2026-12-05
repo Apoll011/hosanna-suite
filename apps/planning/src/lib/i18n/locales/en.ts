@@ -903,8 +903,12 @@ export const en: typeof pt = {
     dayDetails: "Unavailable on {date}",
     close: "Close",
     noPermission: "You do not have permission to view other members' availability.",
+    noPermissionDesc: "Ask an organization administrator if you need access.",
     memberFallback: "Member",
     backToAll: "All members",
+    scheduled: "Scheduled service",
+    dayEmpty: "No one is marked unavailable on this day.",
+    periodsHint: "Unavailable periods that overlap this month.",
     rangeSeparator: "to",
   },
 };

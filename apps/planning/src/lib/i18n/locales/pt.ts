@@ -912,8 +912,12 @@ export const pt = {
     dayDetails: "Indisponível a {date}",
     close: "Fechar",
     noPermission: "Não tem permissão para ver a disponibilidade de outros membros.",
+    noPermissionDesc: "Peça acesso a um administrador da organização.",
     memberFallback: "Membro",
     backToAll: "Todos os membros",
+    scheduled: "Serviço agendado",
+    dayEmpty: "Ninguém está marcado como indisponível neste dia.",
+    periodsHint: "Períodos de indisponibilidade que abrangem este mês.",
     rangeSeparator: "a",
   },
 };

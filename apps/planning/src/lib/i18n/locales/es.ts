@@ -914,8 +914,12 @@ export const es: typeof pt = {
     dayDetails: "No disponible el {date}",
     close: "Cerrar",
     noPermission: "No tienes permiso para ver la disponibilidad de otros miembros.",
+    noPermissionDesc: "Pide acceso a un administrador de la organización.",
     memberFallback: "Miembro",
     backToAll: "Todos los miembros",
+    scheduled: "Servicio programado",
+    dayEmpty: "Nadie está marcado como no disponible este día.",
+    periodsHint: "Periodos de no disponibilidad que abarcan este mes.",
     rangeSeparator: "a",
   },
 };
