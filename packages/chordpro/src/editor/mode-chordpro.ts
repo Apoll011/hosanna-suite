@@ -57,18 +57,13 @@ export async function registerChordproMode(aceInstance?: any): Promise<void> {
                 "string",
                 "punctuation.tag",
               ],
-              regex:
-                rStart +
-                "(start_of_[a-z_]+|soc|sov|sob|sot|sol|sog|sor|som|sop|soe)" +
-                rSep +
-                "(.*?)" +
-                rEnd,
+              regex: rStart + "(start_of_[a-z_]+|soc|sov|sob|sot|sog|sop)" + rSep + "(.*?)" + rEnd,
 
               caseInsensitive: true,
             },
             {
               token: ["punctuation.tag", "markup.bold", "punctuation.tag"],
-              regex: rStart + "(start_of_[a-z_]+|so(?:c|v|b|t|l|g|r|m|p|e))" + rEnd,
+              regex: rStart + "(start_of_[a-z_]+|so(?:c|v|b|t|g|p))" + rEnd,
               caseInsensitive: true,
             },
 
@@ -108,7 +103,7 @@ export async function registerChordproMode(aceInstance?: any): Promise<void> {
               ],
               regex:
                 rStart +
-                "(title|t|subtitle|st|artist|a|composer|lyricist|song_number|ccli|translator|youtube|key_note|tags|arranger|chorus|copyright|album|year|key|k|original_key|key_shift|keyshift|time|tempo|duration|capo|meta|c|comment|comment_box|ci|comment_italic|cb|repeat|chord|define|x_[a-zA-Z0-9_]+)" +
+                "(title|t|subtitle|st|artist|a|composer|lyricist|song_number|ccli|translator|youtube|key_note|tags|arranger|chorus|copyright|album|year|key|k|original_key|key_shift|keyshift|transpose|time|tempo|duration|capo|meta|c|comment|comment_box|ci|comment_italic|cb|repeat|chord|define|x_[a-zA-Z0-9_]+)" +
                 rSep +
                 "(.*?)" +
                 rEnd,
@@ -209,6 +204,7 @@ export async function registerChordproMode(aceInstance?: any): Promise<void> {
             b: "bridge",
             t: "tab",
             g: "grid",
+            p: "part",
             ver: "version",
             version: "version",
           };

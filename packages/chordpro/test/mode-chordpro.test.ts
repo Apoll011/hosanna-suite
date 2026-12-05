@@ -88,8 +88,7 @@ describe("chordpro Ace mode", () => {
     const states = await loadHighlightRules();
     const shortBlockRule = states.start.find(
       (rule) =>
-        typeof rule.regex === "string" &&
-        rule.regex.includes("start_of_[a-z_]+|so(?:c|v|b|t|l|g|r|m|p|e)"),
+        typeof rule.regex === "string" && rule.regex.includes("start_of_[a-z_]+|so(?:c|v|b|t|g|p)"),
     );
 
     assert.ok(shortBlockRule);
@@ -97,7 +96,7 @@ describe("chordpro Ace mode", () => {
     assert.equal(countCapturingGroups(source), 3);
 
     const regex = new RegExp(source, "i");
-    for (const directive of ["{soc}", "{sov}", "{sob}", "{soe}"]) {
+    for (const directive of ["{soc}", "{sov}", "{sob}", "{sop}"]) {
       assert.equal(regex.test(directive), true, directive);
     }
   });
