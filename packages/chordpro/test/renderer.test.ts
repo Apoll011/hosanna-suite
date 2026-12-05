@@ -158,6 +158,11 @@ describe("renderer — sections", () => {
     assert.ok(html.includes(">G<"));
   });
 
+  it("anchors inline chords to the start of their lyric segment", () => {
+    const html = render("{start_of_verse}\nÓ Senhor, [C]Deus, a [F/C]Ti nós [C]vimos.\n{end_of_verse}");
+    assert.ok(html.includes("text-left"));
+  });
+
   it("renders grid chords", () => {
     const html = render("{start_of_grid: Grid}\n| [C] | [G] |\n{end_of_grid}");
     assert.ok(html.includes("Grid"));

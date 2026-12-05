@@ -752,7 +752,7 @@ const LyricsRenderer = React.memo(
                 (onChordClick ? (
                   <button
                     type="button"
-                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 transition-all cursor-pointer hover:opacity-80"
+                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 text-left transition-all cursor-pointer hover:opacity-80"
                     style={{ fontSize: "0.85em", lineHeight: "1" }}
                     onClick={() => onChordClick(transposed)}
                   >
