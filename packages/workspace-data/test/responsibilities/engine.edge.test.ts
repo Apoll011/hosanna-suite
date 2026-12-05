@@ -12,10 +12,7 @@ import {
   resolvePool,
   suggestAssignment,
 } from "../../src/responsibilities/strategies.js";
-import type {
-  ResponsibilityAssignment,
-  ResponsibilityDefinition,
-} from "../../src/types/index.js";
+import type { ResponsibilityAssignment, ResponsibilityDefinition } from "../../src/types/index.js";
 
 const EVENT = {
   id: "event",
@@ -114,10 +111,11 @@ describe("pool resolution edge cases", () => {
   });
 
   it("returns an empty pool for an empty configuration", () => {
-    assert.deepEqual(
-      resolvePool({ teamIds: [], memberIds: [], teams: [], members: [] }),
-      { members: [], missingTeamIds: [], missingMemberIds: [] },
-    );
+    assert.deepEqual(resolvePool({ teamIds: [], memberIds: [], teams: [], members: [] }), {
+      members: [],
+      missingTeamIds: [],
+      missingMemberIds: [],
+    });
   });
 });
 
@@ -271,7 +269,11 @@ describe("fixed strategy", () => {
     assert.equal(run({ memberId: "member-a" }, ["member-a"]), "fixed_member_unavailable");
     assert.deepEqual(
       suggestAssignment({
-        definition: { ...baseDefinition, strategy: "fixed", strategyConfig: { memberId: "member-a" } },
+        definition: {
+          ...baseDefinition,
+          strategy: "fixed",
+          strategyConfig: { memberId: "member-a" },
+        },
         pool: pool(["member-a"]),
         event: EVENT,
         history: [],
@@ -590,7 +592,10 @@ describe("history", () => {
       responsibilities: [
         assignment("worship", ["member-b"]),
         assignment("sound", ["member-c"]),
-        { ...assignment("worship", ["member-d"]), assignees: [{ type: "external" as const, name: "Guest" }] },
+        {
+          ...assignment("worship", ["member-d"]),
+          assignees: [{ type: "external" as const, name: "Guest" }],
+        },
       ],
     },
   ];
@@ -616,6 +621,78 @@ describe("history", () => {
   });
 });
 
+describe("service auto-fill scenario", () => {
+  const people = ["ana", "bruno", "carla"];
+  const worship: ResponsibilityDefinition = {
+    ...baseDefinition,
+    id: "worship",
+    incompatibleDefinitionIds: ["sermon"],
+  };
+  const sermon: ResponsibilityDefinition = {
+    ...baseDefinition,
+    id: "sermon",
+    incompatibleDefinitionIds: ["worship"],
+  };
+  const leader: ResponsibilityDefinition = { ...baseDefinition, id: "leader" };
+
+  function fill(definitions: ResponsibilityDefinition[]): ResponsibilityAssignment[] {
+    const assignments: ResponsibilityAssignment[] = [];
+    for (const definition of definitions) {
+      const excluded = exclusiveMemberIdsForEvent({ responsibilities: assignments }, definition);
+      const result = suggestAssignment({
+        definition,
+        pool: pool(people),
+        event: EVENT,
+        history: [],
+        excludedMemberIds: excluded,
+      });
+      if (result.memberIds.length > 0) {
+        assignments.push(assignment(definition.id, result.memberIds));
+      }
+    }
+    return assignments;
+  }
+
+  const assignedTo = (assignments: ResponsibilityAssignment[], definitionId: string) =>
+    assignments.find((entry) => entry.definitionId === definitionId)?.assignees;
+
+  it("keeps the exclusive pair apart while allowing combined roles", () => {
+    const assignments = fill([worship, sermon, leader]);
+
+    assert.deepEqual(assignedTo(assignments, "worship"), [{ type: "member", memberId: "ana" }]);
+    assert.deepEqual(assignedTo(assignments, "sermon"), [{ type: "member", memberId: "bruno" }]);
+    assert.deepEqual(assignedTo(assignments, "leader"), [{ type: "member", memberId: "ana" }]);
+  });
+
+  it("produces the same separation when the order is reversed", () => {
+    const assignments = fill([sermon, worship]);
+
+    assert.deepEqual(assignedTo(assignments, "sermon"), [{ type: "member", memberId: "ana" }]);
+    assert.deepEqual(assignedTo(assignments, "worship"), [{ type: "member", memberId: "bruno" }]);
+  });
+
+  it("only warns for the exclusive pair, not for combined roles", () => {
+    const assignments = fill([worship, sermon, leader]);
+    const event = {
+      id: EVENT.id,
+      title: EVENT.title,
+      date: EVENT.date,
+      time: EVENT.time,
+      durationMinutes: EVENT.durationMinutes,
+      responsibilities: assignments,
+    };
+
+    const leaderMembers = ["ana"];
+    assert.deepEqual(findAssignmentConflicts([event], EVENT.id, leaderMembers, "leader"), []);
+    assert.deepEqual(
+      findAssignmentConflicts([event], EVENT.id, leaderMembers, "worship", {
+        exclusiveDefinitionIds: worship.incompatibleDefinitionIds,
+      }),
+      [],
+    );
+  });
+});
+
 describe("conflict detection", () => {
   const targetEvent = {
     id: "event",
@@ -628,7 +705,10 @@ describe("conflict detection", () => {
 
   it("returns nothing without members or a matching target event", () => {
     assert.deepEqual(findAssignmentConflicts([targetEvent], "event", [], "worship"), []);
-    assert.deepEqual(findAssignmentConflicts([targetEvent], "missing", ["member-a"], "worship"), []);
+    assert.deepEqual(
+      findAssignmentConflicts([targetEvent], "missing", ["member-a"], "worship"),
+      [],
+    );
   });
 
   it("flags exclusive pairs inside one event", () => {

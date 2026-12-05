@@ -295,10 +295,7 @@ describe("responsibility planning — exclusive responsibilities", () => {
       ],
     });
 
-    assert.deepEqual(
-      exclusiveMemberIdsForEvent(target, { ...definition(), id: "worship" }),
-      [],
-    );
+    assert.deepEqual(exclusiveMemberIdsForEvent(target, { ...definition(), id: "worship" }), []);
     assert.deepEqual(
       exclusiveMemberIdsForEvent(target, {
         ...definition(),
