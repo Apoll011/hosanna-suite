@@ -17,6 +17,7 @@ import type { TCalendarView } from "../../types";
 interface IProps {
   view: TCalendarView;
   events: AgendaEvent[];
+  views?: TCalendarView[];
   toolbarTitle?: string;
   fillAvailableSpace?: boolean;
   locale?: string;
@@ -26,6 +27,7 @@ interface IProps {
 export function CalendarHeader({
   view,
   events,
+  views,
   toolbarTitle,
   fillAvailableSpace = false,
   locale,
@@ -33,6 +35,39 @@ export function CalendarHeader({
 }: IProps) {
   const { canCreate, onRequestCreateEvent } = useCalendar();
   const t = calendarT(locale);
+
+  const viewButtons: Array<{
+    view: TCalendarView;
+    label: string;
+    icon: React.ReactNode;
+  }> = [
+    {
+      view: "day",
+      label: t("calendar.viewByDay"),
+      icon: <List strokeWidth={1.8} />,
+    },
+    {
+      view: "week",
+      label: t("calendar.viewByWeek"),
+      icon: <Columns strokeWidth={1.8} />,
+    },
+    {
+      view: "month",
+      label: t("calendar.viewByMonth"),
+      icon: <Grid2x2 strokeWidth={1.8} />,
+    },
+    {
+      view: "year",
+      label: t("calendar.viewByYear"),
+      icon: <Grid3x3 strokeWidth={1.8} />,
+    },
+    {
+      view: "agenda",
+      label: t("calendar.viewByAgenda"),
+      icon: <CalendarRange strokeWidth={1.8} />,
+    },
+  ];
+  const visibleViews = views ?? viewButtons.map((button) => button.view);
 
   return (
     <div
@@ -63,65 +98,22 @@ export function CalendarHeader({
           )}
         >
           <div className="inline-flex items-center gap-1 rounded-lg bg-m3-sidebar p-1">
-            <Button
-              asChild
-              aria-label={t("calendar.viewByDay")}
-              size="icon"
-              variant={view === "day" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("day")}>
-                <List strokeWidth={1.8} />
-              </button>
-            </Button>
-
-            <Button
-              asChild
-              aria-label={t("calendar.viewByWeek")}
-              size="icon"
-              variant={view === "week" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("week")}>
-                <Columns strokeWidth={1.8} />
-              </button>
-            </Button>
-
-            <Button
-              asChild
-              aria-label={t("calendar.viewByMonth")}
-              size="icon"
-              variant={view === "month" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("month")}>
-                <Grid2x2 strokeWidth={1.8} />
-              </button>
-            </Button>
-
-            <Button
-              asChild
-              aria-label={t("calendar.viewByYear")}
-              size="icon"
-              variant={view === "year" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("year")}>
-                <Grid3x3 strokeWidth={1.8} />
-              </button>
-            </Button>
-
-            <Button
-              asChild
-              aria-label={t("calendar.viewByAgenda")}
-              size="icon"
-              variant={view === "agenda" ? "default" : "outline"}
-              className="-ml-px rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("agenda")}>
-                <CalendarRange strokeWidth={1.8} />
-              </button>
-            </Button>
+            {viewButtons
+              .filter((button) => visibleViews.includes(button.view))
+              .map((button) => (
+                <Button
+                  key={button.view}
+                  asChild
+                  aria-label={button.label}
+                  size="icon"
+                  variant={view === button.view ? "default" : "outline"}
+                  className="rounded-md [&_svg]:size-5"
+                >
+                  <button type="button" onClick={() => onViewChange?.(button.view)}>
+                    {button.icon}
+                  </button>
+                </Button>
+              ))}
           </div>
 
           <UserSelect />

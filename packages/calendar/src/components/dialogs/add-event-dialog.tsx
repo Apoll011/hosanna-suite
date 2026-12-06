@@ -60,7 +60,7 @@ export function AddEventDialog({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: IProps) {
-  const { createEvent } = useCalendar();
+  const { createEvent, canCreate } = useCalendar();
   const disclosure = useDisclosure();
 
   const isControlled = controlledOpen !== undefined;
@@ -126,6 +126,8 @@ export function AddEventDialog({
     setLocation("");
     setNotes("");
   };
+
+  if (!canCreate) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>

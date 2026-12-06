@@ -4,6 +4,7 @@
 import { useDrop } from "react-dnd";
 import { format, differenceInMilliseconds } from "date-fns";
 
+import { useCalendar } from "../../contexts/calendar-context";
 import { useUpdateEvent } from "../../hooks/use-update-event";
 import { getEventStart, getEventEnd } from "../../helpers";
 
@@ -20,6 +21,7 @@ interface DroppableTimeBlockProps {
 }
 
 export function DroppableTimeBlock({ date, hour, minute, children }: DroppableTimeBlockProps) {
+  const { canUpdate } = useCalendar();
   const { updateEvent } = useUpdateEvent();
 
   const [{ isOver, canDrop }, drop] = useDrop(
@@ -58,8 +60,8 @@ export function DroppableTimeBlock({ date, hour, minute, children }: DroppableTi
 
   return (
     <div
-      ref={drop as unknown as React.RefObject<HTMLDivElement>}
-      className={cn("h-[24px]", isOver && canDrop && "bg-m3-hover/50")}
+      ref={canUpdate ? (drop as unknown as React.RefObject<HTMLDivElement>) : undefined}
+      className={cn("h-[24px]", canUpdate && isOver && canDrop && "bg-m3-hover/50")}
     >
       {children}
     </div>

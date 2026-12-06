@@ -21,6 +21,8 @@ export interface CalendarProviderProps {
   initialEventId?: string | null;
   view?: TCalendarView;
   defaultView?: TCalendarView;
+  /** View to switch to when an event is selected. Null keeps the current view. */
+  eventSelectionView?: TCalendarView | null;
   locale?: string;
   weekStartsOn?: number;
   onViewChange?: (view: TCalendarView) => void;
@@ -104,6 +106,7 @@ export function CalendarProvider({
   initialEventId = null,
   view: controlledView,
   defaultView,
+  eventSelectionView = "day",
   locale,
   weekStartsOn: weekStartsOnProp,
   onViewChange,
@@ -173,7 +176,7 @@ export function CalendarProvider({
     const eventDate = getEventStart(event);
     setSelectedDate(eventDate);
     setSelectedEventId(event.id);
-    setView("day");
+    if (eventSelectionView !== null) setView(eventSelectionView);
   };
 
   const createEvent = (event: AgendaEvent) => {
