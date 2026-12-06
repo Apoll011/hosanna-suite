@@ -2,7 +2,6 @@
 "use client";
 
 import { AccountCenter } from "@/components/account/AccountCenter";
-import { AvailabilitySection } from "@/components/account/AvailabilitySection";
 import { ActiveSessionsSection } from "@/components/account/ActiveSessions";
 import { LanguagePreferencesSection } from "@/components/account/LanguagePreferences";
 import { LoginHistorySection } from "@/components/account/LoginHistory";
@@ -29,7 +28,6 @@ import {
 import type { CachedAuthUser } from "@/lib/session/cache";
 import Link from "next/link";
 import {
-  CalendarDays,
   Camera,
   CheckCircle2,
   Info,
@@ -47,8 +45,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
-type AccountTab =
-  "profile" | "invitations" | "connections" | "sessions" | "preferences" | "availability";
+type AccountTab = "profile" | "invitations" | "connections" | "sessions" | "preferences";
 
 function initials(name?: string | null) {
   if (!name) return "U";
@@ -362,11 +359,6 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
             label: t("account.tabs.preferences"),
             icon: <Globe2 className="h-4 w-4" />,
           },
-          {
-            id: "availability",
-            label: t("account.tabs.availability"),
-            icon: <CalendarDays className="h-4 w-4" />,
-          },
         ]}
         className="mb-6"
       />
@@ -675,8 +667,6 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
             <NotificationSettingsSection onToast={showToast} />
           </div>
         ) : null}
-
-        {activeTab === "availability" ? <AvailabilitySection onToast={showToast} /> : null}
       </div>
 
       <Modal
