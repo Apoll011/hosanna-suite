@@ -70,6 +70,7 @@ const doc = {
     "/services/{id}/notes": apiDoc.paths["/services/{id}/notes"],
     "/services/{id}/notes/{noteId}": apiDoc.paths["/services/{id}/notes/{noteId}"],
     "/agenda-events": apiDoc.paths["/agenda-events"],
+    "/agenda-events/mine": apiDoc.paths["/agenda-events/mine"],
     "/agenda-events/{id}": apiDoc.paths["/agenda-events/{id}"],
     "/responsibilities": apiDoc.paths["/responsibilities"],
     "/responsibilities/reorder": apiDoc.paths["/responsibilities/reorder"],

@@ -536,6 +536,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/agenda-events/mine": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List my agenda events
+     * @description Retrieve only events where the authenticated member is assigned, with responsibilities scoped to their own assignments.
+     */
+    get: operations["listMyAgendaEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/agenda-events/{id}": {
     parameters: {
       query?: never;
@@ -3006,6 +3026,33 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AgendaEvent"][];
+        };
+      };
+    };
+  };
+  listMyAgendaEvents: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            memberId: string;
+            events: components["schemas"]["AgendaEvent"][];
+          };
         };
       };
     };

@@ -53,13 +53,14 @@ export class AgendaEventService {
         ...(query.from || query.to ? { date: dateFilter } : {}),
       },
       orderBy: [{ date: "asc" }, { time: "asc" }],
-      take: limit,
     });
 
-    const events = rows.flatMap((event) => {
-      const responsibilities = scopeResponsibilitiesForMember(event.responsibilities, member.id);
-      return responsibilities.length > 0 ? [{ ...event, responsibilities }] : [];
-    });
+    const events = rows
+      .flatMap((event) => {
+        const responsibilities = scopeResponsibilitiesForMember(event.responsibilities, member.id);
+        return responsibilities.length > 0 ? [{ ...event, responsibilities }] : [];
+      })
+      .slice(0, limit);
 
     return { memberId: member.id, events };
   }
