@@ -159,7 +159,9 @@ describe("renderer — sections", () => {
   });
 
   it("anchors inline chords to the start of their lyric segment", () => {
-    const html = render("{start_of_verse}\nÓ Senhor, [C]Deus, a [F/C]Ti nós [C]vimos.\n{end_of_verse}");
+    const html = render(
+      "{start_of_verse}\nÓ Senhor, [C]Deus, a [F/C]Ti nós [C]vimos.\n{end_of_verse}",
+    );
     assert.ok(html.includes("text-left"));
   });
 
