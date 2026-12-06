@@ -33,6 +33,8 @@ describe("OpenAPI document builder", () => {
       "/services/{id}",
       "/services/{id}/elements",
       "/services/{id}/notes",
+      "/agenda-events",
+      "/agenda-events/mine",
       "/annotation/services/{serviceId}/songs/{songId}/annotation",
       "/replication/{collection}/pull",
       "/replication/pull",

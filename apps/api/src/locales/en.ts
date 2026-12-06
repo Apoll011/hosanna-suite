@@ -54,6 +54,10 @@ const en = {
     not_found: "The responsibility does not exist.",
   },
 
+  agenda: {
+    not_a_member: "You are not a member of this organization.",
+  },
+
   availability: {
     not_found: "The availability blockout does not exist.",
     member_not_found: "That member does not belong to this organization.",

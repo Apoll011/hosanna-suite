@@ -55,6 +55,10 @@ const ptPT = {
     not_found: "A responsabilidade não existe.",
   },
 
+  agenda: {
+    not_a_member: "Não pertence a esta organização.",
+  },
+
   availability: {
     not_found: "O bloqueio de disponibilidade não existe.",
     member_not_found: "Esse membro não pertence a esta organização.",
