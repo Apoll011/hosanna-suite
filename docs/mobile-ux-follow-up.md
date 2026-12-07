@@ -62,8 +62,9 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [ ] Audit Explorer, Songs, Collections, Trash, Settings, Analytics, and collection detail for desktop padding that wastes phone width.
 - [ ] Reduce table cell padding on phones and hide unsupported or low-value columns while retaining essential row actions.
 - [ ] Verify folder trees, collection cards, song rows, selection controls, and multi-select actions on touch.
-- [ ] Check song editor header, formatting toolbar, transpose dialog, save/print actions, and virtual keyboard behavior at 320 and 360 pixels.
-- [ ] Check Studio editor pane switching and preview at phone portrait, phone landscape, and tablet widths.
+- [x] Verify song editor pane switching and save/print visibility at 320 and 360 pixels without page-level horizontal overflow.
+- [ ] Check the song editor formatting toolbar, transpose dialog, and virtual keyboard behavior at 320 and 360 pixels.
+- [ ] Verify Studio editor pane switching and preview at phone landscape and tablet widths.
 - [ ] Verify context menus and hover-revealed controls are visible and operable without hover on touch devices.
 
 ## Logos AI
