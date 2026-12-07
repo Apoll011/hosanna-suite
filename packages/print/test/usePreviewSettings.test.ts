@@ -67,6 +67,34 @@ describe("song pitch overlays", () => {
     });
   });
 
+  it("keeps pitch, font size, and instrument overlays scoped to one song", () => {
+    mod.saveSongPreviewOverlay("song-3", {
+      transposeVal: 3,
+      capoVal: 2,
+      fontSize: 22,
+      instrument: "piano",
+    });
+
+    assert.deepEqual(mod.loadSongPreviewOverlay("song-3"), {
+      transposeVal: 3,
+      capoVal: 2,
+      fontSize: 22,
+      instrument: "piano",
+    });
+    assert.deepEqual(mod.loadSongPitchOverlay("song-3"), {
+      transposeVal: 3,
+      capoVal: 2,
+    });
+
+    mod.saveSongPitchOverlay("song-3", { transposeVal: 4, capoVal: 1 });
+    assert.deepEqual(mod.loadSongPreviewOverlay("song-3"), {
+      transposeVal: 4,
+      capoVal: 1,
+      fontSize: 22,
+      instrument: "piano",
+    });
+  });
+
   it("survives unreadable, malformed, and unwritable storage", () => {
     store.set(OVERLAYS_KEY, "{not json");
     assert.deepEqual(mod.loadAllSongPitchOverlays(), {});

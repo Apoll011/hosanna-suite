@@ -647,6 +647,7 @@ const LeaderModeStage: React.FC<{
   onExit: () => void;
 }> = ({ serviceId, serviceName, elements, activeId, onSelect, onExit }) => {
   const { t } = useI18n();
+  const isPhone = useMediaQuery("(max-width: 767px)");
   const stageRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [orderOpen, setOrderOpen] = useState(false);
@@ -704,7 +705,9 @@ const LeaderModeStage: React.FC<{
         />
       )}
       <aside
-        className={`absolute inset-y-0 left-0 z-30 flex w-[min(84vw,20rem)] flex-col border-r border-m3-border bg-m3-card transition-transform duration-200 md:static md:z-auto md:w-72 md:translate-x-0 lg:w-80 ${orderOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"} ${collapsed ? "md:w-14 lg:w-14" : ""}`}
+        aria-hidden={isPhone && !orderOpen}
+        inert={isPhone && !orderOpen}
+        className={`absolute inset-y-0 left-0 z-30 flex w-[min(84vw,20rem)] shrink-0 flex-col border-r border-m3-border bg-m3-card transition-[width,transform] duration-200 md:static md:z-auto md:translate-x-0 ${collapsed ? "md:w-14 lg:w-14" : "md:w-72 lg:w-80"} ${orderOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
         <div
           className={`flex min-h-14 items-center border-b border-m3-border px-3 ${collapsed ? "md:justify-center md:px-1" : ""}`}
@@ -767,7 +770,7 @@ const LeaderModeStage: React.FC<{
           })}
         </nav>
         <div
-          className={`border-t border-m3-border p-2 ${collapsed ? "md:flex md:justify-center" : ""}`}
+          className={`hidden border-t border-m3-border p-2 md:block ${collapsed ? "md:flex md:justify-center" : ""}`}
         >
           <button
             type="button"
@@ -888,6 +891,7 @@ const LeaderModeStage: React.FC<{
             type="button"
             disabled={!previous}
             onClick={() => previous && onSelect(previous)}
+            aria-label={t("serviceDetail.leaderPrevious")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -915,6 +919,7 @@ const LeaderModeStage: React.FC<{
             type="button"
             disabled={!next}
             onClick={() => next && onSelect(next)}
+            aria-label={t("serviceDetail.leaderNext")}
             className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
           >
             <span className="hidden sm:inline">{t("serviceDetail.leaderNext")}</span>
@@ -1829,34 +1834,27 @@ export const ServiceDetailPage: React.FC = () => {
             </div>
 
             <div className="flex w-auto max-w-full shrink-0 flex-nowrap !items-center gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible">
-              <SegmentedControl
-                aria-label={t("serviceDetailPage.readingModeHint")}
-                value={readingMode ? "read" : "plan"}
-                onChange={(mode) => {
-                  const nextReadingMode = mode === "read";
-                  setReadingMode(nextReadingMode);
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                className="min-h-10 shrink-0"
+                icon={<ListMusic className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => {
+                  setReadingMode(true);
                   setSearchParams(
                     (previous) => {
                       const params = new URLSearchParams(previous);
-                      if (nextReadingMode) params.set("leader", "1");
-                      else params.delete("leader");
+                      params.set("leader", "1");
                       return params;
                     },
                     { replace: true },
                   );
-                  if (nextReadingMode) {
-                    setSelectedId((current) => current ?? elementsRef.current[0]?.id ?? null);
-                  }
+                  setSelectedId((current) => current ?? elementsRef.current[0]?.id ?? null);
                 }}
-                items={[
-                  { value: "plan", label: t("serviceDetailPage.planMode") },
-                  {
-                    value: "read",
-                    label: t("serviceDetailPage.readingMode"),
-                    ariaLabel: t("serviceDetailPage.readingModeHint"),
-                  },
-                ]}
-              />
+              >
+                {t("serviceDetail.leaderLaunch")}
+              </Button>
 
               {service.draft && !service.archived && (
                 <Button

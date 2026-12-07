@@ -600,6 +600,7 @@ export const en: typeof pt = {
     leaderNoteHint: "Add a note for the team…",
     leaderSendNote: "Send",
     leaderProgress: "Service progress",
+    leaderLaunch: "Enter leader view",
     tabsLabel: "Service sections",
     tabs: {
       service: "Service",

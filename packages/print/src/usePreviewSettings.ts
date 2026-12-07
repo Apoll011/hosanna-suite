@@ -20,6 +20,11 @@ export interface SongPitchOverlay {
   capoVal: number;
 }
 
+export interface SongPreviewOverlay extends SongPitchOverlay {
+  fontSize?: number;
+  instrument?: string;
+}
+
 const DEFAULT_SETTINGS: PreviewSettings = {
   showChords: true,
   transposeVal: 0,
@@ -33,7 +38,7 @@ const DEFAULT_SETTINGS: PreviewSettings = {
 const STORAGE_KEY = "chordpro-preview-settings";
 const OVERLAYS_STORAGE_KEY = "chordpro-preview-overlays";
 
-export function loadAllSongPitchOverlays(): Record<string, SongPitchOverlay> {
+export function loadAllSongPitchOverlays(): Record<string, SongPreviewOverlay> {
   try {
     const raw = localStorage.getItem(OVERLAYS_STORAGE_KEY);
     return raw ? JSON.parse(raw) : {};
@@ -43,13 +48,26 @@ export function loadAllSongPitchOverlays(): Record<string, SongPitchOverlay> {
 }
 
 export function loadSongPitchOverlay(songId: string): SongPitchOverlay | null {
+  const overlay = loadAllSongPitchOverlays()[songId];
+  return overlay ? { transposeVal: overlay.transposeVal, capoVal: overlay.capoVal } : null;
+}
+
+export function loadSongPreviewOverlay(songId: string): SongPreviewOverlay | null {
   return loadAllSongPitchOverlays()[songId] ?? null;
 }
 
 export function saveSongPitchOverlay(songId: string, overlay: SongPitchOverlay): void {
   try {
     const all = loadAllSongPitchOverlays();
-    all[songId] = overlay;
+    all[songId] = { ...all[songId], ...overlay };
+    localStorage.setItem(OVERLAYS_STORAGE_KEY, JSON.stringify(all));
+  } catch {}
+}
+
+export function saveSongPreviewOverlay(songId: string, overlay: SongPreviewOverlay): void {
+  try {
+    const all = loadAllSongPitchOverlays();
+    all[songId] = { ...all[songId], ...overlay };
     localStorage.setItem(OVERLAYS_STORAGE_KEY, JSON.stringify(all));
   } catch {}
 }
@@ -66,19 +84,37 @@ function loadSettings(): PreviewSettings {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(stored) };
+    const parsed: unknown = JSON.parse(stored);
+    if (!parsed || typeof parsed !== "object") return DEFAULT_SETTINGS;
+    const shared = parsed as Partial<
+      Pick<PreviewSettings, "showChords" | "showDiagrams" | "showYoutubePlayer">
+    >;
+    return {
+      ...DEFAULT_SETTINGS,
+      showChords: shared.showChords ?? DEFAULT_SETTINGS.showChords,
+      showDiagrams: shared.showDiagrams ?? DEFAULT_SETTINGS.showDiagrams,
+      showYoutubePlayer: shared.showYoutubePlayer ?? DEFAULT_SETTINGS.showYoutubePlayer,
+    };
   } catch {
     return DEFAULT_SETTINGS;
   }
 }
 
-let state = loadSettings();
+const INITIAL_SETTINGS = loadSettings();
+let state = INITIAL_SETTINGS;
 const listeners = new Set<() => void>();
 
 function setState(updater: (previous: PreviewSettings) => PreviewSettings) {
   state = updater(state);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        showChords: state.showChords,
+        showDiagrams: state.showDiagrams,
+        showYoutubePlayer: state.showYoutubePlayer,
+      }),
+    );
   } catch {}
   listeners.forEach((listener) => listener());
 }
@@ -96,7 +132,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("storage", (event) => {
     if (event.key !== STORAGE_KEY || !event.newValue) return;
     try {
-      state = { ...DEFAULT_SETTINGS, ...JSON.parse(event.newValue) };
+      state = { ...state, ...JSON.parse(event.newValue) };
       listeners.forEach((listener) => listener());
     } catch {}
   });
@@ -115,18 +151,22 @@ export function usePreviewSettings(
     const scope = `${songId}|${variantId ?? "default"}`;
     const sameSong = previousScope.current?.split("|")[0] === songId;
     previousScope.current = scope;
-    const overlay = sameSong ? null : loadSongPitchOverlay(songId);
+    const overlay = sameSong ? null : loadSongPreviewOverlay(songId);
     if (overlay) {
       setState((previous) => ({
         ...previous,
         transposeVal: overlay.transposeVal,
         capoVal: overlay.capoVal,
+        fontSize: overlay.fontSize ?? INITIAL_SETTINGS.fontSize,
+        instrument: overlay.instrument ?? INITIAL_SETTINGS.instrument,
       }));
-    } else if (directiveDefaults) {
+    } else if (!sameSong) {
       setState((previous) => ({
         ...previous,
-        transposeVal: directiveDefaults.transposeVal,
-        capoVal: directiveDefaults.capoVal,
+        transposeVal: directiveDefaults?.transposeVal ?? 0,
+        capoVal: directiveDefaults?.capoVal ?? 0,
+        fontSize: INITIAL_SETTINGS.fontSize,
+        instrument: INITIAL_SETTINGS.instrument,
       }));
     }
   }, [
@@ -141,10 +181,18 @@ export function usePreviewSettings(
     <K extends keyof PreviewSettings>(key: K, value: PreviewSettings[K]) => {
       setState((previous) => {
         const next = { ...previous, [key]: value };
-        if (songId && (key === "transposeVal" || key === "capoVal")) {
-          saveSongPitchOverlay(songId, {
+        if (
+          songId &&
+          (key === "transposeVal" ||
+            key === "capoVal" ||
+            key === "fontSize" ||
+            key === "instrument")
+        ) {
+          saveSongPreviewOverlay(songId, {
             transposeVal: next.transposeVal,
             capoVal: next.capoVal,
+            fontSize: next.fontSize,
+            instrument: next.instrument,
           });
         }
         return next;
@@ -158,8 +206,6 @@ export function usePreviewSettings(
       clearSongPitchOverlay(songId);
       setState((previous) => ({
         ...DEFAULT_SETTINGS,
-        fontSize: previous.fontSize,
-        instrument: previous.instrument,
         showDiagrams: previous.showDiagrams,
         showChords: previous.showChords,
         transposeVal: directiveDefaults?.transposeVal ?? 0,

@@ -79,8 +79,9 @@ test("Service planner switches between order and library on phone", async ({ pag
 test("Leader mode keeps the order available and focuses the current item", async ({ page }) => {
   await openDemoService(page);
 
-  const modeGroup = page.getByRole("group", { name: /leader mode|modo de líder/i });
-  await modeGroup.getByRole("button", { name: /liderar|dirigir|lead/i }).click();
+  await page
+    .getByRole("button", { name: /enter leader view|entrar (en|no) modo de líder/i })
+    .click();
 
   await expect(page).toHaveURL(/leader=1/);
   await expect(page.getByTestId("planning-sidebar")).toHaveCount(0);
@@ -107,6 +108,30 @@ test("Leader mode keeps the order available and focuses the current item", async
 
   await page.getByRole("button", { name: /exit leader mode|sair do modo de líder/i }).click();
   await expect(page).not.toHaveURL(/leader=1/);
+});
+
+test("Leader order rail collapses on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await openDemoService(page);
+  await page
+    .getByRole("button", { name: /enter leader view|entrar (en|no) modo de líder/i })
+    .click();
+
+  const rail = page.getByRole("navigation", { name: /service order|ordem do culto/i });
+  const initialWidth = (await rail.boundingBox())?.width;
+  await page
+    .getByRole("button", { name: /collapse service order|recolher a ordem do culto/i })
+    .click();
+  await expect(
+    page.getByRole("button", { name: /expand service order|expandir a ordem do culto/i }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => (await rail.boundingBox())?.width ?? Infinity)
+    .toBeLessThan(80);
+  const collapsedWidth = (await rail.boundingBox())?.width;
+
+  expect(initialWidth).toBeGreaterThan(200);
+  expect(collapsedWidth).toBeLessThan(80);
 });
 
 test("Service header actions stay compact from 320 to 430 pixels", async ({ page }) => {

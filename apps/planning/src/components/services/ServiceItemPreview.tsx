@@ -122,6 +122,31 @@ export const ServiceItemPreview: React.FC<{ element: ServiceElement; chrome?: bo
           />
         </>
       )}
+      {!chrome && (
+        <>
+          <button
+            type="button"
+            aria-pressed={showSettings}
+            aria-label={t("serviceDetailPage.readingSettings")}
+            title={t("serviceDetailPage.readingSettings")}
+            onClick={() => setShowSettings((current) => !current)}
+            className={`absolute right-3 top-3 z-30 inline-flex h-10 w-10 items-center justify-center rounded-md border border-m3-border bg-m3-card/95 shadow-sm transition-colors ${
+              showSettings
+                ? "text-m3-primary"
+                : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+            }`}
+          >
+            <Settings2 className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <ChordProPreviewSettings
+            isOpen={showSettings}
+            settings={settings}
+            updateSetting={updateSetting}
+            resetSettings={resetSettings}
+            supportsCapo={supportsCapo}
+          />
+        </>
+      )}
 
       <div
         role="presentation"

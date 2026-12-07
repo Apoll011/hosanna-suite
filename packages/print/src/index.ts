@@ -24,8 +24,11 @@ export {
   clearSongPitchOverlay,
   loadAllSongPitchOverlays,
   loadSongPitchOverlay,
+  loadSongPreviewOverlay,
   saveSongPitchOverlay,
+  saveSongPreviewOverlay,
   usePreviewSettings,
   type PreviewSettings,
   type SongPitchOverlay,
+  type SongPreviewOverlay,
 } from "./usePreviewSettings";
