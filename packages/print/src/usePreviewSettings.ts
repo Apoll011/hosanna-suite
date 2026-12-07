@@ -20,9 +20,12 @@ export interface SongPitchOverlay {
   capoVal: number;
 }
 
-export interface SongPreviewOverlay extends SongPitchOverlay {
+export interface SongPreviewOverlay {
+  transposeVal?: number;
+  capoVal?: number;
   fontSize?: number;
   instrument?: string;
+  variantId?: string | null;
 }
 
 const DEFAULT_SETTINGS: PreviewSettings = {
@@ -49,7 +52,9 @@ export function loadAllSongPitchOverlays(): Record<string, SongPreviewOverlay> {
 
 export function loadSongPitchOverlay(songId: string): SongPitchOverlay | null {
   const overlay = loadAllSongPitchOverlays()[songId];
-  return overlay ? { transposeVal: overlay.transposeVal, capoVal: overlay.capoVal } : null;
+  return typeof overlay?.transposeVal === "number" && typeof overlay.capoVal === "number"
+    ? { transposeVal: overlay.transposeVal, capoVal: overlay.capoVal }
+    : null;
 }
 
 export function loadSongPreviewOverlay(songId: string): SongPreviewOverlay | null {
@@ -72,10 +77,26 @@ export function saveSongPreviewOverlay(songId: string, overlay: SongPreviewOverl
   } catch {}
 }
 
+export function saveSongVariantOverlay(songId: string, variantId: string | null): void {
+  try {
+    const all = loadAllSongPitchOverlays();
+    all[songId] = {
+      ...all[songId],
+      variantId,
+    };
+    localStorage.setItem(OVERLAYS_STORAGE_KEY, JSON.stringify(all));
+  } catch {}
+}
+
 export function clearSongPitchOverlay(songId: string): void {
   try {
     const all = loadAllSongPitchOverlays();
-    delete all[songId];
+    const overlay = all[songId];
+    if (overlay && "variantId" in overlay) {
+      all[songId] = { variantId: overlay.variantId };
+    } else {
+      delete all[songId];
+    }
     localStorage.setItem(OVERLAYS_STORAGE_KEY, JSON.stringify(all));
   } catch {}
 }
@@ -155,8 +176,8 @@ export function usePreviewSettings(
     if (overlay) {
       setState((previous) => ({
         ...previous,
-        transposeVal: overlay.transposeVal,
-        capoVal: overlay.capoVal,
+        transposeVal: overlay.transposeVal ?? directiveDefaults?.transposeVal ?? 0,
+        capoVal: overlay.capoVal ?? directiveDefaults?.capoVal ?? 0,
         fontSize: overlay.fontSize ?? INITIAL_SETTINGS.fontSize,
         instrument: overlay.instrument ?? INITIAL_SETTINGS.instrument,
       }));

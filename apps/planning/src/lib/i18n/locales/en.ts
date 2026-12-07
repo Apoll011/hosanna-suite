@@ -601,6 +601,8 @@ export const en: typeof pt = {
     leaderSendNote: "Send",
     leaderProgress: "Service progress",
     leaderLaunch: "Enter leader view",
+    leaderVersion: "Version",
+    leaderDefaultVersion: "Default",
     tabsLabel: "Service sections",
     tabs: {
       service: "Service",

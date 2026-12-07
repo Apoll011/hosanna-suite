@@ -125,13 +125,27 @@ test("Leader order rail collapses on desktop", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: /expand service order|expandir a ordem do culto/i }),
   ).toBeVisible();
-  await expect
-    .poll(async () => (await rail.boundingBox())?.width ?? Infinity)
-    .toBeLessThan(80);
+  await expect.poll(async () => (await rail.boundingBox())?.width ?? Infinity).toBeLessThan(80);
   const collapsedWidth = (await rail.boundingBox())?.width;
 
   expect(initialWidth).toBeGreaterThan(200);
   expect(collapsedWidth).toBeLessThan(80);
+});
+
+test("Leader mode opens the service view from another service tab", async ({ page }) => {
+  await openDemoService(page);
+  await page.getByRole("tab", { name: /responsibilities|responsabilidades/i }).click();
+  await expect(page).toHaveURL(/tab=responsibilities/);
+
+  await page
+    .getByRole("button", { name: /enter leader view|entrar (en|no) modo de líder/i })
+    .click();
+
+  await expect(page).toHaveURL(/leader=1/);
+  await expect(page).not.toHaveURL(/tab=responsibilities/);
+  await expect(
+    page.getByRole("button", { name: /exit leader mode|sair do modo de líder/i }),
+  ).toBeVisible();
 });
 
 test("Service header actions stay compact from 320 to 430 pixels", async ({ page }) => {

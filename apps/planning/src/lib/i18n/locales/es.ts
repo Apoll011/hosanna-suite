@@ -611,6 +611,8 @@ export const es: typeof pt = {
     leaderSendNote: "Enviar",
     leaderProgress: "Progreso del servicio",
     leaderLaunch: "Entrar en modo de líder",
+    leaderVersion: "Versión",
+    leaderDefaultVersion: "Predeterminada",
     tabsLabel: "Secciones del culto",
     tabs: {
       service: "Culto",

@@ -27,6 +27,7 @@ export {
   loadSongPreviewOverlay,
   saveSongPitchOverlay,
   saveSongPreviewOverlay,
+  saveSongVariantOverlay,
   usePreviewSettings,
   type PreviewSettings,
   type SongPitchOverlay,

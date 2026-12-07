@@ -609,6 +609,8 @@ export const pt = {
     leaderSendNote: "Enviar",
     leaderProgress: "Progresso do culto",
     leaderLaunch: "Entrar no modo de líder",
+    leaderVersion: "Versão",
+    leaderDefaultVersion: "Padrão",
     tabsLabel: "Secções do culto",
     tabs: {
       service: "Culto",

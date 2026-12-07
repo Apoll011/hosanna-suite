@@ -95,6 +95,22 @@ describe("song pitch overlays", () => {
     });
   });
 
+  it("persists a selected version without overriding ChordPro pitch defaults", () => {
+    mod.saveSongVariantOverlay("song-version", "acoustic");
+
+    assert.equal(mod.loadSongPreviewOverlay("song-version")?.variantId, "acoustic");
+    assert.equal(mod.loadSongPitchOverlay("song-version"), null);
+
+    mod.saveSongPreviewOverlay("song-version", {
+      transposeVal: 3,
+      capoVal: 1,
+      fontSize: 20,
+      instrument: "piano",
+    });
+    mod.clearSongPitchOverlay("song-version");
+    assert.deepEqual(mod.loadSongPreviewOverlay("song-version"), { variantId: "acoustic" });
+  });
+
   it("survives unreadable, malformed, and unwritable storage", () => {
     store.set(OVERLAYS_KEY, "{not json");
     assert.deepEqual(mod.loadAllSongPitchOverlays(), {});
