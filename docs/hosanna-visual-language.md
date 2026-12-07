@@ -353,6 +353,8 @@ Two modes, same service:
 
 Phone Plan: Order + Library tabs; preview is a sheet over the order. Never let the library take the whole screen with no way back to the order.
 
+Studio editor: phone switches between editor and preview panes; split stays a tablet/desktop mode.
+
 ---
 
 ## Focus, scroll, print
@@ -378,7 +380,7 @@ Phone Plan: Order + Library tabs; preview is a sheet over the order. Never let t
 
 ## Mobile and other clients
 
-Same tokens, type roles, and motion. Sheets and drawers are the panels. Menus stay monochrome. Comfortable density by default. Lyrics stay serif; chrome stays Figtree. Targets ≥44pt; content clears safe areas.
+Same tokens, type roles, and motion. Sheets and drawers are the panels. Menus stay monochrome. Comfortable density by default. Lyrics stay serif; chrome stays Figtree. Targets ≥44pt; content clears safe areas. Controls that reveal on hover (`.hover-reveal`) stay visible on coarse pointers, so menus are never hover-only.
 
 A person who used Studio and then opens Auth or a native client should recognize the accent, type, menu, and how a panel arrives.
 

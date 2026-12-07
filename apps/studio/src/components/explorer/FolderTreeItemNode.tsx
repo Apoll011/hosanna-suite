@@ -163,7 +163,7 @@ export const FolderTreeItemNode: React.FC<{
                 e.stopPropagation();
                 onContextMenu(e, "folder", node.folder);
               }}
-              className="hidden group-hover:flex p-1 rounded-lg hover:bg-m3-primary/20 text-m3-secondary hover:text-m3-primary transition-colors cursor-pointer"
+              className="hover-reveal flex p-1 rounded-lg hover:bg-m3-primary/20 text-m3-secondary hover:text-m3-primary transition-colors cursor-pointer"
               title={t("explorer.moreOptions")}
               aria-label={t("explorer.moreOptions")}
             >

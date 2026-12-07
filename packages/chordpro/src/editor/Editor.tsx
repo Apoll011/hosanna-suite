@@ -247,8 +247,8 @@ function TransposeModal({ visible, currentText, onConfirm, onClose }: TransposeM
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-[520px] max-h-[80vh] flex flex-col border border-slate-200 dark:border-slate-800">
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-[520px] max-h-[80dvh] flex flex-col border border-slate-200 dark:border-slate-800">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">

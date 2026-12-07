@@ -655,9 +655,7 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover transition-colors cursor-pointer ${
-              isSelected
-                ? "opacity-100"
-                : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              isSelected ? "" : "hover-reveal"
             }`}
             aria-label={t("explorer.moreOptions")}
             title={t("explorer.moreOptions")}

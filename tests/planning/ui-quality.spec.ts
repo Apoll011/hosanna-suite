@@ -48,13 +48,19 @@ test("Planning event creation and editing complete from the Events page", async 
   await page.getByRole("button", { name: /novo evento|new event/i }).click();
 
   const createDialog = page.getByRole("dialog");
-  await createDialog.getByLabel("Title").fill("QA event");
+  await createDialog.getByLabel(/título|title/i).fill("QA event");
   await createDialog.getByRole("button", { name: /create event|criar evento/i }).click();
   await expect(page.getByText("QA event").last()).toBeVisible();
 
-  await page.getByRole("button", { name: /edit event|editar evento/i }).click();
+  await page.getByRole("button", { name: /back to events|voltar aos eventos/i }).click();
+  await page.waitForURL("**/hosanna-demo/events");
+  await page
+    .getByRole("button", { name: /more actions.*QA event|mais ações.*QA event/i })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: /^edit$|^editar$/i }).click();
   const editDialog = page.getByRole("dialog");
-  await editDialog.getByLabel("Title").fill("Updated QA event");
+  await editDialog.getByLabel(/título|title/i).fill("Updated QA event");
   await editDialog.getByRole("button", { name: /save|salvar|guardar/i }).click();
   await expect(page.getByText("Updated QA event").last()).toBeVisible();
 });

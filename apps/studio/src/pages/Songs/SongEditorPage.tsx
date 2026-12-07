@@ -82,6 +82,12 @@ export const SongEditorPage: React.FC = () => {
 
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(canUpdateSong ? "split" : "preview");
 
+  useEffect(() => {
+    if (!canUpdateSong) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 767px)").matches) setLayoutMode("editor");
+  }, [canUpdateSong]);
+
   const [prevCanUpdate, setPrevCanUpdate] = useState(canUpdateSong);
   if (canUpdateSong !== prevCanUpdate) {
     setPrevCanUpdate(canUpdateSong);
@@ -340,13 +346,13 @@ export const SongEditorPage: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-m3-sidebar/10">
-      <div className="h-14 bg-m3-sidebar border-b border-m3-border flex items-center justify-between px-4 shrink-0 gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-m3-text flex items-center gap-1.5">
-                <File className="w-3.5 h-3.5 text-m3-primary" />
-                {song.title || t("songEditor.untitled")}
+      <div className="min-h-14 bg-m3-sidebar border-b border-m3-border flex items-center justify-between px-3 sm:px-4 shrink-0 gap-2 sm:gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="text-[11px] font-bold text-m3-text flex min-w-0 items-center gap-1.5">
+                <File className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
+                <span className="truncate">{song.title || t("songEditor.untitled")}</span>
               </span>
               {hasUnsavedChanges && (
                 <span
@@ -359,35 +365,46 @@ export const SongEditorPage: React.FC = () => {
         </div>
 
         <Can permission="song.update">
-          <div className="hidden md:flex bg-m3-card/50 border border-m3-border rounded-lg p-0.5">
+          <div className="flex bg-m3-card/50 border border-m3-border rounded-lg p-0.5">
             <button
+              type="button"
               onClick={() => setLayoutMode("editor")}
-              className={`p-1.5 rounded-md transition-all ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              aria-label={t("songEditor.editorOnly")}
+              aria-pressed={layoutMode === "editor"}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 transition-all md:min-h-9 md:min-w-9 ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.editorOnly")}
             >
               <EditIcon className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setLayoutMode("split")}
-              className={`p-1.5 rounded-md transition-all ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              aria-label={t("songEditor.split")}
+              aria-pressed={layoutMode === "split"}
+              className={`hidden min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 transition-all md:inline-flex md:min-h-9 md:min-w-9 ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.split")}
             >
               <Columns className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={() => setLayoutMode("preview")}
-              className={`p-1.5 rounded-md transition-all ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              aria-label={t("songEditor.previewOnly")}
+              aria-pressed={layoutMode === "preview"}
+              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 transition-all md:min-h-9 md:min-w-9 ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.previewOnly")}
             >
               <PanelRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
+              type="button"
               onClick={() => setShowHelp(true)}
-              className="p-2 text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-lg transition-all"
+              className="hidden p-2 text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-lg transition-all sm:inline-flex"
               title={t("songEditor.chordproHelp")}
+              aria-label={t("songEditor.chordproHelp")}
             >
               <HelpCircle className="w-4 h-4" />
             </button>
@@ -409,7 +426,8 @@ export const SongEditorPage: React.FC = () => {
                 }
               }}
               title={t("print.buttons.printSong")}
-              className="rounded-xl font-bold text-xs h-8"
+              aria-label={t("print.buttons.printSong")}
+              className="h-10 rounded-xl px-2 text-xs font-bold sm:h-8 sm:px-3"
             >
               <span className="hidden sm:inline">{t("common.print")}</span>
             </Button>
@@ -421,9 +439,10 @@ export const SongEditorPage: React.FC = () => {
               icon={<Save className="w-4 h-4" />}
               isLoading={isUpdating}
               onClick={() => handleSave(content)}
-              className="rounded-xl font-bold text-xs h-8 ml-2"
+              aria-label={t("common.save")}
+              className="ml-1 h-10 min-w-10 rounded-xl px-2 text-xs font-bold sm:ml-2 sm:h-8 sm:min-w-0 sm:px-3"
             >
-              {t("common.save")}
+              <span className="hidden sm:inline">{t("common.save")}</span>
             </Button>
           </div>
         </Can>
@@ -452,8 +471,11 @@ export const SongEditorPage: React.FC = () => {
               {t("songEditor.code")}
             </span>
             <button
+              type="button"
               onClick={() => setShowEditorSettings(!showEditorSettings)}
-              className={`p-1 rounded transition-colors ${showEditorSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
+              aria-pressed={showEditorSettings}
+              aria-label={t("songEditor.editorSettings")}
+              className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded p-1 transition-colors md:min-h-0 md:min-w-0 ${showEditorSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
               title={t("songEditor.editorSettings")}
             >
               <Settings className="w-3.5 h-3.5" />
@@ -516,12 +538,15 @@ export const SongEditorPage: React.FC = () => {
                   selected={selectedVariant ?? ""}
                   onChange={(variant) => setSelectedVariant(variant || null)}
                   ariaLabel={t("songEditor.variant")}
-                  className="h-8 max-w-32 text-[10px]"
+                  className="h-10 max-w-36 text-[10px] md:h-8 md:max-w-32"
                 />
               )}
               <button
+                type="button"
                 onClick={() => setShowPreviewSettings(!showPreviewSettings)}
-                className={`p-1 rounded transition-colors ${showPreviewSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
+                aria-pressed={showPreviewSettings}
+                aria-label={t("songEditor.readingSettings")}
+                className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded p-1 transition-colors md:min-h-0 md:min-w-0 ${showPreviewSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
                 title={t("songEditor.readingSettings")}
               >
                 <Settings2 className="w-3.5 h-3.5" />

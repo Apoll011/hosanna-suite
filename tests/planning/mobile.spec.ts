@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+async function openDemoService(page: import("@playwright/test").Page) {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  const menuButton = page.getByRole("button", { name: /^menu principal$|^main menu$/i });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    await page.waitForTimeout(300);
+  }
+
+  await page.getByRole("button", { name: /cultos|services/i }).click();
+  await page.waitForURL("**/hosanna-demo/services");
+  await page.locator('[data-item-type="service"]').first().getByRole("button").first().click();
+  await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
+}
+
+test("Service planner switches between order and library on phone", async ({ page }) => {
+  await openDemoService(page);
+
+  const panes = page.getByRole("group", { name: /biblioteca|library/i });
+  const orderTab = panes.getByRole("button").first();
+  const libraryTab = panes.getByRole("button").nth(1);
+
+  await expect(orderTab).toHaveAttribute("aria-pressed", "true");
+  const tabBox = await libraryTab.boundingBox();
+  expect(tabBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await libraryTab.click();
+  await expect(page.getByPlaceholder(/pesquisar|search/i)).toBeVisible();
+  await expect(libraryTab).toHaveAttribute("aria-pressed", "true");
+
+  await orderTab.click();
+  await expect(page.getByRole("heading", { name: /ordem do culto|service order/i })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

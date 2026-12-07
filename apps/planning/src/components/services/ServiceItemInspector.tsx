@@ -302,7 +302,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               onClick={onClose}
               aria-label={t("serviceDetail.closeInspector")}
               title={t("serviceDetail.closeInspector")}
-              className="cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

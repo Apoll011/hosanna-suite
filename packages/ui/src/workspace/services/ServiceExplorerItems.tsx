@@ -111,7 +111,7 @@ export const ServiceGridCard: React.FC<ServiceGridCardProps> = React.memo(
             e.stopPropagation();
             onContextMenu(e);
           }}
-          className={`absolute ${isCompact ? "top-2 right-2 p-1" : "top-3 right-3 p-1.5"} rounded-xl text-m3-secondary hover:text-m3-text hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-all z-10 cursor-pointer opacity-0 group-hover:opacity-100 focus-visible:opacity-100`}
+          className={`absolute ${isCompact ? "top-2 right-2 p-1" : "top-3 right-3 p-1.5"} rounded-xl text-m3-secondary hover:text-m3-text hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-all z-10 cursor-pointer hover-reveal`}
           title={t("explorer.moreOptions")}
           aria-label={t("explorer.moreOptions")}
         >

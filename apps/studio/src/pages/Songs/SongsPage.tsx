@@ -17,7 +17,7 @@ import {
 } from "@hosanna/ui";
 
 import { Song } from "@hosanna/workspace-data/types";
-import { FileText, FolderInput, Music, Trash2, X } from "lucide-react";
+import { FileText, FolderInput, MoreVertical, Music, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -327,16 +327,25 @@ export const SongsPage: React.FC<SongsPageProps> = ({
     [navigate, slugPrefix, lastClickedId, selectedSongIds, songsData, setSelectedSongIds],
   );
 
+  const openContextMenuAt = useCallback(
+    (x: number, y: number, song: Song) => {
+      setContextMenu({
+        x: Math.min(x, window.innerWidth - 240),
+        y: Math.min(y, window.innerHeight - 320),
+        song,
+        isMulti: selectedSongIds.size > 1 && selectedSongIds.has(song.id),
+      });
+    },
+    [selectedSongIds],
+  );
+
   const openContextMenu = useCallback(
     (e: React.MouseEvent, song: Song) => {
       e.preventDefault();
       e.stopPropagation();
-      const x = Math.min(e.clientX, window.innerWidth - 240);
-      const y = Math.min(e.clientY, window.innerHeight - 320);
-      const isMulti = selectedSongIds.size > 1 && selectedSongIds.has(song.id);
-      setContextMenu({ x, y, song, isMulti });
+      openContextMenuAt(e.clientX, e.clientY, song);
     },
-    [selectedSongIds],
+    [openContextMenuAt],
   );
 
   return (
@@ -509,6 +518,18 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </Can>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          const rect = event.currentTarget.getBoundingClientRect();
+                          openContextMenuAt(rect.right, rect.bottom + 4, song);
+                        }}
+                        title={t("explorer.moreOptions")}
+                        aria-label={t("explorer.moreOptions")}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-m3-secondary hover:text-m3-text hover:bg-m3-hover rounded-md cursor-pointer transition-colors md:hidden"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>
