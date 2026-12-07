@@ -36,7 +36,8 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [x] Remove phone-only redundant back, drag, and inspector controls where row selection or the item menu provides the same action.
 - [x] Move general notes behind a compact phone toolbar action.
 - [x] Put service identity and compact icon actions inline on phones, retaining date/time and full status in accessible text and the Event view.
-- [ ] Check draft/published actions, print, save, add item, notes, reading mode, and AI controls at 320, 360, 390, and 430 pixels.
+- [x] Verify published draft and print actions match the compact Events control height at 320, 360, 390, and 430 pixels.
+- [ ] Check save, add item, notes, reading mode, and AI controls at 320, 360, 390, and 430 pixels.
 - [ ] Ensure long service titles and localized status labels do not force action controls onto extra rows.
 - [ ] Verify item add menus, item context menus, inspector, song preview, and keyboard opening do not extend beyond the viewport.
 - [ ] Verify order editing and item reordering have a touch-accessible alternative to drag.

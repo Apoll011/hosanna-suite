@@ -96,6 +96,30 @@ test("Service reading mode keeps the order compact and the current item usable",
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("Service header actions stay compact from 320 to 430 pixels", async ({ page }) => {
+  await openDemoService(page);
+
+  const backToDraft = page.getByRole("button", { name: /back to draft|rascunho/i });
+  const print = page.getByRole("button", { name: /print|imprimir/i });
+  for (const width of [320, 360, 390, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(backToDraft).toBeVisible();
+    await expect(print).toBeVisible();
+    const [draftBox, printBox] = await Promise.all([
+      backToDraft.boundingBox(),
+      print.boundingBox(),
+    ]);
+    if (!draftBox || !printBox) throw new Error("Service actions should have measurable bounds");
+    expect(draftBox.height).toBe(32);
+    expect(printBox.height).toBe(32);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+  }
+});
+
 test("Event responsibility tab remains usable at narrow phone widths", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/demo");
