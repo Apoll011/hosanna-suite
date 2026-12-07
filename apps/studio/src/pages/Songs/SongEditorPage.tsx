@@ -81,9 +81,14 @@ export const SongEditorPage: React.FC = () => {
   const deferredContent = useDeferredValue(content);
 
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(canUpdateSong ? "split" : "preview");
+  const layoutModeChosenRef = useRef(false);
+  const setUserLayoutMode = useCallback((mode: LayoutMode) => {
+    layoutModeChosenRef.current = true;
+    setLayoutMode(mode);
+  }, []);
 
   useEffect(() => {
-    if (!canUpdateSong) return;
+    if (!canUpdateSong || layoutModeChosenRef.current) return;
     if (typeof window === "undefined") return;
     if (window.matchMedia("(max-width: 767px)").matches) setLayoutMode("editor");
   }, [canUpdateSong]);
@@ -91,7 +96,7 @@ export const SongEditorPage: React.FC = () => {
   const [prevCanUpdate, setPrevCanUpdate] = useState(canUpdateSong);
   if (canUpdateSong !== prevCanUpdate) {
     setPrevCanUpdate(canUpdateSong);
-    setLayoutMode(canUpdateSong ? "split" : "preview");
+    if (!layoutModeChosenRef.current) setLayoutMode(canUpdateSong ? "split" : "preview");
   }
 
   const [showEditorSettings, setShowEditorSettings] = useState(false);
@@ -191,10 +196,8 @@ export const SongEditorPage: React.FC = () => {
   }, [song, hasUnsavedChanges]);
 
   const [prevSongIdForVariant, setPrevSongIdForVariant] = useState(song?.id);
-  const [prevDeferredContent, setPrevDeferredContent] = useState(deferredContent);
-  if (song?.id !== prevSongIdForVariant || deferredContent !== prevDeferredContent) {
+  if (song?.id !== prevSongIdForVariant) {
     setPrevSongIdForVariant(song?.id);
-    setPrevDeferredContent(deferredContent);
     setSelectedVariant(null);
   }
 
@@ -368,7 +371,7 @@ export const SongEditorPage: React.FC = () => {
           <div className="flex bg-m3-card/50 border border-m3-border rounded-lg p-0.5">
             <button
               type="button"
-              onClick={() => setLayoutMode("editor")}
+              onClick={() => setUserLayoutMode("editor")}
               aria-label={t("songEditor.editorOnly")}
               aria-pressed={layoutMode === "editor"}
               className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
@@ -378,7 +381,7 @@ export const SongEditorPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setLayoutMode("split")}
+              onClick={() => setUserLayoutMode("split")}
               aria-label={t("songEditor.split")}
               aria-pressed={layoutMode === "split"}
               className={`hidden  items-center justify-center rounded-md transition-all md:inline-flex min-h-8 min-w-8 ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
@@ -388,7 +391,7 @@ export const SongEditorPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setLayoutMode("preview")}
+              onClick={() => setUserLayoutMode("preview")}
               aria-label={t("songEditor.previewOnly")}
               aria-pressed={layoutMode === "preview"}
               className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
