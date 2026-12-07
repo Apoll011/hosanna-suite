@@ -373,12 +373,12 @@ const OrderRow: React.FC<OrderRowProps> = ({
             : ""
       }`}
     >
-      <div className="flex items-center gap-2 px-2 py-2.5 sm:gap-3 sm:px-3">
+      <div className="flex items-center gap-1 px-1.5 py-2 sm:gap-3 sm:px-3">
         <button
           ref={handleRef}
           type="button"
           disabled={!canEdit}
-          className="inline-flex min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-1.5 text-m3-secondary hover:bg-m3-hover hover:text-m3-text active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40 md:min-h-0 md:min-w-0"
+          className="hidden min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-1.5 text-m3-secondary hover:bg-m3-hover hover:text-m3-text active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40 md:inline-flex md:min-h-0 md:min-w-0"
           title={t("serviceDetailPage.dragToReorder")}
           aria-label={t("serviceDetail.dragItem", {
             title: element.title || elementLabel(element.type, t),
@@ -389,14 +389,14 @@ const OrderRow: React.FC<OrderRowProps> = ({
 
         <span
           aria-hidden="true"
-          className="w-5 shrink-0 text-center text-xs font-semibold tabular-nums text-m3-secondary"
+          className="w-4 shrink-0 text-center text-xs font-semibold tabular-nums text-m3-secondary sm:w-5"
         >
           {index + 1}
         </span>
 
         <span
           aria-hidden="true"
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone.chip}`}
+          className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:flex ${tone.chip}`}
         >
           <Icon className="h-4 w-4" />
         </span>
@@ -408,7 +408,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
           aria-pressed={selected}
           className="min-w-0 flex-1 cursor-pointer rounded-md text-left select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         >
-          <span className="block truncate text-sm font-medium text-m3-text">
+          <span className="line-clamp-2 text-sm font-medium text-m3-text sm:line-clamp-1">
             {element.title || t("serviceDetailPage.untitledElement")}
           </span>
           <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -491,7 +491,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
           <button
             type="button"
             onClick={onSelect}
-            className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:min-h-0 md:min-w-0 ${
+            className={`hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex md:min-h-0 md:min-w-0 ${
               selected
                 ? "bg-m3-primary/10 text-m3-primary"
                 : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
@@ -506,7 +506,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
             ref={menuButtonRef}
             type="button"
             onClick={openMenu}
-            className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-md text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text md:min-h-10 md:min-w-10"
             aria-label={t("serviceDetail.itemActions", {
               title: element.title || elementLabel(element.type, t),
             })}
@@ -655,13 +655,13 @@ const ReadingStage: React.FC<{
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-m3-card md:flex-row">
-      <div className="flex max-h-36 min-h-0 shrink-0 flex-col border-b border-m3-border bg-m3-sidebar/30 md:h-full md:max-h-none md:w-72 md:border-b-0 md:border-r lg:w-80">
+      <div className="flex h-14 min-h-0 shrink-0 flex-col border-b border-m3-border bg-m3-sidebar/30 sm:h-16 md:h-full md:max-h-none md:w-72 md:border-b-0 md:border-r lg:w-80">
         <div className="hidden h-11 shrink-0 items-center justify-between border-b border-m3-border px-4 md:flex">
           <span className="text-label">{t("serviceDetailPage.serviceOrder")}</span>
           <span className="text-caption">{t("serviceDetailPage.readingKeys")}</span>
         </div>
         <div
-          className="custom-scrollbar flex min-h-0 flex-1 gap-1 overflow-x-auto p-2 md:flex-col md:overflow-y-auto"
+          className="custom-scrollbar flex min-h-0 flex-1 gap-1 overflow-x-auto px-2 py-1 md:flex-col md:overflow-y-auto md:p-2"
           role="listbox"
           aria-label={t("serviceDetailPage.serviceOrder")}
         >
@@ -674,7 +674,7 @@ const ReadingStage: React.FC<{
                 role="option"
                 aria-selected={selected}
                 onClick={() => onSelect(element)}
-                className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 text-left transition-colors md:w-full ${
+                className={`flex min-h-10 max-w-48 shrink-0 cursor-pointer items-center gap-2 rounded-md px-2.5 text-left text-xs transition-colors sm:min-h-11 sm:text-sm md:max-w-none md:w-full md:px-3 ${
                   selected ? "bg-m3-primary/10 text-m3-primary" : "text-m3-text hover:bg-m3-hover"
                 }`}
               >
@@ -690,15 +690,15 @@ const ReadingStage: React.FC<{
         </div>
       </div>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-end justify-between gap-4 border-b border-m3-border px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-m3-border px-3 py-2 sm:items-end sm:gap-4 sm:px-6 sm:py-3">
           <div className="min-w-0">
             <p className="text-caption">
               {t("serviceDetailPage.nowLabel")} · {elementLabel(current.type, t)}
             </p>
-            <h2 className="text-title truncate">{current.title}</h2>
+            <h2 className="truncate text-base font-semibold sm:text-title">{current.title}</h2>
           </div>
           {next && (
-            <p className="max-w-[46%] shrink-0 truncate text-right text-caption">
+            <p className="hidden max-w-[46%] shrink-0 truncate text-right text-caption sm:block">
               <span className="font-semibold text-m3-text">{t("serviceDetailPage.nextLabel")}</span>
               {" · "}
               {next.title}
@@ -1584,21 +1584,24 @@ export const ServiceDetailPage: React.FC = () => {
       )}
 
       <header className="shrink-0 border-b border-m3-border bg-m3-card">
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 sm:items-start sm:gap-x-3 sm:gap-y-2 sm:px-4 sm:py-2.5">
           <button
             type="button"
             onClick={() => navigate(`${slugPrefix}/services`)}
             aria-label={t("serviceDetail.backToServices")}
             title={t("serviceDetail.backToServices")}
-            className="mt-0.5 inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+            className="hidden min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text sm:inline-flex"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <div className="min-w-0 basis-full flex-1 sm:basis-auto">
+            <div className="flex min-w-0 items-center gap-2">
               <h1 className="min-w-0 truncate text-title text-m3-text">{service.name}</h1>
-              <Badge variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}>
+              <Badge
+                className="shrink-0"
+                variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}
+              >
                 {service.archived
                   ? t("serviceDetailPage.statusArchived")
                   : service.draft
@@ -1606,12 +1609,19 @@ export const ServiceDetailPage: React.FC = () => {
                     : t("serviceDetailPage.statusPublished")}
               </Badge>
             </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption">
-              <span>{dateLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{timeLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
+            <p
+              className="mt-0.5 flex min-w-0 items-center gap-x-1.5 text-[10px] leading-4 text-caption sm:text-caption"
+              title={`${dateLabel} · ${timeLabel}`}
+            >
+              <span className="truncate">{dateLabel}</span>
+              <span className="shrink-0" aria-hidden="true">
+                ·
+              </span>
+              <span className="shrink-0 tabular-nums">{timeLabel}</span>
+              <span className="hidden shrink-0 sm:inline" aria-hidden="true">
+                ·
+              </span>
+              <span className="hidden shrink-0 tabular-nums sm:inline">
                 {t("serviceDetail.planSummary", {
                   count: elements.length,
                   duration: formatClockDuration(timing.totalSeconds),
@@ -1620,7 +1630,7 @@ export const ServiceDetailPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex w-full flex-wrap items-center gap-1.5 md:w-auto">
+          <div className="flex w-full max-w-full flex-wrap items-center gap-1 sm:w-auto md:w-auto">
             <div
               className="flex rounded-md border border-m3-border bg-m3-card p-0.5"
               role="group"
@@ -1630,7 +1640,7 @@ export const ServiceDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => setReadingMode(false)}
                 aria-pressed={!readingMode}
-                className={`min-h-11 md:min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
+                className={`min-h-10 md:min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
                   readingMode ? "text-m3-secondary hover:text-m3-text" : "bg-m3-primary text-white"
                 }`}
               >
@@ -1644,7 +1654,7 @@ export const ServiceDetailPage: React.FC = () => {
                 }}
                 aria-pressed={readingMode}
                 title={t("serviceDetailPage.readingModeHint")}
-                className={`min-h-11 md:min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
+                className={`min-h-10 md:min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
                   readingMode ? "bg-m3-primary text-white" : "text-m3-secondary hover:text-m3-text"
                 }`}
               >
@@ -1658,6 +1668,10 @@ export const ServiceDetailPage: React.FC = () => {
                 size="sm"
                 onClick={() => void handlePublish()}
                 disabled={isPublishing}
+                aria-label={
+                  isPublishing ? t("serviceDetailPage.publishing") : t("serviceDetailPage.publish")
+                }
+                className="min-h-10 px-2 sm:px-3"
                 icon={
                   isPublishing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1677,6 +1691,8 @@ export const ServiceDetailPage: React.FC = () => {
                 onClick={() => void handleMoveToDraft()}
                 disabled={isUnpublishing || !canUpdateService}
                 title={t("serviceDetail.backToDraftHint")}
+                aria-label={t("serviceDetail.backToDraft")}
+                className="min-h-10 px-2 sm:px-3"
                 icon={
                   isUnpublishing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1693,7 +1709,9 @@ export const ServiceDetailPage: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => printService(service, allSongs)}
+              aria-label={t("common.print")}
               icon={<Printer className="h-3.5 w-3.5 text-m3-primary" aria-hidden="true" />}
+              className="min-h-10 px-2 sm:px-3"
               title={t("print.buttons.printService")}
             >
               <span className="hidden sm:inline">{t("common.print")}</span>
@@ -1705,6 +1723,8 @@ export const ServiceDetailPage: React.FC = () => {
                 size="sm"
                 onClick={() => void handleSaveAll()}
                 disabled={isSavingAll || !canUpdateService}
+                aria-label={isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
+                className="min-h-10 px-2 sm:px-3"
                 icon={
                   isSavingAll ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1718,7 +1738,7 @@ export const ServiceDetailPage: React.FC = () => {
             )}
 
             <span
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-m3-border/60 bg-m3-sidebar/60 px-2 text-caption"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-m3-border/60 bg-m3-sidebar/60 px-1.5 text-caption sm:px-2"
               title={`${syncMeta.label}${saveState === "saving" ? ` · ${t("serviceDetail.saving")}` : ""}`}
             >
               <span
@@ -1733,7 +1753,7 @@ export const ServiceDetailPage: React.FC = () => {
                         : "bg-m3-success"
                 }`}
               />
-              <span className="font-semibold text-m3-secondary">
+              <span className="hidden font-semibold text-m3-secondary sm:inline">
                 {saveState === "saving"
                   ? t("serviceDetail.saving")
                   : saveState === "error"
@@ -1889,13 +1909,15 @@ export const ServiceDetailPage: React.FC = () => {
                     >
                       <PanelLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <h2 className="text-label">{t("serviceDetailPage.serviceOrder")}</h2>
-                    <span className="inline-flex items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary">
+                    <h2 className="hidden text-label md:inline">
+                      {t("serviceDetailPage.serviceOrder")}
+                    </h2>
+                    <span className="hidden items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary sm:inline-flex">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {formatClockDuration(timing.totalSeconds)}
                     </span>
                     {linkedEvent && timing.endTime && (
-                      <span className="text-caption tabular-nums">
+                      <span className="hidden text-caption tabular-nums sm:inline">
                         {t("serviceDetail.clockRange", {
                           start: linkedEvent.time,
                           end: timing.endTime,
@@ -1908,7 +1930,7 @@ export const ServiceDetailPage: React.FC = () => {
                       </span>
                     )}
                     {timing.overrunMinutes > 0 && (
-                      <Badge variant="warning">
+                      <Badge className="hidden sm:inline-flex" variant="warning">
                         {t("serviceDetail.overrun", { minutes: timing.overrunMinutes })}
                       </Badge>
                     )}
@@ -1920,6 +1942,8 @@ export const ServiceDetailPage: React.FC = () => {
                       disabled={!canUpdateService}
                       aria-haspopup="menu"
                       aria-expanded={Boolean(addMenu)}
+                      aria-label={t("serviceDetail.addItem")}
+                      className="min-h-11 min-w-11 justify-center px-0 sm:min-w-0 sm:px-3"
                       icon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       onClick={(clickEvent) => {
                         const rect = clickEvent.currentTarget.getBoundingClientRect();
@@ -1930,8 +1954,19 @@ export const ServiceDetailPage: React.FC = () => {
                         );
                       }}
                     >
-                      {t("serviceDetail.addItem")}
+                      <span className="hidden sm:inline">{t("serviceDetail.addItem")}</span>
                     </Button>
+                    {orgSettings.services.showNotes && (
+                      <button
+                        type="button"
+                        onClick={() => setNotesOpen((current) => !current)}
+                        aria-label={t("serviceDetail.serviceNotes")}
+                        aria-expanded={notesOpen}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text sm:hidden"
+                      >
+                        <StickyNote className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -1952,7 +1987,7 @@ export const ServiceDetailPage: React.FC = () => {
                           ? t("serviceDetail.closeInspector")
                           : t("serviceDetail.openInspector")
                       }
-                      className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors ${
+                      className={`hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex ${
                         inspectorOpen
                           ? "bg-m3-primary/10 text-m3-primary"
                           : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
@@ -1969,7 +2004,7 @@ export const ServiceDetailPage: React.FC = () => {
                       type="button"
                       onClick={() => setNotesOpen((current) => !current)}
                       aria-expanded={notesOpen}
-                      className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-m3-hover/60"
+                      className="hidden w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-m3-hover/60 sm:flex"
                     >
                       <StickyNote
                         className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
@@ -1987,7 +2022,7 @@ export const ServiceDetailPage: React.FC = () => {
                       />
                     </button>
                     {notesOpen && (
-                      <div className="border-t border-m3-border/60 px-3 py-2">
+                      <div className="hidden border-t border-m3-border/60 px-3 py-2 sm:block">
                         <textarea
                           rows={3}
                           value={generalNotes}
@@ -2011,6 +2046,30 @@ export const ServiceDetailPage: React.FC = () => {
                           )}
                         </div>
                       </div>
+                    )}
+                  </div>
+                )}
+                {orgSettings.services.showNotes && notesOpen && (
+                  <div className="shrink-0 border-b border-m3-border bg-m3-card px-3 py-2 sm:hidden">
+                    <textarea
+                      rows={3}
+                      value={generalNotes}
+                      onChange={(changeEvent) => setGeneralNotes(changeEvent.target.value)}
+                      onFocus={() => setIsEditingGeneralNotes(true)}
+                      onBlur={() => setIsEditingGeneralNotes(false)}
+                      placeholder={t("serviceDetailPage.generalNotesPlaceholder")}
+                      disabled={!canUpdateService}
+                      className="w-full resize-y rounded-md border border-m3-border bg-m3-card px-2.5 py-2 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
+                    />
+                    {!orgSettings.services.autoSave && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-2"
+                        onClick={() => void handleSaveAll()}
+                      >
+                        {t("common.save")}
+                      </Button>
                     )}
                   </div>
                 )}

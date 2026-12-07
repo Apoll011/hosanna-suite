@@ -532,7 +532,13 @@ export function PlanningLayout() {
                         : undefined
                   }
                   actions={
-                    <div className="flex w-full items-center justify-end gap-2 md:w-auto">
+                    <div className="flex items-center justify-end gap-2">
+                      <AiChatToggle />
+                      <PlanningCreateMenu slugPrefix={slugPrefix} navigate={navigate} />
+                    </div>
+                  }
+                  secondaryActions={
+                    <>
                       <SyncStatusBadge
                         syncStatus={syncStatus}
                         lastSyncedAt={lastSyncedAt}
@@ -543,12 +549,11 @@ export function PlanningLayout() {
                         language={language}
                         showText={false}
                       />
-                      <AiChatToggle />
                       <InboxButton client={authClient} language={language} className="shrink-0" />
                       <PlanningAppSwitcher />
-                      <PlanningCreateMenu slugPrefix={slugPrefix} navigate={navigate} />
-                    </div>
+                    </>
                   }
+                  moreLabel={t("addressBar.moreActions")}
                 />
                 <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg">
                   <Suspense fallback={<OutletLoader />}>

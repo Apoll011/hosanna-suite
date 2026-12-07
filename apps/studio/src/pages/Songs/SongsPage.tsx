@@ -395,7 +395,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                 <th className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
                   {t("songsPage.tags")}
                 </th>
-                <th className={`hidden md:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
                   {t("songsPage.updatedAt")}
                 </th>
                 <th className={`${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-right`}>
@@ -477,7 +477,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   </td>
 
                   <td
-                    className={`hidden md:table-cell tabular-nums ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-caption whitespace-nowrap`}
+                    className={`hidden lg:table-cell tabular-nums ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-caption whitespace-nowrap`}
                   >
                     {new Date(song.updatedAt).toLocaleDateString(locale)}
                   </td>

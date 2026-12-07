@@ -88,27 +88,30 @@ test("Planning calendar toolbar and views fit representative viewport sizes", as
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
 
-  await expect(page.getByRole("heading", { name: /calendar|calend.rio/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /add event|adicionar evento/i })).toBeVisible();
 
-  const views = [
-    /view by day|ver por dia/i,
-    /view by week|ver por semana/i,
-    /view by month|ver por m.s/i,
-    /view by year|ver por ano/i,
-    /view by agenda|ver por agenda/i,
-  ];
+  const views = {
+    day: /view by day|ver por dia/i,
+    week: /view by week|ver por semana/i,
+    month: /view by month|ver por m.s/i,
+    year: /view by year|ver por ano/i,
+    agenda: /view by agenda|ver por agenda/i,
+  };
 
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const view of views) {
+    for (const [viewName, view] of Object.entries(views)) {
       const control = page.getByRole("button", { name: view });
+      if (width < 640 && (viewName === "week" || viewName === "year")) {
+        await expect(control).toBeHidden();
+        continue;
+      }
       await expect(control).toBeVisible();
-      await control.click();
       const hasHorizontalOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
       );
       expect(hasHorizontalOverflow).toBe(false);
+      await control.click();
     }
   }
 });

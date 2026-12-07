@@ -83,7 +83,7 @@ export const Tabs: React.FC<TabsProps> = ({
       {items.map((item, index) => {
         const selected = item.id === value;
         const base =
-          "inline-flex items-center gap-2 shrink-0 box-border px-3.5 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed " +
+          "inline-flex items-center gap-1.5 sm:gap-2 shrink-0 box-border px-2.5 sm:px-3.5 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed " +
           (variant === "underline" ? "h-10" : "h-8");
 
         const styles =

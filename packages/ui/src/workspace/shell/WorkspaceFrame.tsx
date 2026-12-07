@@ -48,7 +48,7 @@ export function WorkspaceHeader({ className, ...props }: WorkspaceHeaderProps) {
     <header
       {...props}
       className={cn(
-        "relative flex flex-col items-center justify-between gap-3 border-b border-m3-border/50 bg-m3-sidebar/40 p-3 sm:gap-4 sm:p-4 md:flex-row",
+        "relative flex flex-row items-center justify-between gap-1 border-b border-m3-border/50 bg-m3-sidebar/40 p-1 sm:gap-3 sm:p-3",
         className,
       )}
     />

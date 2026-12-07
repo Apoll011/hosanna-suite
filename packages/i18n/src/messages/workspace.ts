@@ -34,6 +34,7 @@ export const workspacePt = {
     searchEvents: "Pesquisar eventos...",
     clearSearch: "Limpar pesquisa",
     newService: "Novo Plano de Culto",
+    moreActions: "Mais ações",
   },
   commandPalette: {
     sections: {
@@ -623,6 +624,7 @@ export const workspaceEn: typeof workspacePt = {
     searchEvents: "Search events...",
     clearSearch: "Clear search",
     newService: "New Service Plan",
+    moreActions: "More actions",
   },
   commandPalette: {
     sections: {
@@ -1213,6 +1215,7 @@ export const workspaceEs: typeof workspacePt = {
     searchEvents: "Buscar eventos...",
     clearSearch: "Limpiar búsqueda",
     newService: "Nuevo Plan de Culto",
+    moreActions: "Más acciones",
   },
   commandPalette: {
     sections: {

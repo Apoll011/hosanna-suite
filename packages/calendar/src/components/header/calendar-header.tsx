@@ -72,12 +72,17 @@ export function CalendarHeader({
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-col gap-3 border-b border-m3-border",
-        fillAvailableSpace ? "bg-m3-bg px-3 py-2.5 sm:px-4" : "px-4 py-3",
+        "flex shrink-0 flex-col gap-2 border-b border-m3-border sm:gap-3",
+        fillAvailableSpace ? "bg-m3-bg px-2 py-2 sm:px-4 sm:py-2.5" : "px-4 py-3",
         "lg:flex-row lg:items-center lg:justify-between",
       )}
     >
-      <div className={cn("flex items-center gap-3", fillAvailableSpace && "min-w-0 flex-wrap")}>
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2 sm:gap-3",
+          fillAvailableSpace && "flex-wrap sm:flex-nowrap",
+        )}
+      >
         {toolbarTitle ? (
           <h1 className="text-title font-semibold text-m3-text">{toolbarTitle}</h1>
         ) : null}
@@ -97,7 +102,7 @@ export function CalendarHeader({
             fillAvailableSpace && "min-w-0 flex-wrap lg:w-auto",
           )}
         >
-          <div className="inline-flex items-center gap-1 rounded-lg bg-m3-sidebar p-1">
+          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-m3-sidebar p-1 sm:gap-1">
             {viewButtons
               .filter((button) => visibleViews.includes(button.view))
               .map((button) => (
@@ -107,7 +112,10 @@ export function CalendarHeader({
                   aria-label={button.label}
                   size="icon"
                   variant={view === button.view ? "default" : "outline"}
-                  className="rounded-md [&_svg]:size-5"
+                  className={cn(
+                    "size-10 rounded-md sm:size-11 [&_svg]:size-4 sm:[&_svg]:size-5",
+                    (button.view === "week" || button.view === "year") && "hidden sm:inline-flex",
+                  )}
                 >
                   <button type="button" onClick={() => onViewChange?.(button.view)}>
                     {button.icon}
@@ -116,20 +124,29 @@ export function CalendarHeader({
               ))}
           </div>
 
-          <UserSelect />
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <UserSelect />
+          </div>
         </div>
 
         {canCreate &&
           (onRequestCreateEvent ? (
-            <Button className="w-full shrink-0 sm:w-auto" onClick={() => onRequestCreateEvent()}>
-              <Plus />
-              {t("calendar.addEvent")}
+            <Button
+              className="min-h-11 w-full shrink-0 px-3 sm:w-auto sm:px-4"
+              aria-label={t("calendar.addEvent")}
+              onClick={() => onRequestCreateEvent()}
+            >
+              <Plus className="size-4 sm:mr-1" />
+              <span className="hidden sm:inline">{t("calendar.addEvent")}</span>
             </Button>
           ) : (
             <AddEventDialog>
-              <Button className="w-full shrink-0 sm:w-auto">
-                <Plus />
-                {t("calendar.addEvent")}
+              <Button
+                className="min-h-11 w-full shrink-0 px-3 sm:w-auto sm:px-4"
+                aria-label={t("calendar.addEvent")}
+              >
+                <Plus className="size-4 sm:mr-1" />
+                <span className="hidden sm:inline">{t("calendar.addEvent")}</span>
               </Button>
             </AddEventDialog>
           ))}

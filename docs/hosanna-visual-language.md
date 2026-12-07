@@ -351,9 +351,11 @@ Two modes, same service:
 - **Plan** — library, order, preview. Library and preview open/close with panel motion; order stays readable.
 - **Read** — short order + current item large enough to speak from. Arrow keys move the current item.
 
-Phone Plan: Order + Library tabs; preview is a sheet over the order. Never let the library take the whole screen with no way back to the order.
+Phone Plan: Order + Library tabs; preview is a sheet over the order. Keep the service identity and mode switch compact, remove redundant back navigation and desktop-only drag/inspector controls, and expose supported actions through the item menu. Move general notes behind a compact toolbar action instead of reserving a full-width header row. Never let the library take the whole screen with no way back to the order.
 
-Studio editor: phone switches between editor and preview panes; split stays a tablet/desktop mode.
+Read mode uses a short horizontal order strip on phones, leaving the current item the majority of the screen. Studio editor: phone switches between editor and preview panes; split stays a tablet/desktop mode.
+
+On narrow phones, the shared address breadcrumb container is hidden when it would compete with navigation and primary actions. Keep the current page clear in the page content, and keep search and suite actions reachable.
 
 ---
 

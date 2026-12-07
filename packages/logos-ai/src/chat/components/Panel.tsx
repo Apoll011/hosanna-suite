@@ -171,7 +171,7 @@ export const AiChatPanel: React.FC<PanelProps> = ({ wide, onToggleWide }) => {
       {...({ inert: !open } as Record<string, unknown>)}
       aria-label={t("ai.chat.title")}
     >
-      <header className="logos-chat-header flex items-center gap-2 pl-3 pr-2 py-2 border-b border-m3-border shrink-0">
+      <header className="logos-chat-header flex items-center gap-2 pl-3 pr-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] border-b border-m3-border shrink-0">
         <LogosMascot flat interactive size={40} mood={mood} />
         <div className="flex-1 min-w-0">
           <h2 className="text-sm font-semibold text-m3-text truncate m-0 leading-tight">
@@ -196,7 +196,7 @@ export const AiChatPanel: React.FC<PanelProps> = ({ wide, onToggleWide }) => {
         </div>
         <button
           type="button"
-          className="p-1.5 rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+          className="grid h-10 w-10 place-items-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
           onClick={newChat}
           title={t("ai.chat.new")}
           aria-label={t("ai.chat.new")}
@@ -212,7 +212,7 @@ export const AiChatPanel: React.FC<PanelProps> = ({ wide, onToggleWide }) => {
         {onToggleWide && (
           <button
             type="button"
-            className="hidden sm:inline-flex p-1.5 rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+            className="hidden sm:grid h-10 w-10 place-items-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
             onClick={onToggleWide}
             title={wide ? t("ai.chat.collapse") : t("ai.chat.expand")}
             aria-label={wide ? t("ai.chat.collapse") : t("ai.chat.expand")}
@@ -222,7 +222,7 @@ export const AiChatPanel: React.FC<PanelProps> = ({ wide, onToggleWide }) => {
         )}
         <button
           type="button"
-          className="p-1.5 rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+          className="grid h-10 w-10 place-items-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
           onClick={() => setOpen(false)}
           title={t("ai.chat.close")}
           aria-label={t("ai.chat.close")}
@@ -279,7 +279,7 @@ export const AiChatPanel: React.FC<PanelProps> = ({ wide, onToggleWide }) => {
         )}
       </div>
 
-      <footer className="logos-chat-footer border-t border-m3-border px-3 pt-2.5 pb-3 shrink-0 space-y-2">
+      <footer className="logos-chat-footer border-t border-m3-border px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 space-y-2">
         {!empty && chips.length > 0 && (
           <div
             className="flex gap-1.5 overflow-x-auto hide-scrollbar -mx-0.5 px-0.5"

@@ -34,7 +34,28 @@ test("Service planner switches between order and library on phone", async ({ pag
   await expect(libraryTab).toHaveAttribute("aria-pressed", "true");
 
   await orderTab.click();
-  await expect(page.getByRole("heading", { name: /ordem do culto|service order/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /adicionar item|add item/i })).toBeVisible();
+  await expect(orderTab).toHaveAttribute("aria-pressed", "true");
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("Service reading mode keeps the order compact and the current item usable", async ({
+  page,
+}) => {
+  await openDemoService(page);
+
+  const modeGroup = page.getByRole("group", { name: /vista de leitura|reading view/i });
+  await modeGroup.getByRole("button", { name: /ler|read/i }).click();
+
+  const order = page.getByRole("listbox", { name: /ordem do culto|service order/i });
+  await expect(order).toBeVisible();
+  const orderBox = await order.boundingBox();
+  expect(orderBox?.height ?? Infinity).toBeLessThanOrEqual(72);
+  await expect(page.getByText(/now|agora/i)).toBeVisible();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
