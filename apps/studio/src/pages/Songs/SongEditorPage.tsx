@@ -12,6 +12,7 @@ import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import {
   Button,
   Can,
+  Modal,
   Spinner,
   SpringDropdown,
   useCan,
@@ -27,6 +28,7 @@ import {
   resolveVariantDefaults,
 } from "@hosanna/chordpro";
 import { Editor } from "@hosanna/chordpro/editor";
+import { ChordProDiffEditor } from "@hosanna/chordpro/diff";
 import {
   DIFF_THEME_STYLE,
   aiContextBridge,
@@ -58,6 +60,8 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 import { track } from "../../lib/posthog";
 import { getAutoFixForCriterion } from "../../lib/libraryHealth/autoFixes/registry";
+import { clearSongConflict, subscribeSongConflict, type SongConflict } from "../../lib/songConflicts";
+import { getDatabase } from "@hosanna/workspace-data/db";
 
 type LayoutMode = "editor" | "split" | "preview";
 
@@ -108,6 +112,12 @@ export const SongEditorPage: React.FC = () => {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showScoreDrawer, setShowScoreDrawer] = useState(false);
+  const [songConflicts, setSongConflicts] = useState<SongConflict[]>([]);
+  const songConflict = songConflicts.find((conflict) => conflict.server.id === song?.id) ?? null;
+  const [conflictError, setConflictError] = useState<string | null>(null);
+  const [resolvingConflict, setResolvingConflict] = useState(false);
+
+  useEffect(() => subscribeSongConflict(setSongConflicts), []);
 
   const {
     settings: editorSettings,
@@ -283,6 +293,7 @@ export const SongEditorPage: React.FC = () => {
   const handleSave = useCallback(
     async (updatedContent: string) => {
       if (isSavingRef.current) return;
+      if (songConflict?.server.id === song?.id) return;
       isSavingRef.current = true;
 
       try {
@@ -315,18 +326,56 @@ export const SongEditorPage: React.FC = () => {
         isSavingRef.current = false;
       }
     },
-    [song, updateSong, layoutMode],
+    [song, updateSong, layoutMode, songConflict],
   );
 
+  const resolveSongConflict = useCallback(async (choice: "mine" | "theirs", merged?: string) => {
+    if (!songConflict || resolvingConflict) return;
+    setResolvingConflict(true);
+    setConflictError(null);
+    try {
+      if (choice === "theirs") {
+        const db = await getDatabase();
+        if (songConflict.server._deleted) {
+          await db.songs._purgeIds([songConflict.server.id]);
+        } else {
+          await db.songs._mergeBatchFromServer([songConflict.server], { force: true });
+        }
+        setContent(songConflict.server.content);
+        setHasUnsavedChanges(false);
+      } else {
+        const source = merged ?? songConflict.local.content;
+        const parsed = parseChordPro(source);
+        const meta = parsed.metadata;
+        const data: Partial<Song> = {
+          content: source,
+          title: meta.title || songConflict.local.title,
+          artist: meta.artist || songConflict.local.artist,
+          song_number: meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null,
+          tags: meta.tags,
+        };
+        const updated = await updateSong({ id: songConflict.server.id, data });
+        if (updated?.updatedAt) appliedUpdatedAtRef.current = updated.updatedAt;
+        setContent(source);
+        setHasUnsavedChanges(false);
+      }
+      clearSongConflict(songConflict.server.id);
+    } catch {
+      setConflictError(t("songEditor.conflictSaveError"));
+    } finally {
+      setResolvingConflict(false);
+    }
+  }, [songConflict, resolvingConflict, updateSong, t]);
+
   useEffect(() => {
-    if (!hasUnsavedChanges || isUpdating || isSavingRef.current) return;
+    if (!hasUnsavedChanges || isUpdating || isSavingRef.current || songConflict?.server.id === song?.id) return;
 
     const timer = setTimeout(() => {
       handleSave(content);
     }, 15000);
 
     return () => clearTimeout(timer);
-  }, [hasUnsavedChanges, content, handleSave, isUpdating]);
+  }, [hasUnsavedChanges, content, handleSave, isUpdating, songConflict, song?.id]);
 
   if (isLoading) {
     return (
@@ -466,6 +515,7 @@ export const SongEditorPage: React.FC = () => {
               size="sm"
               icon={<Save className="w-4 h-4" />}
               isLoading={isUpdating}
+              disabled={songConflict?.server.id === song.id}
               onClick={() => handleSave(content)}
               aria-label={t("common.save")}
               className="ml-1 h-10 min-w-10 rounded-xl px-2 text-xs font-bold sm:ml-2 sm:h-8 sm:min-w-0 sm:px-3"
@@ -523,7 +573,7 @@ export const SongEditorPage: React.FC = () => {
               value={content}
               onChange={handleEditorChange}
               settings={editorSettings}
-              readOnly={!canUpdateSong}
+              readOnly={!canUpdateSong || songConflict?.server.id === song.id}
               onSave={handleSave}
               proposal={editorProposal}
               mode="chordpro"
@@ -729,6 +779,53 @@ export const SongEditorPage: React.FC = () => {
           </aside>
         </div>
       )}
+      <Modal
+        isOpen={songConflict?.server.id === song.id}
+        onClose={() => {}}
+        title={t("songEditor.conflictTitle")}
+        maxWidth="2xl"
+        footer={
+          <div className="flex w-full flex-wrap justify-between gap-2">
+            <Button
+              variant="secondary"
+              disabled={resolvingConflict}
+              onClick={() => void resolveSongConflict("theirs")}
+            >
+              {t("songEditor.keepTheirs")}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={resolvingConflict}
+              onClick={() => void resolveSongConflict("mine")}
+            >
+              {t("songEditor.keepMine")}
+            </Button>
+          </div>
+        }
+      >
+        {songConflict && (
+          <div className="space-y-3">
+            <p className="text-sm text-m3-secondary">{t("songEditor.conflictDescription")}</p>
+            {conflictError && <p role="alert" className="text-sm text-m3-danger">{conflictError}</p>}
+            <div className="max-h-[55vh] overflow-auto">
+              <ChordProDiffEditor
+                original={songConflict.server.content}
+                modified={songConflict.local.content}
+                title={t("songEditor.conflictDiffTitle")}
+                labels={{
+                  ...diffLabels,
+                  original: t("songEditor.keepTheirs"),
+                  modified: t("songEditor.keepMine"),
+                }}
+                defaultView="split"
+                onReject={() => {}}
+                onAccept={(merged) => void resolveSongConflict("mine", merged)}
+              />
+            </div>
+            <p className="text-xs text-m3-secondary">{t("songEditor.conflictManualHint")}</p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

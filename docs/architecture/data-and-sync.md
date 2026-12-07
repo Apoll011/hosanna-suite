@@ -93,7 +93,7 @@ Restore: `POST /api/trash/{songs|folders|services}/:id/restore` (then sync).
 ## Conflict model
 
 - Identity: `(id, updatedAt)` optimistic lock
-- On conflict, server returns its master document; clients overwrite local
+- On conflict, the server returns its master document. Studio keeps the local song and server snapshot available for an explicit editor choice; other clients retain their existing conflict behavior.
 - Partial field diffs on Studio push reduce payload size
 
 ## Backup

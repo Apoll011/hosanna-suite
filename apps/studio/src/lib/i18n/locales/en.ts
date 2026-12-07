@@ -421,6 +421,13 @@ export const en: typeof pt = {
     uploadError: "Could not prepare these files",
   },
   songEditor: {
+    conflictTitle: "Save conflict",
+    conflictDescription: "This song changed on the server while you were editing. Review both versions before choosing.",
+    conflictDiffTitle: "Server version compared with yours",
+    conflictManualHint: "Use the diff controls to keep or undo individual changes, then apply the merged version.",
+    keepMine: "Keep mine",
+    keepTheirs: "Keep theirs",
+    conflictSaveError: "Could not resolve the conflict. Your versions are still available; please try again.",
     loading: "Loading score...",
     notFoundTitle: "Song Not Found",
     notFoundDesc: "The requested song does not exist or has been deleted.",
