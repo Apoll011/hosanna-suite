@@ -49,7 +49,7 @@ This checklist tracks responsive usability across Planning and Studio. A control
 
 - [x] Make the page heading and add-blockout action wrap without overflowing on phones.
 - [ ] Reduce duplicated heading and filter chrome when the member selector is present.
-- [ ] Reflow the month calendar and blockout list so both remain useful in portrait and landscape.
+- [x] Verify the month calendar and blockout list remain available without horizontal overflow in phone portrait, tablet portrait, and tablet landscape.
 - [ ] Verify day details, recurrence labels, member names, edit/delete actions, and empty states at 320 and 360 pixels.
 - [ ] Avoid large desktop gaps and padding on phones while preserving readable spacing on tablets.
 - [ ] Verify blockout editor fields, recurrence controls, and save/delete actions above the on-screen keyboard.

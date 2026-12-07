@@ -140,3 +140,40 @@ test("Planning calendar toolbar and views fit representative viewport sizes", as
     ),
   ).toBe(false);
 });
+
+test("Availability calendar stays within phone and tablet viewports", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page
+    .getByTestId("planning-sidebar")
+    .getByRole("button", { name: /disponibilidade|availability/i })
+    .click();
+  await page.waitForURL("**/hosanna-demo/availability");
+
+  for (const viewport of [
+    { width: 320, height: 740 },
+    { width: 360, height: 800 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(
+      page.getByRole("heading", { name: /disponibilidade|availability/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /todos os membros|all members/i }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /mês anterior|previous month/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /mês seguinte|próximo mês|next month/i }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+  }
+});
