@@ -17,6 +17,19 @@ export interface SongScore {
   >;
 }
 
+export const SCORE_CRITERION_POINTS = {
+  errors: 10,
+  sections: 10,
+  chords: 10,
+  title: 15,
+  artist: 15,
+  key: 5,
+  tempo: 5,
+  songNumber: 10,
+  youtube: 15,
+  duration: 5,
+} as const satisfies Record<SongScore["missing"][number], number>;
+
 export function scoreSong(song: SongAST): SongScore {
   const missing: SongScore["missing"] = [];
   let score = 0;
@@ -37,20 +50,28 @@ export function scoreSong(song: SongAST): SongScore {
     }
   };
 
-  addCriterion("errors", (song.errors?.length ?? 0) === 0, 10);
+  addCriterion("errors", (song.errors?.length ?? 0) === 0, SCORE_CRITERION_POINTS.errors);
   addCriterion(
     "sections",
     song.sections.some((section) => section.type === "verse"),
-    10,
+    SCORE_CRITERION_POINTS.sections,
   );
-  addCriterion("chords", analysis.uniqueChords.length > 0, 10);
-  addCriterion("title", hasValue(metadata.title) && metadata.title !== "Sem Título", 15);
-  addCriterion("artist", hasValue(metadata.artist), 15);
-  addCriterion("key", hasValue(metadata.key) || hasValue(analysis.detectedKey), 5);
-  addCriterion("tempo", analysis.tempo !== undefined, 5);
-  addCriterion("songNumber", hasValue(metadata.songNumber), 10);
-  addCriterion("youtube", hasValue(metadata.youtube), 15);
-  addCriterion("duration", hasValue(metadata.duration), 5);
+  addCriterion("chords", analysis.uniqueChords.length > 0, SCORE_CRITERION_POINTS.chords);
+  addCriterion(
+    "title",
+    hasValue(metadata.title) && metadata.title !== "Sem Título",
+    SCORE_CRITERION_POINTS.title,
+  );
+  addCriterion("artist", hasValue(metadata.artist), SCORE_CRITERION_POINTS.artist);
+  addCriterion(
+    "key",
+    hasValue(metadata.key) || hasValue(analysis.detectedKey),
+    SCORE_CRITERION_POINTS.key,
+  );
+  addCriterion("tempo", analysis.tempo !== undefined, SCORE_CRITERION_POINTS.tempo);
+  addCriterion("songNumber", hasValue(metadata.songNumber), SCORE_CRITERION_POINTS.songNumber);
+  addCriterion("youtube", hasValue(metadata.youtube), SCORE_CRITERION_POINTS.youtube);
+  addCriterion("duration", hasValue(metadata.duration), SCORE_CRITERION_POINTS.duration);
 
   return { score, missing };
 }
