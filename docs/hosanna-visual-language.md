@@ -355,7 +355,9 @@ Phone Plan: Order + Library tabs; preview is a sheet over the order. Keep the se
 
 Read mode uses a short horizontal order strip on phones, leaving the current item the majority of the screen. Studio editor: phone switches between editor and preview panes; split stays a tablet/desktop mode.
 
-On narrow phones, the shared address breadcrumb container is hidden when it would compete with navigation and primary actions. Keep the current page clear in the page content, and keep search and suite actions reachable.
+On narrow phones, the shared address breadcrumb container and in-app back button are hidden when they would compete with navigation and primary actions. The browser back action remains the navigation-history back action. The shared workspace fills the phone viewport instead of adding desktop card padding around the app. Keep the current page clear in the page content, and keep search and suite actions reachable.
+
+Show only calendar views that are workable at the current width. Planning phones expose Month and Agenda; if a saved view is unavailable at that width, switch to Agenda rather than rendering an unusable desktop layout.
 
 ---
 

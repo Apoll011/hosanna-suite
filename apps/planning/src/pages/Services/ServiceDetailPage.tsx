@@ -1584,7 +1584,7 @@ export const ServiceDetailPage: React.FC = () => {
       )}
 
       <header className="shrink-0 border-b border-m3-border bg-m3-card">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1.5 sm:items-start sm:gap-x-3 sm:gap-y-2 sm:px-4 sm:py-2.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1 sm:items-start sm:gap-x-3 sm:gap-y-2 sm:px-4 sm:py-2.5">
           <button
             type="button"
             onClick={() => navigate(`${slugPrefix}/services`)}
@@ -1610,7 +1610,7 @@ export const ServiceDetailPage: React.FC = () => {
               </Badge>
             </div>
             <p
-              className="mt-0.5 flex min-w-0 items-center gap-x-1.5 text-[10px] leading-4 text-caption sm:text-caption"
+              className="sr-only mt-0.5 min-w-0 items-center gap-x-1.5 text-[10px] leading-4 text-caption sm:not-sr-only sm:flex sm:text-caption"
               title={`${dateLabel} · ${timeLabel}`}
             >
               <span className="truncate">{dateLabel}</span>
@@ -1630,7 +1630,7 @@ export const ServiceDetailPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex w-full max-w-full flex-wrap items-center gap-1 sm:w-auto md:w-auto">
+          <div className="flex w-full max-w-full flex-nowrap items-center gap-1 overflow-x-auto sm:w-auto sm:flex-wrap sm:overflow-visible md:w-auto">
             <div
               className="flex rounded-md border border-m3-border bg-m3-card p-0.5"
               role="group"
@@ -1640,7 +1640,7 @@ export const ServiceDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => setReadingMode(false)}
                 aria-pressed={!readingMode}
-                className={`min-h-10 md:min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
+                className={`min-h-9 md:min-h-8 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:min-h-10 sm:px-2.5 sm:text-xs ${
                   readingMode ? "text-m3-secondary hover:text-m3-text" : "bg-m3-primary text-white"
                 }`}
               >
@@ -1654,7 +1654,7 @@ export const ServiceDetailPage: React.FC = () => {
                 }}
                 aria-pressed={readingMode}
                 title={t("serviceDetailPage.readingModeHint")}
-                className={`min-h-10 md:min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
+                className={`min-h-9 md:min-h-8 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:min-h-10 sm:px-2.5 sm:text-xs ${
                   readingMode ? "bg-m3-primary text-white" : "text-m3-secondary hover:text-m3-text"
                 }`}
               >
@@ -1671,7 +1671,7 @@ export const ServiceDetailPage: React.FC = () => {
                 aria-label={
                   isPublishing ? t("serviceDetailPage.publishing") : t("serviceDetailPage.publish")
                 }
-                className="min-h-10 px-2 sm:px-3"
+                className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
                 icon={
                   isPublishing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1680,7 +1680,11 @@ export const ServiceDetailPage: React.FC = () => {
                   )
                 }
               >
-                {isPublishing ? t("serviceDetailPage.publishing") : t("serviceDetailPage.publish")}
+                <span className="hidden sm:inline">
+                  {isPublishing
+                    ? t("serviceDetailPage.publishing")
+                    : t("serviceDetailPage.publish")}
+                </span>
               </Button>
             )}
 
@@ -1692,7 +1696,7 @@ export const ServiceDetailPage: React.FC = () => {
                 disabled={isUnpublishing || !canUpdateService}
                 title={t("serviceDetail.backToDraftHint")}
                 aria-label={t("serviceDetail.backToDraft")}
-                className="min-h-10 px-2 sm:px-3"
+                className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
                 icon={
                   isUnpublishing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1711,7 +1715,7 @@ export const ServiceDetailPage: React.FC = () => {
               onClick={() => printService(service, allSongs)}
               aria-label={t("common.print")}
               icon={<Printer className="h-3.5 w-3.5 text-m3-primary" aria-hidden="true" />}
-              className="min-h-10 px-2 sm:px-3"
+              className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
               title={t("print.buttons.printService")}
             >
               <span className="hidden sm:inline">{t("common.print")}</span>
@@ -1724,7 +1728,7 @@ export const ServiceDetailPage: React.FC = () => {
                 onClick={() => void handleSaveAll()}
                 disabled={isSavingAll || !canUpdateService}
                 aria-label={isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
-                className="min-h-10 px-2 sm:px-3"
+                className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
                 icon={
                   isSavingAll ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1733,12 +1737,14 @@ export const ServiceDetailPage: React.FC = () => {
                   )
                 }
               >
-                {isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
+                <span className="hidden sm:inline">
+                  {isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
+                </span>
               </Button>
             )}
 
             <span
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-m3-border/60 bg-m3-sidebar/60 px-1.5 text-caption sm:px-2"
+              className="inline-flex h-7 min-h-7 shrink-0 items-center gap-1.5 rounded-md border border-m3-border/60 bg-m3-sidebar/60 px-1.5 text-caption sm:h-8 sm:min-h-8 sm:px-2"
               title={`${syncMeta.label}${saveState === "saving" ? ` · ${t("serviceDetail.saving")}` : ""}`}
             >
               <span
@@ -1789,7 +1795,7 @@ export const ServiceDetailPage: React.FC = () => {
           value={tab}
           onChange={(next) => setTab(next as PlannerTab)}
           aria-label={t("serviceDetail.tabsLabel")}
-          className="px-2 sm:px-3"
+          className="h-10 gap-0 px-1 sm:px-3 [&>button]:h-10 [&>button]:gap-1 [&>button]:px-1.5 [&>button]:text-xs sm:[&>button]:gap-2 sm:[&>button]:px-3.5 sm:[&>button]:text-sm"
         />
       </header>
 
@@ -1811,13 +1817,13 @@ export const ServiceDetailPage: React.FC = () => {
             <div
               role="group"
               aria-label={t("serviceDetailPage.songsLibrary")}
-              className="flex shrink-0 items-center gap-1 border-b border-m3-border bg-m3-card p-1.5 md:hidden"
+              className="flex h-11 shrink-0 items-center gap-1 border-b border-m3-border bg-m3-card p-0.5 md:hidden"
             >
               <button
                 type="button"
                 onClick={() => setLibraryOpen(false)}
                 aria-pressed={!libraryOpen}
-                className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-semibold transition-colors ${
+                className={`min-h-10 flex-1 cursor-pointer rounded-md px-2 text-xs font-semibold transition-colors ${
                   !libraryOpen
                     ? "bg-m3-primary/10 text-m3-primary"
                     : "text-m3-secondary hover:bg-m3-hover"
@@ -1832,7 +1838,7 @@ export const ServiceDetailPage: React.FC = () => {
                   setInspectorOpen(false);
                 }}
                 aria-pressed={libraryOpen}
-                className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-semibold transition-colors ${
+                className={`min-h-10 flex-1 cursor-pointer rounded-md px-2 text-xs font-semibold transition-colors ${
                   libraryOpen
                     ? "bg-m3-primary/10 text-m3-primary"
                     : "text-m3-secondary hover:bg-m3-hover"
@@ -1886,7 +1892,7 @@ export const ServiceDetailPage: React.FC = () => {
                   isPhone && libraryOpen ? "hidden" : ""
                 }`}
               >
-                <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-m3-border bg-m3-sidebar/30 px-3 py-2">
+                <div className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-m3-border bg-m3-sidebar/30 px-2 py-1 sm:h-auto sm:gap-2 sm:px-3 sm:py-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                     <button
                       type="button"
@@ -1943,7 +1949,7 @@ export const ServiceDetailPage: React.FC = () => {
                       aria-haspopup="menu"
                       aria-expanded={Boolean(addMenu)}
                       aria-label={t("serviceDetail.addItem")}
-                      className="min-h-11 min-w-11 justify-center px-0 sm:min-w-0 sm:px-3"
+                      className="h-10 min-h-10 min-w-10 justify-center px-0 sm:min-w-0 sm:px-3"
                       icon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       onClick={(clickEvent) => {
                         const rect = clickEvent.currentTarget.getBoundingClientRect();
@@ -1962,7 +1968,7 @@ export const ServiceDetailPage: React.FC = () => {
                         onClick={() => setNotesOpen((current) => !current)}
                         aria-label={t("serviceDetail.serviceNotes")}
                         aria-expanded={notesOpen}
-                        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text sm:hidden"
+                        className="inline-flex h-10 min-h-10 min-w-10 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text sm:hidden"
                       >
                         <StickyNote className="h-4 w-4" aria-hidden="true" />
                       </button>

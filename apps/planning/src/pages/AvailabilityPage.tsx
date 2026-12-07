@@ -258,7 +258,7 @@ export const AvailabilityPage: React.FC = () => {
   const today = todayKey();
 
   return (
-    <div className="flex w-full flex-1 flex-col gap-4 overflow-y-auto p-3 sm:gap-6 sm:p-8">
+    <div className="flex w-full flex-1 flex-col gap-3 overflow-y-auto p-2 sm:gap-6 sm:p-8">
       <PageHeader
         title={t("availability.title")}
         description={t("availability.subtitle")}
@@ -270,13 +270,13 @@ export const AvailabilityPage: React.FC = () => {
               options={memberOptions}
               selected={activeMemberId ?? "all"}
               onChange={selectMember}
-              className="min-w-48"
+              className="min-w-0 sm:min-w-48"
             />
           ) : null
         }
       />
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <AvailabilityMonthCalendar
             month={viewMonth}

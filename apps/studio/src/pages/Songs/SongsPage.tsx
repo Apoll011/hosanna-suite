@@ -354,7 +354,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
       ref={containerRef}
       data-tour="songs-list"
       onMouseDown={handleWorkspaceMouseDown}
-      className="flex-1 flex flex-col w-full animate-in fade-in duration-300 overflow-hidden h-full relative select-none p-6"
+      className="flex h-full w-full flex-1 flex-col select-none overflow-hidden p-2 sm:p-4 lg:p-6"
     >
       <Table
         isLoading={songsQuery.isLoading}
@@ -383,22 +383,36 @@ export const SongsPage: React.FC<SongsPageProps> = ({
           <table className="w-full text-left border-collapse select-none">
             <thead>
               <tr className="bg-m3-sidebar/40 border-b border-m3-border text-label">
-                <th className={isCompact ? "py-2.5 px-4" : "py-3 px-5"}>
+                <th
+                  className={
+                    isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"
+                  }
+                >
                   {t("songsPage.titlePath")}
                 </th>
-                <th className={`hidden sm:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden sm:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.artist")}
                 </th>
-                <th className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.folder")}
                 </th>
-                <th className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.tags")}
                 </th>
-                <th className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.updatedAt")}
                 </th>
-                <th className={`${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-right`}>
+                <th
+                  className={`${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"} text-right`}
+                >
                   <span className="sr-only">{t("songsPage.actions")}</span>
                 </th>
               </tr>

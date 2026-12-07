@@ -209,23 +209,31 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className="min-w-0 px-4 py-4 sm:px-6 lg:px-8">
-            <dl className="grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
+          <div className="min-w-0 px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
+            <dl className="grid grid-cols-3 gap-2 border-b border-m3-border pb-3 sm:gap-4 sm:pb-4">
               <div>
-                <dt className="text-label">{t("serviceDetail.responsibilityAreas")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">
+                <dt className="truncate text-[11px] leading-tight text-m3-secondary sm:text-label">
+                  {t("serviceDetail.responsibilityAreas")}
+                </dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums text-m3-text sm:text-lg">
                   {responsibilities.length}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">{t("serviceDetail.responsibilityAssigned")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">
+                <dt className="truncate text-[11px] leading-tight text-m3-secondary sm:text-label">
+                  {t("serviceDetail.responsibilityAssigned")}
+                </dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums text-m3-text sm:text-lg">
                   {assignedCount}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">{t("serviceDetail.responsibilityPeople")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">{people}</dd>
+                <dt className="truncate text-[11px] leading-tight text-m3-secondary sm:text-label">
+                  {t("serviceDetail.responsibilityPeople")}
+                </dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums text-m3-text sm:text-lg">
+                  {people}
+                </dd>
               </div>
             </dl>
 

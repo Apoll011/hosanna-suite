@@ -148,7 +148,7 @@ export function WorkspaceAddressBar({
 
   return (
     <WorkspaceHeader className={cn("gap-2 sm:gap-3", className)} {...props}>
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 max-[479px]:flex-none sm:gap-2">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -163,7 +163,7 @@ export function WorkspaceAddressBar({
           disabled={backDisabled}
           title={backLabel}
           aria-label={backLabel}
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-lg border border-m3-control-border bg-m3-card text-m3-primary transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-default disabled:opacity-40 md:h-10 md:w-10"
+          className="hidden h-11 w-11 shrink-0 place-items-center rounded-lg border border-m3-control-border bg-m3-card text-m3-primary transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-default disabled:opacity-40 sm:grid md:h-10 md:w-10"
         >
           <CornerLeftUp className="h-4 w-4" aria-hidden="true" />
         </button>

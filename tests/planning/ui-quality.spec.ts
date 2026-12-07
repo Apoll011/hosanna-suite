@@ -54,6 +54,8 @@ test("Planning event creation and editing complete from the Events page", async 
 
   await page.getByRole("button", { name: /back to events|voltar aos eventos/i }).click();
   await page.waitForURL("**/hosanna-demo/events");
+  await page.getByRole("tab", { name: /^todos$/i }).click();
+  await expect(page.getByText("QA event").last()).toBeVisible();
   await page
     .getByRole("button", { name: /more actions.*QA event|mais ações.*QA event/i })
     .first()

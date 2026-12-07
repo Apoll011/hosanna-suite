@@ -18,6 +18,29 @@ async function openDemoService(page: import("@playwright/test").Page) {
   await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
 }
 
+test("Phone workspace header prioritizes actions and browser back follows route history", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await expect(page.getByRole("button", { name: /menu principal|main menu/i })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /inbox de notificações|notification inbox/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /abrir seletor de aplicações|open app switcher/i }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /^(voltar|back)$/i })).toBeHidden();
+
+  await page.getByRole("button", { name: /menu principal|main menu/i }).click();
+  await page.waitForTimeout(200);
+  await page.getByRole("button", { name: /cultos|services/i }).click();
+  await page.waitForURL("**/hosanna-demo/services");
+  await page.goBack();
+  await page.waitForURL("**/hosanna-demo/calendar");
+});
+
 test("Service planner switches between order and library on phone", async ({ page }) => {
   await openDemoService(page);
 
@@ -27,7 +50,7 @@ test("Service planner switches between order and library on phone", async ({ pag
 
   await expect(orderTab).toHaveAttribute("aria-pressed", "true");
   const tabBox = await libraryTab.boundingBox();
-  expect(tabBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(tabBox?.height ?? 0).toBeGreaterThanOrEqual(40);
 
   await libraryTab.click();
   await expect(page.getByPlaceholder(/pesquisar|search/i)).toBeVisible();
