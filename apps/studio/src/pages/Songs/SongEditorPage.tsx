@@ -619,7 +619,7 @@ export const SongEditorPage: React.FC = () => {
             aria-labelledby="song-score-title"
             className="relative flex h-full w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-lg animate-in slide-in-from-right duration-200 motion-reduce:animate-none"
           >
-            <header className="flex items-start justify-between gap-4 border-b border-m3-border px-5 py-4">
+            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-m3-border px-5 py-4">
               <div>
                 <h2 id="song-score-title" className="text-title">
                   {t("songEditor.scoreTitle")}
