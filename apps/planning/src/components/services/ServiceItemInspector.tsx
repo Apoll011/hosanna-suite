@@ -4,8 +4,10 @@
  */
 
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
+import { parseChordPro } from "@hosanna/chordpro";
 import { Button, Input, SpringDropdown, useScriptureLookup } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
+import { useSong } from "@hosanna/workspace-data/react";
 import {
   BookOpen,
   Check,
@@ -114,6 +116,12 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const [saveError, setSaveError] = useState(false);
   const [passageInput, setPassageInput] = useState(element?.passage ?? "");
   const [acceptedPassage, setAcceptedPassage] = useState(false);
+  const [selectedVariantId, setSelectedVariantId] = useState(element?.variantId ?? "default");
+  const { data: song } = useSong(element?.songId ?? null);
+  const songVersions = useMemo(
+    () => parseChordPro(song?.content ?? "").variants ?? [],
+    [song?.content],
+  );
 
   const scripture = useScriptureLookup();
   const resetScripture = scripture.reset;
@@ -168,6 +176,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     lastElementIdRef.current = element?.id ?? null;
     setPassageInput(element?.passage ?? "");
     setAcceptedPassage(false);
+    setSelectedVariantId(element?.variantId ?? "default");
     resetScripture();
   }, [element, resetScripture]);
 
@@ -175,6 +184,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setTrackedId(element?.id ?? null);
     setTrackedToken(sessionToken);
     setDraft(buildDraft(element));
+    setSelectedVariantId(element?.variantId ?? "default");
     setEditing(startInEdit);
     setSaveError(false);
   }
@@ -340,6 +350,31 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                     )}
                   </dl>
                 </div>
+                {songVersions.length > 0 && (
+                  <div className="mt-3">
+                    <SectionTitle>{t("serviceDetail.leaderVersion")}</SectionTitle>
+                    <SpringDropdown
+                      mode="single"
+                      options={[
+                        { id: "default", label: t("serviceDetail.leaderDefaultVersion") },
+                        ...songVersions.map((version) => ({
+                          id: version.id,
+                          label: version.name,
+                        })),
+                      ]}
+                      selected={selectedVariantId}
+                      disabled={!canEdit}
+                      ariaLabel={t("serviceDetail.leaderVersion")}
+                      className="h-10 w-full justify-between"
+                      onChange={(variantId) => {
+                        setSelectedVariantId(variantId);
+                        queue(element.id, {
+                          variantId: variantId === "default" ? undefined : variantId,
+                        });
+                      }}
+                    />
+                  </div>
+                )}
               </section>
             ) : (
               <section>
@@ -545,7 +580,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               <section className="flex flex-col">
                 <SectionTitle>{t("serviceDetailPage.previewTitle")}</SectionTitle>
                 <div className="h-[44vh] min-h-64 overflow-hidden rounded-lg border border-m3-border">
-                  <ServiceItemPreview element={element} />
+                  <ServiceItemPreview element={element} selectedVariantId={selectedVariantId} />
                 </div>
               </section>
             )}

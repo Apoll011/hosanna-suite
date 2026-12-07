@@ -124,6 +124,7 @@ export interface ServiceElement {
   content?: string;
   position?: number;
   songId?: string;
+  variantId?: string;
   notes?: string;
   passage?: string;
   duration?: number;

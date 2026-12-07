@@ -14,27 +14,30 @@ import {
 } from "@hosanna/chordpro";
 import {
   ChordProPreviewSettings,
-  loadSongPreviewOverlay,
-  saveSongVariantOverlay,
   usePreviewSettings,
 } from "@hosanna/print";
 import { SpringDropdown, type SpringDropdownOption, Spinner } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
 import { useSong } from "@hosanna/workspace-data/react";
 import { LayoutTemplate, Settings2 } from "lucide-react";
-import React, { useDeferredValue, useMemo, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 export const ServiceItemPreview: React.FC<{
   element: ServiceElement;
   chrome?: boolean;
   leaderMode?: boolean;
-}> = ({ element, chrome = true, leaderMode = false }) => {
+  onVersionChange?: (variantId: string) => void;
+  selectedVariantId?: string;
+}> = ({ element, chrome = true, leaderMode = false, onVersionChange, selectedVariantId }) => {
   const { t } = useI18n();
   const { data: song, isLoading } = useSong(element.songId ?? null);
   const [showSettings, setShowSettings] = useState(false);
   const [selectedVersionId, setSelectedVersionId] = useState(
-    () => (element.songId ? loadSongPreviewOverlay(element.songId)?.variantId : null) ?? "default",
+    () => selectedVariantId ?? element.variantId ?? "default",
   );
+  useEffect(() => {
+    setSelectedVersionId(selectedVariantId ?? element.variantId ?? "default");
+  }, [element.id, element.variantId, selectedVariantId]);
   const deferredContent = useDeferredValue(song?.content || "");
 
   const parsed = useMemo(
@@ -126,19 +129,36 @@ export const ServiceItemPreview: React.FC<{
               <LayoutTemplate className="h-3 w-3" aria-hidden="true" />
               {t("serviceDetailPage.previewTitle")}
             </span>
-            <button
-              type="button"
-              aria-pressed={showSettings}
-              aria-label={t("serviceDetailPage.readingSettings")}
-              onClick={() => setShowSettings((current) => !current)}
-              className={`cursor-pointer rounded-md p-1.5 transition-colors ${
-                showSettings
-                  ? "bg-m3-primary/10 text-m3-primary"
-                  : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-              }`}
-            >
-              <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-2">
+              {leaderMode && versionOptions.length > 1 && element.songId && (
+                <SpringDropdown
+                  mode="single"
+                  options={versionOptions}
+                  selected={effectiveVersionId}
+                  ariaLabel={t("serviceDetail.leaderVersion")}
+                  startAdornment={<span>{t("serviceDetail.leaderVersion")}</span>}
+                  className="h-9 max-w-48 bg-m3-card text-xs"
+                  summaryClassName="max-w-28"
+                  onChange={(variantId) => {
+                    setSelectedVersionId(variantId);
+                    onVersionChange?.(variantId);
+                  }}
+                />
+              )}
+              <button
+                type="button"
+                aria-pressed={showSettings}
+                aria-label={t("serviceDetailPage.readingSettings")}
+                onClick={() => setShowSettings((current) => !current)}
+                className={`cursor-pointer rounded-md p-1.5 transition-colors ${
+                  showSettings
+                    ? "bg-m3-primary/10 text-m3-primary"
+                    : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+                }`}
+              >
+                <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
           </div>
           <ChordProPreviewSettings
             isOpen={showSettings}
@@ -163,10 +183,7 @@ export const ServiceItemPreview: React.FC<{
                 summaryClassName="max-w-28"
                 onChange={(variantId) => {
                   setSelectedVersionId(variantId);
-                  saveSongVariantOverlay(
-                    element.songId!,
-                    variantId === "default" ? null : variantId,
-                  );
+                  onVersionChange?.(variantId);
                 }}
               />
             )}

@@ -20,6 +20,7 @@ Demo sessions use the shared `@hosanna/demo` fixtures with deterministic documen
 Typical fields on replicated docs:
 
 - Domain payload (title, content, elements JSON, …)
+- Service song elements may include `variantId` to select a ChordPro version; omitted values keep the song's default version.
 - `updatedAt`, `id` — checkpoint / conflict identity
 - Soft-delete: `isDeleted` / `purgeAt` (or server `_deleted` tombstone)
 - Flutter: `dirty` marks rows waiting for push

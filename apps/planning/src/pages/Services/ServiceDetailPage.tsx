@@ -30,6 +30,7 @@ import {
   EmptyState,
   Input,
   SegmentedControl,
+  SpringDropdown,
   Spinner,
   Tabs,
   useCan,
@@ -644,8 +645,9 @@ const LeaderModeStage: React.FC<{
   elements: ServiceElement[];
   activeId: string | null;
   onSelect: (element: ServiceElement) => void;
+  onPatchElement: (elementId: string, patch: Partial<ServiceElement>) => Promise<boolean>;
   onExit: () => void;
-}> = ({ serviceId, serviceName, elements, activeId, onSelect, onExit }) => {
+}> = ({ serviceId, serviceName, elements, activeId, onSelect, onPatchElement, onExit }) => {
   const { t } = useI18n();
   const isPhone = useMediaQuery("(max-width: 767px)");
   const stageRef = useRef<HTMLDivElement>(null);
@@ -857,7 +859,16 @@ const LeaderModeStage: React.FC<{
                   </p>
                 )}
                 <div className="min-h-0 flex-1">
-                  <ServiceItemPreview key={current.id} element={current} leaderMode />
+                  <ServiceItemPreview
+                    key={current.id}
+                    element={current}
+                    leaderMode
+                    onVersionChange={(variantId) =>
+                      void onPatchElement(current.id, {
+                        variantId: variantId === "default" ? undefined : variantId,
+                      })
+                    }
+                  />
                 </div>
               </div>
             ) : (
@@ -2010,6 +2021,7 @@ export const ServiceDetailPage: React.FC = () => {
               elements={elements}
               activeId={selectedId ?? elements[0]?.id ?? null}
               onSelect={(element) => setSelectedId(element.id)}
+              onPatchElement={handlePatchElement}
               onExit={() => {
                 setReadingMode(false);
                 setSearchParams(
