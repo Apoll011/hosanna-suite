@@ -95,3 +95,35 @@ test("Service reading mode keeps the order compact and the current item usable",
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("Event responsibility tab remains usable at narrow phone widths", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page.getByRole("button", { name: /menu principal|main menu/i }).click();
+  await page
+    .getByTestId("planning-sidebar")
+    .getByRole("button", { name: /^eventos,|^events,/i })
+    .click();
+  await page.waitForURL("**/hosanna-demo/events");
+  await page.getByRole("button", { name: /abrir Band Rehearsal/i }).click();
+  await page.waitForURL(/\/hosanna-demo\/events\/[^/]+$/);
+
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 740 });
+    const responsibilitiesTab = page.getByRole("tab", {
+      name: /responsabilidades|responsibilities/i,
+    });
+    await expect(responsibilitiesTab).toBeVisible();
+    await responsibilitiesTab.click();
+    await expect(responsibilitiesTab).toHaveAttribute("aria-selected", "true");
+    await expect(
+      page.getByRole("button", { name: /adicionar responsabilidade|add responsibility/i }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+  }
+});

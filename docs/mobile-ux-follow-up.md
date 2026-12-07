@@ -25,7 +25,7 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [ ] Remove or collapse calendar controls that are not useful in each view, without removing their supported workflows.
 - [ ] Confirm event selection, editing, assignment, delete, and linked-service navigation work from phone Agenda and Month views.
 - [x] Fix and stabilize event creation/editing. Memoize the edit form's initial values so parent rerenders do not reset user edits before submit.
-- [ ] Check event detail tabs, especially Responsibilities, for label wrapping and content clipping at 320 and 360 pixels.
+- [x] Check event detail tabs, especially Responsibilities, for label wrapping and content clipping at 320 and 360 pixels. The selected tab and assignment actions remain reachable without page-level horizontal overflow.
 - [ ] Check event context menus and assignment dialogs for touch-sized controls and viewport-safe placement.
 
 ## Planning service editor
