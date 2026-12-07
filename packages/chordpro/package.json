@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/chordpro",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "license": "AGPL-3.0-only",
   "description": "ChordPro parser, renderer, and editor for Hosanna",
   "main": "./dist/index.js",
