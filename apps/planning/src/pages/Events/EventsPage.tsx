@@ -650,6 +650,20 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     : next
       ? formatClock(next.event.time, locale)
       : null;
+  const editInitial = useMemo<Partial<EventFormValue> | undefined>(() => {
+    if (!editTarget) return undefined;
+    return {
+      title: editTarget.event.title,
+      type: editTarget.event.type,
+      date: editTarget.event.date,
+      time: editTarget.event.time,
+      durationMinutes: editTarget.event.durationMinutes,
+      location: editTarget.event.location ?? "",
+      notes: editTarget.event.notes ?? "",
+      color: editTarget.event.color ?? "blue",
+      linkedServiceId: editTarget.event.linkedServiceId ?? null,
+    };
+  }, [editTarget]);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-m3-bg">
@@ -904,21 +918,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         eventTypes={eventTypes}
         defaultType={defaultEventType}
         usualStartTime={organizationSettings.services.usualStartTime}
-        initial={
-          editTarget
-            ? {
-                title: editTarget.event.title,
-                type: editTarget.event.type,
-                date: editTarget.event.date,
-                time: editTarget.event.time,
-                durationMinutes: editTarget.event.durationMinutes,
-                location: editTarget.event.location ?? "",
-                notes: editTarget.event.notes ?? "",
-                color: editTarget.event.color ?? "blue",
-                linkedServiceId: editTarget.event.linkedServiceId ?? null,
-              }
-            : undefined
-        }
+        initial={editInitial}
         locale={locale}
       />
 

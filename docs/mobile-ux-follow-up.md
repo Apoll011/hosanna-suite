@@ -24,7 +24,7 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [x] Verify Month and Agenda toolbar controls and content at 320, 360, 390, 430, 768, and 1024 px, plus tablet landscape.
 - [ ] Remove or collapse calendar controls that are not useful in each view, without removing their supported workflows.
 - [ ] Confirm event selection, editing, assignment, delete, and linked-service navigation work from phone Agenda and Month views.
-- [ ] Fix and stabilize the event create/edit browser test. The existing test times out looking for the event overflow action after creation.
+- [x] Fix and stabilize event creation/editing. Memoize the edit form's initial values so parent rerenders do not reset user edits before submit.
 - [ ] Check event detail tabs, especially Responsibilities, for label wrapping and content clipping at 320 and 360 pixels.
 - [ ] Check event context menus and assignment dialogs for touch-sized controls and viewport-safe placement.
 
