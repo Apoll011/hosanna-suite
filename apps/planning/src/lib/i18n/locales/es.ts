@@ -589,6 +589,11 @@ export const es: typeof pt = {
   },
   serviceDetail: {
     backToServices: "Volver a los cultos",
+    leaderExit: "Salir del modo de líder",
+    leaderPrevious: "Anterior",
+    leaderNext: "Siguiente",
+    enterFullscreen: "Entrar en pantalla completa",
+    exitFullscreen: "Salir de pantalla completa",
     tabsLabel: "Secciones del culto",
     tabs: {
       service: "Culto",

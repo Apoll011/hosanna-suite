@@ -579,6 +579,11 @@ export const en: typeof pt = {
   },
   serviceDetail: {
     backToServices: "Back to services",
+    leaderExit: "Exit leader mode",
+    leaderPrevious: "Previous",
+    leaderNext: "Next",
+    enterFullscreen: "Enter full screen",
+    exitFullscreen: "Exit full screen",
     tabsLabel: "Service sections",
     tabs: {
       service: "Service",

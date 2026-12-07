@@ -587,6 +587,11 @@ export const pt = {
   },
   serviceDetail: {
     backToServices: "Voltar aos cultos",
+    leaderExit: "Sair do modo de líder",
+    leaderPrevious: "Anterior",
+    leaderNext: "Seguinte",
+    enterFullscreen: "Ativar ecrã inteiro",
+    exitFullscreen: "Sair do ecrã inteiro",
     tabsLabel: "Secções do culto",
     tabs: {
       service: "Culto",

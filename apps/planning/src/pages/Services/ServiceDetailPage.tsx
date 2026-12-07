@@ -70,12 +70,15 @@ import { ServiceResponsibilitiesPanel } from "@/src/components/services/ServiceR
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   BookOpen,
   CalendarDays,
   ChevronDown,
   Clock,
   FileText,
+  Maximize,
+  Minimize,
   GripVertical,
   Loader2,
   Megaphone,
@@ -637,14 +640,33 @@ const ReadingStage: React.FC<{
   elements: ServiceElement[];
   activeId: string | null;
   onSelect: (element: ServiceElement) => void;
-}> = ({ elements, activeId, onSelect }) => {
+  onExit: () => void;
+}> = ({ elements, activeId, onSelect, onExit }) => {
   const { t } = useI18n();
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const touchStartX = useRef<number | null>(null);
   const activeIndex = Math.max(
     0,
     elements.findIndex((element) => element.id === activeId),
   );
   const current = elements[activeIndex];
   const next = elements[activeIndex + 1];
+  const previous = elements[activeIndex - 1];
+
+  useEffect(() => {
+    const updateFullscreen = () => setIsFullscreen(document.fullscreenElement === stageRef.current);
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    if (document.fullscreenElement === stageRef.current) {
+      await document.exitFullscreen();
+    } else {
+      await stageRef.current?.requestFullscreen();
+    }
+  };
 
   if (!current) {
     return (
@@ -655,7 +677,7 @@ const ReadingStage: React.FC<{
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-m3-card md:flex-row">
+    <div ref={stageRef} className="flex min-h-0 min-w-0 flex-1 flex-col bg-m3-card md:flex-row">
       <div className="flex h-14 min-h-0 shrink-0 flex-col border-b border-m3-border bg-m3-sidebar/30 sm:h-16 md:h-full md:max-h-none md:w-72 md:border-b-0 md:border-r lg:w-80">
         <div className="hidden h-11 shrink-0 items-center justify-between border-b border-m3-border px-4 md:flex">
           <span className="text-label">{t("serviceDetailPage.serviceOrder")}</span>
@@ -705,13 +727,53 @@ const ReadingStage: React.FC<{
               {next.title}
             </p>
           )}
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={onExit}
+              className="min-h-10 rounded-md px-3 text-sm text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+            >
+              {t("serviceDetail.leaderExit")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              aria-label={
+                isFullscreen
+                  ? t("serviceDetail.exitFullscreen")
+                  : t("serviceDetail.enterFullscreen")
+              }
+              title={
+                isFullscreen
+                  ? t("serviceDetail.exitFullscreen")
+                  : t("serviceDetail.enterFullscreen")
+              }
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+            >
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
         {current.notes && (
           <p className="shrink-0 border-b border-m3-warning/20 bg-m3-warning/10 px-4 py-2 text-sm text-m3-text sm:px-6">
             {current.notes}
           </p>
         )}
-        <div className="min-h-0 flex-1 overflow-hidden overscroll-contain">
+        <div
+          className="min-h-0 flex-1 overflow-hidden overscroll-contain"
+          onTouchStart={(event) => {
+            touchStartX.current = event.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(event) => {
+            if (touchStartX.current === null) return;
+            const delta = event.changedTouches[0]!.clientX - touchStartX.current;
+            if (Math.abs(delta) > 60) {
+              const target = delta < 0 ? next : previous;
+              if (target) onSelect(target);
+            }
+            touchStartX.current = null;
+          }}
+        >
           {current.type === "song" ? (
             <ServiceItemPreview element={current} chrome={false} />
           ) : (
@@ -724,6 +786,41 @@ const ReadingStage: React.FC<{
               </div>
             </div>
           )}
+        </div>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-m3-border px-3 py-2 sm:px-6">
+          <button
+            type="button"
+            disabled={!previous}
+            onClick={() => previous && onSelect(previous)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {t("serviceDetail.leaderPrevious")}
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 text-center text-caption tabular-nums">
+              {activeIndex + 1} / {elements.length}
+            </div>
+            <div
+              className="h-1 overflow-hidden rounded-full bg-m3-sidebar"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={elements.length}
+              aria-valuenow={activeIndex + 1}
+            >
+              <div
+                className="h-full bg-m3-primary"
+                style={{ width: `${((activeIndex + 1) / elements.length) * 100}%` }}
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={!next}
+            onClick={() => next && onSelect(next)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {t("serviceDetail.leaderNext")} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
       </div>
     </div>
@@ -1800,6 +1897,7 @@ export const ServiceDetailPage: React.FC = () => {
               elements={elements}
               activeId={selectedId ?? elements[0]?.id ?? null}
               onSelect={(element) => setSelectedId(element.id)}
+              onExit={() => setReadingMode(false)}
             />
           </div>
         ) : (
