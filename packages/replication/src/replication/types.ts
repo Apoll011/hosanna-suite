@@ -59,6 +59,7 @@ export type ReplicationOptions<TDb = Record<string, HosanaCollection<AnyDoc>>> =
   storage: ReplicationStorage;
   /** After a successful full sync cycle (all waves done). Use for derived counts. */
   onAfterSync?: (ctx: { db: TDb; forceFullPull: boolean }) => void | Promise<void>;
+  onConflict?: (ctx: { collection: string; local: SyncableDoc; server: SyncableDoc }) => void | Promise<void>;
   onSyncError?: (
     error: unknown,
     ctx: { canRetry: boolean },

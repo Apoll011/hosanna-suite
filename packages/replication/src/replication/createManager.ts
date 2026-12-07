@@ -63,7 +63,8 @@ export function createReplicationManager<TDb>(
     canSync,
     storage,
     onAfterSync,
-    onSyncError,
+      onSyncError,
+      onConflict,
     logPrefix = "[replication]",
   } = options;
 
@@ -154,7 +155,7 @@ export function createReplicationManager<TDb>(
       );
     }
 
-    await runSyncCycle(dbBag, collections, http, storage, idbWiped, shouldAbort);
+    await runSyncCycle(dbBag, collections, http, storage, idbWiped, shouldAbort, onConflict);
     if (shouldAbort()) return;
 
     // Only mark populated when we actually have data (avoids false wipe

@@ -91,6 +91,7 @@ export function setupReplication(
   orgSlug: string,
   options?: {
     onSyncError?: ReplicationOptions<HosanaDatabase>["onSyncError"];
+    onConflict?: ReplicationOptions<HosanaDatabase>["onConflict"];
     collections?: ReplicationCollectionConfig[];
   },
 ): ReplicationManager {
@@ -121,6 +122,7 @@ export function setupReplication(
       await recalculateAllDerivedCounts(syncedDb);
     },
     onSyncError: options?.onSyncError,
+    onConflict: options?.onConflict,
     logPrefix: "[hosana-repl]",
   });
 }
