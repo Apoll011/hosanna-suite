@@ -857,7 +857,7 @@ const LeaderModeStage: React.FC<{
                   </p>
                 )}
                 <div className="min-h-0 flex-1">
-                  <ServiceItemPreview element={current} chrome={false} />
+                  <ServiceItemPreview key={current.id} element={current} leaderMode />
                 </div>
               </div>
             ) : (
@@ -1846,6 +1846,7 @@ export const ServiceDetailPage: React.FC = () => {
                     (previous) => {
                       const params = new URLSearchParams(previous);
                       params.set("leader", "1");
+                      params.delete("tab");
                       return params;
                     },
                     { replace: true },
