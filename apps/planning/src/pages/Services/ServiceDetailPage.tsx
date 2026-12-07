@@ -29,6 +29,7 @@ import {
   ContextMenuSurface,
   EmptyState,
   Input,
+  SegmentedControl,
   Spinner,
   Tabs,
   useCan,
@@ -1590,7 +1591,7 @@ export const ServiceDetailPage: React.FC = () => {
             onClick={() => navigate(`${slugPrefix}/services`)}
             aria-label={t("serviceDetail.backToServices")}
             title={t("serviceDetail.backToServices")}
-            className="hidden min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text sm:inline-flex"
+            className="hidden h-10 min-h-10 w-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text sm:inline-flex"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1631,36 +1632,25 @@ export const ServiceDetailPage: React.FC = () => {
           </div>
 
           <div className="flex w-auto max-w-full shrink-0 flex-nowrap items-center gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible">
-            <div
-              className="flex h-10 shrink-0 items-center rounded-md border border-m3-control-border bg-m3-card p-0.5"
-              role="group"
+            <SegmentedControl
               aria-label={t("serviceDetailPage.readingModeHint")}
-            >
-              <button
-                type="button"
-                onClick={() => setReadingMode(false)}
-                aria-pressed={!readingMode}
-                className={`h-9 min-h-9 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:h-10 sm:min-h-10 sm:px-2.5 sm:text-xs ${
-                  readingMode ? "text-m3-secondary hover:text-m3-text" : "bg-m3-primary text-white"
-                }`}
-              >
-                {t("serviceDetailPage.planMode")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setReadingMode(true);
+              value={readingMode ? "read" : "plan"}
+              onChange={(mode) => {
+                const nextReadingMode = mode === "read";
+                setReadingMode(nextReadingMode);
+                if (nextReadingMode) {
                   setSelectedId((current) => current ?? elementsRef.current[0]?.id ?? null);
-                }}
-                aria-pressed={readingMode}
-                title={t("serviceDetailPage.readingModeHint")}
-                className={`h-9 min-h-9 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:h-10 sm:min-h-10 sm:px-2.5 sm:text-xs ${
-                  readingMode ? "bg-m3-primary text-white" : "text-m3-secondary hover:text-m3-text"
-                }`}
-              >
-                {t("serviceDetailPage.readingMode")}
-              </button>
-            </div>
+                }
+              }}
+              items={[
+                { value: "plan", label: t("serviceDetailPage.planMode") },
+                {
+                  value: "read",
+                  label: t("serviceDetailPage.readingMode"),
+                  ariaLabel: t("serviceDetailPage.readingModeHint"),
+                },
+              ]}
+            />
 
             {service.draft && !service.archived && (
               <Button
@@ -1814,39 +1804,21 @@ export const ServiceDetailPage: React.FC = () => {
           </div>
         ) : (
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div
-              role="group"
+            <SegmentedControl
               aria-label={t("serviceDetailPage.songsLibrary")}
-              className="flex h-11 shrink-0 items-center gap-1 border-b border-m3-border bg-m3-card p-0.5 md:hidden"
-            >
-              <button
-                type="button"
-                onClick={() => setLibraryOpen(false)}
-                aria-pressed={!libraryOpen}
-                className={`min-h-10 flex-1 cursor-pointer rounded-md px-2 text-xs font-semibold transition-colors ${
-                  !libraryOpen
-                    ? "bg-m3-primary/10 text-m3-primary"
-                    : "text-m3-secondary hover:bg-m3-hover"
-                }`}
-              >
-                {t("serviceDetailPage.serviceOrder")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLibraryOpen(true);
-                  setInspectorOpen(false);
-                }}
-                aria-pressed={libraryOpen}
-                className={`min-h-10 flex-1 cursor-pointer rounded-md px-2 text-xs font-semibold transition-colors ${
-                  libraryOpen
-                    ? "bg-m3-primary/10 text-m3-primary"
-                    : "text-m3-secondary hover:bg-m3-hover"
-                }`}
-              >
-                {t("serviceDetailPage.songsLibrary")}
-              </button>
-            </div>
+              value={libraryOpen ? "library" : "order"}
+              onChange={(pane) => {
+                const showLibrary = pane === "library";
+                setLibraryOpen(showLibrary);
+                if (showLibrary) setInspectorOpen(false);
+              }}
+              fullWidth
+              className="w-full md:hidden"
+              items={[
+                { value: "order", label: t("serviceDetailPage.serviceOrder") },
+                { value: "library", label: t("serviceDetailPage.songsLibrary") },
+              ]}
+            />
 
             <div className="relative flex min-h-0 flex-1 overflow-hidden">
               {!isWide && !isPhone && (libraryOpen || inspectorOpen) && (

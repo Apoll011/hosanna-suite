@@ -9,6 +9,7 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [x] Hide the breadcrumb container on very narrow phones and reclaim its flex space for menu and actions.
 - [x] Keep secondary workspace actions directly visible on the narrowest phones when there is room, with the More menu available at intermediate widths.
 - [x] Give narrow phones a compact menu + current-page title + search/primary actions layout, with secondary actions grouped in More.
+- [x] Standardize pressed-button view/mode switches through the shared underline control used to match the Events period selector.
 - [ ] Verify menu, search, create, AI, sync, inbox, and app switcher combinations at 320, 360, 390, 430, 768, and 1024 CSS pixels.
 - [ ] Verify browser back and Android-style browser back from nested routes, dialogs, and workspace overlays.
 - [ ] Check safe-area insets, virtual keyboard resizing, focus visibility, and menu placement on iOS Safari and Android Chrome.

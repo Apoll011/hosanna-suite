@@ -50,6 +50,10 @@ test("Phone workspace header prioritizes actions and browser back follows route 
 test("Service planner switches between order and library on phone", async ({ page }) => {
   await openDemoService(page);
 
+  const serviceTab = page.getByRole("tab", { name: /culto|service/i });
+  await expect(serviceTab).toHaveAttribute("aria-selected", "true");
+  await expect(serviceTab).toHaveClass(/bg-m3-primary\/8/);
+
   const panes = page.getByRole("group", { name: /biblioteca|library/i });
   const orderTab = panes.getByRole("button").first();
   const libraryTab = panes.getByRole("button").nth(1);
@@ -78,7 +82,7 @@ test("Service reading mode keeps the order compact and the current item usable",
   await openDemoService(page);
 
   const modeGroup = page.getByRole("group", { name: /vista de leitura|reading view/i });
-  await modeGroup.getByRole("button", { name: /ler|read/i }).click();
+  await modeGroup.getByRole("button", { name: /vista de leitura|reading view/i }).click();
 
   const order = page.getByRole("listbox", { name: /ordem do culto|service order/i });
   await expect(order).toBeVisible();

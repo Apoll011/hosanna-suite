@@ -2,6 +2,7 @@
 import { Columns, Grid3x3, List, Plus, Grid2x2, CalendarRange } from "lucide-react";
 
 import { Button } from "../../ui/button";
+import { SegmentedControl } from "@hosanna/ui";
 import { cn } from "../../lib/cn";
 import { calendarT } from "../../utils/locale";
 
@@ -102,27 +103,20 @@ export function CalendarHeader({
             fillAvailableSpace && "lg:w-auto",
           )}
         >
-          <div className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-m3-sidebar p-1 sm:gap-1">
-            {viewButtons
+          <SegmentedControl
+            aria-label={t("calendar.viewMode")}
+            value={view}
+            onChange={(nextView) => onViewChange?.(nextView)}
+            iconOnly
+            items={viewButtons
               .filter((button) => visibleViews.includes(button.view))
-              .map((button) => (
-                <Button
-                  key={button.view}
-                  asChild
-                  aria-label={button.label}
-                  size="icon"
-                  variant={view === button.view ? "default" : "outline"}
-                  className={cn(
-                    "size-10 rounded-md sm:size-11 [&_svg]:size-4 sm:[&_svg]:size-5",
-                    (button.view === "week" || button.view === "year") && "hidden sm:inline-flex",
-                  )}
-                >
-                  <button type="button" onClick={() => onViewChange?.(button.view)}>
-                    {button.icon}
-                  </button>
-                </Button>
-              ))}
-          </div>
+              .map((button) => ({
+                value: button.view,
+                label: button.label,
+                ariaLabel: button.label,
+                icon: button.icon,
+              }))}
+          />
 
           <div className="min-w-0 flex-1 sm:flex-none">
             <UserSelect />

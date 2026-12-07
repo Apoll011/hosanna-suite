@@ -3,7 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Button, Can, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
+import {
+  Button,
+  Can,
+  SegmentedControl,
+  SpringDropdown,
+  type SpringDropdownOption,
+} from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 
 import {
@@ -250,45 +256,26 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         )}
 
         {view !== "songs" && view !== "collection-detail" && (
-          <div
-            role="group"
+          <SegmentedControl
             aria-label={t("toolbar.viewMode")}
-            className="inline-flex items-center bg-m3-bg p-px rounded-md border border-m3-border select-none shrink-0"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => onViewModeChange("grid")}
-              title={t("toolbar.gridView")}
-              aria-label={t("toolbar.gridView")}
-              aria-pressed={viewMode === "grid"}
-              className={`min-h-11 min-w-11 md:min-h-10 md:min-w-10 ${
-                viewMode === "grid"
-                  ? "bg-m3-card text-m3-primary shadow-sm"
-                  : "text-m3-secondary hover:text-m3-text"
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => onViewModeChange("list")}
-              title={t("toolbar.listView")}
-              aria-label={t("toolbar.listView")}
-              aria-pressed={viewMode === "list"}
-              className={`min-h-11 min-w-11 md:min-h-10 md:min-w-10 ${
-                viewMode === "list"
-                  ? "bg-m3-card text-m3-primary shadow-sm"
-                  : "text-m3-secondary hover:text-m3-text"
-              }`}
-            >
-              <List className="w-4 h-4" />
-            </Button>
-          </div>
+            value={viewMode}
+            onChange={onViewModeChange}
+            iconOnly
+            items={[
+              {
+                value: "grid",
+                label: t("toolbar.gridView"),
+                ariaLabel: t("toolbar.gridView"),
+                icon: <LayoutGrid className="h-4 w-4" />,
+              },
+              {
+                value: "list",
+                label: t("toolbar.listView"),
+                ariaLabel: t("toolbar.listView"),
+                icon: <List className="h-4 w-4" />,
+              },
+            ]}
+          />
         )}
         <SpringDropdown
           mode="single"

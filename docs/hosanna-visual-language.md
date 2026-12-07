@@ -205,6 +205,8 @@ Variants: `accent` | `success` | `warning` | `danger` | `neutral` (legacy sky/em
 
 Tablists hide vertical scrollbars; keep height fixed so a 1px underline overlap does not spawn a tiny scrollbar.
 
+Use the shared `SegmentedControl` for pressed-button view and mode switches that should look like the Events period selector. It keeps `aria-pressed` semantics while sharing its 40px height, restrained radius, typography, underline, and focus treatment. Reserve `Tabs` for actual tab panels; selected tabs use a tinted surface and stronger accent underline so the current section stays obvious.
+
 ### Empty state
 
 Dashed border, sidebar-tint fill, centered. Optional muted icon chip, `.text-title`, short `.text-muted` description, **one** primary button when the user can act. No illustration heroes.

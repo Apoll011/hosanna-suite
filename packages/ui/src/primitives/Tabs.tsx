@@ -91,7 +91,7 @@ export const Tabs: React.FC<TabsProps> = ({
             ? // -mb-px overlaps the tablist border; overflow-y-hidden on the list
               // prevents that 1px from spawning a tiny vertical scrollbar.
               selected
-              ? "text-m3-primary border-b-2 border-m3-primary -mb-px"
+              ? "rounded-t-md bg-m3-primary/8 font-bold text-m3-primary border-b-2 border-m3-primary -mb-px"
               : "text-m3-secondary hover:text-m3-text border-b-2 border-transparent -mb-px"
             : selected
               ? "bg-m3-card text-m3-text shadow-sm rounded-sm"

@@ -28,6 +28,7 @@ import { MarqueeSelectionBox } from "../src/primitives/MarqueeSelectionBox.js";
 import { Modal } from "../src/primitives/Modal.js";
 import { PageHeader } from "../src/primitives/PageHeader.js";
 import { SpringDropdown } from "../src/primitives/SpringDropdown.js";
+import { SegmentedControl } from "../src/primitives/SegmentedControl.js";
 import { SpringInput } from "../src/primitives/SpringInput.js";
 import { Surface } from "../src/primitives/Surface.js";
 import { Tabs } from "../src/primitives/Tabs.js";
@@ -82,6 +83,28 @@ function el<T extends ElementType>(
 }
 
 const noop = () => {};
+
+describe("SegmentedControl", () => {
+  it("uses the shared underline style and exposes pressed state", () => {
+    const html = render(
+      el(SegmentedControl, {
+        "aria-label": "View mode",
+        value: "plan",
+        onChange: noop,
+        items: [
+          { value: "plan", label: "Plan" },
+          { value: "read", label: "Read" },
+        ],
+      }),
+    );
+
+    assert.match(html, /role="group" aria-label="View mode"/);
+    assert.match(html, /aria-pressed="true"/);
+    assert.match(html, /aria-pressed="false"/);
+    assert.match(html, /border-b border-m3-border/);
+    assert.match(html, /after:bg-m3-primary/);
+  });
+});
 
 describe("CheckboxList", () => {
   it("renders title, progress count, checked rows, and extra classes", () => {
@@ -615,7 +638,8 @@ describe("WorkspaceAddressBar", () => {
     assert.match(html, /aria-current="page"/);
     assert.match(html, /Hymns/);
     assert.match(html, /data-tour="search"/);
-    assert.match(html, /placeholder="Search songs"/);
+    assert.match(html, /aria-label="Search"/);
+    assert.doesNotMatch(html, /placeholder="Search songs"/);
     assert.match(html, />C</);
     assert.match(html, />A</);
     assert.doesNotMatch(html, /aria-label="Clear search"/);
@@ -629,9 +653,9 @@ describe("WorkspaceAddressBar", () => {
         search: { ...props.search, value: "grace" },
       }),
     );
-    assert.match(html, /aria-label="Clear search"/);
+    assert.doesNotMatch(html, /aria-label="Clear search"/);
     assert.match(html, /disabled=""/);
-    assert.match(html, /value="grace"/);
+    assert.match(html, /bg-m3-primary\/10/);
   });
 });
 

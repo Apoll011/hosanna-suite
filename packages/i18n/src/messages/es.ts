@@ -104,6 +104,7 @@ const baseEs: BaseSharedPt = {
     goToToday: "Ir a hoy",
     previousPeriod: "Período anterior",
     nextPeriod: "Próximo período",
+    viewMode: "Vista del calendario",
     viewByDay: "Ver por día",
     viewByWeek: "Ver por semana",
     viewByMonth: "Ver por mes",

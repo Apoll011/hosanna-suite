@@ -103,6 +103,7 @@ const baseEn: BaseSharedPt = {
     goToToday: "Go to today",
     previousPeriod: "Previous period",
     nextPeriod: "Next period",
+    viewMode: "Calendar view",
     viewByDay: "View by day",
     viewByWeek: "View by week",
     viewByMonth: "View by month",
