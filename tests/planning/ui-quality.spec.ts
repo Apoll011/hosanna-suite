@@ -100,8 +100,24 @@ test("Planning calendar toolbar and views fit representative viewport sizes", as
     agenda: /view by agenda|ver por agenda/i,
   };
 
-  for (const width of [390, 768, 1440]) {
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    const userSelect = page.getByRole("combobox", {
+      name: /filter calendar by person|filtrar calendário por pessoa|filtrar calendario por persona/i,
+    });
+    const addEvent = page.getByRole("button", {
+      name: /add event|adicionar evento|novo evento|new event/i,
+    });
+    const [userSelectBox, addEventBox] = await Promise.all([
+      userSelect.boundingBox(),
+      addEvent.boundingBox(),
+    ]);
+
+    if (!userSelectBox || !addEventBox) {
+      throw new Error("Calendar toolbar actions should have measurable bounds");
+    }
+    expect(userSelectBox.height).toBe(addEventBox.height);
+
     for (const [viewName, view] of Object.entries(views)) {
       const control = page.getByRole("button", { name: view });
       if (width < 640 && viewName !== "month" && viewName !== "agenda") {
@@ -116,4 +132,11 @@ test("Planning calendar toolbar and views fit representative viewport sizes", as
       await control.click();
     }
   }
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
 });

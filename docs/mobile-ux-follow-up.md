@@ -21,7 +21,7 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [x] Restrict phone calendar view choices to Month and Agenda.
 - [x] Fall back to Agenda when a saved Day, Week, or Year view is not supported on a phone.
 - [x] Keep phone calendar creation as a labeled icon action rather than a full-width button.
-- [ ] Verify Month and Agenda toolbar controls and content at narrow phone widths and both tablet orientations.
+- [x] Verify Month and Agenda toolbar controls and content at 320, 360, 390, 430, 768, and 1024 px, plus tablet landscape.
 - [ ] Remove or collapse calendar controls that are not useful in each view, without removing their supported workflows.
 - [ ] Confirm event selection, editing, assignment, delete, and linked-service navigation work from phone Agenda and Month views.
 - [ ] Fix and stabilize the event create/edit browser test. The existing test times out looking for the event overflow action after creation.
