@@ -76,24 +76,37 @@ test("Service planner switches between order and library on phone", async ({ pag
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("Service reading mode keeps the order compact and the current item usable", async ({
-  page,
-}) => {
+test("Leader mode keeps the order available and focuses the current item", async ({ page }) => {
   await openDemoService(page);
 
-  const modeGroup = page.getByRole("group", { name: /vista de leitura|reading view/i });
-  await modeGroup.getByRole("button", { name: /vista de leitura|reading view/i }).click();
+  const modeGroup = page.getByRole("group", { name: /leader mode|modo de líder/i });
+  await modeGroup.getByRole("button", { name: /liderar|dirigir|lead/i }).click();
 
-  const order = page.getByRole("listbox", { name: /ordem do culto|service order/i });
+  await expect(page).toHaveURL(/leader=1/);
+  await expect(page.getByTestId("planning-sidebar")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /exit leader mode|sair do modo de líder/i }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /previous|anterior/i })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /next|seguinte/i })).toBeEnabled();
+
+  const openOrder = page.getByRole("button", {
+    name: /open service order|abrir a ordem do culto/i,
+  });
+  await openOrder.click();
+  const order = page.getByRole("navigation", { name: /service order|ordem do culto/i });
   await expect(order).toBeVisible();
-  const orderBox = await order.boundingBox();
-  expect(orderBox?.height ?? Infinity).toBeLessThanOrEqual(72);
-  await expect(page.getByText(/now|agora/i)).toBeVisible();
+  await expect(order.getByRole("button").first()).toBeVisible();
+  await order.getByRole("button").first().click();
+  await expect(order).toBeHidden();
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.getByRole("button", { name: /exit leader mode|sair do modo de líder/i }).click();
+  await expect(page).not.toHaveURL(/leader=1/);
 });
 
 test("Service header actions stay compact from 320 to 430 pixels", async ({ page }) => {

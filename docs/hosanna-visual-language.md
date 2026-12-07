@@ -352,6 +352,7 @@ Two modes, same service:
 
 - **Plan** — library, order, preview. Library and preview open/close with panel motion; order stays readable.
 - **Read** — short order + current item large enough to speak from. Arrow keys move the current item.
+- **Leader mode** — a focused run-of-show view for non-musicians, with the current item prominent, a collapsible order rail on wide screens, a reachable order drawer on phones, touch/keyboard/button navigation, progress, and team notes. Hide the Planning workspace chrome while this mode is active. Song display controls stay out of the leader toolbar.
 
 Phone Plan: Order + Library tabs; preview is a sheet over the order. Keep the service identity and mode switch compact, remove redundant back navigation and desktop-only drag/inspector controls, and expose supported actions through the item menu. Move general notes behind a compact toolbar action instead of reserving a full-width header row. Never let the library take the whole screen with no way back to the order.
 
