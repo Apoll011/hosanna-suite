@@ -333,22 +333,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   <p className="mt-0.5 truncate text-xs text-m3-secondary">
                     {songMeta?.artist || element.content || t("serviceDetailPage.noComposer")}
                   </p>
-                  <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                    {songMeta?.key && (
-                      <div>
-                        <dt className="text-caption">{t("serviceDetail.songKey")}</dt>
-                        <dd className="text-xs font-semibold text-m3-text">{songMeta.key}</dd>
-                      </div>
-                    )}
-                    {songMeta?.tempo && (
-                      <div>
-                        <dt className="text-caption">{t("serviceDetail.songTempo")}</dt>
-                        <dd className="text-xs font-semibold tabular-nums text-m3-text">
-                          {t("serviceDetail.libraryTempo", { tempo: songMeta.tempo })}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
                 </div>
                 {songVersions.length > 0 && (
                   <div className="mt-3">
@@ -389,7 +373,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
 
             <section>
               <SectionTitle>{t("serviceDetail.itemDuration")}</SectionTitle>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-col items-start gap-2.5">
                 <input
                   type="text"
                   inputMode="numeric"
@@ -403,9 +387,9 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   }
                   aria-label={t("serviceDetail.itemDurationHint")}
                   disabled={!canEdit}
-                  className="h-10 w-24 rounded-md border border-m3-border bg-m3-card px-2.5 text-center font-mono text-sm tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
+                  className="h-11 w-32 rounded-md border border-m3-border bg-m3-card px-3 text-center text-base font-semibold tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
                 />
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {DURATION_PRESETS.map((seconds) => (
                     <button
                       key={seconds}
@@ -418,7 +402,12 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                         }));
                         queue(element.id, { duration: seconds });
                       }}
-                      className="cursor-pointer rounded-sm border border-m3-border bg-m3-sidebar/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-m3-secondary transition-colors hover:border-m3-primary/40 hover:text-m3-text disabled:cursor-not-allowed disabled:opacity-50"
+                      aria-pressed={parseDurationInput(draft.duration) === seconds}
+                      className={`min-h-9 cursor-pointer rounded-md border px-3 text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                        parseDurationInput(draft.duration) === seconds
+                          ? "border-m3-primary/40 bg-m3-primary/10 text-m3-primary"
+                          : "border-m3-border bg-m3-sidebar/50 text-m3-secondary hover:border-m3-primary/40 hover:text-m3-text"
+                      }`}
                     >
                       {formatClockDuration(seconds)}
                     </button>
@@ -606,17 +595,12 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   </span>
                 </dd>
               </div>
-              {isSong && songMeta?.key && (
+              {isSong && element.variantId && (
                 <div>
-                  <dt className="text-label">{t("serviceDetail.songKey")}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-m3-text">{songMeta.key}</dd>
-                </div>
-              )}
-              {isSong && songMeta?.tempo && (
-                <div>
-                  <dt className="text-label">{t("serviceDetail.songTempo")}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold tabular-nums text-m3-text">
-                    {t("serviceDetail.libraryTempo", { tempo: songMeta.tempo })}
+                  <dt className="text-label">{t("serviceDetail.leaderVersion")}</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-m3-text">
+                    {songVersions.find((version) => version.id === element.variantId)?.name ??
+                      element.variantId}
                   </dd>
                 </div>
               )}
