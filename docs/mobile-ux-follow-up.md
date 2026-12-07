@@ -8,6 +8,7 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [x] Hide the address-bar back button on narrow phones. Browser and Android back continue to use normal route history.
 - [x] Hide the breadcrumb container on very narrow phones and reclaim its flex space for menu and actions.
 - [x] Keep secondary workspace actions directly visible on the narrowest phones when there is room, with the More menu available at intermediate widths.
+- [x] Give narrow phones a compact menu + current-page title + search/primary actions layout, with secondary actions grouped in More.
 - [ ] Verify menu, search, create, AI, sync, inbox, and app switcher combinations at 320, 360, 390, 430, 768, and 1024 CSS pixels.
 - [ ] Verify browser back and Android-style browser back from nested routes, dialogs, and workspace overlays.
 - [ ] Check safe-area insets, virtual keyboard resizing, focus visibility, and menu placement on iOS Safari and Android Chrome.
@@ -33,7 +34,7 @@ This checklist tracks responsive usability across Planning and Studio. A control
 - [x] Keep reading mode's order strip compact and leave the current item the majority of the viewport.
 - [x] Remove phone-only redundant back, drag, and inspector controls where row selection or the item menu provides the same action.
 - [x] Move general notes behind a compact phone toolbar action.
-- [ ] Reduce the remaining service identity and action header to the smallest useful layout while keeping service date and time visible.
+- [x] Put service identity and compact icon actions inline on phones, retaining date/time and full status in accessible text and the Event view.
 - [ ] Check draft/published actions, print, save, add item, notes, reading mode, and AI controls at 320, 360, 390, and 430 pixels.
 - [ ] Ensure long service titles and localized status labels do not force action controls onto extra rows.
 - [ ] Verify item add menus, item context menus, inspector, song preview, and keyboard opening do not extend beyond the viewport.

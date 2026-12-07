@@ -148,7 +148,7 @@ export function WorkspaceAddressBar({
 
   return (
     <WorkspaceHeader className={cn("gap-2 sm:gap-3", className)} {...props}>
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 max-[479px]:flex-none sm:gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -219,8 +219,14 @@ export function WorkspaceAddressBar({
           })}
           {context}
         </nav>
+        <div className="hidden min-w-0 flex-1 items-center gap-2 max-[479px]:flex sm:hidden">
+          {breadcrumbs.at(-1)?.icon}
+          <span className="truncate text-sm font-semibold text-m3-text">
+            {breadcrumbs.at(-1)?.label}
+          </span>
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2 md:gap-3">
+      <div className="flex shrink-0 items-center gap-0.5 sm:gap-2 md:gap-3">
         {search && !inlineSearch && (
           <button
             type="button"
@@ -253,17 +259,17 @@ export function WorkspaceAddressBar({
         )}
         {secondaryActions && (
           <>
-            <div className="hidden shrink-0 items-center gap-1 max-[479px]:flex md:flex md:gap-2">
+            <div className="hidden shrink-0 items-center gap-1 md:flex md:gap-2">
               {secondaryActions}
             </div>
-            <div ref={moreRef} className="relative shrink-0 max-[479px]:hidden md:hidden">
+            <div ref={moreRef} className="relative shrink-0 md:hidden">
               <button
                 type="button"
                 onClick={() => setMoreOpen((current) => !current)}
                 aria-label={moreLabel}
                 aria-expanded={moreOpen}
                 aria-haspopup="menu"
-                className="grid h-11 w-11 place-items-center rounded-lg border border-m3-control-border bg-m3-card text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+                className="grid h-10 w-10 place-items-center rounded-lg border border-m3-control-border bg-m3-card text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text sm:h-11 sm:w-11"
               >
                 <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
               </button>

@@ -60,7 +60,7 @@ test("Planning event creation and editing complete from the Events page", async 
     .getByRole("button", { name: /more actions.*QA event|mais ações.*QA event/i })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: /^edit$|^editar$/i }).click();
+  await page.getByRole("menuitem", { name: /^edit( event)?$|^editar( evento)?$/i }).click();
   const editDialog = page.getByRole("dialog");
   await editDialog.getByLabel(/título|title/i).fill("Updated QA event");
   await editDialog.getByRole("button", { name: /save|salvar|guardar/i }).click();

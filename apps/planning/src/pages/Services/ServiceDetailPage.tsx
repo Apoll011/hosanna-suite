@@ -1584,7 +1584,7 @@ export const ServiceDetailPage: React.FC = () => {
       )}
 
       <header className="shrink-0 border-b border-m3-border bg-m3-card">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-2 py-1 sm:items-start sm:gap-x-3 sm:gap-y-2 sm:px-4 sm:py-2.5">
+        <div className="flex flex-nowrap items-center gap-2 px-2 py-1 sm:gap-3 sm:px-4 sm:py-2.5">
           <button
             type="button"
             onClick={() => navigate(`${slugPrefix}/services`)}
@@ -1595,11 +1595,11 @@ export const ServiceDetailPage: React.FC = () => {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
 
-          <div className="min-w-0 basis-full flex-1 sm:basis-auto">
+          <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
               <h1 className="min-w-0 truncate text-title text-m3-text">{service.name}</h1>
               <Badge
-                className="shrink-0"
+                className="sr-only shrink-0 sm:not-sr-only sm:inline-flex"
                 variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}
               >
                 {service.archived
@@ -1630,9 +1630,9 @@ export const ServiceDetailPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex w-full max-w-full flex-nowrap items-center gap-1 overflow-x-auto sm:w-auto sm:flex-wrap sm:overflow-visible md:w-auto">
+          <div className="flex w-auto max-w-full shrink-0 flex-nowrap items-center gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible">
             <div
-              className="flex rounded-md border border-m3-border bg-m3-card p-0.5"
+              className="flex h-10 shrink-0 items-center rounded-md border border-m3-control-border bg-m3-card p-0.5"
               role="group"
               aria-label={t("serviceDetailPage.readingModeHint")}
             >
@@ -1640,7 +1640,7 @@ export const ServiceDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => setReadingMode(false)}
                 aria-pressed={!readingMode}
-                className={`min-h-9 md:min-h-8 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:min-h-10 sm:px-2.5 sm:text-xs ${
+                className={`h-9 min-h-9 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:h-10 sm:min-h-10 sm:px-2.5 sm:text-xs ${
                   readingMode ? "text-m3-secondary hover:text-m3-text" : "bg-m3-primary text-white"
                 }`}
               >
@@ -1654,7 +1654,7 @@ export const ServiceDetailPage: React.FC = () => {
                 }}
                 aria-pressed={readingMode}
                 title={t("serviceDetailPage.readingModeHint")}
-                className={`min-h-9 md:min-h-8 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:min-h-10 sm:px-2.5 sm:text-xs ${
+                className={`h-9 min-h-9 cursor-pointer rounded-sm px-2 text-[11px] font-semibold transition-colors sm:h-10 sm:min-h-10 sm:px-2.5 sm:text-xs ${
                   readingMode ? "bg-m3-primary text-white" : "text-m3-secondary hover:text-m3-text"
                 }`}
               >
@@ -1671,7 +1671,7 @@ export const ServiceDetailPage: React.FC = () => {
                 aria-label={
                   isPublishing ? t("serviceDetailPage.publishing") : t("serviceDetailPage.publish")
                 }
-                className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
+                className="h-10 min-h-10 w-10 min-w-10 shrink-0 justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
                 icon={
                   isPublishing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1696,7 +1696,7 @@ export const ServiceDetailPage: React.FC = () => {
                 disabled={isUnpublishing || !canUpdateService}
                 title={t("serviceDetail.backToDraftHint")}
                 aria-label={t("serviceDetail.backToDraft")}
-                className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
+                className="h-10 min-h-10 w-10 min-w-10 shrink-0 justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
                 icon={
                   isUnpublishing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1715,7 +1715,7 @@ export const ServiceDetailPage: React.FC = () => {
               onClick={() => printService(service, allSongs)}
               aria-label={t("common.print")}
               icon={<Printer className="h-3.5 w-3.5 text-m3-primary" aria-hidden="true" />}
-              className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
+              className="h-10 min-h-10 w-10 min-w-10 shrink-0 justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
               title={t("print.buttons.printService")}
             >
               <span className="hidden sm:inline">{t("common.print")}</span>
@@ -1728,7 +1728,7 @@ export const ServiceDetailPage: React.FC = () => {
                 onClick={() => void handleSaveAll()}
                 disabled={isSavingAll || !canUpdateService}
                 aria-label={isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
-                className="h-10 min-h-10 shrink-0 px-2 sm:px-3"
+                className="h-10 min-h-10 w-10 min-w-10 shrink-0 justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
                 icon={
                   isSavingAll ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -1744,7 +1744,7 @@ export const ServiceDetailPage: React.FC = () => {
             )}
 
             <span
-              className="inline-flex h-7 min-h-7 shrink-0 items-center gap-1.5 rounded-md border border-m3-border/60 bg-m3-sidebar/60 px-1.5 text-caption sm:h-8 sm:min-h-8 sm:px-2"
+              className="inline-flex h-10 min-h-10 shrink-0 items-center gap-1.5 rounded-md border border-m3-control-border bg-m3-sidebar/60 px-2 text-caption"
               title={`${syncMeta.label}${saveState === "saving" ? ` · ${t("serviceDetail.saving")}` : ""}`}
             >
               <span

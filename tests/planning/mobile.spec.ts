@@ -25,13 +25,19 @@ test("Phone workspace header prioritizes actions and browser back follows route 
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
 
   await expect(page.getByRole("button", { name: /menu principal|main menu/i })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /inbox de notificações|notification inbox/i }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /abrir seletor de aplicações|open app switcher/i }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /more actions|mais ações/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /^(voltar|back)$/i })).toBeHidden();
+  await page.getByRole("button", { name: /more actions|mais ações/i }).click();
+  await expect(
+    page
+      .getByRole("menu")
+      .getByRole("button", { name: /inbox de notificações|notification inbox/i }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("menu")
+      .getByRole("button", { name: /abrir seletor de aplicações|open app switcher/i }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: /menu principal|main menu/i }).click();
   await page.waitForTimeout(200);
