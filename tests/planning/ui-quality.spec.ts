@@ -102,7 +102,7 @@ test("Planning calendar toolbar and views fit representative viewport sizes", as
     await page.setViewportSize({ width, height: 900 });
     for (const [viewName, view] of Object.entries(views)) {
       const control = page.getByRole("button", { name: view });
-      if (width < 640 && (viewName === "week" || viewName === "year")) {
+      if (width < 640 && viewName !== "month" && viewName !== "agenda") {
         await expect(control).toBeHidden();
         continue;
       }

@@ -253,10 +253,10 @@ export function WorkspaceAddressBar({
         )}
         {secondaryActions && (
           <>
-            <div className="hidden shrink-0 items-center gap-1 md:flex md:gap-2">
+            <div className="hidden shrink-0 items-center gap-1 max-[479px]:flex md:flex md:gap-2">
               {secondaryActions}
             </div>
-            <div ref={moreRef} className="relative shrink-0 md:hidden">
+            <div ref={moreRef} className="relative shrink-0 max-[479px]:hidden md:hidden">
               <button
                 type="button"
                 onClick={() => setMoreOpen((current) => !current)}

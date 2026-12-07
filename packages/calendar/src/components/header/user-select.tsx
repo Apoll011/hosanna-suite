@@ -52,7 +52,7 @@ export function UserSelect() {
       selected={selectedUserId}
       onChange={setSelectedUserId}
       ariaLabel={t("calendar.filterPeople")}
-      className="h-9 flex-1 md:max-w-48"
+      className="h-11 min-w-0 flex-1 md:max-w-48"
     />
   );
 }

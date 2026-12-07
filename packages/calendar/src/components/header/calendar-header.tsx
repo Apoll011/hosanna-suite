@@ -92,14 +92,14 @@ export function CalendarHeader({
 
       <div
         className={cn(
-          "flex flex-col items-center gap-1.5 sm:flex-row sm:justify-between",
+          "flex min-w-0 flex-row items-center gap-1.5",
           fillAvailableSpace && "min-w-0 flex-wrap lg:justify-end",
         )}
       >
         <div
           className={cn(
-            "flex w-full items-center gap-1.5",
-            fillAvailableSpace && "min-w-0 flex-wrap lg:w-auto",
+            "flex min-w-0 flex-1 items-center gap-1.5",
+            fillAvailableSpace && "lg:w-auto",
           )}
         >
           <div className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-m3-sidebar p-1 sm:gap-1">
@@ -132,7 +132,7 @@ export function CalendarHeader({
         {canCreate &&
           (onRequestCreateEvent ? (
             <Button
-              className="min-h-11 w-full shrink-0 px-3 sm:w-auto sm:px-4"
+              className="min-h-11 w-11 shrink-0 justify-center px-0 sm:w-auto sm:justify-start sm:px-4"
               aria-label={t("calendar.addEvent")}
               onClick={() => onRequestCreateEvent()}
             >
@@ -142,7 +142,7 @@ export function CalendarHeader({
           ) : (
             <AddEventDialog>
               <Button
-                className="min-h-11 w-full shrink-0 px-3 sm:w-auto sm:px-4"
+                className="min-h-11 w-11 shrink-0 justify-center px-0 sm:w-auto sm:justify-start sm:px-4"
                 aria-label={t("calendar.addEvent")}
               >
                 <Plus className="size-4 sm:mr-1" />
