@@ -5,7 +5,7 @@
 
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
 import { parseChordPro } from "@hosanna/chordpro";
-import { Button, Input, SpringDropdown, useScriptureLookup } from "@hosanna/ui";
+import { Button, DurationField, Input, SpringDropdown, useScriptureLookup } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
 import { useSong } from "@hosanna/workspace-data/react";
 import {
@@ -372,48 +372,17 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
             )}
 
             <section>
-              <SectionTitle>{t("serviceDetail.itemDuration")}</SectionTitle>
-              <div className="flex flex-col items-start gap-2.5">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={draft.duration}
-                  onChange={(changeEvent) => updateDuration(changeEvent.target.value)}
-                  onBlur={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      duration: formatClockDuration(parseDurationInput(current.duration)),
-                    }))
-                  }
-                  aria-label={t("serviceDetail.itemDurationHint")}
-                  disabled={!canEdit}
-                  className="h-11 w-32 rounded-md border border-m3-border bg-m3-card px-3 text-center text-base font-semibold tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {DURATION_PRESETS.map((seconds) => (
-                    <button
-                      key={seconds}
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => {
-                        setDraft((current) => ({
-                          ...current,
-                          duration: formatClockDuration(seconds),
-                        }));
-                        queue(element.id, { duration: seconds });
-                      }}
-                      aria-pressed={parseDurationInput(draft.duration) === seconds}
-                      className={`min-h-9 cursor-pointer rounded-md border px-3 text-xs font-semibold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                        parseDurationInput(draft.duration) === seconds
-                          ? "border-m3-primary/40 bg-m3-primary/10 text-m3-primary"
-                          : "border-m3-border bg-m3-sidebar/50 text-m3-secondary hover:border-m3-primary/40 hover:text-m3-text"
-                      }`}
-                    >
-                      {formatClockDuration(seconds)}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <DurationField
+                label={t("serviceDetail.itemDuration")}
+                value={draft.duration}
+                disabled={!canEdit}
+                accentRingClass="focus:ring-m3-primary/25"
+                presets={DURATION_PRESETS.map((seconds) => ({
+                  label: formatClockDuration(seconds),
+                  sec: seconds,
+                }))}
+                onChange={updateDuration}
+              />
             </section>
 
             {isScripture && (
