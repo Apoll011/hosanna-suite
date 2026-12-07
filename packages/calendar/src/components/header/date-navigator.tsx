@@ -45,7 +45,7 @@ export function DateNavigator({ view, events, locale }: IProps) {
         </Badge>
         <Button
           variant="outline"
-          className="ml-auto size-10 shrink-0 px-0 sm:ml-0 sm:size-8 [&_svg]:size-4"
+          className="ml-auto size-10 shrink-0 self-center px-0 sm:ml-0 sm:size-8 [&_svg]:size-4"
           aria-label={t("calendar.previousPeriod")}
           onClick={handlePrevious}
         >
@@ -58,7 +58,7 @@ export function DateNavigator({ view, events, locale }: IProps) {
 
         <Button
           variant="outline"
-          className="size-10 shrink-0 px-0 sm:size-8 [&_svg]:size-4"
+          className="size-10 shrink-0 self-center px-0 sm:size-8 [&_svg]:size-4"
           aria-label={t("calendar.nextPeriod")}
           onClick={handleNext}
         >

@@ -3,12 +3,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
+import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
-import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
+import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import {
   Button,
   Can,
@@ -18,13 +18,12 @@ import {
   type SpringDropdownOption,
 } from "@hosanna/ui";
 
-import { Song } from "@hosanna/workspace-data/types";
 import {
   ChordProRenderer,
   instrumentRegistry,
   parseChordPro,
-  resolveVariantDefaults,
   resolveChords,
+  resolveVariantDefaults,
 } from "@hosanna/chordpro";
 import { Editor } from "@hosanna/chordpro/editor";
 import {
@@ -34,6 +33,9 @@ import {
   useDiffLabels,
   useSongProposal,
 } from "@hosanna/logos-ai";
+import { usePrint } from "@hosanna/print";
+import { useSong, useSongs } from "@hosanna/workspace-data/react";
+import { Song } from "@hosanna/workspace-data/types";
 import {
   ArrowLeft,
   Columns,
@@ -51,9 +53,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import { useParams } from "react-router-dom";
 import { HelpModal } from "../../components/modals/HelpModal";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
-import { useSong, useSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
 
 type LayoutMode = "editor" | "split" | "preview";
@@ -371,7 +371,7 @@ export const SongEditorPage: React.FC = () => {
               onClick={() => setLayoutMode("editor")}
               aria-label={t("songEditor.editorOnly")}
               aria-pressed={layoutMode === "editor"}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 transition-all md:min-h-9 md:min-w-9 ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.editorOnly")}
             >
               <EditIcon className="w-4 h-4" />
@@ -381,7 +381,7 @@ export const SongEditorPage: React.FC = () => {
               onClick={() => setLayoutMode("split")}
               aria-label={t("songEditor.split")}
               aria-pressed={layoutMode === "split"}
-              className={`hidden min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 transition-all md:inline-flex md:min-h-9 md:min-w-9 ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              className={`hidden  items-center justify-center rounded-md transition-all md:inline-flex min-h-8 min-w-8 ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.split")}
             >
               <Columns className="w-4 h-4" />
@@ -391,14 +391,14 @@ export const SongEditorPage: React.FC = () => {
               onClick={() => setLayoutMode("preview")}
               aria-label={t("songEditor.previewOnly")}
               aria-pressed={layoutMode === "preview"}
-              className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-md p-1.5 transition-all md:min-h-9 md:min-w-9 ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.previewOnly")}
             >
               <PanelRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center shrink-0">
             <button
               type="button"
               onClick={() => setShowHelp(true)}
