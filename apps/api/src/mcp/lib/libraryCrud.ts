@@ -7,7 +7,10 @@ import {
   requireWriteEntitlement,
 } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
-import { initializeAssignees } from "../../services/assignmentRequest.service.js";
+import {
+  initializeAssignmentResponses,
+  notifyPendingAssignees,
+} from "../../services/assignmentRequest.service.js";
 import { normalizeResponsibilities, type OrgResponsibility } from "./orgDirectory.js";
 
 const PURGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -416,11 +419,38 @@ async function initializeResponsibilityAssignees(
   responsibilities: OrgResponsibility[],
   ctx: McpContext,
 ): Promise<OrgResponsibility[]> {
-  return Promise.all(
-    responsibilities.map(async (responsibility) => ({
-      ...responsibility,
-      assignees: await initializeAssignees(responsibility.assignees, ctx.orgId, ctx.user.id),
-    })),
+  return initializeAssignmentResponses(responsibilities, ctx.orgId, ctx.user.id);
+}
+
+async function notifyNewAssignees(
+  responsibilities: OrgResponsibility[],
+  ctx: McpContext,
+  eventTitle: string,
+  previous?: OrgResponsibility[],
+) {
+  const previousByResponsibility = new Map(
+    (previous ?? []).map((responsibility) => [responsibility.id, responsibility]),
+  );
+  await Promise.all(
+    responsibilities.map((responsibility) => {
+      const before = new Set(
+        (previousByResponsibility.get(responsibility.id)?.assignees ?? []).flatMap((assignee) =>
+          assignee.memberId ? [assignee.memberId] : [],
+        ),
+      );
+      return notifyPendingAssignees({
+        organizationId: ctx.orgId,
+        assignees: responsibility.assignees,
+        responsibility:
+          responsibility.definitionId ?? responsibility.categoryId ?? "Responsibility",
+        eventTitle,
+        href: "/account/assignment-requests",
+        locale: ctx.locale,
+        onlyMemberIds: responsibility.assignees.flatMap((assignee) =>
+          assignee.memberId && !before.has(assignee.memberId) ? [assignee.memberId] : [],
+        ),
+      });
+    }),
   );
 }
 
@@ -463,6 +493,7 @@ export async function createAgendaEvent(
     } as never,
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  await notifyNewAssignees(responsibilities, ctx, args.title.trim());
   return {
     status: "saved" as const,
     created: true,
@@ -530,6 +561,14 @@ export async function updateAgendaEvent(
     args.responsibilities !== undefined
       ? normalizeResponsibilities(args.responsibilities)
       : normalizeResponsibilities(updated.responsibilities);
+  if (nextResponsibilities !== undefined) {
+    await notifyNewAssignees(
+      nextResponsibilities,
+      ctx,
+      String(updated.title),
+      normalizeResponsibilities(current.responsibilities),
+    );
+  }
   return {
     updated: true,
     event: serializeAgenda(updated),

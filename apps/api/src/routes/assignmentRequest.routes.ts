@@ -12,7 +12,7 @@ const responseSchema = z.object({ responseStatus: z.enum(["accepted", "declined"
 assignmentRequestRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    res.json(await new AssignmentRequestService(req.db!, req.orgId!, req.user!).list());
+    res.json(await new AssignmentRequestService(req.db!, req.orgId!, req.user!, req.locale).list());
   }),
 );
 
@@ -24,7 +24,7 @@ assignmentRequestRouter.post(
   }),
   asyncHandler(async (req, res) => {
     res.json(
-      await new AssignmentRequestService(req.db!, req.orgId!, req.user!).respond(
+      await new AssignmentRequestService(req.db!, req.orgId!, req.user!, req.locale).respond(
         req.params.eventId,
         req.params.responsibilityId,
         req.body.responseStatus,

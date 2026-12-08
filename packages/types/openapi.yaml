@@ -27,6 +27,7 @@ tags:
   - name: Folders
   - name: Services
   - name: ServiceNotes
+  - name: Assignment Requests
   - name: Annotations
   - name: Replication
   - name: Trash
@@ -1281,6 +1282,63 @@ paths:
             type: string
             format: uuid
             pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+  /assignment-requests:
+    get:
+      summary: List assignment requests
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+      tags:
+        - Assignment Requests
+      operationId: listAssignmentRequests
+      security: *a4
+  /assignment-requests/{eventId}/{responsibilityId}/respond:
+    post:
+      summary: Respond to an assignment request
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Assignment Requests
+      operationId: respondToAssignmentRequest
+      security: *a4
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: responsibilityId
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - responseStatus
+              properties:
+                responseStatus:
+                  type: string
+                  enum:
+                    - accepted
+                    - declined
   /responsibilities:
     get:
       summary: List responsibilities

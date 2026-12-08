@@ -3,6 +3,12 @@ import { randomUUID } from "node:crypto";
 import type { McpContext } from "../context.js";
 import { requireWriteEntitlement } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
+import {
+  aggregateAssignmentStatus,
+  initializeAssignees,
+  mergeAssigneeResponseState,
+  notifyPendingAssignees,
+} from "../../services/assignmentRequest.service.js";
 import { blockoutOccursOn } from "../../lib/availability.js";
 
 export type DelegationStrategyId = "manual" | "all" | "rotate" | "fixed" | "periodRotate";
@@ -894,16 +900,26 @@ export async function applyAssignment(
     ? suggestion.conflicts
     : await conflictsForMembers(ctx, event, definition, directory, memberIds);
   const source = useSuggestion && suggestion ? `auto:${suggestion.strategy}` : "manual";
+  const nextAssignees = mergeAssigneeResponseState(
+    [
+      ...memberIds.map((memberId) => ({ type: "member" as const, memberId, notified: false })),
+      ...externalNames.map((name) => ({ type: "external" as const, name, notified: false })),
+    ],
+    existing?.assignees,
+  );
+  const assignees = await initializeAssignees(nextAssignees, ctx.orgId, ctx.user.id);
+  const previousMemberIds = new Set(
+    (existing?.assignees ?? []).flatMap((assignee) =>
+      assignee.type === "member" ? [assignee.memberId] : [],
+    ),
+  );
   const assignment: StoredAssignment = {
     id: existing?.id ?? randomUUID(),
     definitionId: definition.id,
     ...(useSuggestion && suggestion?.ruleId ? { ruleId: suggestion.ruleId } : {}),
-    assignees: [
-      ...memberIds.map((memberId) => ({ type: "member" as const, memberId, notified: false })),
-      ...externalNames.map((name) => ({ type: "external" as const, name, notified: false })),
-    ],
+    assignees,
     source,
-    status: input.status ?? "pending",
+    status: aggregateAssignmentStatus(assignees, existing?.status ?? "pending"),
   };
   const responsibilities = replaceInRawAssignments(
     event.responsibilities,
@@ -915,6 +931,15 @@ export async function applyAssignment(
     data: { responsibilities },
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  await notifyPendingAssignees({
+    organizationId: ctx.orgId,
+    assignees,
+    responsibility: definition.label,
+    eventTitle: event.title,
+    href: "/account/assignment-requests",
+    locale: ctx.locale,
+    onlyMemberIds: memberIds.filter((memberId) => !previousMemberIds.has(memberId)),
+  });
   return {
     applied: true,
     event: { ...event, responsibilities, updatedAt: updated.updatedAt },
@@ -978,6 +1003,11 @@ export async function autoAssignEvent(
   let nextAssignments: unknown[] = Array.isArray(event.responsibilities)
     ? [...event.responsibilities]
     : [];
+  const pendingNotifications: Array<{
+    assignees: unknown[];
+    responsibility: string;
+    memberIds: string[];
+  }> = [];
 
   for (const definition of definitions) {
     const existing = existingByDefinition.get(definition.id);
@@ -1027,19 +1057,39 @@ export async function autoAssignEvent(
       status: "suggested",
       suggestion,
     });
+    const assignees = await initializeAssignees(
+      mergeAssigneeResponseState(
+        suggestion.memberIds.map((memberId) => ({
+          type: "member" as const,
+          memberId,
+          notified: false,
+        })),
+        existing?.assignees,
+      ),
+      ctx.orgId,
+      ctx.user.id,
+    );
+    const previousMemberIds = new Set(
+      (existing?.assignees ?? []).flatMap((assignee) =>
+        assignee.type === "member" ? [assignee.memberId] : [],
+      ),
+    );
     const assignment: StoredAssignment = {
       id: existing?.id ?? randomUUID(),
       definitionId: definition.id,
       ...(suggestion.ruleId ? { ruleId: suggestion.ruleId } : {}),
-      assignees: suggestion.memberIds.map((memberId) => ({
-        type: "member",
-        memberId,
-        notified: false,
-      })),
+      assignees,
       source: `auto:${suggestion.strategy}`,
-      status: "pending",
+      status: aggregateAssignmentStatus(assignees, existing?.status ?? "pending"),
     };
     nextAssignments = replaceInRawAssignments(nextAssignments, definition.id, assignment);
+    if (!dryRun) {
+      pendingNotifications.push({
+        assignees,
+        responsibility: definition.label,
+        memberIds: suggestion.memberIds.filter((memberId) => !previousMemberIds.has(memberId)),
+      });
+    }
   }
 
   if (dryRun) {
@@ -1050,6 +1100,19 @@ export async function autoAssignEvent(
     data: { responsibilities: nextAssignments },
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  await Promise.all(
+    pendingNotifications.map((notification) =>
+      notifyPendingAssignees({
+        organizationId: ctx.orgId,
+        assignees: notification.assignees,
+        responsibility: notification.responsibility,
+        eventTitle: event.title,
+        href: "/account/assignment-requests",
+        locale: ctx.locale,
+        onlyMemberIds: notification.memberIds,
+      }),
+    ),
+  );
   return {
     dryRun: false,
     event: { ...event, responsibilities: nextAssignments, updatedAt: updated.updatedAt },

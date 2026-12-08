@@ -62,6 +62,7 @@ Examples:
 
 - `auth.verify_email` / `auth.otp` → email only, **not** overridable
 - `agenda.reminder` → push + inbox, overridable
+- `assignment.requested` / `assignment.accepted` / `assignment.declined` → inbox + push, overridable
 - `billing.subscribed` → email + inbox, overridable
 - Unknown types → product defaults (inbox + push)
 

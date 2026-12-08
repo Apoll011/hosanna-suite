@@ -159,9 +159,17 @@ New shape:
 ```ts
 export type ResponsibilitySource = "manual" | `auto:${DelegationStrategyId}`;
 export type ResponsibilityStatus = "pending" | "accepted" | "declined";
+export type AssignmentResponseStatus = "pending" | "accepted" | "declined";
 
 export type ResponsibilityAssignee =
-  | { type: "member"; memberId: string; notified?: boolean }
+  | {
+      type: "member";
+      memberId: string;
+      notified?: boolean;
+      responseStatus?: AssignmentResponseStatus;
+      responseAt?: string;
+      assignedByUserId?: string;
+    }
   | { type: "external"; name: string; notified?: boolean };
 
 export interface ResponsibilityAssignment {
@@ -170,6 +178,7 @@ export interface ResponsibilityAssignment {
   assignees: ResponsibilityAssignee[];
   source: ResponsibilitySource;
   status: ResponsibilityStatus;
+  ruleId?: string;
 }
 ```
 
@@ -181,6 +190,9 @@ Notes:
 - `notified` stays per assignee. Adding a second person to an already notified
   responsibility must not re-notify the first person, which assignment-level
   state cannot express.
+- `responseStatus`, `responseAt`, and `assignedByUserId` are per member
+  assignee. Each assignee accepts or declines independently; `status` is the
+  aggregate derived from those responses (see section 12).
 - `status` and `source` are per assignment. `source` records how the current
   assignee set was produced; a leader editing an auto-filled slot keeps
   `source: "auto:rotate"` only if they accept the suggestion unchanged.
@@ -648,3 +660,80 @@ Other packages:
   notifications automatically.
 - Leaders can change a pending assignment to accepted or declined. Existing
   populated manual assignments cannot be replaced by auto suggestions.
+
+## 12. Assignment acceptance workflow
+
+Assignments are responses, not silent writes. Each member assignee carries its
+own `responseStatus`, so a multi-person responsibility can be partly accepted
+and partly declined.
+
+### Preference
+
+Users opt into automatic acceptance in **Auth → Account → Preferences**
+(`AssignmentAcceptanceSetting`). The flag is stored in Better Auth
+`user.metadata.automaticallyAcceptResponsibilityAssignments`; absence means
+`false` (explicit acceptance is the default). The shared personal-settings store
+preserves the key like any other unknown metadata field.
+
+### Initialization
+
+When an event is written through replication push, the MCP agenda tools, or the
+MCP responsibility apply/auto-assign flow, the server calls
+`initializeAssignmentResponses`:
+
+- member assignees with no `responseStatus` get `pending`, or `accepted` when
+  the preference is on (with `responseAt` and `assignedByUserId`);
+- existing responses are never overwritten;
+- a legacy assignment-level `accepted`/`declined` status is carried into the
+  member responses so old data keeps its meaning;
+- the aggregate `status` is recomputed, and external-only assignments keep their
+  previous status.
+
+`initializeAssignees` skips assignees that already have a response, which makes
+the operation idempotent across repeated pushes and retries.
+
+### Inbox and responses
+
+- `GET /api/assignment-requests` lists the current member's assignments with
+  event/service context, the responsibility label, the assigner name, and the
+  response state. Pending and answered rows share one source of truth.
+- `POST /api/assignment-requests/:eventId/:responsibilityId/respond` accepts
+  `{ responseStatus: "accepted" | "declined" }`.
+- The caller must be a member of the organization and be the assignee on that
+  responsibility. Repeated responses are idempotent: an already answered
+  assignment returns its stored status without writing.
+- Writes use an optimistic `updatedAt` check and return `CONFLICT` when the
+  event changed, so two assignees responding at the same time cannot overwrite
+  each other silently.
+- Aggregate status: any declined member makes the responsibility `declined`;
+  every member accepted makes it `accepted`; otherwise `pending`.
+
+Both apps render the same requests:
+
+- **Auth** `/account/assignment-requests` (personal account nav) uses
+  `apiFetch` with the active organization.
+- **Planning** `/:slug/assignments` (sidebar) uses the shared
+  `assignmentRequestsApi` client and triggers a replication sync after a
+  response so the local event document updates.
+
+### Notifications
+
+- New pending assignees receive `assignment.requested` with a link to
+  `/account/assignment-requests`. Replication and MCP only notify members that
+  were newly added to the responsibility, using `assumedMasterState` or the
+  previous assignee set.
+- A response sends `assignment.accepted` or `assignment.declined` to
+  `planning.coordinator` and `planning.administrator` roles plus the original
+  `assignedByUserId`. Elevated roles such as Owner or Admin are not targeted
+  merely because they are elevated.
+
+### Declined responsibilities
+
+The Planning responsibilities panel shows a danger banner when any member
+declined: "Assignment declined by {names}. This responsibility needs to be
+reassigned." Editors can open the assignee editor (`Reassign`) or run the
+definition's auto-assign strategy (`Auto-assign`). Auto suggestions may replace
+a declined manual assignment; they still cannot replace a live manual
+assignment. The aggregate status badge replaces the old manual status dropdown
+once member responses exist, so status is driven by the assignees rather than a
+free-form planner override.

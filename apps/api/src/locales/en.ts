@@ -105,6 +105,12 @@ const en = {
     agenda_reminder_title: "Upcoming event",
     agenda_reminder_tomorrow: "Tomorrow you have",
     agenda_reminder_in_days: "In {{days}} days you have",
+    assignment_requested_title: "New responsibility assignment",
+    assignment_requested_description: "{{responsibility}} is awaiting your response for {{event}}.",
+    assignment_accepted_title: "Assignment accepted",
+    assignment_accepted_description: "{{name}} accepted {{responsibility}} for {{event}}.",
+    assignment_declined_title: "Assignment declined",
+    assignment_declined_description: "{{name}} declined {{responsibility}} for {{event}}.",
   },
 } as const satisfies I18nKeys;
 

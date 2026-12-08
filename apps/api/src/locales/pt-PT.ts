@@ -108,6 +108,12 @@ const ptPT = {
     agenda_reminder_title: "Evento próximo",
     agenda_reminder_tomorrow: "Amanhã tens",
     agenda_reminder_in_days: "Em {{days}} dias tens",
+    assignment_requested_title: "Nova atribuição de responsabilidade",
+    assignment_requested_description: "{{responsibility}} aguarda a tua resposta para {{event}}.",
+    assignment_accepted_title: "Atribuição aceite",
+    assignment_accepted_description: "{{name}} aceitou {{responsibility}} para {{event}}.",
+    assignment_declined_title: "Atribuição recusada",
+    assignment_declined_description: "{{name}} recusou {{responsibility}} para {{event}}.",
   },
 } as const;
 
