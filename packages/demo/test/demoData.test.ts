@@ -43,17 +43,74 @@ const fixedNow = new Date("2026-06-10T12:00:00.000Z");
 test("demo data covers the full workspace model with a substantial dataset", () => {
   const data = generateDemoData("en", fixedNow);
 
-  assert.ok(data.folders.length >= 6);
-  assert.ok(data.songs.length >= 20);
-  assert.ok(data.collections.length >= 6);
-  assert.ok(data.services.length >= 10);
-  assert.ok(data.agendaEvents.length >= 12);
+  assert.ok(data.folders.length >= 10);
+  assert.ok(data.songs.length >= 30);
+  assert.ok(data.collections.length >= 8);
+  assert.ok(data.services.length >= 16);
+  assert.ok(data.agendaEvents.length >= 18);
+  assert.ok(data.responsibilityDefinitions.length >= 10);
+  assert.ok(data.availabilityBlockouts.length >= 4);
 
   assert.ok(data.songs.every((song) => song.title && song.content && song.path));
   assert.ok(data.folders.every((folder) => folder.name && folder.id));
   assert.ok(data.collections.every((collection) => collection.name && collection.id));
   assert.ok(data.services.every((service) => service.name && service.date));
   assert.ok(data.agendaEvents.every((event) => event.title && event.date && event.time));
+  assert.ok(
+    data.availabilityBlockouts.every((blockout) => blockout.memberId && blockout.startDate),
+  );
+});
+
+test("demo data exercises drafts, variants, nesting and trash", () => {
+  const data = generateDemoData("en", fixedNow);
+
+  assert.ok(data.services.some((service) => service.draft));
+  assert.ok(data.services.some((service) => service.isDeleted));
+  assert.ok(
+    data.services.some((service) =>
+      (service.elements ?? []).some((element) => element.type === "song" && element.variantId),
+    ),
+  );
+
+  assert.ok(data.songs.some((song) => /start_of_version:/.test(song.content)));
+  assert.ok(data.songs.some((song) => song.isDeleted));
+  assert.ok(data.collections.some((collection) => collection.isDeleted));
+  assert.ok(data.folders.some((folder) => folder.parentId));
+  assert.ok(data.folders.some((folder) => folder.isDeleted));
+  assert.ok(data.agendaEvents.some((event) => event.isDeleted));
+
+  const recurrences = new Set(data.availabilityBlockouts.map((blockout) => blockout.recurrence));
+  for (const recurrence of ["none", "weekly", "monthlyNthWeekday"] as const) {
+    assert.ok(recurrences.has(recurrence), `missing recurrence ${recurrence}`);
+  }
+});
+
+test("responsibilities expose pending and declined responses", () => {
+  const data = generateDemoData("en", fixedNow);
+  const assignees = data.agendaEvents.flatMap((event) =>
+    event.responsibilities.flatMap((responsibility) => responsibility.assignees),
+  );
+
+  const statuses = new Set(
+    assignees.flatMap((assignee) => (assignee.type === "member" ? [assignee.responseStatus] : [])),
+  );
+  assert.ok(statuses.has("accepted"));
+  assert.ok(statuses.has("pending"));
+  assert.ok(statuses.has("declined"));
+
+  for (const event of data.agendaEvents) {
+    for (const responsibility of event.responsibilities) {
+      const responseStatuses = responsibility.assignees.map((assignee) =>
+        assignee.type === "member" ? (assignee.responseStatus ?? "accepted") : "accepted",
+      );
+      const expected = responseStatuses.includes("declined")
+        ? "declined"
+        : responseStatuses.includes("pending")
+          ? "pending"
+          : "accepted";
+      assert.equal(responsibility.status, expected);
+    }
+  }
 });
 
 test("demo services span upcoming, past and archived states with varied items", () => {
@@ -103,12 +160,20 @@ test("demo records keep valid cross-entity relationships", () => {
     assert.equal(collection.songCount, collection.songIds?.length);
   }
 
+  const knownVariantIds = new Set(["acoustic", "choir"]);
   for (const service of data.services) {
     for (const element of service.elements ?? []) {
       if (element.type === "song") {
         assert.ok(element.songId && songIds.has(element.songId), `bad song ref ${element.songId}`);
+        if (element.variantId) {
+          assert.ok(knownVariantIds.has(element.variantId), `bad variant ${element.variantId}`);
+        }
       }
     }
+  }
+
+  for (const blockout of data.availabilityBlockouts) {
+    assert.ok(memberIds.has(blockout.memberId), `bad blockout member ${blockout.memberId}`);
   }
 
   for (const event of data.agendaEvents) {

@@ -66,6 +66,28 @@ describe("listSuiteApps", () => {
     }).find((a) => a.id === "music");
     assert.equal(music?.homeUrl, "https://studio.hosanna.live");
   });
+
+  it("exposes demo entries only for apps that ship a demo workspace", () => {
+    const apps = listSuiteApps(env);
+    assert.equal(
+      apps.find((a) => a.id === "music")?.demoUrl,
+      "https://studio.hosanna.live/demo?keep=1",
+    );
+    assert.equal(
+      apps.find((a) => a.id === "planning")?.demoUrl,
+      "https://planning.hosanna.live/demo?keep=1",
+    );
+    assert.equal(apps.find((a) => a.id === "auth")?.demoUrl, null);
+    assert.equal(apps.find((a) => a.id === "presenter")?.demoUrl, null);
+  });
+
+  it("has no planning demo entry when the planning origin is unset", () => {
+    const planning = listSuiteApps({
+      authOrigin: "https://auth.hosanna.live",
+      studioUrl: "https://studio.hosanna.live",
+    }).find((a) => a.id === "planning");
+    assert.equal(planning?.demoUrl, null);
+  });
 });
 
 describe("getSuiteAppUrl", () => {

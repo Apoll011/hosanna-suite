@@ -83,13 +83,13 @@ describe("suite catalog cache failure and refresh paths", () => {
     globalThis.window = {} as Window & typeof globalThis;
     globalThis.sessionStorage = fakeStorage as unknown as Storage;
     storage.set(
-      "hosanna.suite.apps.v1",
+      "hosanna.suite.apps.v2",
       JSON.stringify({ url: "/cached", apps: [app("from-storage")], fetchedAt: 1 }),
     );
     assert.equal(peekSuiteAppsCache("/cached")?.[0]?.id, "from-storage");
     assert.equal(peekSuiteAppsCache("/different"), null);
     resetSuiteAppsCacheForTests();
-    storage.set("hosanna.suite.apps.v1", "{");
+    storage.set("hosanna.suite.apps.v2", "{");
     assert.equal(peekSuiteAppsCache("/malformed"), null);
     resetSuiteAppsCacheForTests();
     globalThis.sessionStorage = {

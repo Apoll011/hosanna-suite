@@ -52,6 +52,8 @@ export type AppSwitcherProps = {
   className?: string;
   /** Highlight the app the host is currently in (muted / non-navigating). */
   currentAppId?: string;
+  /** Demo session: route through `demoUrl`, hide apps without one and the auth home hub. */
+  demoMode?: boolean;
 };
 
 function firstName(displayName: string): string {
@@ -60,10 +62,14 @@ function firstName(displayName: string): string {
   return trimmed.split(/\s+/)[0] ?? trimmed;
 }
 
-function isOpenable(app: AppSwitcherApp): boolean {
+export function isAppSwitcherOpenable(app: AppSwitcherApp, demoMode = false): boolean {
   if (app.status === "coming_soon") return false;
   if (app.accessible === false) return false;
-  return Boolean(app.homeUrl);
+  return Boolean(resolveAppSwitcherTarget(app, demoMode));
+}
+
+export function resolveAppSwitcherTarget(app: AppSwitcherApp, demoMode = false): string | null {
+  return demoMode ? (app.demoUrl ?? null) : app.homeUrl;
 }
 
 export const AppSwitcher: React.FC<AppSwitcherProps> = ({
@@ -76,6 +82,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
   translate,
   className,
   currentAppId,
+  demoMode = false,
 }) => {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -168,17 +175,18 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
   }, [open]);
 
   const onSelect = (app: AppSwitcherApp) => {
-    if (!isOpenable(app) || !app.homeUrl) return;
+    const target = resolveAppSwitcherTarget(app, demoMode);
+    if (!isAppSwitcherOpenable(app, demoMode) || !target) return;
     if (currentAppId && app.id === currentAppId) {
       setOpen(false);
       return;
     }
     setOpen(false);
-    window.location.assign(app.homeUrl);
+    window.location.assign(target);
   };
 
   const goHome = () => {
-    if (!homeHubUrl) return;
+    if (!homeHubUrl || demoMode) return;
     setOpen(false);
     const url = new URL(homeHubUrl, window.location.href);
     if (currentAppId && currentAppId !== "auth") {
@@ -191,11 +199,12 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
     const live: AppSwitcherApp[] = [];
     let comingSoon = false;
     for (const app of apps) {
+      if (demoMode && !app.demoUrl) continue;
       if (app.status === "coming_soon") comingSoon = true;
       else live.push(app);
     }
-    return { liveApps: live, hasComingSoon: comingSoon };
-  }, [apps]);
+    return { liveApps: live, hasComingSoon: comingSoon && !demoMode };
+  }, [apps, demoMode]);
 
   const gridEmpty = liveApps.length === 0 && !hasComingSoon;
 
@@ -203,6 +212,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
     <div ref={rootRef} className={cn("relative", className)}>
       <button
         type="button"
+        data-testid="app-switcher-trigger"
         className="inline-flex h-9 w-9 items-center justify-center rounded-full text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         aria-label={openLabel}
         aria-haspopup="dialog"
@@ -217,6 +227,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
         <div
           ref={panelRef}
           id={panelId}
+          data-testid="app-switcher-panel"
           role="dialog"
           aria-label={openLabel}
           aria-hidden={!open}
@@ -226,7 +237,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
         >
           <div className="flex items-center justify-between gap-2 border-b border-m3-border/60 px-4 py-3">
             <p className="text-sm font-semibold tracking-tight text-m3-text">{greeting}</p>
-            {homeHubUrl ? (
+            {homeHubUrl && !demoMode ? (
               <button
                 type="button"
                 onClick={goHome}
@@ -248,12 +259,13 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
             ) : (
               <ul className="grid grid-cols-3 gap-1.5">
                 {liveApps.map((app) => {
-                  const openable = isOpenable(app);
+                  const openable = isAppSwitcherOpenable(app, demoMode);
                   const isCurrent = currentAppId === app.id;
                   return (
                     <li key={app.id}>
                       <button
                         type="button"
+                        data-testid={`app-switcher-app-${app.id}`}
                         disabled={!openable}
                         title={app.name}
                         onClick={() => onSelect(app)}

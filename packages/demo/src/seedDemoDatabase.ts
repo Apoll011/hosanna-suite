@@ -27,6 +27,7 @@ export interface DemoSeedCounts {
   services: number;
   agendaEvents: number;
   responsibilityDefinitions: number;
+  availabilityBlockouts: number;
 }
 
 export interface DemoSeedResult {
@@ -65,6 +66,7 @@ function countsFor(data: DemoData): DemoSeedCounts {
     services: data.services.length,
     agendaEvents: data.agendaEvents.length,
     responsibilityDefinitions: data.responsibilityDefinitions.length,
+    availabilityBlockouts: data.availabilityBlockouts.length,
   };
 }
 

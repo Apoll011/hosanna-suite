@@ -68,6 +68,11 @@ export default defineConfig({
       url: AUTH_URL,
       reuseExistingServer: !isCI,
       timeout: 180_000,
+      env: {
+        ...process.env,
+        NEXT_PUBLIC_STUDIO_URL: STUDIO_URL,
+        NEXT_PUBLIC_PLANNING_URL: PLANNING_URL,
+      },
     },
     {
       command: "pnpm --filter @hosanna/studio exec vite --host 127.0.0.1 --port 5173",
