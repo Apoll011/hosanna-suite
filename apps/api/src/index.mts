@@ -8,6 +8,7 @@ import { DEFAULT_LOCALE, t } from "./lib/i18n.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { mcpRouter } from "./mcp/http.js";
 import { sendOauthProtectedResourceMetadata } from "./mcp/oauthProtectedResource.js";
+import { envRouter } from "./routes/env.routes.js";
 import { apiRouter } from "./routes/index.js";
 import { requestMetricsMiddleware } from "./lib/requestMetrics.js";
 
@@ -165,6 +166,8 @@ app.get(
   ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"],
   sendOauthProtectedResourceMetadata,
 );
+
+app.use("/env", envRouter);
 
 // Mounted outside /api so MCP clients can use a stable /mcp path.
 // Auth is optional; org-scoped tools enforce Better Auth + permissions.

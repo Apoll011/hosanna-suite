@@ -67,3 +67,4 @@ skills-lock.json
 .github/skills/
 
 env/
+!apps/auth/app/env/
