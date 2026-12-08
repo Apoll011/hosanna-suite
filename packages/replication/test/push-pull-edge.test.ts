@@ -6,7 +6,11 @@ import { replicateCollection } from "../src/replication/cycle.js";
 import { pullCollection } from "../src/replication/pull.js";
 import { PULL_BATCH } from "../src/replication/pull.js";
 import { pushWithConflictRetry } from "../src/replication/push.js";
-import { clearServerCacheModule, rememberPushBaseline, type ServerCache } from "../src/replication/serverCache.js";
+import {
+  clearServerCacheModule,
+  rememberPushBaseline,
+  type ServerCache,
+} from "../src/replication/serverCache.js";
 import type {
   PendingChange,
   ReplicationHttpClient,
@@ -265,7 +269,9 @@ describe("replicateCollection resource selection", () => {
     const { collection, state } = collectionFakes();
     Object.assign(collection, {
       getAllRaw: () => localDocs,
-      _mergeBatchFromServer: async (docs: Doc[]) => { state.merged.push(docs); },
+      _mergeBatchFromServer: async (docs: Doc[]) => {
+        state.merged.push(docs);
+      },
     });
     rememberPushBaseline("songs", assumed, new Set());
     const { http } = httpWithResponses([
@@ -274,9 +280,17 @@ describe("replicateCollection resource selection", () => {
     ]);
     const conflicts: Array<{ collection: string; local: SyncableDoc; server: SyncableDoc }> = [];
 
-    await replicateCollection(collection, { name: "songs", wave: 0 }, http, storage(), false, () => false, (conflict) => {
-      conflicts.push(conflict);
-    });
+    await replicateCollection(
+      collection,
+      { name: "songs", wave: 0 },
+      http,
+      storage(),
+      false,
+      () => false,
+      (conflict) => {
+        conflicts.push(conflict);
+      },
+    );
 
     assert.equal(conflicts.length, 1);
     assert.equal(conflicts[0]?.local.id, local.id);

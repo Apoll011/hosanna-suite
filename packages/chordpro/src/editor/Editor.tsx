@@ -195,7 +195,13 @@ interface TransposeModalProps {
   onClose: () => void;
 }
 
-function TransposeModal({ visible, currentText, hasSelection, onConfirm, onClose }: TransposeModalProps) {
+function TransposeModal({
+  visible,
+  currentText,
+  hasSelection,
+  onConfirm,
+  onClose,
+}: TransposeModalProps) {
   const currentKey = visible
     ? (getKeyFromText(currentText) ?? getOriginalKeyFromText(currentText) ?? "C")
     : null;
@@ -285,7 +291,9 @@ function TransposeModal({ visible, currentText, hasSelection, onConfirm, onClose
 
           <div>
             <p className="mb-2 text-xs text-slate-500">
-              {hasSelection ? "Only the selected text will be transposed." : "No selection: the current song text will be transposed."}
+              {hasSelection
+                ? "Only the selected text will be transposed."
+                : "No selection: the current song text will be transposed."}
             </p>
             <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               <Music className="w-3 h-3" />
@@ -496,7 +504,10 @@ function TextEditor({
     visible: false,
   });
   const [transposeModal, setTransposeModal] = useState(false);
-  const [transposeSelection, setTransposeSelection] = useState<{ start: number; end: number } | null>(null);
+  const [transposeSelection, setTransposeSelection] = useState<{
+    start: number;
+    end: number;
+  } | null>(null);
 
   const linterRef = useRef<LintController | null>(null);
 
@@ -544,7 +555,9 @@ function TextEditor({
         const semitones = getSemitones(fromKey, targetNote);
         const selected = value.slice(transposeSelection.start, transposeSelection.end);
         const updated = transposeText(selected, semitones);
-        onChange(value.slice(0, transposeSelection.start) + updated + value.slice(transposeSelection.end));
+        onChange(
+          value.slice(0, transposeSelection.start) + updated + value.slice(transposeSelection.end),
+        );
         setTransposeSelection(null);
         return;
       }
@@ -688,7 +701,9 @@ function TextEditor({
       />
       <TransposeModal
         visible={transposeModal}
-        currentText={transposeSelection ? value.slice(transposeSelection.start, transposeSelection.end) : value}
+        currentText={
+          transposeSelection ? value.slice(transposeSelection.start, transposeSelection.end) : value
+        }
         hasSelection={transposeSelection !== null}
         onConfirm={handleTransposeConfirm}
         onClose={() => setTransposeModal(false)}

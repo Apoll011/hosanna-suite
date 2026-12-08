@@ -42,7 +42,11 @@ export async function replicateCollection<T extends SyncableDoc & Record<string,
   storage: ReplicationStorage,
   forceFullPull = false,
   shouldAbort: () => boolean = () => false,
-  onConflict?: (ctx: { collection: string; local: SyncableDoc; server: SyncableDoc }) => void | Promise<void>,
+  onConflict?: (ctx: {
+    collection: string;
+    local: SyncableDoc;
+    server: SyncableDoc;
+  }) => void | Promise<void>,
 ): Promise<void> {
   if (shouldAbort()) return;
 
@@ -123,7 +127,11 @@ async function pushPendingChanges<T extends SyncableDoc & Record<string, unknown
   toPush: T[],
   localFields: ReadonlySet<string>,
   shouldAbort: () => boolean,
-  onConflict?: (ctx: { collection: string; local: SyncableDoc; server: SyncableDoc }) => void | Promise<void>,
+  onConflict?: (ctx: {
+    collection: string;
+    local: SyncableDoc;
+    server: SyncableDoc;
+  }) => void | Promise<void>,
 ): Promise<boolean> {
   let cacheDirty = false;
   const pushedFull = new Map<string, T & { _deleted: boolean }>();
@@ -235,7 +243,11 @@ export async function runSyncCycle(
   storage: ReplicationStorage,
   forceFullPull: boolean,
   shouldAbort: () => boolean,
-  onConflict?: (ctx: { collection: string; local: SyncableDoc; server: SyncableDoc }) => void | Promise<void>,
+  onConflict?: (ctx: {
+    collection: string;
+    local: SyncableDoc;
+    server: SyncableDoc;
+  }) => void | Promise<void>,
 ): Promise<void> {
   const waves = groupCollectionsByWave(collections);
 
@@ -248,7 +260,15 @@ export async function runSyncCycle(
           console.warn(`[replication] collection "${cfg.name}" missing on db — skipping`);
           return Promise.resolve();
         }
-        return replicateCollection(collection, cfg, http, storage, forceFullPull, shouldAbort, onConflict);
+        return replicateCollection(
+          collection,
+          cfg,
+          http,
+          storage,
+          forceFullPull,
+          shouldAbort,
+          onConflict,
+        );
       }),
     );
   }

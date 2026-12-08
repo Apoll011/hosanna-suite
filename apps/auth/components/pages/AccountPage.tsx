@@ -668,7 +668,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
             <AssignmentAcceptanceSetting
               user={user}
               onSaved={(metadata) => {
-                setUser((previous) => previous ? { ...previous, metadata } : previous);
+                setUser((previous) => (previous ? { ...previous, metadata } : previous));
                 showToast(t("account.assignmentPreference.saved"), "success");
               }}
               onError={(message) => showToast(message, "error")}

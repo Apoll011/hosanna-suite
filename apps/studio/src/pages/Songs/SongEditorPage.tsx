@@ -60,7 +60,11 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 import { track } from "../../lib/posthog";
 import { getAutoFixForCriterion } from "../../lib/libraryHealth/autoFixes/registry";
-import { clearSongConflict, subscribeSongConflict, type SongConflict } from "../../lib/songConflicts";
+import {
+  clearSongConflict,
+  subscribeSongConflict,
+  type SongConflict,
+} from "../../lib/songConflicts";
 import { getDatabase } from "@hosanna/workspace-data/db";
 
 type LayoutMode = "editor" | "split" | "preview";
@@ -329,46 +333,56 @@ export const SongEditorPage: React.FC = () => {
     [song, updateSong, layoutMode, songConflict],
   );
 
-  const resolveSongConflict = useCallback(async (choice: "mine" | "theirs", merged?: string) => {
-    if (!songConflict || resolvingConflict) return;
-    setResolvingConflict(true);
-    setConflictError(null);
-    try {
-      if (choice === "theirs") {
-        const db = await getDatabase();
-        if (songConflict.server._deleted) {
-          await db.songs._purgeIds([songConflict.server.id]);
+  const resolveSongConflict = useCallback(
+    async (choice: "mine" | "theirs", merged?: string) => {
+      if (!songConflict || resolvingConflict) return;
+      setResolvingConflict(true);
+      setConflictError(null);
+      try {
+        if (choice === "theirs") {
+          const db = await getDatabase();
+          if (songConflict.server._deleted) {
+            await db.songs._purgeIds([songConflict.server.id]);
+          } else {
+            await db.songs._mergeBatchFromServer([songConflict.server], { force: true });
+          }
+          setContent(songConflict.server.content);
+          setHasUnsavedChanges(false);
         } else {
-          await db.songs._mergeBatchFromServer([songConflict.server], { force: true });
+          const source = merged ?? songConflict.local.content;
+          const parsed = parseChordPro(source);
+          const meta = parsed.metadata;
+          const data: Partial<Song> = {
+            content: source,
+            title: meta.title || songConflict.local.title,
+            artist: meta.artist || songConflict.local.artist,
+            song_number:
+              meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null,
+            tags: meta.tags,
+          };
+          const updated = await updateSong({ id: songConflict.server.id, data });
+          if (updated?.updatedAt) appliedUpdatedAtRef.current = updated.updatedAt;
+          setContent(source);
+          setHasUnsavedChanges(false);
         }
-        setContent(songConflict.server.content);
-        setHasUnsavedChanges(false);
-      } else {
-        const source = merged ?? songConflict.local.content;
-        const parsed = parseChordPro(source);
-        const meta = parsed.metadata;
-        const data: Partial<Song> = {
-          content: source,
-          title: meta.title || songConflict.local.title,
-          artist: meta.artist || songConflict.local.artist,
-          song_number: meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null,
-          tags: meta.tags,
-        };
-        const updated = await updateSong({ id: songConflict.server.id, data });
-        if (updated?.updatedAt) appliedUpdatedAtRef.current = updated.updatedAt;
-        setContent(source);
-        setHasUnsavedChanges(false);
+        clearSongConflict(songConflict.server.id);
+      } catch {
+        setConflictError(t("songEditor.conflictSaveError"));
+      } finally {
+        setResolvingConflict(false);
       }
-      clearSongConflict(songConflict.server.id);
-    } catch {
-      setConflictError(t("songEditor.conflictSaveError"));
-    } finally {
-      setResolvingConflict(false);
-    }
-  }, [songConflict, resolvingConflict, updateSong, t]);
+    },
+    [songConflict, resolvingConflict, updateSong, t],
+  );
 
   useEffect(() => {
-    if (!hasUnsavedChanges || isUpdating || isSavingRef.current || songConflict?.server.id === song?.id) return;
+    if (
+      !hasUnsavedChanges ||
+      isUpdating ||
+      isSavingRef.current ||
+      songConflict?.server.id === song?.id
+    )
+      return;
 
     const timer = setTimeout(() => {
       handleSave(content);
@@ -656,7 +670,7 @@ export const SongEditorPage: React.FC = () => {
         </div>
       </div>
       {showScoreDrawer && (
-        <div className="fixed inset-0 z-[90] flex justify-end">
+        <div className="fixed inset-0 z-90 flex justify-end">
           <button
             type="button"
             className="absolute inset-0 bg-black/30"
@@ -806,7 +820,11 @@ export const SongEditorPage: React.FC = () => {
         {songConflict && (
           <div className="space-y-3">
             <p className="text-sm text-m3-secondary">{t("songEditor.conflictDescription")}</p>
-            {conflictError && <p role="alert" className="text-sm text-m3-danger">{conflictError}</p>}
+            {conflictError && (
+              <p role="alert" className="text-sm text-m3-danger">
+                {conflictError}
+              </p>
+            )}
             <div className="max-h-[55vh] overflow-auto">
               <ChordProDiffEditor
                 original={songConflict.server.content}

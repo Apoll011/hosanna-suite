@@ -22,7 +22,9 @@ export function TodayButton({ locale }: { locale?: string }) {
       <p className="flex h-4 w-full items-center justify-center bg-m3-primary text-center text-xs font-semibold text-white">
         {formatDate(today, "MMM", { locale: dateLocale }).toUpperCase()}
       </p>
-      <p className="flex w-full items-center justify-center text-base font-bold">{today.getDate()}</p>
+      <p className="flex w-full items-center justify-center text-base font-bold">
+        {today.getDate()}
+      </p>
     </button>
   );
 }

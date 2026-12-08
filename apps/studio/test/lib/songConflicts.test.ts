@@ -22,7 +22,10 @@ describe("song conflict queue", () => {
     publishSongConflict(conflict("song-b", "mine-b"));
     clearSongConflict("song-a");
 
-    assert.deepEqual(snapshots.at(-1)?.map(({ server }) => server.id), ["song-b"]);
+    assert.deepEqual(
+      snapshots.at(-1)?.map(({ server }) => server.id),
+      ["song-b"],
+    );
     assert.equal(snapshots.at(-1)?.[0]?.local.content, "mine-b");
     unsubscribe();
     clearSongConflict("song-b");

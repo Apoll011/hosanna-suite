@@ -425,12 +425,15 @@ export const pt = {
   },
   songEditor: {
     conflictTitle: "Conflito ao guardar",
-    conflictDescription: "Este cântico mudou no servidor enquanto o editava. Reveja ambas as versões antes de escolher.",
+    conflictDescription:
+      "Este cântico mudou no servidor enquanto o editava. Reveja ambas as versões antes de escolher.",
     conflictDiffTitle: "Versão do servidor comparada com a sua",
-    conflictManualHint: "Use os controlos das diferenças para manter ou anular alterações e aplicar a versão combinada.",
+    conflictManualHint:
+      "Use os controlos das diferenças para manter ou anular alterações e aplicar a versão combinada.",
     keepMine: "Manter a minha",
     keepTheirs: "Manter a deles",
-    conflictSaveError: "Não foi possível resolver o conflito. Ambas as versões continuam disponíveis; tente novamente.",
+    conflictSaveError:
+      "Não foi possível resolver o conflito. Ambas as versões continuam disponíveis; tente novamente.",
     loading: "A carregar a pauta...",
     notFoundTitle: "Cântico Não Encontrado",
     notFoundDesc: "O cântico solicitado não existe ou foi apagado.",

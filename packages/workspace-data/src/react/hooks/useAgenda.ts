@@ -531,8 +531,7 @@ export function useAgenda() {
         const existingDeclined =
           existing?.status === "declined" ||
           existing?.assignees.some(
-            (assignee) =>
-              assignee.type === "member" && assignee.responseStatus === "declined",
+            (assignee) => assignee.type === "member" && assignee.responseStatus === "declined",
           );
         if (
           existing &&

@@ -431,12 +431,15 @@ export const es: typeof pt = {
   },
   songEditor: {
     conflictTitle: "Conflicto al guardar",
-    conflictDescription: "Esta canción cambió en el servidor mientras la editabas. Revisa ambas versiones antes de elegir.",
+    conflictDescription:
+      "Esta canción cambió en el servidor mientras la editabas. Revisa ambas versiones antes de elegir.",
     conflictDiffTitle: "Versión del servidor comparada con la tuya",
-    conflictManualHint: "Usa los controles de diferencias para conservar o deshacer cambios y aplicar la versión combinada.",
+    conflictManualHint:
+      "Usa los controles de diferencias para conservar o deshacer cambios y aplicar la versión combinada.",
     keepMine: "Conservar la mía",
     keepTheirs: "Conservar la suya",
-    conflictSaveError: "No se pudo resolver el conflicto. Ambas versiones siguen disponibles; inténtalo de nuevo.",
+    conflictSaveError:
+      "No se pudo resolver el conflicto. Ambas versiones siguen disponibles; inténtalo de nuevo.",
     loading: "Cargando partitura...",
     notFoundTitle: "Canción No Encontrada",
     notFoundDesc: "La canción solicitada no existe o fue eliminada.",

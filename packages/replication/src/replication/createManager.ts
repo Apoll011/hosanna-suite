@@ -63,8 +63,8 @@ export function createReplicationManager<TDb>(
     canSync,
     storage,
     onAfterSync,
-      onSyncError,
-      onConflict,
+    onSyncError,
+    onConflict,
     logPrefix = "[replication]",
   } = options;
 

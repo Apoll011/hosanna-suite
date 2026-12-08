@@ -83,7 +83,9 @@ export const DurationField: React.FC<DurationFieldProps> = ({
           {icon}
           {resolvedLabel}
         </label>
-        <span className={`rounded-md border px-2 py-1 text-xs font-semibold tabular-nums ${badgeClass}`}>
+        <span
+          className={`rounded-md border px-2 py-1 text-xs font-semibold tabular-nums ${badgeClass}`}
+        >
           {formatHumanDuration(seconds, t)}
         </span>
       </div>
@@ -102,9 +104,7 @@ export const DurationField: React.FC<DurationFieldProps> = ({
 
       {presets && presets.length > 0 && !disabled && (
         <div className="flex items-center gap-1.5 pt-0.5">
-          <span className="text-caption shrink-0">
-            {t("settings.general.suggestions")}
-          </span>
+          <span className="text-caption shrink-0">{t("settings.general.suggestions")}</span>
           <div className="flex flex-wrap gap-1">
             {presets.map((preset) => (
               <button

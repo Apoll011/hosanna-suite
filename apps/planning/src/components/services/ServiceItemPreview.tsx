@@ -12,10 +12,7 @@ import {
   parseKeyShiftValue,
   resolveChords,
 } from "@hosanna/chordpro";
-import {
-  ChordProPreviewSettings,
-  usePreviewSettings,
-} from "@hosanna/print";
+import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import { SpringDropdown, type SpringDropdownOption, Spinner } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
 import { useSong } from "@hosanna/workspace-data/react";

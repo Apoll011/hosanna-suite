@@ -92,8 +92,8 @@ export function CalendarHeader({
       </div>
 
       <div
-      className={cn(
-        "flex min-w-0 flex-row !items-center gap-1.5",
+        className={cn(
+          "flex min-w-0 flex-row !items-center gap-1.5",
           fillAvailableSpace && "min-w-0 flex-wrap lg:justify-end",
         )}
       >
