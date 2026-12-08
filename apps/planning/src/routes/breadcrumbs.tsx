@@ -11,7 +11,6 @@ import {
   CalendarDays,
   CalendarRange,
   Church,
-  ClipboardCheck,
   Home,
   Trash2,
   UserRound,
@@ -58,8 +57,6 @@ export function resolvePlanningBreadcrumbs({
         <CalendarRange className="h-4 w-4" />
       ) : page === "services" ? (
         <Church className="h-4 w-4" />
-      ) : page === "assignments" ? (
-        <ClipboardCheck className="h-4 w-4" />
       ) : page === "availability" ? (
         <CalendarClock className="h-4 w-4" />
       ) : page === "analytics" ? (
