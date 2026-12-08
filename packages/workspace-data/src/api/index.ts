@@ -14,6 +14,11 @@ export {
   type AvailabilityBlockoutUpdate,
   type AvailabilitySettingsInput,
 } from "./availability";
+export {
+  assignmentRequestsApi,
+  type AssignmentRequest,
+  type AssignmentRequestStatus,
+} from "./assignmentRequests";
 export { foldersApi } from "./folders";
 export {
   notificationsApi,

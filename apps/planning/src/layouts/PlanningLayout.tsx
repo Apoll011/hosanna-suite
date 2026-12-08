@@ -1,4 +1,5 @@
 import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";
+import { isDemoMode } from "@hosanna/demo";
 import { AiChatDock, AiChatToggle } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
 import {
@@ -25,6 +26,7 @@ import {
   CalendarDays,
   CalendarRange,
   Church,
+  ClipboardCheck,
   Home,
   Settings,
   Trash2,
@@ -221,6 +223,17 @@ export function PlanningLayout() {
           : undefined,
         onSelect: () => select("services"),
       },
+      ...(isDemoMode()
+        ? []
+        : [
+            {
+              id: "assignments",
+              label: t("assignmentRequests.navLabel"),
+              icon: <ClipboardCheck className="h-4 w-4" />,
+              active: activePage === "assignments",
+              onSelect: () => select("assignments"),
+            },
+          ]),
       ...(canViewAvailability
         ? [
             {
@@ -268,6 +281,7 @@ export function PlanningLayout() {
       pageName === "events" ||
       pageName === "home" ||
       pageName === "services" ||
+      pageName === "assignments" ||
       pageName === "availability" ||
       pageName === "analytics" ||
       pageName === "trash" ||
@@ -296,6 +310,7 @@ export function PlanningLayout() {
           calendar: t("planningApp.calendar"),
           events: t("planningApp.events"),
           services: t("common.services"),
+          assignments: t("assignmentRequests.navLabel"),
           availability: t("availability.title"),
           analytics: t("analytics.title"),
           trash: t("common.trash"),
@@ -308,6 +323,9 @@ export function PlanningLayout() {
           calendar: organizationSlug ? planningPagePath(organizationSlug, "calendar") : "/calendar",
           events: organizationSlug ? planningPagePath(organizationSlug, "events") : "/events",
           services: organizationSlug ? planningPagePath(organizationSlug, "services") : "/services",
+          assignments: organizationSlug
+            ? planningPagePath(organizationSlug, "assignments")
+            : "/assignments",
           availability: organizationSlug
             ? planningPagePath(organizationSlug, "availability")
             : "/availability",

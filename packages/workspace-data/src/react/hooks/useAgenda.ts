@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { mergeAssigneeNotificationState } from "../../agendaNotify";
 import { unavailableMemberIdsForDate } from "../../availability";
 import {
+  aggregateResponsibilityStatus,
   buildResponsibilityHistory,
   exclusiveMemberIdsForEvent,
   findAssignmentConflicts,
@@ -511,14 +512,15 @@ export function useAgenda() {
       } = {},
     ): Promise<string> => {
       const id = newId("resp");
+      const nextAssignees = assignees.map((assignee) =>
+        assignee.notified === undefined ? { ...assignee, notified: false } : assignee,
+      );
       const responsibility: ResponsibilityAssignment = {
         id,
         definitionId,
-        assignees: assignees.map((assignee) =>
-          assignee.notified === undefined ? { ...assignee, notified: false } : assignee,
-        ),
+        assignees: nextAssignees,
         source: options.source ?? "manual",
-        status: options.status ?? "pending",
+        status: aggregateResponsibilityStatus(nextAssignees, options.status ?? "pending"),
         ...(options.ruleId ? { ruleId: options.ruleId } : {}),
       };
       try {
@@ -526,11 +528,18 @@ export function useAgenda() {
         const doc = await db.agendaEvents.findOne(eventId).exec();
         if (!doc) throw new Error("Event not found");
         const existing = doc.responsibilities.find((entry) => entry.definitionId === definitionId);
+        const existingDeclined =
+          existing?.status === "declined" ||
+          existing?.assignees.some(
+            (assignee) =>
+              assignee.type === "member" && assignee.responseStatus === "declined",
+          );
         if (
           existing &&
           existing.source === "manual" &&
           existing.assignees.length > 0 &&
-          options.source?.startsWith("auto:")
+          options.source?.startsWith("auto:") &&
+          !existingDeclined
         ) {
           throw new Error("Auto suggestions cannot replace manual assignments");
         }
@@ -569,16 +578,17 @@ export function useAgenda() {
         if (!doc) return;
         const previous = doc.responsibilities.find((r) => r.id === respId)?.assignees ?? [];
         await doc.patch({
-          responsibilities: doc.responsibilities.map((r) =>
-            r.id === respId
-              ? {
-                  ...r,
-                  assignees: mergeAssigneeNotificationState(previous, assignees),
-                  source: "manual",
-                  ruleId: undefined,
-                }
-              : r,
-          ),
+          responsibilities: doc.responsibilities.map((r) => {
+            if (r.id !== respId) return r;
+            const merged = mergeAssigneeNotificationState(previous, assignees);
+            return {
+              ...r,
+              assignees: merged,
+              status: aggregateResponsibilityStatus(merged, r.status),
+              source: "manual",
+              ruleId: undefined,
+            };
+          }),
           updatedAt: new Date().toISOString(),
         });
         track("agenda_responsibility_assignees_changed", { assignee_count: assignees.length });

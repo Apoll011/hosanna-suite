@@ -136,6 +136,33 @@ test("people who stay keep their notification state", () => {
   assert.equal(merged[1].notified, false);
 });
 
+test("people who stay keep their assignment response", () => {
+  const merged = mergeAssigneeNotificationState(
+    [
+      {
+        type: "member",
+        memberId: "m1",
+        notified: true,
+        responseStatus: "accepted",
+        responseAt: "2026-01-01T00:00:00.000Z",
+        assignedByUserId: "u-1",
+      },
+    ],
+    [member("m1"), member("m2")],
+  );
+
+  assert.deepEqual(merged[0], {
+    type: "member",
+    memberId: "m1",
+    notified: true,
+    responseStatus: "accepted",
+    responseAt: "2026-01-01T00:00:00.000Z",
+    assignedByUserId: "u-1",
+  });
+  const added = merged[1];
+  assert.equal(added.type === "member" ? added.responseStatus : "external", undefined);
+});
+
 test("removals aggregate every affected member under one label", () => {
   const groups = groupAssignees(
     [member("m1"), member("m2"), { type: "external", name: "Convidado" }],

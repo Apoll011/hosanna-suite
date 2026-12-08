@@ -19,7 +19,7 @@ import {
   ExternalLink,
   Info,
   Plus,
-  Sparkles,
+  RotateCcw,
   Users,
   WandSparkles,
   X,
@@ -101,6 +101,8 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   }> | null>(null);
   const [fillConfirming, setFillConfirming] = useState<string | null>(null);
   const [fillError, setFillError] = useState<string | null>(null);
+  const [autoAssigning, setAutoAssigning] = useState<string | null>(null);
+  const [declinedError, setDeclinedError] = useState<{ id: string; message: string } | null>(null);
 
   const responsibilities = event?.responsibilities ?? NO_RESPONSIBILITIES;
   const categoryList = useMemo(() => Object.values(categories), [categories]);
@@ -202,6 +204,24 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
       setFillError(t("agenda.suggestionSaveError"));
     } finally {
       setFillConfirming(null);
+    }
+  };
+
+  const autoAssignDeclined = async (responsibilityId: string, definitionId: string) => {
+    if (!suggestAssignments || !onConfirmSuggestion || autoAssigning) return;
+    const result = suggestAssignments(definitionId);
+    if (!result || result.memberIds.length === 0) {
+      setDeclinedError({ id: responsibilityId, message: t("agenda.suggestionNoAvailablePeople") });
+      return;
+    }
+    setAutoAssigning(responsibilityId);
+    setDeclinedError(null);
+    try {
+      await onConfirmSuggestion(definitionId, result.memberIds, result.strategy, result.ruleId);
+    } catch {
+      setDeclinedError({ id: responsibilityId, message: t("agenda.suggestionSaveError") });
+    } finally {
+      setAutoAssigning(null);
     }
   };
 
@@ -365,25 +385,98 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                         onEditAssignees={() => onEditAssignees(responsibility.id)}
                         onRemove={() => onRemoveResponsibility(responsibility.id)}
                       />
-                      {onStatusChange && responsibility.assignees.length > 0 && (
-                        <label className="mb-2 flex items-center gap-2 text-caption">
+                      {responsibility.assignees.length > 0 && (
+                        <div className="mb-2 flex items-center gap-2 text-caption">
                           <span>{t("agenda.assignmentStatus")}</span>
-                          <SpringDropdown<Responsibility["status"]>
-                            mode="single"
-                            ariaLabel={t("agenda.assignmentStatus")}
-                            options={
-                              (["pending", "accepted", "declined"] as const).map((status) => ({
-                                id: status,
-                                label: t(`agenda.status.${status}`),
-                              })) satisfies SpringDropdownOption<Responsibility["status"]>[]
-                            }
-                            selected={responsibility.status}
-                            onChange={(status) => void onStatusChange(responsibility.id, status)}
-                            disabled={!canUpdate}
-                            className="w-48"
-                          />
-                        </label>
+                          {responsibility.assignees.some(
+                            (assignee) =>
+                              assignee.type === "member" && assignee.responseStatus !== undefined,
+                          ) ? (
+                            <Badge
+                              variant={
+                                responsibility.status === "accepted"
+                                  ? "success"
+                                  : responsibility.status === "declined"
+                                    ? "danger"
+                                    : "warning"
+                              }
+                            >
+                              {t(`agenda.status.${responsibility.status}`)}
+                            </Badge>
+                          ) : onStatusChange ? (
+                            <SpringDropdown<Responsibility["status"]>
+                              mode="single"
+                              ariaLabel={t("agenda.assignmentStatus")}
+                              options={
+                                (["pending", "accepted", "declined"] as const).map((status) => ({
+                                  id: status,
+                                  label: t(`agenda.status.${status}`),
+                                })) satisfies SpringDropdownOption<Responsibility["status"]>[]
+                              }
+                              selected={responsibility.status}
+                              onChange={(status) => void onStatusChange(responsibility.id, status)}
+                              disabled={!canUpdate}
+                              className="w-48"
+                            />
+                          ) : null}
+                        </div>
                       )}
+                      {(() => {
+                        const declinedNames = responsibility.assignees.flatMap((assignee) =>
+                          assignee.type === "member" && assignee.responseStatus === "declined"
+                            ? [
+                                memberNameById.get(assignee.memberId) ??
+                                  t("agenda.assignmentDeclinedFallbackName"),
+                              ]
+                            : [],
+                        );
+                        if (declinedNames.length === 0) return null;
+                        return (
+                          <div className="mb-3 flex flex-col gap-2 rounded-lg border border-m3-danger/30 bg-m3-danger/5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-xs font-medium text-m3-danger">
+                              {t("agenda.assignmentDeclinedWarning", {
+                                names: declinedNames.join(", "),
+                              })}
+                            </p>
+                            {canUpdate ? (
+                              <div className="flex shrink-0 flex-wrap gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => onEditAssignees(responsibility.id)}
+                                  icon={<RotateCcw className="h-3.5 w-3.5" />}
+                                >
+                                  {t("agenda.reassign")}
+                                </Button>
+                                {suggestAssignments && onConfirmSuggestion ? (
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    isLoading={autoAssigning === responsibility.id}
+                                    disabled={
+                                      autoAssigning !== null && autoAssigning !== responsibility.id
+                                    }
+                                    onClick={() =>
+                                      void autoAssignDeclined(
+                                        responsibility.id,
+                                        responsibility.definitionId,
+                                      )
+                                    }
+                                    icon={<WandSparkles className="h-3.5 w-3.5" />}
+                                  >
+                                    {t("agenda.autoAssign")}
+                                  </Button>
+                                ) : null}
+                              </div>
+                            ) : null}
+                            {declinedError?.id === responsibility.id ? (
+                              <p role="alert" className="text-xs font-medium text-m3-danger">
+                                {declinedError.message}
+                              </p>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
                       {responsibility.assignees.length === 0 &&
                         (categories[responsibility.definitionId]?.teamIds.length ?? 0) > 0 && (
                           <p className="pb-2 text-caption">{t("agenda.teamAccountableNoPerson")}</p>
