@@ -57,7 +57,7 @@ function makeRuntime(overrides: Partial<PrintRuntime> = {}): PrintRuntime {
 }
 
 function render(node: React.ReactElement, runtime: PrintRuntime = makeRuntime()): string {
-  return renderToStaticMarkup(h(PrintRuntimeProvider, { value: runtime }, node));
+  return renderToStaticMarkup(h(PrintRuntimeProvider, { value: runtime, children: node }));
 }
 
 const song = (overrides: Partial<Song> = {}): Song => ({
@@ -132,10 +132,12 @@ const event = {
   responsibilities: [
     {
       id: "r1",
-      categoryId: "worship",
-      assignees: [{ id: "a1", name: "Ada", avatarUrl: "https://example.com/ada.png" }],
+      definitionId: "worship",
+      assignees: [{ type: "member", memberId: "a1" }],
+      source: "manual",
+      status: "pending",
     },
-    { id: "r2", categoryId: "unknown", assignees: [] },
+    { id: "r2", definitionId: "unknown", assignees: [], source: "manual", status: "pending" },
   ],
   reminder: { enabled: false, label: "" },
 } as AgendaEvent;
@@ -183,6 +185,15 @@ describe("PrintDocument", () => {
         title: "Sunday Pack",
         options: { ...options, includeSongs: true },
         brand,
+      }),
+      makeRuntime({
+        organization: {
+          name: "Grace Church",
+          slug: "grace",
+          logo: "https://example.com/logo.png",
+          metadata: { shortName: "GC" },
+          members: [{ id: "a1", user: { name: "Ada" } }],
+        },
       }),
     );
 

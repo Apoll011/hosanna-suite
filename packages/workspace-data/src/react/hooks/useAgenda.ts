@@ -241,11 +241,7 @@ export function useAgenda() {
   );
 
   const suggestAssignments = useCallback(
-    (
-      eventId: string,
-      definitionId: string,
-      options: { excludeAssignmentId?: string } = {},
-    ): SuggestAssignmentsResult | null => {
+    (eventId: string, definitionId: string): SuggestAssignmentsResult | null => {
       const event = events.find((candidate) => candidate.id === eventId);
       const definition = definitionsById[definitionId];
       if (!event || !definition || definition.archivedAt) return null;

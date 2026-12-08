@@ -17,7 +17,7 @@ import { SpringDropdown, type SpringDropdownOption, Spinner } from "@hosanna/ui"
 import type { ServiceElement } from "@hosanna/workspace-data/types";
 import { useSong } from "@hosanna/workspace-data/react";
 import { LayoutTemplate, Settings2 } from "lucide-react";
-import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
+import React, { useDeferredValue, useMemo, useState } from "react";
 
 export const ServiceItemPreview: React.FC<{
   element: ServiceElement;
@@ -29,12 +29,14 @@ export const ServiceItemPreview: React.FC<{
   const { t } = useI18n();
   const { data: song, isLoading } = useSong(element.songId ?? null);
   const [showSettings, setShowSettings] = useState(false);
-  const [selectedVersionId, setSelectedVersionId] = useState(
-    () => selectedVariantId ?? element.variantId ?? "default",
-  );
-  useEffect(() => {
-    setSelectedVersionId(selectedVariantId ?? element.variantId ?? "default");
-  }, [element.id, element.variantId, selectedVariantId]);
+  const defaultVersionId = selectedVariantId ?? element.variantId ?? "default";
+  const [versionChoice, setVersionChoice] = useState(() => ({
+    key: defaultVersionId,
+    id: defaultVersionId,
+  }));
+  const selectedVersionId =
+    versionChoice.key === defaultVersionId ? versionChoice.id : defaultVersionId;
+  const setSelectedVersionId = (id: string) => setVersionChoice({ key: defaultVersionId, id });
   const deferredContent = useDeferredValue(song?.content || "");
 
   const parsed = useMemo(

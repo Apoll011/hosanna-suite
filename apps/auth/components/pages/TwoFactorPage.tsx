@@ -160,6 +160,7 @@ export function TwoFactorPage() {
             placeholder={t("auth.twoFactor.backupCodePlaceholder")}
             value={backupCode}
             onChange={(e) => setBackupCode(e.target.value.trim())}
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
             autoFocus
           />
         ) : (

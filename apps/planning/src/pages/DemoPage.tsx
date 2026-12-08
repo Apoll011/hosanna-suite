@@ -1,5 +1,5 @@
 import { Spinner } from "@hosanna/ui";
-import { DEMO_ORG_SLUG, startDemoSession } from "@hosanna/demo";
+import { DEMO_ORG_SLUG, isDemoMode, isDemoSeeded, startDemoSession } from "@hosanna/demo";
 import { useEffect, useRef, useState } from "react";
 
 export function DemoPage() {
@@ -9,6 +9,13 @@ export function DemoPage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const keepExisting = params.get("keep") === "1" && isDemoMode() && isDemoSeeded();
+    if (keepExisting) {
+      window.location.replace(`/${DEMO_ORG_SLUG}/calendar`);
+      return;
+    }
 
     void startDemoSession(navigator.language || "pt", window.location.search, { app: "planning" })
       .then(() => window.location.replace(`/${DEMO_ORG_SLUG}/calendar`))

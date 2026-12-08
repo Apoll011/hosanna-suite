@@ -22,8 +22,6 @@ import {
 } from "../../src/lib/requestMetrics.js";
 import type { AuthorizedUser } from "../../src/types/express.js";
 
-type User = Pick<AuthorizedUser, "roles" | "role">;
-
 function user(...roles: AuthorizedUser["roles"]): AuthorizedUser {
   return {
     id: "u1",

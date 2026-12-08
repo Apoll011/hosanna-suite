@@ -14,6 +14,7 @@ export const DEMO_RESOURCES = [
   "services",
   "agendaEvents",
   "responsibilityDefinitions",
+  "availabilityBlockouts",
 ] as const;
 
 export type DemoResource = (typeof DEMO_RESOURCES)[number];
@@ -34,7 +35,14 @@ export const DEMO_APP_CONFIGS = {
   },
   planning: {
     label: "Planning",
-    resources: ["songs", "services", "agendaEvents", "responsibilityDefinitions"],
+    resources: [
+      "folders",
+      "songs",
+      "services",
+      "agendaEvents",
+      "responsibilityDefinitions",
+      "availabilityBlockouts",
+    ],
     landingPath: "calendar",
   },
 } as const satisfies Record<string, DemoAppConfig>;
@@ -48,6 +56,7 @@ export const DEMO_RESOURCE_DEPENDENCIES: Partial<Record<DemoResource, readonly D
   services: ["songs"],
   agendaEvents: ["services"],
   responsibilityDefinitions: [],
+  availabilityBlockouts: [],
 };
 
 export function isDemoResource(value: string): value is DemoResource {

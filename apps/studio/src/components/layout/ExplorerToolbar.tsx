@@ -3,13 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import {
-  Button,
-  Can,
-  SegmentedControl,
-  SpringDropdown,
-  type SpringDropdownOption,
-} from "@hosanna/ui";
+import { Can, SegmentedControl, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 
 import {

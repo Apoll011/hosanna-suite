@@ -21,7 +21,7 @@ afterEach(() => {
   for (const key of keys) {
     const value = previous.get(key);
     if (value === undefined) delete process.env[key];
-    else process.env[key] = value;
+    else Object.assign(process.env, { [key]: value });
   }
 });
 
@@ -31,14 +31,14 @@ async function importStorage(caseId: string) {
 
 describe("auth storage provider", () => {
   it("uses in-memory storage outside production", async () => {
-    process.env.NODE_ENV = "test";
+    Object.assign(process.env, { NODE_ENV: "test" });
     delete process.env.STORAGE_PROVIDER;
     const { storage } = await importStorage("memory");
     assert.equal(typeof storage.forTenant, "function");
   });
 
   it("accepts a fully configured S3 provider", async () => {
-    process.env.NODE_ENV = "test";
+    Object.assign(process.env, { NODE_ENV: "test" });
     process.env.STORAGE_PROVIDER = "s3";
     process.env.S3_BUCKET = "hosanna-test";
     process.env.S3_ENDPOINT = "https://s3.example.test";
@@ -50,14 +50,14 @@ describe("auth storage provider", () => {
   });
 
   it("rejects production without S3", async () => {
-    process.env.NODE_ENV = "production";
+    Object.assign(process.env, { NODE_ENV: "production" });
     delete process.env.NEXT_PHASE;
     delete process.env.STORAGE_PROVIDER;
     await assert.rejects(() => importStorage("prod-memory"), /Set STORAGE_PROVIDER=s3/);
   });
 
   it("rejects incomplete S3 credentials in production", async () => {
-    process.env.NODE_ENV = "production";
+    Object.assign(process.env, { NODE_ENV: "production" });
     delete process.env.NEXT_PHASE;
     process.env.STORAGE_PROVIDER = "s3";
     delete process.env.S3_ENDPOINT;
@@ -70,7 +70,7 @@ describe("auth storage provider", () => {
   });
 
   it("allows a build-time import without runtime credentials", async () => {
-    process.env.NODE_ENV = "production";
+    Object.assign(process.env, { NODE_ENV: "production" });
     process.env.NEXT_PHASE = "phase-production-build";
     delete process.env.STORAGE_PROVIDER;
     const { storage } = await importStorage("build");

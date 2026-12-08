@@ -55,12 +55,11 @@ function useMediaQuery(query: string): boolean {
 
 interface SearchFieldProps {
   search: WorkspaceAddressSearch;
-  autoFocus?: boolean;
   inputRef?: React.RefObject<HTMLInputElement | null>;
   className?: string;
 }
 
-function SearchField({ search, autoFocus, inputRef, className }: SearchFieldProps) {
+function SearchField({ search, inputRef, className }: SearchFieldProps) {
   return (
     <div className={cn("relative min-w-0", className)}>
       <input
@@ -73,7 +72,6 @@ function SearchField({ search, autoFocus, inputRef, className }: SearchFieldProp
         }}
         placeholder={search.placeholder}
         aria-label={search.label}
-        autoFocus={autoFocus}
         className="h-11 w-full rounded-lg border border-m3-control-border bg-m3-card py-2 pl-10 pr-10 text-sm text-m3-text outline-none transition-[border-color,box-shadow] placeholder:text-m3-input focus:border-m3-primary focus:ring-2 focus:ring-m3-primary/20 md:h-10"
       />
       <Search
@@ -290,12 +288,7 @@ export function WorkspaceAddressBar({
       </div>
       {search && searchOpen && !inlineSearch && (
         <div className="absolute inset-0 z-30 flex items-center gap-2 border-b border-m3-border bg-m3-sidebar/95 px-2 backdrop-blur-sm">
-          <SearchField
-            search={search}
-            autoFocus
-            inputRef={searchInputRef}
-            className="min-w-0 flex-1"
-          />
+          <SearchField search={search} inputRef={searchInputRef} className="min-w-0 flex-1" />
           <button
             type="button"
             onClick={() => setSearchOpen(false)}

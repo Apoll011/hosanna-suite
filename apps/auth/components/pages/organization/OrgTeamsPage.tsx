@@ -688,6 +688,7 @@ export function OrgTeamsPage() {
               </h2>
               <p className="mt-1 text-sm text-m3-secondary">{t("teams.createDesc")}</p>
               <Input
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                 autoFocus
                 label={t("teams.nameLabel")}
                 value={nameDraft}
@@ -745,6 +746,7 @@ export function OrgTeamsPage() {
                 </button>
               </div>
               <Input
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                 autoFocus
                 aria-label={t("teams.renameLabel")}
                 value={renameDraft}
@@ -804,6 +806,7 @@ export function OrgTeamsPage() {
               <label className="mt-5 block">
                 <span className="text-label">{t("teams.chooseMember")}</span>
                 <select
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                   autoFocus
                   value={addUserId}
                   onChange={(event) => setAddUserId(event.target.value)}

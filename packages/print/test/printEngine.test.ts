@@ -27,6 +27,8 @@ function fakeElement(tag = ""): FakeElement {
   return element;
 }
 
+const asElement = (element: FakeElement): HTMLElement => element as unknown as HTMLElement;
+
 const cleanup: Array<() => void> = [];
 
 afterEach(() => {
@@ -37,7 +39,10 @@ afterEach(() => {
 function installDom(options: {
   existing?: FakeElement | null;
   withWindow?: boolean;
-  images?: Array<{ complete: boolean; addEventListener?: () => void }>;
+  images?: Array<{
+    complete: boolean;
+    addEventListener?: (type: string, handler: () => void) => void;
+  }>;
   fonts?: boolean;
   throwOnPrint?: boolean;
 }) {
@@ -124,7 +129,7 @@ describe("triggerPrint", () => {
     const element = fakeElement();
     element.innerHTML = "<p>Hello</p>";
 
-    await triggerPrint(element, 'My "Song"', printOptions, "Grace Church");
+    await triggerPrint(asElement(element), 'My "Song"', printOptions, "Grace Church");
 
     assert.equal(dom.appended.length, 1);
     const html = dom.written[0]!;
@@ -142,14 +147,14 @@ describe("triggerPrint", () => {
   it("removes a stale iframe before printing", async () => {
     const existing = fakeElement();
     const dom = installDom({ existing });
-    await triggerPrint(fakeElement(), "Title", printOptions);
+    await triggerPrint(asElement(fakeElement()), "Title", printOptions);
     assert.equal(existing.removed, true);
     assert.equal(dom.printed(), 1);
   });
 
   it("falls back to window.print when the iframe has no document", async () => {
     const dom = installDom({ withWindow: false });
-    await triggerPrint(fakeElement(), "Title", printOptions);
+    await triggerPrint(asElement(fakeElement()), "Title", printOptions);
     assert.equal(dom.printed(), 1);
     assert.equal(dom.iframe.removed, true);
     assert.equal(dom.written.length, 0);
@@ -157,7 +162,7 @@ describe("triggerPrint", () => {
 
   it("falls back when the browser blocks printing", async () => {
     const dom = installDom({ throwOnPrint: true });
-    await triggerPrint(fakeElement(), "Title", printOptions);
+    await triggerPrint(asElement(fakeElement()), "Title", printOptions);
     assert.equal(dom.printed(), 2);
     assert.equal(dom.iframe.removed, true);
   });
@@ -171,7 +176,7 @@ describe("triggerPrint", () => {
       },
     };
     installDom({ images: [image], fonts: false });
-    await triggerPrint(fakeElement(), "Title", printOptions);
+    await triggerPrint(asElement(fakeElement()), "Title", printOptions);
     assert.equal(typeof loadHandler, "function");
     assert.doesNotThrow(() => loadHandler!());
   });
@@ -182,7 +187,7 @@ describe("triggerPrint", () => {
       configurable: true,
       value: {},
     });
-    await triggerPrint(fakeElement(), "<Unsafe & Title>", DEFAULT_PRINT_OPTIONS);
+    await triggerPrint(asElement(fakeElement()), "<Unsafe & Title>", DEFAULT_PRINT_OPTIONS);
     assert.match(dom.written[0]!, /lang="pt"/);
     assert.match(dom.written[0]!, /&lt;Unsafe &amp; Title&gt;/);
   });

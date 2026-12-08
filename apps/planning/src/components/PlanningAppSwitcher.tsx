@@ -1,4 +1,5 @@
 import { getAuthAppUrl } from "@hosanna/auth/client";
+import { isDemoMode } from "@hosanna/demo";
 import { AppSwitcher } from "@hosanna/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useI18n } from "../lib/i18n";
@@ -15,6 +16,7 @@ export function PlanningAppSwitcher() {
       appsUrl={`${authOrigin}/api/suite/apps`}
       homeHubUrl={`${authOrigin}/home`}
       currentAppId="planning"
+      demoMode={isDemoMode()}
     />
   );
 }

@@ -1033,6 +1033,7 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
                 }}
                 error={inviteEmailError ?? undefined}
                 valid={inviteEmail.length > 0 && emailIsValid}
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                 autoFocus
                 required
                 disabled={isInviting}

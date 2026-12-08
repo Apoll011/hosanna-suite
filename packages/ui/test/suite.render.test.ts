@@ -37,18 +37,22 @@ import { sharedUiT } from "../src/utils/i18n.js";
 
 const en = sharedUiT("en");
 const noop = () => {};
+const asyncNoop = async () => {};
 const never = () => new Promise<never>(() => {});
 
 function render(node: ReactNode): string {
   return renderToStaticMarkup(node as never);
 }
 
+type ElementProps<T extends ElementType> =
+  ComponentProps<T> extends infer P ? (P extends unknown ? Omit<P, "children"> : never) : never;
+
 function el<T extends ElementType>(
   type: T,
-  props: ComponentProps<T>,
-  children?: ReactNode,
+  props: ElementProps<T>,
+  children?: ComponentProps<T>["children"],
 ): ReactElement {
-  return createElement(type, props, children);
+  return createElement(type, props as ComponentProps<T>, children);
 }
 
 function permissionsGate(ui: ReactNode) {
@@ -335,10 +339,10 @@ describe("InboxPanel", () => {
       isLoading: false,
       hasMore: false,
       error: null,
-      refresh: noop,
-      loadMore: noop,
-      markRead: noop,
-      markAllRead: noop,
+      refresh: asyncNoop,
+      loadMore: asyncNoop,
+      markRead: asyncNoop,
+      markAllRead: asyncNoop,
       ...overrides,
     };
   }

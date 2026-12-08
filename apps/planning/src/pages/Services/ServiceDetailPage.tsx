@@ -30,7 +30,6 @@ import {
   EmptyState,
   Input,
   SegmentedControl,
-  SpringDropdown,
   Spinner,
   Tabs,
   useCan,
