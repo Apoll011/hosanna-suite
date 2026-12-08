@@ -86,9 +86,7 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
             onContextMenu(e);
           }}
           className={`absolute ${isCompact ? "top-1 right-1" : "top-2 right-2"} z-10 ${
-            isSelected
-              ? "opacity-100"
-              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            isSelected ? "" : "hover-reveal"
           }`}
           title={t("explorer.moreOptions")}
           aria-label={t("explorer.moreOptions")}
@@ -200,9 +198,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             onContextMenu(e);
           }}
           className={`absolute ${isCompact ? "top-1 right-1" : "top-2 right-2"} z-10 ${
-            isSelected
-              ? "opacity-100"
-              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+            isSelected ? "" : "hover-reveal"
           }`}
           title={t("explorer.moreOptions")}
           aria-label={t("explorer.moreOptions")}

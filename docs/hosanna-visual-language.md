@@ -205,6 +205,8 @@ Variants: `accent` | `success` | `warning` | `danger` | `neutral` (legacy sky/em
 
 Tablists hide vertical scrollbars; keep height fixed so a 1px underline overlap does not spawn a tiny scrollbar.
 
+Use the shared `SegmentedControl` for pressed-button view and mode switches that should look like the Events period selector. It keeps `aria-pressed` semantics while sharing its 40px height, restrained radius, typography, underline, and focus treatment. Reserve `Tabs` for actual tab panels; selected tabs use a tinted surface and stronger accent underline so the current section stays obvious.
+
 ### Empty state
 
 Dashed border, sidebar-tint fill, centered. Optional muted icon chip, `.text-title`, short `.text-muted` description, **one** primary button when the user can act. No illustration heroes.
@@ -350,8 +352,15 @@ Two modes, same service:
 
 - **Plan** — library, order, preview. Library and preview open/close with panel motion; order stays readable.
 - **Read** — short order + current item large enough to speak from. Arrow keys move the current item.
+- **Leader mode** — a focused run-of-show view for non-musicians, with the current item prominent, a collapsible order rail on wide screens, a reachable order drawer on phones, touch/keyboard/button navigation, progress, and team notes. Hide the Planning workspace chrome while this mode is active. Song display controls stay out of the leader toolbar; when a song has ChordPro versions, show its version selector only in Leader Mode and persist the choice per song.
 
-Phone Plan: Order + Library tabs; preview is a sheet over the order. Never let the library take the whole screen with no way back to the order.
+Phone Plan: Order + Library tabs; preview is a sheet over the order. Keep the service identity and mode switch compact, remove redundant back navigation and desktop-only drag/inspector controls, and expose supported actions through the item menu. Move general notes behind a compact toolbar action instead of reserving a full-width header row. Never let the library take the whole screen with no way back to the order.
+
+Read mode uses a short horizontal order strip on phones, leaving the current item the majority of the screen. Studio editor: phone switches between editor and preview panes; split stays a tablet/desktop mode.
+
+On narrow phones, the shared address bar becomes a compact menu, current-page title, search, primary-action, and More-action row. The breadcrumb container and in-app back button are hidden when they compete with those controls; the browser back action remains the navigation-history back action. The shared workspace fills the phone viewport instead of adding desktop card padding around the app.
+
+Show only calendar views that are workable at the current width. Planning phones expose Month and Agenda; if a saved view is unavailable at that width, switch to Agenda rather than rendering an unusable desktop layout.
 
 ---
 
@@ -378,7 +387,7 @@ Phone Plan: Order + Library tabs; preview is a sheet over the order. Never let t
 
 ## Mobile and other clients
 
-Same tokens, type roles, and motion. Sheets and drawers are the panels. Menus stay monochrome. Comfortable density by default. Lyrics stay serif; chrome stays Figtree. Targets ≥44pt; content clears safe areas.
+Same tokens, type roles, and motion. Sheets and drawers are the panels. Menus stay monochrome. Comfortable density by default. Lyrics stay serif; chrome stays Figtree. Targets ≥44pt; content clears safe areas. Controls that reveal on hover (`.hover-reveal`) stay visible on coarse pointers, so menus are never hover-only.
 
 A person who used Studio and then opens Auth or a native client should recognize the accent, type, menu, and how a panel arrives.
 

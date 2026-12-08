@@ -11,7 +11,15 @@ import { createDirectiveCompleter, createFilteredTextCompleter } from "./directi
 import type { ChordProDiagnostic, LintController } from "./lint";
 import { attachChordProLinter, injectChordProLintStyles } from "./lint";
 import { registerChordproMode } from "./mode-chordpro";
+import {
+  buildSectionWrap,
+  nextVerseLabel,
+  offsetFromRowColumn,
+  SECTION_LABELS,
+  type SectionType,
+} from "./sections";
 import { registerChordproSnippets } from "./snippets-chordpro";
+import { transposeChordProSource } from "../parser/transposeSource";
 
 let aceLoaderPromise: Promise<React.ComponentType<IAceEditorProps>> | null = null;
 
@@ -108,32 +116,6 @@ const LazyAce = React.lazy<React.ComponentType<IAceEditorProps>>(async () => {
   return { default: Component };
 });
 
-type SectionType = "verse" | "chorus" | "bridge";
-
-const SECTION_LABELS: Record<SectionType, { start: string; end: string; defaultLabel: string }> = {
-  verse: {
-    start: "start_of_verse",
-    end: "end_of_verse",
-    defaultLabel: "Verso",
-  },
-  chorus: {
-    start: "start_of_chorus",
-    end: "end_of_chorus",
-    defaultLabel: "Refrão",
-  },
-  bridge: {
-    start: "start_of_bridge",
-    end: "end_of_bridge",
-    defaultLabel: "Ponte",
-  },
-};
-
-/** Count existing verses in the full document text to determine next verse number. */
-function countVerses(text: string): number {
-  const matches = text.match(/\{start_of_verse[^}]*\}/gi);
-  return matches ? matches.length : 0;
-}
-
 function wrapSelectionInSection(editor: any, sectionType: SectionType) {
   if (!editor || !editor.getSelection || !editor.session) return;
   if (
@@ -152,18 +134,15 @@ function wrapSelectionInSection(editor: any, sectionType: SectionType) {
   const selectedText = editor.session.getTextRange(range);
   if (!selectedText || !selectedText.trim()) return;
 
-  const info = SECTION_LABELS[sectionType];
-
-  let label = info.defaultLabel;
+  let label = SECTION_LABELS[sectionType].defaultLabel;
   if (sectionType === "verse" && typeof editor.getValue === "function") {
     const currentText = editor.getValue();
-    const existingCount = countVerses(currentText);
-    label = `${info.defaultLabel} ${existingCount + 1}`;
+    const start = range.start ?? { row: 0, column: 0 };
+    const offset = offsetFromRowColumn(currentText, start.row, start.column);
+    label = nextVerseLabel(currentText, offset);
   }
 
-  const wrapped = `{${info.start}: ${label}}\n${selectedText}\n{${info.end}}`;
-
-  editor.session.replace(range, wrapped);
+  editor.session.replace(range, buildSectionWrap(selectedText, sectionType, label));
 }
 
 const ALL_NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -187,33 +166,8 @@ const NOTE_MAP: Record<string, number> = {
   Bb: 10,
   B: 11,
 };
-const SHARPS_SCALE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const FLATS_SCALE = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-
-function transposeChordInline(chord: string, semitones: number): string {
-  if (chord.includes("/")) {
-    return chord
-      .split("/")
-      .map((p) => transposeChordInline(p.trim(), semitones))
-      .join("/");
-  }
-  const match = chord.match(/^([A-G][#b]?)/);
-  if (!match) return chord;
-  const note = match[1];
-  const suffix = chord.slice(note.length);
-  const val = NOTE_MAP[note];
-  if (val === undefined) return chord;
-  const newVal = (val + semitones + 120) % 12;
-  const preferFlats = chord.includes("b");
-  return (preferFlats ? FLATS_SCALE : SHARPS_SCALE)[newVal] + suffix;
-}
-
 function transposeText(text: string, semitones: number): string {
-  if (semitones === 0) return text;
-  return text.replace(
-    /\[([^\]]+)\]/g,
-    (_match, chord) => `[${transposeChordInline(chord, semitones)}]`,
-  );
+  return transposeChordProSource(text, { semitones }).content;
 }
 
 function getKeyFromText(text: string): string | null {
@@ -236,11 +190,18 @@ function getSemitones(fromNote: string, toNote: string): number {
 interface TransposeModalProps {
   visible: boolean;
   currentText: string;
+  hasSelection: boolean;
   onConfirm: (newText: string, targetNote: string) => void;
   onClose: () => void;
 }
 
-function TransposeModal({ visible, currentText, onConfirm, onClose }: TransposeModalProps) {
+function TransposeModal({
+  visible,
+  currentText,
+  hasSelection,
+  onConfirm,
+  onClose,
+}: TransposeModalProps) {
   const currentKey = visible
     ? (getKeyFromText(currentText) ?? getOriginalKeyFromText(currentText) ?? "C")
     : null;
@@ -269,8 +230,8 @@ function TransposeModal({ visible, currentText, onConfirm, onClose }: TransposeM
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-[520px] max-h-[80vh] flex flex-col border border-slate-200 dark:border-slate-800">
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-[520px] max-h-[80dvh] flex flex-col border border-slate-200 dark:border-slate-800">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
@@ -329,6 +290,11 @@ function TransposeModal({ visible, currentText, onConfirm, onClose }: TransposeM
           )}
 
           <div>
+            <p className="mb-2 text-xs text-slate-500">
+              {hasSelection
+                ? "Only the selected text will be transposed."
+                : "No selection: the current song text will be transposed."}
+            </p>
             <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               <Music className="w-3 h-3" />
               Pré-visualização
@@ -538,6 +504,10 @@ function TextEditor({
     visible: false,
   });
   const [transposeModal, setTransposeModal] = useState(false);
+  const [transposeSelection, setTransposeSelection] = useState<{
+    start: number;
+    end: number;
+  } | null>(null);
 
   const linterRef = useRef<LintController | null>(null);
 
@@ -548,6 +518,16 @@ function TextEditor({
   }, []);
 
   const openTransposeModal = useCallback(() => {
+    const editor = editorRef.current;
+    const selection = editor?.getSelectionRange?.();
+    const doc = editor?.session?.doc;
+    if (selection && doc) {
+      const start = doc.positionToIndex(selection.start);
+      const end = doc.positionToIndex(selection.end);
+      setTransposeSelection(end > start ? { start, end } : null);
+    } else {
+      setTransposeSelection(null);
+    }
     setTransposeModal(true);
   }, []);
 
@@ -570,6 +550,17 @@ function TextEditor({
 
   const handleTransposeConfirm = useCallback(
     (newText: string, targetNote: string) => {
+      if (transposeSelection) {
+        const fromKey = getKeyFromText(value) ?? getOriginalKeyFromText(value) ?? "C";
+        const semitones = getSemitones(fromKey, targetNote);
+        const selected = value.slice(transposeSelection.start, transposeSelection.end);
+        const updated = transposeText(selected, semitones);
+        onChange(
+          value.slice(0, transposeSelection.start) + updated + value.slice(transposeSelection.end),
+        );
+        setTransposeSelection(null);
+        return;
+      }
       let result = newText;
 
       const hasOriginalKey = /\{original_key:\s*[^}]+\}/i.test(result);
@@ -597,7 +588,7 @@ function TextEditor({
 
       onChange(result);
     },
-    [onChange, value],
+    [onChange, value, transposeSelection],
   );
 
   const handleLoad = useCallback(
@@ -710,7 +701,10 @@ function TextEditor({
       />
       <TransposeModal
         visible={transposeModal}
-        currentText={value}
+        currentText={
+          transposeSelection ? value.slice(transposeSelection.start, transposeSelection.end) : value
+        }
+        hasSelection={transposeSelection !== null}
         onConfirm={handleTransposeConfirm}
         onClose={() => setTransposeModal(false)}
       />

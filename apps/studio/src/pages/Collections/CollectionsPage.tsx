@@ -294,7 +294,7 @@ export const CollectionsPage: React.FC = () => {
       className="flex-1 flex flex-col h-full overflow-y-auto bg-m3-bg select-none"
     >
       {filteredCollections.length === 0 ? (
-        <div className="flex-1 flex flex-col w-full animate-in fade-in duration-500 h-full p-6">
+        <div className="flex h-full w-full flex-1 flex-col p-3 sm:p-6">
           <EmptyState
             icon={<LibraryBig className="w-12 h-12 text-m3-primary opacity-40" />}
             title={
@@ -655,9 +655,7 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
             }}
             onDoubleClick={(e) => e.stopPropagation()}
             className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover transition-colors cursor-pointer ${
-              isSelected
-                ? "opacity-100"
-                : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+              isSelected ? "" : "hover-reveal"
             }`}
             aria-label={t("explorer.moreOptions")}
             title={t("explorer.moreOptions")}

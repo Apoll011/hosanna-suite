@@ -5,6 +5,7 @@
 
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
+import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
   getDefaultEventTypes,
@@ -28,6 +29,8 @@ import {
   ContextMenuSurface,
   EmptyState,
   Input,
+  SegmentedControl,
+  SpringDropdown,
   Spinner,
   Tabs,
   useCan,
@@ -64,16 +67,21 @@ import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentM
 import { ServiceEventPanel, type EventDraft } from "@/src/components/services/ServiceEventPanel";
 import { ServiceItemInspector } from "@/src/components/services/ServiceItemInspector";
 import { ServiceItemPreview } from "@/src/components/services/ServiceItemPreview";
+import { ServiceLeaderNotes } from "@/src/components/services/ServiceLeaderNotes";
 import { ServiceResponsibilitiesPanel } from "@/src/components/services/ServiceResponsibilitiesPanel";
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowRight,
   ArrowUp,
   BookOpen,
   CalendarDays,
   ChevronDown,
   Clock,
   FileText,
+  ListMusic,
+  Maximize,
+  Minimize,
   GripVertical,
   Loader2,
   Megaphone,
@@ -372,12 +380,12 @@ const OrderRow: React.FC<OrderRowProps> = ({
             : ""
       }`}
     >
-      <div className="flex items-center gap-2 px-2 py-2.5 sm:gap-3 sm:px-3">
+      <div className="flex items-center gap-1 px-1.5 py-2 sm:gap-3 sm:px-3">
         <button
           ref={handleRef}
           type="button"
           disabled={!canEdit}
-          className="shrink-0 cursor-grab touch-none rounded-md p-1.5 text-m3-secondary hover:bg-m3-hover hover:text-m3-text active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+          className="hidden min-h-11 min-w-11 shrink-0 cursor-grab touch-none items-center justify-center rounded-md p-1.5 text-m3-secondary hover:bg-m3-hover hover:text-m3-text active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40 md:inline-flex md:min-h-0 md:min-w-0"
           title={t("serviceDetailPage.dragToReorder")}
           aria-label={t("serviceDetail.dragItem", {
             title: element.title || elementLabel(element.type, t),
@@ -388,14 +396,14 @@ const OrderRow: React.FC<OrderRowProps> = ({
 
         <span
           aria-hidden="true"
-          className="w-5 shrink-0 text-center text-xs font-semibold tabular-nums text-m3-secondary"
+          className="w-4 shrink-0 text-center text-xs font-semibold tabular-nums text-m3-secondary sm:w-5"
         >
           {index + 1}
         </span>
 
         <span
           aria-hidden="true"
-          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone.chip}`}
+          className={`hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg sm:flex ${tone.chip}`}
         >
           <Icon className="h-4 w-4" />
         </span>
@@ -407,7 +415,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
           aria-pressed={selected}
           className="min-w-0 flex-1 cursor-pointer rounded-md text-left select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         >
-          <span className="block truncate text-sm font-medium text-m3-text">
+          <span className="line-clamp-2 text-sm font-medium text-m3-text sm:line-clamp-1">
             {element.title || t("serviceDetailPage.untitledElement")}
           </span>
           <span className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -490,7 +498,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
           <button
             type="button"
             onClick={onSelect}
-            className={`cursor-pointer rounded-md p-2 transition-colors ${
+            className={`hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex md:min-h-0 md:min-w-0 ${
               selected
                 ? "bg-m3-primary/10 text-m3-primary"
                 : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
@@ -505,7 +513,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
             ref={menuButtonRef}
             type="button"
             onClick={openMenu}
-            className="inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-md text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text md:min-h-10 md:min-w-10"
             aria-label={t("serviceDetail.itemActions", {
               title: element.title || elementLabel(element.type, t),
             })}
@@ -631,18 +639,54 @@ const OrderRow: React.FC<OrderRowProps> = ({
   );
 };
 
-const ReadingStage: React.FC<{
+const LeaderModeStage: React.FC<{
+  serviceId: string;
+  serviceName: string;
   elements: ServiceElement[];
   activeId: string | null;
   onSelect: (element: ServiceElement) => void;
-}> = ({ elements, activeId, onSelect }) => {
+  onPatchElement: (elementId: string, patch: Partial<ServiceElement>) => Promise<boolean>;
+  onExit: () => void;
+}> = ({ serviceId, serviceName, elements, activeId, onSelect, onPatchElement, onExit }) => {
   const { t } = useI18n();
+  const isPhone = useMediaQuery("(max-width: 767px)");
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const touchStartX = useRef<number | null>(null);
   const activeIndex = Math.max(
     0,
     elements.findIndex((element) => element.id === activeId),
   );
   const current = elements[activeIndex];
   const next = elements[activeIndex + 1];
+  const previous = elements[activeIndex - 1];
+  const elementLabels = new Map(
+    elements.map((element) => [
+      element.id,
+      element.title || t("serviceDetailPage.untitledElement"),
+    ]),
+  );
+
+  useEffect(() => {
+    const updateFullscreen = () => setIsFullscreen(document.fullscreenElement === stageRef.current);
+    document.addEventListener("fullscreenchange", updateFullscreen);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreen);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement === stageRef.current) {
+        await document.exitFullscreen();
+      } else {
+        await stageRef.current?.requestFullscreen();
+      }
+    } catch {
+      setIsFullscreen(false);
+    }
+  };
 
   if (!current) {
     return (
@@ -653,76 +697,246 @@ const ReadingStage: React.FC<{
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-m3-card md:flex-row">
-      <div className="flex max-h-36 min-h-0 shrink-0 flex-col border-b border-m3-border bg-m3-sidebar/30 md:h-full md:max-h-none md:w-72 md:border-b-0 md:border-r lg:w-80">
-        <div className="hidden h-11 shrink-0 items-center justify-between border-b border-m3-border px-4 md:flex">
-          <span className="text-label">{t("serviceDetailPage.serviceOrder")}</span>
-          <span className="text-caption">{t("serviceDetailPage.readingKeys")}</span>
-        </div>
+    <div ref={stageRef} className="relative flex min-h-0 min-w-0 flex-1 bg-m3-card">
+      {orderOpen && (
+        <button
+          type="button"
+          aria-label={t("serviceDetail.leaderCloseOrder")}
+          onClick={() => setOrderOpen(false)}
+          className="absolute inset-0 z-20 bg-black/30 md:hidden"
+        />
+      )}
+      <aside
+        aria-hidden={isPhone && !orderOpen}
+        inert={isPhone && !orderOpen}
+        className={`absolute inset-y-0 left-0 z-30 flex w-[min(84vw,20rem)] shrink-0 flex-col border-r border-m3-border bg-m3-card transition-[width,transform] duration-200 md:static md:z-auto md:translate-x-0 ${collapsed ? "md:w-14 lg:w-14" : "md:w-72 lg:w-80"} ${orderOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
+      >
         <div
-          className="custom-scrollbar flex min-h-0 flex-1 gap-1 overflow-x-auto p-2 md:flex-col md:overflow-y-auto"
-          role="listbox"
+          className={`flex min-h-14 items-center border-b border-m3-border px-3 ${collapsed ? "md:justify-center md:px-1" : ""}`}
+        >
+          <div className={`${collapsed ? "md:hidden" : ""} min-w-0 flex-1`}>
+            <h2 className="truncate text-sm font-semibold">
+              {t("serviceDetailPage.serviceOrder")}
+            </h2>
+            <p className="text-caption">
+              {t("serviceDetail.leaderItemCount", { count: elements.length })}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCollapsed((value) => !value)}
+            aria-label={
+              collapsed
+                ? t("serviceDetail.leaderExpandOrder")
+                : t("serviceDetail.leaderCollapseOrder")
+            }
+            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover md:inline-flex"
+          >
+            {collapsed ? <ArrowRight className="h-4 w-4" /> : <ArrowLeft className="h-4 w-4" />}
+          </button>
+        </div>
+        <nav
           aria-label={t("serviceDetailPage.serviceOrder")}
+          className="custom-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto p-2"
         >
           {elements.map((element, index) => {
             const selected = element.id === current.id;
+            const Icon = ELEMENT_TONE[element.type]?.icon ?? FileText;
             return (
               <button
                 key={element.id}
                 type="button"
-                role="option"
-                aria-selected={selected}
-                onClick={() => onSelect(element)}
-                className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-md px-3 text-left transition-colors md:w-full ${
-                  selected ? "bg-m3-primary/10 text-m3-primary" : "text-m3-text hover:bg-m3-hover"
-                }`}
+                aria-current={selected ? "step" : undefined}
+                aria-label={`${index + 1}. ${element.title || t("serviceDetailPage.untitledElement")}`}
+                onClick={() => {
+                  onSelect(element);
+                  setOrderOpen(false);
+                }}
+                title={collapsed ? element.title : undefined}
+                className={`flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left transition-colors ${selected ? "bg-m3-primary/10 text-m3-primary" : "text-m3-text hover:bg-m3-hover"} ${collapsed ? "md:justify-center md:px-0" : ""}`}
               >
-                <span className="w-4 shrink-0 text-[11px] font-semibold tabular-nums text-m3-secondary">
+                <span className="w-5 shrink-0 text-center text-caption tabular-nums">
                   {index + 1}
                 </span>
-                <span className="truncate text-sm font-medium">
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${collapsed ? "md:hidden" : ""}`}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`min-w-0 flex-1 truncate text-sm font-medium ${collapsed ? "md:hidden" : ""}`}
+                >
                   {element.title || t("serviceDetailPage.untitledElement")}
                 </span>
               </button>
             );
           })}
+        </nav>
+        <div
+          className={`hidden border-t border-m3-border p-2 md:block ${collapsed ? "md:flex md:justify-center" : ""}`}
+        >
+          <button
+            type="button"
+            onClick={onExit}
+            title={collapsed ? t("serviceDetail.leaderExit") : undefined}
+            className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-secondary hover:bg-m3-hover hover:text-m3-text ${collapsed ? "md:w-10" : ""}`}
+          >
+            <X className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className={collapsed ? "md:hidden" : ""}>{t("serviceDetail.leaderExit")}</span>
+          </button>
         </div>
-      </div>
+      </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-end justify-between gap-4 border-b border-m3-border px-4 py-3 sm:px-6">
-          <div className="min-w-0">
-            <p className="text-caption">
-              {t("serviceDetailPage.nowLabel")} · {elementLabel(current.type, t)}
+        <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-m3-border px-2 sm:px-4">
+          <button
+            type="button"
+            onClick={() => setOrderOpen(true)}
+            aria-label={t("serviceDetail.leaderOpenOrder")}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover md:hidden"
+          >
+            <ListMusic className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-caption">
+              {serviceName} · {activeIndex + 1} / {elements.length}
             </p>
-            <h2 className="text-title truncate">{current.title}</h2>
+            <h2 className="truncate text-sm font-semibold sm:text-base">
+              {current.title || t("serviceDetailPage.untitledElement")}
+            </h2>
           </div>
-          {next && (
-            <p className="max-w-[46%] shrink-0 truncate text-right text-caption">
-              <span className="font-semibold text-m3-text">{t("serviceDetailPage.nextLabel")}</span>
-              {" · "}
-              {next.title}
-            </p>
-          )}
-        </div>
-        {current.notes && (
-          <p className="shrink-0 border-b border-m3-warning/20 bg-m3-warning/10 px-4 py-2 text-sm text-m3-text sm:px-6">
-            {current.notes}
-          </p>
-        )}
-        <div className="min-h-0 flex-1 overflow-hidden overscroll-contain">
-          {current.type === "song" ? (
-            <ServiceItemPreview element={current} chrome={false} />
-          ) : (
-            <div className="custom-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain px-5 py-8 sm:px-10">
-              {current.passage && (
-                <p className="mb-4 text-sm font-semibold text-m3-primary">{current.passage}</p>
-              )}
-              <div className="font-lyric max-w-2xl whitespace-pre-wrap text-[1.35rem] leading-snug text-m3-text sm:text-[1.6rem]">
-                {current.content || t("serviceDetailPage.noContent")}
+          <button
+            type="button"
+            onClick={() => setNotesOpen((value) => !value)}
+            aria-pressed={notesOpen}
+            aria-label={t("serviceDetail.leaderNotes")}
+            className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md ${notesOpen ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
+          >
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleFullscreen()}
+            aria-label={
+              isFullscreen ? t("serviceDetail.exitFullscreen") : t("serviceDetail.enterFullscreen")
+            }
+            title={
+              isFullscreen ? t("serviceDetail.exitFullscreen") : t("serviceDetail.enterFullscreen")
+            }
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+          >
+            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={onExit}
+            aria-label={t("serviceDetail.leaderExit")}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text md:hidden"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </header>
+        <div className="flex min-h-0 flex-1">
+          <main
+            className="min-h-0 min-w-0 flex-1 overflow-hidden overscroll-contain"
+            onTouchStart={(event) => {
+              touchStartX.current = event.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(event) => {
+              if (touchStartX.current === null) return;
+              const endX = event.changedTouches[0]?.clientX;
+              const delta = endX === undefined ? 0 : endX - touchStartX.current;
+              if (Math.abs(delta) > 60) {
+                const target = delta < 0 ? next : previous;
+                if (target) onSelect(target);
+              }
+              touchStartX.current = null;
+            }}
+          >
+            {current.type === "song" ? (
+              <div className="flex h-full min-h-0 flex-col">
+                {current.notes && (
+                  <p className="shrink-0 border-b border-m3-border bg-m3-sidebar/30 px-4 py-2 text-sm text-m3-secondary">
+                    {current.notes}
+                  </p>
+                )}
+                <div className="min-h-0 flex-1">
+                  <ServiceItemPreview
+                    key={current.id}
+                    element={current}
+                    leaderMode
+                    onVersionChange={(variantId) =>
+                      void onPatchElement(current.id, {
+                        variantId: variantId === "default" ? undefined : variantId,
+                      })
+                    }
+                  />
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="custom-scrollbar h-full min-h-0 overflow-y-auto overscroll-contain px-5 py-8 sm:px-10">
+                {current.passage && (
+                  <p className="mb-4 text-sm font-semibold text-m3-primary">{current.passage}</p>
+                )}
+                <div className="font-lyric max-w-2xl whitespace-pre-wrap text-[1.35rem] leading-snug text-m3-text sm:text-[1.6rem]">
+                  {current.content || t("serviceDetailPage.noContent")}
+                </div>
+                {current.notes && (
+                  <p className="mt-8 border-t border-m3-border pt-4 text-sm text-m3-secondary">
+                    {current.notes}
+                  </p>
+                )}
+              </div>
+            )}
+          </main>
+          {notesOpen && (
+            <ServiceLeaderNotes
+              serviceId={serviceId}
+              activeElementId={current.id}
+              activeElementTitle={current.title || t("serviceDetailPage.untitledElement")}
+              elementLabels={elementLabels}
+              onClose={() => setNotesOpen(false)}
+            />
           )}
         </div>
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-m3-border px-2 py-2 sm:px-4">
+          <button
+            type="button"
+            disabled={!previous}
+            onClick={() => previous && onSelect(previous)}
+            aria-label={t("serviceDetail.leaderPrevious")}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">{t("serviceDetail.leaderPrevious")}</span>
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="mb-1 text-center text-caption tabular-nums">
+              {activeIndex + 1} / {elements.length}
+            </div>
+            <div
+              className="h-1 overflow-hidden rounded-full bg-m3-sidebar"
+              role="progressbar"
+              aria-label={t("serviceDetail.leaderProgress")}
+              aria-valuemin={0}
+              aria-valuemax={elements.length}
+              aria-valuenow={activeIndex + 1}
+            >
+              <div
+                className="h-full bg-m3-primary"
+                style={{ width: `${((activeIndex + 1) / elements.length) * 100}%` }}
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={!next}
+            onClick={() => next && onSelect(next)}
+            aria-label={t("serviceDetail.leaderNext")}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+          >
+            <span className="hidden sm:inline">{t("serviceDetail.leaderNext")}</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </footer>
       </div>
     </div>
   );
@@ -780,6 +994,7 @@ export const ServiceDetailPage: React.FC = () => {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const isWide = useMediaQuery("(min-width: 1280px)");
+  const isPhone = useMediaQuery("(max-width: 767px)");
   const [libraryOpen, setLibraryOpen] = useState(() =>
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 1280px)").matches,
   );
@@ -800,7 +1015,7 @@ export const ServiceDetailPage: React.FC = () => {
     }
     openInspectorFor(elementId, false);
   };
-  const [readingMode, setReadingMode] = useState(false);
+  const [readingMode, setReadingMode] = useState(() => searchParams.get("leader") === "1");
   const [readingRoleApplied, setReadingRoleApplied] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [isDropTargetActive, setIsDropTargetActive] = useState(false);
@@ -1522,7 +1737,7 @@ export const ServiceDetailPage: React.FC = () => {
             onClick={() => setLibraryOpen(false)}
             aria-label={t("serviceDetailPage.hideLibrary")}
             title={t("serviceDetailPage.hideLibrary")}
-            className="cursor-pointer rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1573,7 +1788,7 @@ export const ServiceDetailPage: React.FC = () => {
       data-tour="service-builder"
       className="relative flex h-full flex-1 flex-col overflow-hidden bg-m3-bg"
     >
-      {stagedProposal && (
+      {!readingMode && stagedProposal && (
         <AiProposalBanner
           title={stagedProposal.name || service.name}
           onAccept={acceptStagedProposal}
@@ -1581,195 +1796,217 @@ export const ServiceDetailPage: React.FC = () => {
         />
       )}
 
-      <header className="shrink-0 border-b border-m3-border bg-m3-card">
-        <div className="flex flex-wrap items-start gap-x-3 gap-y-2 px-3 py-2.5 sm:px-4">
-          <button
-            type="button"
-            onClick={() => navigate(`${slugPrefix}/services`)}
-            aria-label={t("serviceDetail.backToServices")}
-            title={t("serviceDetail.backToServices")}
-            className="mt-0.5 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <h1 className="min-w-0 truncate text-title text-m3-text">{service.name}</h1>
-              <Badge variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}>
-                {service.archived
-                  ? t("serviceDetailPage.statusArchived")
-                  : service.draft
-                    ? t("serviceDetailPage.statusDraft")
-                    : t("serviceDetailPage.statusPublished")}
-              </Badge>
-            </div>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption">
-              <span>{dateLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{timeLabel}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">
-                {t("serviceDetail.planSummary", {
-                  count: elements.length,
-                  duration: formatClockDuration(timing.totalSeconds),
-                })}
-              </span>
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <div
-              className="flex rounded-md border border-m3-border bg-m3-card p-0.5"
-              role="group"
-              aria-label={t("serviceDetailPage.readingModeHint")}
+      {!readingMode && (
+        <header className="shrink-0 border-b border-m3-border bg-m3-card">
+          <div className="flex flex-nowrap !items-center gap-2 px-2 py-1 sm:gap-3 sm:px-4 sm:py-2.5">
+            <button
+              type="button"
+              onClick={() => navigate(`${slugPrefix}/services`)}
+              aria-label={t("serviceDetail.backToServices")}
+              title={t("serviceDetail.backToServices")}
+              className="hidden h-8 min-h-8 w-8 min-w-8 shrink-0 self-center cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text sm:inline-flex"
             >
-              <button
-                type="button"
-                onClick={() => setReadingMode(false)}
-                aria-pressed={!readingMode}
-                className={`min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
-                  readingMode ? "text-m3-secondary hover:text-m3-text" : "bg-m3-primary text-white"
-                }`}
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-2">
+                <h1 className="min-w-0 truncate text-title text-m3-text">{service.name}</h1>
+                <Badge
+                  className="sr-only shrink-0 sm:not-sr-only sm:inline-flex"
+                  variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}
+                >
+                  {service.archived
+                    ? t("serviceDetailPage.statusArchived")
+                    : service.draft
+                      ? t("serviceDetailPage.statusDraft")
+                      : t("serviceDetailPage.statusPublished")}
+                </Badge>
+              </div>
+              <p
+                className="sr-only mt-0.5 min-w-0 items-center gap-x-1.5 text-[10px] leading-4 text-caption sm:not-sr-only sm:flex sm:text-caption"
+                title={`${dateLabel} · ${timeLabel}`}
               >
-                {t("serviceDetailPage.planMode")}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setReadingMode(true);
-                  setSelectedId((current) => current ?? elementsRef.current[0]?.id ?? null);
-                }}
-                aria-pressed={readingMode}
-                title={t("serviceDetailPage.readingModeHint")}
-                className={`min-h-8 cursor-pointer rounded-sm px-2.5 text-xs font-semibold transition-colors ${
-                  readingMode ? "bg-m3-primary text-white" : "text-m3-secondary hover:text-m3-text"
-                }`}
-              >
-                {t("serviceDetailPage.readingMode")}
-              </button>
+                <span className="truncate">{dateLabel}</span>
+                <span className="shrink-0" aria-hidden="true">
+                  ·
+                </span>
+                <span className="shrink-0 tabular-nums">{timeLabel}</span>
+                <span className="hidden shrink-0 sm:inline" aria-hidden="true">
+                  ·
+                </span>
+                <span className="hidden shrink-0 tabular-nums sm:inline">
+                  {t("serviceDetail.planSummary", {
+                    count: elements.length,
+                    duration: formatClockDuration(timing.totalSeconds),
+                  })}
+                </span>
+              </p>
             </div>
 
-            {service.draft && !service.archived && (
+            <div className="flex w-auto max-w-full shrink-0 flex-nowrap !items-center gap-1 overflow-x-auto sm:flex-wrap sm:overflow-visible">
               <Button
+                type="button"
                 variant="primary"
                 size="sm"
-                onClick={() => void handlePublish()}
-                disabled={isPublishing}
-                icon={
-                  isPublishing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  )
-                }
+                className="min-h-10 shrink-0"
+                icon={<ListMusic className="h-4 w-4" aria-hidden="true" />}
+                onClick={() => {
+                  setReadingMode(true);
+                  setSearchParams(
+                    (previous) => {
+                      const params = new URLSearchParams(previous);
+                      params.set("leader", "1");
+                      params.delete("tab");
+                      return params;
+                    },
+                    { replace: true },
+                  );
+                  setSelectedId((current) => current ?? elementsRef.current[0]?.id ?? null);
+                }}
               >
-                {isPublishing ? t("serviceDetailPage.publishing") : t("serviceDetailPage.publish")}
+                {t("serviceDetail.leaderLaunch")}
               </Button>
-            )}
 
-            {!service.draft && !service.archived && (
+              {service.draft && !service.archived && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void handlePublish()}
+                  disabled={isPublishing}
+                  aria-label={
+                    isPublishing
+                      ? t("serviceDetailPage.publishing")
+                      : t("serviceDetailPage.publish")
+                  }
+                  className="h-8 min-h-8 w-8 min-w-8 shrink-0 self-center justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
+                  icon={
+                    isPublishing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                    )
+                  }
+                >
+                  <span className="hidden sm:inline">
+                    {isPublishing
+                      ? t("serviceDetailPage.publishing")
+                      : t("serviceDetailPage.publish")}
+                  </span>
+                </Button>
+              )}
+
+              {!service.draft && !service.archived && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleMoveToDraft()}
+                  disabled={isUnpublishing || !canUpdateService}
+                  title={t("serviceDetail.backToDraftHint")}
+                  aria-label={t("serviceDetail.backToDraft")}
+                  className="h-8 min-h-8 w-8 min-w-8 shrink-0 self-center justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
+                  icon={
+                    isUnpublishing ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    )
+                  }
+                >
+                  <span className="hidden sm:inline">{t("serviceDetail.backToDraft")}</span>
+                </Button>
+              )}
+
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => void handleMoveToDraft()}
-                disabled={isUnpublishing || !canUpdateService}
-                title={t("serviceDetail.backToDraftHint")}
-                icon={
-                  isUnpublishing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  )
-                }
+                onClick={() => printService(service, allSongs)}
+                aria-label={t("common.print")}
+                icon={<Printer className="h-3.5 w-3.5 text-m3-primary" aria-hidden="true" />}
+                className="h-8 min-h-8 w-8 min-w-8 shrink-0 self-center justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
+                title={t("print.buttons.printService")}
               >
-                <span className="hidden sm:inline">{t("serviceDetail.backToDraft")}</span>
+                <span className="hidden sm:inline">{t("common.print")}</span>
               </Button>
-            )}
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => printService(service, allSongs)}
-              icon={<Printer className="h-3.5 w-3.5 text-m3-primary" aria-hidden="true" />}
-              title={t("print.buttons.printService")}
-            >
-              <span className="hidden sm:inline">{t("common.print")}</span>
-            </Button>
+              {!orgSettings.services.autoSave && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void handleSaveAll()}
+                  disabled={isSavingAll || !canUpdateService}
+                  aria-label={isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
+                  className="h-8 min-h-8 w-8 min-w-8 shrink-0 self-center justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
+                  icon={
+                    isSavingAll ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                    )
+                  }
+                >
+                  <span className="hidden sm:inline">
+                    {isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
+                  </span>
+                </Button>
+              )}
 
-            {!orgSettings.services.autoSave && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => void handleSaveAll()}
-                disabled={isSavingAll || !canUpdateService}
-                icon={
-                  isSavingAll ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                  )
-                }
-              >
-                {isSavingAll ? t("serviceDetailPage.savingService") : t("common.save")}
-              </Button>
-            )}
-
-            <span
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-m3-border/60 bg-m3-sidebar/60 px-2 text-caption"
-              title={`${syncMeta.label}${saveState === "saving" ? ` · ${t("serviceDetail.saving")}` : ""}`}
-            >
               <span
-                aria-hidden="true"
-                className={`h-2 w-2 rounded-full ${
-                  saveState === "error" || syncStatus === "error"
-                    ? "bg-m3-danger"
-                    : saveState === "saving" || syncStatus === "syncing"
-                      ? "bg-m3-primary"
-                      : syncStatus === "offline" || syncStatus === "org_required"
-                        ? "bg-m3-warning"
-                        : "bg-m3-success"
-                }`}
-              />
-              <span className="font-semibold text-m3-secondary">
-                {saveState === "saving"
-                  ? t("serviceDetail.saving")
-                  : saveState === "error"
-                    ? t("serviceDetail.saveFailed")
-                    : orgSettings.services.autoSave
-                      ? syncMeta.label
-                      : dirty
-                        ? t("serviceDetail.unsavedChanges")
-                        : t("serviceDetail.saved")}
+                className="inline-flex h-8 min-h-8 shrink-0 self-center items-center gap-1.5 rounded-md border border-m3-control-border bg-m3-sidebar/60 px-2 text-caption"
+                title={`${syncMeta.label}${saveState === "saving" ? ` · ${t("serviceDetail.saving")}` : ""}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${
+                    saveState === "error" || syncStatus === "error"
+                      ? "bg-m3-danger"
+                      : saveState === "saving" || syncStatus === "syncing"
+                        ? "bg-m3-primary"
+                        : syncStatus === "offline" || syncStatus === "org_required"
+                          ? "bg-m3-warning"
+                          : "bg-m3-success"
+                  }`}
+                />
+                <span className="hidden font-semibold text-m3-secondary sm:inline">
+                  {saveState === "saving"
+                    ? t("serviceDetail.saving")
+                    : saveState === "error"
+                      ? t("serviceDetail.saveFailed")
+                      : orgSettings.services.autoSave
+                        ? syncMeta.label
+                        : dirty
+                          ? t("serviceDetail.unsavedChanges")
+                          : t("serviceDetail.saved")}
+                </span>
               </span>
-            </span>
+            </div>
           </div>
-        </div>
 
-        <Tabs
-          items={[
-            {
-              id: "service",
-              label: t("serviceDetail.tabs.service"),
-              icon: <Music className="h-3.5 w-3.5" aria-hidden="true" />,
-            },
-            {
-              id: "event",
-              label: t("serviceDetail.tabs.event"),
-              icon: <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />,
-            },
-            {
-              id: "responsibilities",
-              label: t("serviceDetail.tabs.responsibilities"),
-              icon: <Users className="h-3.5 w-3.5" aria-hidden="true" />,
-            },
-          ]}
-          value={tab}
-          onChange={(next) => setTab(next as PlannerTab)}
-          aria-label={t("serviceDetail.tabsLabel")}
-          className="px-2 sm:px-3"
-        />
-      </header>
+          <Tabs
+            items={[
+              {
+                id: "service",
+                label: t("serviceDetail.tabs.service"),
+                icon: <Music className="h-3.5 w-3.5" aria-hidden="true" />,
+              },
+              {
+                id: "event",
+                label: t("serviceDetail.tabs.event"),
+                icon: <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />,
+              },
+              {
+                id: "responsibilities",
+                label: t("serviceDetail.tabs.responsibilities"),
+                icon: <Users className="h-3.5 w-3.5" aria-hidden="true" />,
+              },
+            ]}
+            value={tab}
+            onChange={(next) => setTab(next as PlannerTab)}
+            aria-label={t("serviceDetail.tabsLabel")}
+            className="h-10 gap-0 px-1 sm:px-3 [&>button]:h-10 [&>button]:gap-1 [&>button]:px-1.5 [&>button]:text-xs sm:[&>button]:gap-2 sm:[&>button]:px-3.5 sm:[&>button]:text-sm"
+          />
+        </header>
+      )}
 
       <span role="status" aria-live="polite" className="sr-only">
         {announcement}
@@ -1778,278 +2015,378 @@ export const ServiceDetailPage: React.FC = () => {
       {tab === "service" &&
         (readingMode ? (
           <div className="flex min-h-0 flex-1 overflow-hidden">
-            <ReadingStage
+            <LeaderModeStage
+              serviceId={service.id}
+              serviceName={service.name}
               elements={elements}
               activeId={selectedId ?? elements[0]?.id ?? null}
               onSelect={(element) => setSelectedId(element.id)}
+              onPatchElement={handlePatchElement}
+              onExit={() => {
+                setReadingMode(false);
+                setSearchParams(
+                  (previous) => {
+                    const params = new URLSearchParams(previous);
+                    params.delete("leader");
+                    return params;
+                  },
+                  { replace: true },
+                );
+              }}
             />
           </div>
         ) : (
-          <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            <aside
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            <SegmentedControl
               aria-label={t("serviceDetailPage.songsLibrary")}
-              aria-hidden={!libraryOpen}
-              inert={!libraryOpen}
-              className={`shrink-0 overflow-hidden bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out ${
-                isWide
-                  ? libraryOpen
-                    ? "relative w-72 border-r border-m3-border opacity-100 2xl:w-80"
-                    : "pointer-events-none relative w-0 border-r-0 opacity-0"
-                  : `absolute inset-0 z-30 shadow-lg ${
-                      libraryOpen
-                        ? "translate-x-0 opacity-100"
-                        : "pointer-events-none -translate-x-full opacity-0"
-                    }`
-              }`}
-            >
-              <div className="flex h-full w-full flex-col xl:w-72 2xl:w-80">{libraryPanel}</div>
-            </aside>
+              value={libraryOpen ? "library" : "order"}
+              onChange={(pane) => {
+                const showLibrary = pane === "library";
+                setLibraryOpen(showLibrary);
+                if (showLibrary) setInspectorOpen(false);
+              }}
+              fullWidth
+              className="w-full md:hidden"
+              items={[
+                { value: "order", label: t("serviceDetailPage.serviceOrder") },
+                { value: "library", label: t("serviceDetailPage.songsLibrary") },
+              ]}
+            />
 
-            <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-m3-border bg-m3-sidebar/30 px-3 py-2">
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLibraryOpen((current) => !current);
-                      if (!libraryOpen && !isWide) setInspectorOpen(false);
-                    }}
-                    aria-pressed={libraryOpen}
-                    aria-label={
-                      libraryOpen
-                        ? t("serviceDetailPage.hideLibrary")
-                        : t("serviceDetailPage.viewLibrary")
-                    }
-                    title={
-                      libraryOpen
-                        ? t("serviceDetailPage.hideLibrary")
-                        : t("serviceDetailPage.viewLibrary")
-                    }
-                    className="cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
-                  >
-                    <PanelLeft className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <h2 className="text-label">{t("serviceDetailPage.serviceOrder")}</h2>
-                  <span className="inline-flex items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary">
-                    <Clock className="h-3 w-3" aria-hidden="true" />
-                    {formatClockDuration(timing.totalSeconds)}
-                  </span>
-                  {linkedEvent && timing.endTime && (
-                    <span className="text-caption tabular-nums">
-                      {t("serviceDetail.clockRange", {
-                        start: linkedEvent.time,
-                        end: timing.endTime,
-                      })}
-                    </span>
-                  )}
-                  {timing.untimedCount > 0 && (
-                    <span className="rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-medium text-m3-secondary">
-                      {t("serviceDetail.untimedItems", { count: timing.untimedCount })}
-                    </span>
-                  )}
-                  {timing.overrunMinutes > 0 && (
-                    <Badge variant="warning">
-                      {t("serviceDetail.overrun", { minutes: timing.overrunMinutes })}
-                    </Badge>
-                  )}
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={!canUpdateService}
-                    aria-haspopup="menu"
-                    aria-expanded={Boolean(addMenu)}
-                    icon={<Plus className="h-4 w-4" aria-hidden="true" />}
-                    onClick={(clickEvent) => {
-                      const rect = clickEvent.currentTarget.getBoundingClientRect();
-                      setAddMenu((current) =>
-                        current
-                          ? null
-                          : { afterId: selectedId, x: rect.right - 240, y: rect.bottom + 4 },
-                      );
-                    }}
-                  >
-                    {t("serviceDetail.addItem")}
-                  </Button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInspectorOpen((current) => {
-                        const next = !current;
-                        if (next && !isWide) setLibraryOpen(false);
-                        return next;
-                      });
-                    }}
-                    aria-pressed={inspectorOpen}
-                    aria-label={
-                      inspectorOpen
-                        ? t("serviceDetail.closeInspector")
-                        : t("serviceDetail.openInspector")
-                    }
-                    title={
-                      inspectorOpen
-                        ? t("serviceDetail.closeInspector")
-                        : t("serviceDetail.openInspector")
-                    }
-                    className={`cursor-pointer rounded-md p-2 transition-colors ${
-                      inspectorOpen
-                        ? "bg-m3-primary/10 text-m3-primary"
-                        : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-                    }`}
-                  >
-                    <PanelRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
+            <div className="relative flex min-h-0 flex-1 overflow-hidden">
+              {!isWide && !isPhone && (libraryOpen || inspectorOpen) && (
+                <button
+                  type="button"
+                  aria-label={
+                    inspectorOpen
+                      ? t("serviceDetail.closeInspector")
+                      : t("serviceDetailPage.hideLibrary")
+                  }
+                  onClick={() => {
+                    setLibraryOpen(false);
+                    setInspectorOpen(false);
+                  }}
+                  className="absolute inset-0 z-20 cursor-default bg-m3-bg/50 backdrop-blur-[1px]"
+                />
+              )}
+              <aside
+                aria-label={t("serviceDetailPage.songsLibrary")}
+                aria-hidden={!libraryOpen}
+                inert={!libraryOpen}
+                className={`shrink-0 overflow-hidden bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out ${
+                  isPhone
+                    ? libraryOpen
+                      ? "relative w-full flex-1 opacity-100"
+                      : "hidden"
+                    : isWide
+                      ? libraryOpen
+                        ? "relative w-72 border-r border-m3-border opacity-100 2xl:w-80"
+                        : "pointer-events-none relative w-0 border-r-0 opacity-0"
+                      : `absolute inset-0 z-30 shadow-lg ${
+                          libraryOpen
+                            ? "translate-x-0 opacity-100"
+                            : "pointer-events-none -translate-x-full opacity-0"
+                        }`
+                }`}
+              >
+                <div className="flex h-full w-full flex-col xl:w-72 2xl:w-80">{libraryPanel}</div>
+              </aside>
 
-              {orgSettings.services.showNotes && (
-                <div className="shrink-0 border-b border-m3-border bg-m3-card">
-                  <button
-                    type="button"
-                    onClick={() => setNotesOpen((current) => !current)}
-                    aria-expanded={notesOpen}
-                    className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-m3-hover/60"
-                  >
-                    <StickyNote
-                      className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs font-semibold text-m3-text">
-                      {t("serviceDetail.serviceNotes")}
+              <main
+                className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+                  isPhone && libraryOpen ? "hidden" : ""
+                }`}
+              >
+                <div className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-m3-border bg-m3-sidebar/30 px-2 py-1 sm:h-auto sm:gap-2 sm:px-3 sm:py-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLibraryOpen((current) => !current);
+                        if (!libraryOpen && !isWide) setInspectorOpen(false);
+                      }}
+                      aria-pressed={libraryOpen}
+                      aria-label={
+                        libraryOpen
+                          ? t("serviceDetailPage.hideLibrary")
+                          : t("serviceDetailPage.viewLibrary")
+                      }
+                      title={
+                        libraryOpen
+                          ? t("serviceDetailPage.hideLibrary")
+                          : t("serviceDetailPage.viewLibrary")
+                      }
+                      className="hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text md:inline-flex"
+                    >
+                      <PanelLeft className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <h2 className="hidden text-label md:inline">
+                      {t("serviceDetailPage.serviceOrder")}
+                    </h2>
+                    <span className="hidden items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary sm:inline-flex">
+                      <Clock className="h-3 w-3" aria-hidden="true" />
+                      {formatClockDuration(timing.totalSeconds)}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-xs text-m3-secondary">
-                      {generalNotes ? generalNotes : t("serviceDetailPage.noGeneralNotes")}
-                    </span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 shrink-0 text-m3-secondary transition-transform ${notesOpen ? "rotate-180" : ""}`}
-                      aria-hidden="true"
-                    />
-                  </button>
-                  {notesOpen && (
-                    <div className="border-t border-m3-border/60 px-3 py-2">
-                      <textarea
-                        rows={3}
-                        value={generalNotes}
-                        onChange={(changeEvent) => setGeneralNotes(changeEvent.target.value)}
-                        onFocus={() => setIsEditingGeneralNotes(true)}
-                        onBlur={() => setIsEditingGeneralNotes(false)}
-                        placeholder={t("serviceDetailPage.generalNotesPlaceholder")}
-                        disabled={!canUpdateService}
-                        className="w-full resize-y rounded-md border border-m3-border bg-m3-card px-2.5 py-2 text-xs text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
+                    {linkedEvent && timing.endTime && (
+                      <span className="hidden text-caption tabular-nums sm:inline">
+                        {t("serviceDetail.clockRange", {
+                          start: linkedEvent.time,
+                          end: timing.endTime,
+                        })}
+                      </span>
+                    )}
+                    {timing.untimedCount > 0 && (
+                      <span className="rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-medium text-m3-secondary">
+                        {t("serviceDetail.untimedItems", { count: timing.untimedCount })}
+                      </span>
+                    )}
+                    {timing.overrunMinutes > 0 && (
+                      <Badge className="hidden sm:inline-flex" variant="warning">
+                        {t("serviceDetail.overrun", { minutes: timing.overrunMinutes })}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={!canUpdateService}
+                      aria-haspopup="menu"
+                      aria-expanded={Boolean(addMenu)}
+                      aria-label={t("serviceDetail.addItem")}
+                      className="h-10 min-h-10 min-w-10 justify-center px-0 sm:min-w-0 sm:px-3"
+                      icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                      onClick={(clickEvent) => {
+                        const rect = clickEvent.currentTarget.getBoundingClientRect();
+                        setAddMenu((current) =>
+                          current
+                            ? null
+                            : { afterId: selectedId, x: rect.right - 240, y: rect.bottom + 4 },
+                        );
+                      }}
+                    >
+                      <span className="hidden sm:inline">{t("serviceDetail.addItem")}</span>
+                    </Button>
+                    {orgSettings.services.showNotes && (
+                      <button
+                        type="button"
+                        onClick={() => setNotesOpen((current) => !current)}
+                        aria-label={t("serviceDetail.serviceNotes")}
+                        aria-expanded={notesOpen}
+                        className="inline-flex h-10 min-h-10 min-w-10 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text sm:hidden"
+                      >
+                        <StickyNote className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInspectorOpen((current) => {
+                          const next = !current;
+                          if (next && !isWide) setLibraryOpen(false);
+                          return next;
+                        });
+                      }}
+                      aria-pressed={inspectorOpen}
+                      aria-label={
+                        inspectorOpen
+                          ? t("serviceDetail.closeInspector")
+                          : t("serviceDetail.openInspector")
+                      }
+                      title={
+                        inspectorOpen
+                          ? t("serviceDetail.closeInspector")
+                          : t("serviceDetail.openInspector")
+                      }
+                      className={`hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex ${
+                        inspectorOpen
+                          ? "bg-m3-primary/10 text-m3-primary"
+                          : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+                      }`}
+                    >
+                      <PanelRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+
+                {orgSettings.services.showNotes && (
+                  <div className="shrink-0 border-b border-m3-border bg-m3-card">
+                    <button
+                      type="button"
+                      onClick={() => setNotesOpen((current) => !current)}
+                      aria-expanded={notesOpen}
+                      className="hidden w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-m3-hover/60 sm:flex"
+                    >
+                      <StickyNote
+                        className="h-3.5 w-3.5 shrink-0 text-m3-secondary"
+                        aria-hidden="true"
                       />
-                      <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <p className="text-caption">{t("serviceDetail.serviceNotesHint")}</p>
-                        {!orgSettings.services.autoSave && (
-                          <Button size="sm" variant="outline" onClick={() => void handleSaveAll()}>
-                            {t("common.save")}
-                          </Button>
-                        )}
+                      <span className="text-xs font-semibold text-m3-text">
+                        {t("serviceDetail.serviceNotes")}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-xs text-m3-secondary">
+                        {generalNotes ? generalNotes : t("serviceDetailPage.noGeneralNotes")}
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 shrink-0 text-m3-secondary transition-transform ${notesOpen ? "rotate-180" : ""}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    {notesOpen && (
+                      <div className="hidden border-t border-m3-border/60 px-3 py-2 sm:block">
+                        <textarea
+                          rows={3}
+                          value={generalNotes}
+                          onChange={(changeEvent) => setGeneralNotes(changeEvent.target.value)}
+                          onFocus={() => setIsEditingGeneralNotes(true)}
+                          onBlur={() => setIsEditingGeneralNotes(false)}
+                          placeholder={t("serviceDetailPage.generalNotesPlaceholder")}
+                          disabled={!canUpdateService}
+                          className="w-full resize-y rounded-md border border-m3-border bg-m3-card px-2.5 py-2 text-xs text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
+                        />
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <p className="text-caption">{t("serviceDetail.serviceNotesHint")}</p>
+                          {!orgSettings.services.autoSave && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void handleSaveAll()}
+                            >
+                              {t("common.save")}
+                            </Button>
+                          )}
+                        </div>
                       </div>
+                    )}
+                  </div>
+                )}
+                {orgSettings.services.showNotes && notesOpen && (
+                  <div className="shrink-0 border-b border-m3-border bg-m3-card px-3 py-2 sm:hidden">
+                    <textarea
+                      rows={3}
+                      value={generalNotes}
+                      onChange={(changeEvent) => setGeneralNotes(changeEvent.target.value)}
+                      onFocus={() => setIsEditingGeneralNotes(true)}
+                      onBlur={() => setIsEditingGeneralNotes(false)}
+                      placeholder={t("serviceDetailPage.generalNotesPlaceholder")}
+                      disabled={!canUpdateService}
+                      className="w-full resize-y rounded-md border border-m3-border bg-m3-card px-2.5 py-2 text-sm text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
+                    />
+                    {!orgSettings.services.autoSave && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-2"
+                        onClick={() => void handleSaveAll()}
+                      >
+                        {t("common.save")}
+                      </Button>
+                    )}
+                  </div>
+                )}
+
+                <div
+                  ref={dropContainerRef}
+                  className={`custom-scrollbar flex min-h-0 flex-1 basis-0 flex-col gap-2 overflow-y-auto overscroll-contain p-2 transition-colors sm:p-3 ${
+                    isDropTargetActive ? "bg-m3-primary/5 ring-2 ring-inset ring-m3-primary/20" : ""
+                  }`}
+                >
+                  {elements.length === 0 ? (
+                    <EmptyState
+                      icon={<Music className="h-6 w-6" aria-hidden="true" />}
+                      title={t("serviceDetailPage.emptyOutlineTitle")}
+                      description={t("serviceDetailPage.emptyOutlineDesc")}
+                      actionLabel={
+                        canUpdateService ? t("serviceDetailPage.viewLibrary") : undefined
+                      }
+                      onAction={canUpdateService ? handleOpenLibrary : undefined}
+                      className="my-0"
+                    />
+                  ) : (
+                    <div className="flex shrink-0 flex-col overflow-hidden rounded-lg border border-m3-border bg-m3-card">
+                      {elements.map((element, index) => (
+                        <React.Fragment key={element.id}>
+                          <OrderRow
+                            element={element}
+                            index={index}
+                            total={elements.length}
+                            selected={selectedElement?.id === element.id}
+                            songMeta={
+                              element.type === "song" && element.songId
+                                ? {
+                                    artist: element.content,
+                                    ...songMetaById.get(element.songId),
+                                  }
+                                : undefined
+                            }
+                            songMissing={
+                              element.type === "song" &&
+                              Boolean(element.songId) &&
+                              !songById.has(element.songId as string)
+                            }
+                            canEdit={canUpdateService}
+                            onSelect={() => toggleInspectorFor(element.id)}
+                            onMove={(direction) => void handleMoveElement(element.id, direction)}
+                            onInsertAfter={(position) =>
+                              setAddMenu({ afterId: element.id, ...position })
+                            }
+                            onRemove={() => void handleRemoveElement(element.id)}
+                            onRestoreSong={restoreSong}
+                            onAnnounceMove={(position) =>
+                              setAnnouncement(
+                                t("serviceDetail.movedAnnouncement", {
+                                  position,
+                                  total: elements.length,
+                                }),
+                              )
+                            }
+                          />
+                        </React.Fragment>
+                      ))}
                     </div>
                   )}
                 </div>
-              )}
+              </main>
 
-              <div
-                ref={dropContainerRef}
-                className={`custom-scrollbar flex min-h-0 flex-1 basis-0 flex-col gap-2 overflow-y-auto overscroll-contain p-2 transition-colors sm:p-3 ${
-                  isDropTargetActive ? "bg-m3-primary/5 ring-2 ring-inset ring-m3-primary/20" : ""
+              <aside
+                aria-label={t("serviceDetail.inspector")}
+                aria-hidden={!inspectorOpen}
+                inert={!inspectorOpen}
+                className={`shrink-0 overflow-hidden bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out ${
+                  isWide
+                    ? inspectorOpen
+                      ? "relative w-96 border-l border-m3-border opacity-100 2xl:w-[27rem]"
+                      : "pointer-events-none relative w-0 border-l-0 opacity-0"
+                    : `absolute inset-0 z-30 shadow-lg ${
+                        inspectorOpen
+                          ? "translate-x-0 opacity-100"
+                          : "pointer-events-none translate-x-full opacity-0"
+                      }`
                 }`}
               >
-                {elements.length === 0 ? (
-                  <EmptyState
-                    icon={<Music className="h-6 w-6" aria-hidden="true" />}
-                    title={t("serviceDetailPage.emptyOutlineTitle")}
-                    description={t("serviceDetailPage.emptyOutlineDesc")}
-                    actionLabel={canUpdateService ? t("serviceDetailPage.viewLibrary") : undefined}
-                    onAction={canUpdateService ? handleOpenLibrary : undefined}
-                    className="my-0"
+                <div className="flex h-full w-full flex-col xl:w-96 2xl:w-[27rem]">
+                  <ServiceItemInspector
+                    element={selectedElement}
+                    index={
+                      selectedId ? elements.findIndex((element) => element.id === selectedId) : null
+                    }
+                    canEdit={canUpdateService}
+                    songMeta={
+                      selectedElement?.type === "song" && selectedElement.songId
+                        ? {
+                            artist: selectedElement.content,
+                            ...songMetaById.get(selectedElement.songId),
+                          }
+                        : undefined
+                    }
+                    sessionToken={inspectorSession.token}
+                    startInEdit={inspectorSession.startInEdit}
+                    onClose={() => setInspectorOpen(false)}
+                    onSave={handlePatchElement}
                   />
-                ) : (
-                  <div className="flex shrink-0 flex-col overflow-hidden rounded-lg border border-m3-border bg-m3-card">
-                    {elements.map((element, index) => (
-                      <React.Fragment key={element.id}>
-                        <OrderRow
-                          element={element}
-                          index={index}
-                          total={elements.length}
-                          selected={selectedElement?.id === element.id}
-                          songMeta={
-                            element.type === "song" && element.songId
-                              ? {
-                                  artist: element.content,
-                                  ...songMetaById.get(element.songId),
-                                }
-                              : undefined
-                          }
-                          songMissing={
-                            element.type === "song" &&
-                            Boolean(element.songId) &&
-                            !songById.has(element.songId as string)
-                          }
-                          canEdit={canUpdateService}
-                          onSelect={() => toggleInspectorFor(element.id)}
-                          onMove={(direction) => void handleMoveElement(element.id, direction)}
-                          onInsertAfter={(position) =>
-                            setAddMenu({ afterId: element.id, ...position })
-                          }
-                          onRemove={() => void handleRemoveElement(element.id)}
-                          onRestoreSong={restoreSong}
-                          onAnnounceMove={(position) =>
-                            setAnnouncement(
-                              t("serviceDetail.movedAnnouncement", {
-                                position,
-                                total: elements.length,
-                              }),
-                            )
-                          }
-                        />
-                      </React.Fragment>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </main>
-
-            <aside
-              aria-label={t("serviceDetail.inspector")}
-              aria-hidden={!inspectorOpen}
-              inert={!inspectorOpen}
-              className={`shrink-0 overflow-hidden bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out ${
-                isWide
-                  ? inspectorOpen
-                    ? "relative w-96 border-l border-m3-border opacity-100 2xl:w-[27rem]"
-                    : "pointer-events-none relative w-0 border-l-0 opacity-0"
-                  : `absolute inset-0 z-30 shadow-lg ${
-                      inspectorOpen
-                        ? "translate-x-0 opacity-100"
-                        : "pointer-events-none translate-x-full opacity-0"
-                    }`
-              }`}
-            >
-              <div className="flex h-full w-full flex-col xl:w-96 2xl:w-[27rem]">
-                <ServiceItemInspector
-                  element={selectedElement}
-                  index={
-                    selectedId ? elements.findIndex((element) => element.id === selectedId) : null
-                  }
-                  canEdit={canUpdateService}
-                  songMeta={
-                    selectedElement?.type === "song" && selectedElement.songId
-                      ? {
-                          artist: selectedElement.content,
-                          ...songMetaById.get(selectedElement.songId),
-                        }
-                      : undefined
-                  }
-                  sessionToken={inspectorSession.token}
-                  startInEdit={inspectorSession.startInEdit}
-                  onClose={() => setInspectorOpen(false)}
-                  onSave={handlePatchElement}
-                />
-              </div>
-            </aside>
+                </div>
+              </aside>
+            </div>
           </div>
         ))}
 
@@ -2179,7 +2516,17 @@ export const ServiceDetailPage: React.FC = () => {
         <EditAssigneesModal
           isOpen={Boolean(editingAssigneesFor)}
           onClose={() => setEditingAssigneesFor(null)}
+          definitionId={editingAssigneesResponsibility.definitionId}
           categoryLabel={categoriesById[editingAssigneesResponsibility.definitionId]?.label ?? ""}
+          exclusiveConflictLabels={(definitionId, memberIds) =>
+            resolveExclusiveConflictLabels(
+              linkedEvent
+                ? agenda.getAssignmentConflicts(linkedEvent.id, definitionId, memberIds)
+                : [],
+              categoriesById,
+              t("agenda.responsibility"),
+            )
+          }
           eligibleMemberIds={getEligibleResponsibilityMemberIds(
             categoriesById[editingAssigneesResponsibility.definitionId] ?? {
               memberIds: [],

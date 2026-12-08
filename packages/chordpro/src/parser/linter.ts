@@ -32,14 +32,6 @@ const BLOCK_START_ALIASES: Record<string, string> = {
   start_of_grid: "grid",
   sop: "part",
   start_of_part: "part",
-  sol: "lead",
-  start_of_lead: "lead",
-  sor: "refrain",
-  start_of_refrain: "refrain",
-  som: "middle",
-  start_of_middle: "middle",
-  soe: "outro",
-  start_of_outro: "outro",
   sov_ver: "version",
   start_of_version: "version",
 };
@@ -57,28 +49,11 @@ const BLOCK_END_ALIASES: Record<string, string> = {
   end_of_grid: "grid",
   eop: "part",
   end_of_part: "part",
-  eol: "lead",
-  end_of_lead: "lead",
-  eor: "refrain",
-  end_of_refrain: "refrain",
-  eom: "middle",
-  end_of_middle: "middle",
-  eoe: "outro",
-  end_of_outro: "outro",
   eov_ver: "version",
   end_of_version: "version",
 };
 
-const MAJOR_SECTIONS = new Set([
-  "verse",
-  "chorus",
-  "bridge",
-  "version",
-  "part",
-  "refrain",
-  "lead",
-  "outro",
-]);
+const MAJOR_SECTIONS = new Set(["verse", "chorus", "bridge", "version", "part"]);
 
 const TEXT_METADATA_DIRECTIVES = new Set([
   "title",
@@ -330,6 +305,7 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
   const lines = content.split(/\r?\n/);
   const diagnostics: ChordProDiagnostic[] = [];
   const blockStack: { name: string; line: number; rawName: string }[] = [];
+  const chorusScopes: boolean[] = [];
   let inTab = false;
   let seenChorus = false;
 
@@ -338,6 +314,14 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
     const trimmed = line.trim();
 
     if (trimmed === "") continue;
+
+    if (inTab) {
+      const tabName =
+        trimmed.startsWith("{") && trimmed.endsWith("}")
+          ? trimmed.slice(1, -1).trim().split(":")[0].trim().toLowerCase()
+          : "";
+      if (tabName !== "end_of_tab" && tabName !== "eot") continue;
+    }
 
     if (trimmed.startsWith("{")) {
       if (!trimmed.endsWith("}")) {
@@ -397,10 +381,6 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
         }
       }
 
-      if (lowerName === "start_of_version" || lowerName === "sov_ver") {
-        seenChorus = false;
-      }
-
       if (lowerName === "chorus" || lowerName === "ch") {
         if (!seenChorus) {
           diagnostics.push({
@@ -420,7 +400,29 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
         if (blockStartName === "tab") inTab = true;
 
         const top = blockStack[blockStack.length - 1];
-        if (top && MAJOR_SECTIONS.has(blockStartName) && MAJOR_SECTIONS.has(top.name)) {
+        const insideVersion = blockStack.some((block) => block.name === "version");
+
+        if (blockStartName === "version") {
+          if (insideVersion) {
+            diagnostics.push({
+              line: i,
+              ...wholeDirectiveRange,
+              severity: "error",
+              message: msg.nestedVersionBlock,
+              code: "nested-version-block",
+            });
+          }
+          chorusScopes.push(seenChorus);
+          seenChorus = false;
+        }
+
+        if (
+          top &&
+          !insideVersion &&
+          blockStartName !== "version" &&
+          MAJOR_SECTIONS.has(blockStartName) &&
+          MAJOR_SECTIONS.has(top.name)
+        ) {
           diagnostics.push({
             line: i,
             ...wholeDirectiveRange,
@@ -438,6 +440,32 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
       if (blockEndName !== null) {
         if (blockEndName === "tab") inTab = false;
         const top = blockStack[blockStack.length - 1];
+
+        if (blockEndName === "version") {
+          let versionIdx = -1;
+          for (let s = blockStack.length - 1; s >= 0; s--) {
+            if (blockStack[s].name === "version") {
+              versionIdx = s;
+              break;
+            }
+          }
+          if (versionIdx === -1) {
+            diagnostics.push({
+              line: i,
+              ...wholeDirectiveRange,
+              severity: "warning",
+              message: msg.unmatchedBlockEnd(rawName, blockEndName),
+              code: "unmatched-block-end",
+            });
+          } else {
+            if (blockStack.slice(versionIdx).some((block) => block.name === "tab")) {
+              inTab = false;
+            }
+            blockStack.length = versionIdx;
+            if (chorusScopes.length > 0) seenChorus = chorusScopes.pop()!;
+          }
+          continue;
+        }
 
         if (!top) {
           diagnostics.push({
@@ -688,7 +716,12 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
         continue;
       }
 
-      if (lowerName === "keyshift" || lowerName === "key_shift" || lowerName === "ks") {
+      if (
+        lowerName === "keyshift" ||
+        lowerName === "key_shift" ||
+        lowerName === "ks" ||
+        lowerName === "transpose"
+      ) {
         if (!value) {
           diagnostics.push({
             line: i,

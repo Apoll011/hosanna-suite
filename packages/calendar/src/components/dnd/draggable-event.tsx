@@ -5,6 +5,7 @@ import { useDrag } from "react-dnd";
 import { useRef, useEffect } from "react";
 import { getEmptyImage } from "react-dnd-html5-backend";
 
+import { useCalendar } from "../../contexts/calendar-context";
 import { cn } from "../../lib/cn";
 
 import type { AgendaEvent } from "../../interfaces";
@@ -19,6 +20,7 @@ interface DraggableEventProps {
 }
 
 export function DraggableEvent({ event, children }: DraggableEventProps) {
+  const { canUpdate } = useCalendar();
   const ref = useRef<HTMLDivElement>(null);
 
   const [{ isDragging }, drag, preview] = useDrag(() => ({
@@ -35,6 +37,8 @@ export function DraggableEvent({ event, children }: DraggableEventProps) {
   useEffect(() => {
     preview(getEmptyImage(), { captureDraggingState: true });
   }, [preview]);
+
+  if (!canUpdate) return <>{children}</>;
 
   drag(ref);
 

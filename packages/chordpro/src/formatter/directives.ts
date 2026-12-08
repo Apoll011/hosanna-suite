@@ -30,10 +30,13 @@ const DIRECTIVE_ALIAS_MAP: Record<string, string> = {
   time_signature: "time",
   timesignature: "time",
   original_key: "original_key",
+  sop: "start_of_part",
+  eop: "end_of_part",
   sov_ver: "start_of_version",
   eov_ver: "end_of_version",
   key_shift: "keyshift",
   ks: "keyshift",
+  transpose: "keyshift",
 };
 
 /** Known standard directive names (canonical). Used for unknown-directive warnings. */

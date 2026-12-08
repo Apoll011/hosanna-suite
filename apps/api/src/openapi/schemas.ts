@@ -210,6 +210,10 @@ export const ResponsibilityDefinitionSchema = z
       })
       .default({ version: 1, rules: [] })
       .describe("Ordered event-matching assignment rules"),
+    incompatibleDefinitionIds: z
+      .array(z.string().uuid())
+      .default([])
+      .describe("Responsibilities that must not share a person with this one"),
     archivedAt: z.string().datetime().nullable().describe("Archive timestamp, null when active"),
     createdAt: z.string().datetime(),
     updatedAt: z.string().datetime(),

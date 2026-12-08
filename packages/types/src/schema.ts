@@ -536,6 +536,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/agenda-events/mine": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List my agenda events
+     * @description Retrieve only events where the authenticated member is assigned, with responsibilities scoped to their own assignments.
+     */
+    get: operations["listMyAgendaEvents"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/agenda-events/{id}": {
     parameters: {
       query?: never;
@@ -550,6 +570,40 @@ export interface paths {
     get: operations["getAgendaEvent"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assignment-requests": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List assignment requests */
+    get: operations["listAssignmentRequests"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/assignment-requests/{eventId}/{responsibilityId}/respond": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Respond to an assignment request */
+    post: operations["respondToAssignmentRequest"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1618,6 +1672,11 @@ export interface components {
           [key: string]: unknown;
         }[];
       };
+      /**
+       * @description Responsibilities that must not share a person with this one
+       * @default []
+       */
+      incompatibleDefinitionIds: string[];
       /** @description Archive timestamp, null when active */
       archivedAt: string | null;
       /** Format: date-time */
@@ -2118,8 +2177,16 @@ export interface operations {
         };
         content: {
           "application/json": {
-            /** @description Count of purged items */
-            purged?: number;
+            /** @description Rows permanently deleted per collection */
+            purged?: {
+              songs?: number;
+              folders?: number;
+              collections?: number;
+              services?: number;
+              agendaEvents?: number;
+              availabilityBlockouts?: number;
+              reminderDispatches?: number;
+            };
           };
         };
       };
@@ -2141,8 +2208,16 @@ export interface operations {
         };
         content: {
           "application/json": {
-            /** @description Count of purged items */
-            purged?: number;
+            /** @description Rows permanently deleted per collection */
+            purged?: {
+              songs?: number;
+              folders?: number;
+              collections?: number;
+              services?: number;
+              agendaEvents?: number;
+              availabilityBlockouts?: number;
+              reminderDispatches?: number;
+            };
           };
         };
       };
@@ -2989,6 +3064,33 @@ export interface operations {
       };
     };
   };
+  listMyAgendaEvents: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            memberId: string;
+            events: components["schemas"]["AgendaEvent"][];
+          };
+        };
+      };
+    };
+  };
   getAgendaEvent: {
     parameters: {
       query?: never;
@@ -3007,6 +3109,56 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AgendaEvent"];
+        };
+      };
+    };
+  };
+  listAssignmentRequests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>[];
+        };
+      };
+    };
+  };
+  respondToAssignmentRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        eventId: string;
+        responsibilityId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          responseStatus: "accepted" | "declined";
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
         };
       };
     };
@@ -3096,6 +3248,8 @@ export interface operations {
               };
             }[];
           };
+          /** @default [] */
+          incompatibleDefinitionIds?: string[];
         };
       };
     };
@@ -3196,6 +3350,7 @@ export interface operations {
               };
             }[];
           };
+          incompatibleDefinitionIds?: string[];
           archived?: boolean;
         };
       };

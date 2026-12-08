@@ -258,7 +258,7 @@ export const AvailabilityPage: React.FC = () => {
   const today = todayKey();
 
   return (
-    <div className="flex w-full flex-1 flex-col gap-6 overflow-y-auto p-4 sm:p-8">
+    <div className="flex w-full flex-1 flex-col gap-3 overflow-y-auto p-2 sm:gap-6 sm:p-8">
       <PageHeader
         title={t("availability.title")}
         description={t("availability.subtitle")}
@@ -270,13 +270,13 @@ export const AvailabilityPage: React.FC = () => {
               options={memberOptions}
               selected={activeMemberId ?? "all"}
               onChange={selectMember}
-              className="min-w-48"
+              className="min-w-0 sm:min-w-48"
             />
           ) : null
         }
       />
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <AvailabilityMonthCalendar
             month={viewMonth}
@@ -367,15 +367,15 @@ export const AvailabilityPage: React.FC = () => {
           ) : null}
 
           <Surface className="min-h-0 flex-1" padding="sm">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-m3-text">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <h3 className="truncate text-sm font-semibold text-m3-text">
                   {activeMemberId ? memberName(activeMemberId) : t("availability.allMembers")}
                 </h3>
                 <p className="text-caption mt-0.5">{t("availability.periodsHint")}</p>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-(--radius-pill) bg-m3-danger/10 px-2 py-1 text-[10px] font-semibold text-m3-danger">
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-pill) bg-m3-danger/10 px-2 py-1 text-[10px] font-semibold text-m3-danger">
                   {tc("availability.blockedCount", monthBlockouts.length)}
                 </span>
                 {canEditMember ? (
@@ -385,8 +385,10 @@ export const AvailabilityPage: React.FC = () => {
                     icon={<Plus className="h-3.5 w-3.5" />}
                     onClick={() => openEditor(null)}
                     aria-label={t("availability.addBlockout")}
+                    title={t("availability.addBlockout")}
+                    className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:px-0"
                   >
-                    {t("availability.addBlockout")}
+                    <span className="hidden sm:inline">{t("availability.addBlockout")}</span>
                   </Button>
                 ) : null}
               </div>

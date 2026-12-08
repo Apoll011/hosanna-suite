@@ -102,14 +102,24 @@ export function mergeAssigneeNotificationState(
   previous: ResponsibilityAssignee[],
   incoming: ResponsibilityAssignee[],
 ): ResponsibilityAssignee[] {
-  const stateByKey = new Map(
-    previous.map((assignee) => [assigneeKey(assignee), assignee.notified]),
-  );
+  const previousByKey = new Map(previous.map((assignee) => [assigneeKey(assignee), assignee]));
   return incoming.map((assignee) => {
-    const notified = stateByKey.get(assigneeKey(assignee));
-    if (notified === undefined) {
-      return assignee.notified === undefined ? { ...assignee, notified: false } : assignee;
-    }
-    return assignee.notified === notified ? assignee : { ...assignee, notified };
+    const prior = previousByKey.get(assigneeKey(assignee));
+    const notified = prior?.notified;
+    const merged =
+      notified === undefined
+        ? assignee.notified === undefined
+          ? { ...assignee, notified: false }
+          : assignee
+        : assignee.notified === notified
+          ? assignee
+          : { ...assignee, notified };
+    if (prior?.type !== "member" || merged.type !== "member") return merged;
+    return {
+      ...merged,
+      responseStatus: merged.responseStatus ?? prior.responseStatus,
+      responseAt: merged.responseAt ?? prior.responseAt,
+      assignedByUserId: merged.assignedByUserId ?? prior.assignedByUserId,
+    };
   });
 }

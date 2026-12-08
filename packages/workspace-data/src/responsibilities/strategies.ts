@@ -4,6 +4,7 @@ import type {
   ResponsibilityAssignmentRule,
   DelegationStrategyId,
   ResponsibilityAssignment,
+  ResponsibilityConflict,
   ResponsibilityDefinition,
   ResponsibilityRuleSet,
 } from "../types";
@@ -40,6 +41,7 @@ export interface StrategyContext {
   event: ResponsibilityStrategyEvent;
   history: ResponsibilityHistoryEntry[];
   unavailableMemberIds: string[];
+  excludedMemberIds?: string[];
 }
 
 export interface StrategyResult {
@@ -143,16 +145,39 @@ const manualStrategy: DelegationStrategy = {
   resolve: () => ({ memberIds: [], reason: "manual" }),
 };
 
+function exclusionReason(
+  pool: ResolvedPool,
+  unavailableMemberIds: string[],
+  excludedMemberIds: string[],
+): "all_excluded" | "all_unavailable" {
+  const unavailable = new Set(unavailableMemberIds);
+  const excluded = new Set(excludedMemberIds);
+  const exclusionIsSoleBlocker =
+    pool.members.some(
+      (member) => !unavailable.has(member.memberId) && excluded.has(member.memberId),
+    ) &&
+    pool.members.every(
+      (member) => !unavailable.has(member.memberId) || excluded.has(member.memberId),
+    );
+  return exclusionIsSoleBlocker ? "all_excluded" : "all_unavailable";
+}
+
 const allStrategy: DelegationStrategy = {
   id: "all",
   labelKey: "responsibility.strategy.all",
-  resolve: ({ pool, unavailableMemberIds }) => {
+  resolve: ({ pool, unavailableMemberIds, excludedMemberIds }) => {
     if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
     const unavailable = new Set(unavailableMemberIds);
+    const excluded = new Set(excludedMemberIds ?? []);
     const memberIds = pool.members
       .map((member) => member.memberId)
-      .filter((memberId) => !unavailable.has(memberId));
-    if (memberIds.length === 0) return { memberIds: [], reason: "all_unavailable" };
+      .filter((memberId) => !unavailable.has(memberId) && !excluded.has(memberId));
+    if (memberIds.length === 0) {
+      return {
+        memberIds: [],
+        reason: exclusionReason(pool, unavailableMemberIds, excludedMemberIds ?? []),
+      };
+    }
     return { memberIds, reason: "all" };
   },
 };
@@ -160,14 +185,20 @@ const allStrategy: DelegationStrategy = {
 const rotateStrategy: DelegationStrategy = {
   id: "rotate",
   labelKey: "responsibility.strategy.rotate",
-  resolve: ({ definition, pool, history, unavailableMemberIds }) => {
+  resolve: ({ definition, pool, history, unavailableMemberIds, excludedMemberIds }) => {
     if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
 
     const unavailable = new Set(unavailableMemberIds);
+    const excluded = new Set(excludedMemberIds ?? []);
     const available = pool.members
       .map((member) => member.memberId)
-      .filter((memberId) => !unavailable.has(memberId));
-    if (available.length === 0) return { memberIds: [], reason: "all_unavailable" };
+      .filter((memberId) => !unavailable.has(memberId) && !excluded.has(memberId));
+    if (available.length === 0) {
+      return {
+        memberIds: [],
+        reason: exclusionReason(pool, unavailableMemberIds, excludedMemberIds ?? []),
+      };
+    }
 
     const rawCount = definition.strategyConfig?.count;
     const requested = typeof rawCount === "number" && Number.isFinite(rawCount) ? rawCount : 1;
@@ -219,7 +250,7 @@ const rotateStrategy: DelegationStrategy = {
 const fixedStrategy: DelegationStrategy = {
   id: "fixed",
   labelKey: "responsibility.strategy.fixed",
-  resolve: ({ definition, pool, unavailableMemberIds }) => {
+  resolve: ({ definition, pool, unavailableMemberIds, excludedMemberIds }) => {
     const memberId = definition.strategyConfig.memberId;
     if (typeof memberId !== "string" || !memberId) {
       return { memberIds: [], reason: "fixed_member_missing" };
@@ -229,6 +260,9 @@ const fixedStrategy: DelegationStrategy = {
     }
     if (unavailableMemberIds.includes(memberId)) {
       return { memberIds: [], reason: "fixed_member_unavailable" };
+    }
+    if (excludedMemberIds?.includes(memberId)) {
+      return { memberIds: [], reason: "fixed_member_excluded" };
     }
     return { memberIds: [memberId], reason: "fixed" };
   },
@@ -258,13 +292,14 @@ function periodIndex(eventDate: string, anchorDate: string, period: unknown, int
 const periodRotateStrategy: DelegationStrategy = {
   id: "periodRotate",
   labelKey: "responsibility.strategy.periodRotate",
-  resolve: ({ definition, pool, event, unavailableMemberIds }) => {
+  resolve: ({ definition, pool, event, unavailableMemberIds, excludedMemberIds }) => {
     if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
     const config = definition.strategyConfig;
     const anchorDate = typeof config.anchorDate === "string" ? config.anchorDate : "";
     const index = periodIndex(event.date, anchorDate, config.period, config.interval);
     if (index === null) return { memberIds: [], reason: "invalid_period" };
     const unavailable = new Set(unavailableMemberIds);
+    const excluded = new Set(excludedMemberIds ?? []);
     const eligible = new Set(pool.members.map((member) => member.memberId));
     const configuredSequence = Array.isArray(config.sequence)
       ? config.sequence.filter(
@@ -276,11 +311,31 @@ const periodRotateStrategy: DelegationStrategy = {
         ? [...new Set(configuredSequence)]
         : [...eligible].sort((a, b) => a.localeCompare(b));
     if (sequence.length === 0) return { memberIds: [], reason: "empty_pool" };
-    const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
-    if (unavailable.has(memberId)) {
-      return { memberIds: [], reason: "period_member_unavailable" };
+    const start = ((index % sequence.length) + sequence.length) % sequence.length;
+    const anchored = sequence[start]!;
+    if (!unavailable.has(anchored) && !excluded.has(anchored)) {
+      return { memberIds: [anchored], reason: "period_rotate" };
     }
-    return { memberIds: [memberId], reason: "period_rotate" };
+    if (config.skipUnavailable !== true) {
+      return {
+        memberIds: [],
+        reason: unavailable.has(anchored) ? "period_member_unavailable" : "period_member_excluded",
+      };
+    }
+    for (let offset = 1; offset < sequence.length; offset += 1) {
+      const candidate = sequence[(start + offset) % sequence.length]!;
+      if (!unavailable.has(candidate) && !excluded.has(candidate)) {
+        return { memberIds: [candidate], reason: "period_rotate_skipped" };
+      }
+    }
+    return {
+      memberIds: [],
+      reason: exclusionReason(
+        { ...pool, members: sequence.map((memberId) => ({ memberId, teamIds: [] })) },
+        unavailableMemberIds,
+        excludedMemberIds ?? [],
+      ),
+    };
   },
 };
 
@@ -334,6 +389,7 @@ export function suggestAssignment(input: {
   event: ResponsibilityStrategyEvent;
   history: ResponsibilityHistoryEntry[];
   unavailableMemberIds?: string[];
+  excludedMemberIds?: string[];
   resolveRulePool?: (rule: ResponsibilityAssignmentRule) => ResolvedPool;
 }): ResolvedAssignmentSuggestion {
   const rule = findMatchingAssignmentRule(input.definition.assignmentRules, input.event);
@@ -354,6 +410,7 @@ export function suggestAssignment(input: {
     event: input.event,
     history: input.history,
     unavailableMemberIds: input.unavailableMemberIds ?? [],
+    excludedMemberIds: input.excludedMemberIds ?? [],
   });
   const avoidTogether = Array.isArray(strategyConfig.avoidTogether)
     ? strategyConfig.avoidTogether.filter(
@@ -443,28 +500,26 @@ export function findAssignmentConflicts(
   targetEventId: string,
   memberIds: string[],
   targetDefinitionId?: string,
-): Array<{ memberId: string; eventId: string; eventTitle: string; definitionId: string }> {
+  options: { exclusiveDefinitionIds?: string[] } = {},
+): ResponsibilityConflict[] {
   const target = events.find((event) => event.id === targetEventId);
   if (!target || memberIds.length === 0) return [];
   const targetStart = new Date(`${target.date}T${target.time}`).getTime();
   const targetEnd = targetStart + target.durationMinutes * 60_000;
   const selected = new Set(memberIds);
-  const conflicts: Array<{
-    memberId: string;
-    eventId: string;
-    eventTitle: string;
-    definitionId: string;
-  }> = [];
+  const exclusive = new Set(options.exclusiveDefinitionIds ?? []);
+  const conflicts: ResponsibilityConflict[] = [];
 
   for (const event of events) {
     if (event.date !== target.date) continue;
+    const sameEvent = event.id === targetEventId;
     const start = new Date(`${event.date}T${event.time}`).getTime();
     const end = start + event.durationMinutes * 60_000;
-    if (start >= targetEnd || end <= targetStart) continue;
+    if (!sameEvent && (start >= targetEnd || end <= targetStart)) continue;
 
     for (const responsibility of event.responsibilities) {
-      if (event.id === targetEventId && responsibility.definitionId === targetDefinitionId)
-        continue;
+      if (sameEvent && responsibility.definitionId === targetDefinitionId) continue;
+      if (sameEvent && !exclusive.has(responsibility.definitionId)) continue;
       for (const assignee of responsibility.assignees) {
         if (assignee.type === "member" && selected.has(assignee.memberId)) {
           conflicts.push({
@@ -472,10 +527,28 @@ export function findAssignmentConflicts(
             eventId: event.id,
             eventTitle: event.title,
             definitionId: responsibility.definitionId,
+            reason: sameEvent ? "exclusive" : "overlap",
           });
         }
       }
     }
   }
   return conflicts;
+}
+
+export function exclusiveMemberIdsForEvent(
+  event: { responsibilities: ResponsibilityAssignment[] },
+  definition: { id: string; incompatibleDefinitionIds?: string[] },
+): string[] {
+  const partners = new Set(definition.incompatibleDefinitionIds ?? []);
+  if (partners.size === 0) return [];
+  const memberIds = new Set<string>();
+  for (const assignment of event.responsibilities) {
+    if (assignment.definitionId === definition.id) continue;
+    if (!partners.has(assignment.definitionId)) continue;
+    for (const assignee of assignment.assignees) {
+      if (assignee.type === "member") memberIds.add(assignee.memberId);
+    }
+  }
+  return [...memberIds];
 }

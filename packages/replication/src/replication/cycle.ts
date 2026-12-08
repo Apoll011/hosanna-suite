@@ -42,6 +42,11 @@ export async function replicateCollection<T extends SyncableDoc & Record<string,
   storage: ReplicationStorage,
   forceFullPull = false,
   shouldAbort: () => boolean = () => false,
+  onConflict?: (ctx: {
+    collection: string;
+    local: SyncableDoc;
+    server: SyncableDoc;
+  }) => void | Promise<void>,
 ): Promise<void> {
   if (shouldAbort()) return;
 
@@ -88,6 +93,7 @@ export async function replicateCollection<T extends SyncableDoc & Record<string,
           toPush,
           localFields,
           shouldAbort,
+          onConflict,
         )) || cacheDirty;
     }
   }
@@ -121,6 +127,11 @@ async function pushPendingChanges<T extends SyncableDoc & Record<string, unknown
   toPush: T[],
   localFields: ReadonlySet<string>,
   shouldAbort: () => boolean,
+  onConflict?: (ctx: {
+    collection: string;
+    local: SyncableDoc;
+    server: SyncableDoc;
+  }) => void | Promise<void>,
 ): Promise<boolean> {
   let cacheDirty = false;
   const pushedFull = new Map<string, T & { _deleted: boolean }>();
@@ -172,6 +183,13 @@ async function pushPendingChanges<T extends SyncableDoc & Record<string, unknown
     const live: (T & { _deleted: boolean })[] = [];
     const deletedIds: string[] = [];
     for (const serverDoc of realConflicts) {
+      const localDoc = pushedFull.get(serverDoc.id);
+      if (onConflict && localDoc) {
+        await onConflict({ collection: collectionName, local: localDoc, server: serverDoc });
+        serverCache.set(serverDoc.id, serverDoc);
+        cacheDirty = true;
+        continue;
+      }
       if (serverDoc._deleted) {
         serverCache.delete(serverDoc.id);
         deletedIds.push(serverDoc.id);
@@ -225,6 +243,11 @@ export async function runSyncCycle(
   storage: ReplicationStorage,
   forceFullPull: boolean,
   shouldAbort: () => boolean,
+  onConflict?: (ctx: {
+    collection: string;
+    local: SyncableDoc;
+    server: SyncableDoc;
+  }) => void | Promise<void>,
 ): Promise<void> {
   const waves = groupCollectionsByWave(collections);
 
@@ -237,7 +260,15 @@ export async function runSyncCycle(
           console.warn(`[replication] collection "${cfg.name}" missing on db — skipping`);
           return Promise.resolve();
         }
-        return replicateCollection(collection, cfg, http, storage, forceFullPull, shouldAbort);
+        return replicateCollection(
+          collection,
+          cfg,
+          http,
+          storage,
+          forceFullPull,
+          shouldAbort,
+          onConflict,
+        );
       }),
     );
   }

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  exclusiveMemberIdsForEvent,
   findAssignmentConflicts,
   resolvePool,
   suggestAssignment,
@@ -426,7 +427,37 @@ describe("responsibility strategies", () => {
     assert.equal(result.reason, "empty_pool");
   });
 
-  it("finds overlapping assignments, including another responsibility on the same event", () => {
+  it("allows the same person in two responsibilities of one event unless the pair is exclusive", () => {
+    const events = [
+      {
+        id: "event",
+        title: "Sunday service",
+        date: "2026-12-13",
+        time: "10:00",
+        durationMinutes: 60,
+        responsibilities: [
+          {
+            id: "assignment",
+            definitionId: "welcome",
+            assignees: [{ type: "member" as const, memberId: "member-a" }],
+            source: "manual" as const,
+            status: "accepted" as const,
+          },
+        ],
+      },
+    ];
+
+    assert.deepEqual(findAssignmentConflicts(events, "event", ["member-a"], "sound"), []);
+
+    const exclusive = findAssignmentConflicts(events, "event", ["member-a"], "sound", {
+      exclusiveDefinitionIds: ["welcome"],
+    });
+    assert.equal(exclusive.length, 1);
+    assert.equal(exclusive[0]?.definitionId, "welcome");
+    assert.equal(exclusive[0]?.reason, "exclusive");
+  });
+
+  it("still flags overlapping events for the same person", () => {
     const conflicts = findAssignmentConflicts(
       [
         {
@@ -434,6 +465,14 @@ describe("responsibility strategies", () => {
           title: "Sunday service",
           date: "2026-12-13",
           time: "10:00",
+          durationMinutes: 60,
+          responsibilities: [],
+        },
+        {
+          id: "rehearsal",
+          title: "Rehearsal",
+          date: "2026-12-13",
+          time: "10:30",
           durationMinutes: 60,
           responsibilities: [
             {
@@ -451,6 +490,56 @@ describe("responsibility strategies", () => {
       "sound",
     );
     assert.equal(conflicts.length, 1);
-    assert.equal(conflicts[0]?.definitionId, "welcome");
+    assert.equal(conflicts[0]?.eventId, "rehearsal");
+    assert.equal(conflicts[0]?.reason, "overlap");
+  });
+
+  it("skips people already assigned to an exclusive responsibility", () => {
+    const pool = {
+      members: [
+        { memberId: "member-a", teamIds: [] },
+        { memberId: "member-b", teamIds: [] },
+      ],
+      missingTeamIds: [],
+      missingMemberIds: [],
+    };
+    const event = {
+      id: "event",
+      title: "Sunday service",
+      date: "2026-12-13",
+      time: "10:00",
+      durationMinutes: 60,
+    };
+    const rotate: ResponsibilityDefinition = {
+      ...definition,
+      teamIds: [],
+      memberIds: ["member-a", "member-b"],
+      incompatibleDefinitionIds: ["welcome"],
+    };
+
+    const excluded = exclusiveMemberIdsForEvent(
+      {
+        responsibilities: [
+          {
+            id: "assignment",
+            definitionId: "welcome",
+            assignees: [{ type: "member", memberId: "member-a" }],
+            source: "manual",
+            status: "accepted",
+          },
+        ],
+      },
+      rotate,
+    );
+    assert.deepEqual(excluded, ["member-a"]);
+
+    const result = suggestAssignment({
+      definition: rotate,
+      pool,
+      event,
+      history: [],
+      excludedMemberIds: excluded,
+    });
+    assert.deepEqual(result.memberIds, ["member-b"]);
   });
 });

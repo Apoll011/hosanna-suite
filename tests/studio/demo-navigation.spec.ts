@@ -41,7 +41,7 @@ test.describe("Studio demo navigation", () => {
 
   test("search toolbar is present", async ({ page }) => {
     await expect(
-      page.locator('[data-tour="toolbar-search"], [data-testid="toolbar-search"]'),
+      page.getByRole("searchbox", { name: /search folders|pesquisar pastas/i }),
     ).toBeVisible();
   });
 

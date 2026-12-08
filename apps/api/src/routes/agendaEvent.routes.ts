@@ -21,6 +21,22 @@ agendaEventRouter.get(
 );
 
 agendaEventRouter.get(
+  "/mine",
+  requirePermission("agenda.access"),
+  validate({ query: listAgendaEventsQuerySchema }),
+  asyncHandler(async (req, res) => {
+    const service = new AgendaEventService(req.db!, req.locale);
+    res.json(
+      await service.listForMember(
+        req.orgId!,
+        req.user!.id,
+        req.query as z.infer<typeof listAgendaEventsQuerySchema>,
+      ),
+    );
+  }),
+);
+
+agendaEventRouter.get(
   "/:id",
   requirePermission("agenda.access"),
   validate({ params: idParamSchema }),

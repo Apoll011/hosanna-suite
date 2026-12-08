@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { cn } from "../utils/cn";
 import {
   clamp,
   createSpring,
@@ -25,6 +26,7 @@ type SpringDropdownBase<T extends string> = {
   options: readonly SpringDropdownOption<T>[];
   ariaLabel: string;
   className?: string;
+  summaryClassName?: string;
   disabled?: boolean;
   startAdornment?: ReactNode;
 };
@@ -387,7 +389,7 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
             {props.startAdornment}
           </span>
         ) : null}
-        <span className="max-w-35 truncate">{summary}</span>
+        <span className={cn("max-w-35 truncate", props.summaryClassName)}>{summary}</span>
         <ChevronDown
           ref={chevronRef}
           className="ml-auto h-3.5 w-3.5 shrink-0 text-m3-secondary"

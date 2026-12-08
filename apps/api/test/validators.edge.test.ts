@@ -141,6 +141,43 @@ describe("responsibility assignment rules", () => {
     );
   });
 
+  it("accepts a boolean skipUnavailable for period rotation and rejects other values", () => {
+    const rotateRule = base.assignmentRules.rules[0];
+    const periodRule = {
+      ...rotateRule,
+      strategy: "periodRotate",
+      strategyConfig: {
+        period: "week",
+        anchorDate: "2026-01-04",
+        interval: 2,
+        sequence: ["member-a", "member-b"],
+        skipUnavailable: true,
+      },
+    };
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: { version: 1, rules: [periodRule] },
+      }).success,
+      true,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        ...base,
+        assignmentRules: {
+          version: 1,
+          rules: [
+            {
+              ...periodRule,
+              strategyConfig: { ...periodRule.strategyConfig, skipUnavailable: "yes" },
+            },
+          ],
+        },
+      }).success,
+      false,
+    );
+  });
+
   it("accepts avoid-together pairs for multi-person rules and rejects self-pairs", () => {
     const rotateRule = base.assignmentRules.rules[0];
     assert.equal(
@@ -198,6 +235,57 @@ describe("responsibility assignment rules", () => {
       }).success,
       false,
     );
+  });
+});
+
+describe("responsibility incompatibility pairs", () => {
+  it("defaults to no exclusions and accepts definition ids", () => {
+    const created = createResponsibilitySchema.parse({ label: "Worship" });
+    assert.deepEqual(created.incompatibleDefinitionIds, []);
+
+    const parsed = createResponsibilitySchema.parse({
+      label: "Worship",
+      incompatibleDefinitionIds: [uuidA, uuidB],
+    });
+    assert.deepEqual(parsed.incompatibleDefinitionIds, [uuidA, uuidB]);
+  });
+
+  it("rejects duplicate, empty, and oversized exclusion lists", () => {
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        label: "Worship",
+        incompatibleDefinitionIds: [uuidA, uuidA],
+      }).success,
+      false,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        label: "Worship",
+        incompatibleDefinitionIds: ["  "],
+      }).success,
+      false,
+    );
+    assert.equal(
+      createResponsibilitySchema.safeParse({
+        label: "Worship",
+        incompatibleDefinitionIds: Array.from({ length: 201 }, (_, index) => `def-${index}`),
+      }).success,
+      false,
+    );
+  });
+
+  it("only validates exclusions on update when they are sent", () => {
+    const omitted = updateResponsibilitySchema.parse({
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      label: "Worship",
+    });
+    assert.equal("incompatibleDefinitionIds" in omitted, false);
+
+    const parsed = updateResponsibilitySchema.parse({
+      updatedAt: "2026-01-01T00:00:00.000Z",
+      incompatibleDefinitionIds: [uuidA],
+    });
+    assert.deepEqual(parsed.incompatibleDefinitionIds, [uuidA]);
   });
 });
 

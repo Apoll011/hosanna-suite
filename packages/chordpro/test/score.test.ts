@@ -2,9 +2,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { parseChordPro } from "../src/parser/parser";
-import { scoreSong } from "../src/parser/score";
+import { SCORE_CRITERION_POINTS, scoreSong } from "../src/parser/score";
 
 describe("song scoring", () => {
+  it("uses a 100-point weighted scale", () => {
+    assert.equal(
+      Object.values(SCORE_CRITERION_POINTS).reduce((total, points) => total + points, 0),
+      100,
+    );
+  });
+
   it("awards all points for a complete song", () => {
     const song = parseChordPro(`{title: Amazing Grace}
 {artist: John Newton}

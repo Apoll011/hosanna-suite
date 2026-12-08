@@ -190,6 +190,7 @@ export function CalendarDayView({
   const selectedResponsibilities = currentSelectedEvent?.responsibilities ?? [];
 
   const handleOpenCreateModal = (time?: string) => {
+    if (!canCreate) return;
     const dateStr = format(selectedDate, "yyyy-MM-dd");
     if (onRequestCreateEvent) {
       onRequestCreateEvent({ date: dateStr, time: time ?? "10:00" });

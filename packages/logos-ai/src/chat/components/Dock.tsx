@@ -103,10 +103,10 @@ export const AiChatDock: React.FC = () => {
       style={{ ["--ai-w" as string]: `${width}px` }}
       className={`${
         open
-          ? "fixed inset-0 z-50 bg-m3-card sm:static sm:z-20 sm:w-(--ai-w) border-l border-m3-border"
-          : "w-0 border-l-0"
-      } h-full shrink-0 overflow-hidden relative isolate ${
-        dragging ? "select-none" : "sm:transition-[width] sm:duration-200 sm:ease-out"
+          ? "fixed inset-0 z-50 bg-m3-card xl:static xl:z-20 xl:w-(--ai-w) border-l border-m3-border"
+          : "relative w-0 border-l-0"
+      } h-full shrink-0 overflow-hidden isolate xl:max-w-[45vw] ${
+        dragging ? "select-none" : "xl:transition-[width] xl:duration-200 xl:ease-out"
       }`}
     >
       {open && (
@@ -123,10 +123,10 @@ export const AiChatDock: React.FC = () => {
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}
           onDoubleClick={toggleWide}
-          className="hidden sm:block absolute left-0 top-0 bottom-0 w-1.5 -ml-0.5 z-10 cursor-col-resize hover:bg-m3-primary/30 focus-visible:bg-m3-primary/40 transition-colors"
+          className="hidden xl:block absolute left-0 top-0 bottom-0 w-1.5 -ml-0.5 z-10 cursor-col-resize hover:bg-m3-primary/30 focus-visible:bg-m3-primary/40 transition-colors"
         />
       )}
-      <div className="h-full w-full sm:w-(--ai-w)">
+      <div className="h-full w-full xl:w-(--ai-w)">
         {(open || everOpened) && (
           <Suspense fallback={null}>
             <AiChatPanel wide={wide} onToggleWide={toggleWide} />

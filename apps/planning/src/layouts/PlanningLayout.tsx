@@ -1,4 +1,5 @@
 import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";
+import { isDemoMode } from "@hosanna/demo";
 import { AiChatDock, AiChatToggle } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
 import {
@@ -25,6 +26,7 @@ import {
   CalendarDays,
   CalendarRange,
   Church,
+  ClipboardCheck,
   Home,
   Settings,
   Trash2,
@@ -98,6 +100,7 @@ export function PlanningLayout() {
     updateServiceWorker,
   } = useRegisterSW();
   const location = useLocation();
+  const leaderMode = new URLSearchParams(location.search).get("leader") === "1";
   const { navigate } = useAppNavigate();
   const { granted: canManageTrash, loading: isTrashPermissionLoading } = useCanAny([
     "service.create",
@@ -220,6 +223,17 @@ export function PlanningLayout() {
           : undefined,
         onSelect: () => select("services"),
       },
+      ...(isDemoMode()
+        ? []
+        : [
+            {
+              id: "assignments",
+              label: t("assignmentRequests.navLabel"),
+              icon: <ClipboardCheck className="h-4 w-4" />,
+              active: activePage === "assignments",
+              onSelect: () => select("assignments"),
+            },
+          ]),
       ...(canViewAvailability
         ? [
             {
@@ -267,6 +281,7 @@ export function PlanningLayout() {
       pageName === "events" ||
       pageName === "home" ||
       pageName === "services" ||
+      pageName === "assignments" ||
       pageName === "availability" ||
       pageName === "analytics" ||
       pageName === "trash" ||
@@ -295,6 +310,7 @@ export function PlanningLayout() {
           calendar: t("planningApp.calendar"),
           events: t("planningApp.events"),
           services: t("common.services"),
+          assignments: t("assignmentRequests.navLabel"),
           availability: t("availability.title"),
           analytics: t("analytics.title"),
           trash: t("common.trash"),
@@ -307,6 +323,9 @@ export function PlanningLayout() {
           calendar: organizationSlug ? planningPagePath(organizationSlug, "calendar") : "/calendar",
           events: organizationSlug ? planningPagePath(organizationSlug, "events") : "/events",
           services: organizationSlug ? planningPagePath(organizationSlug, "services") : "/services",
+          assignments: organizationSlug
+            ? planningPagePath(organizationSlug, "assignments")
+            : "/assignments",
           availability: organizationSlug
             ? planningPagePath(organizationSlug, "availability")
             : "/availability",
@@ -363,193 +382,202 @@ export function PlanningLayout() {
       >
         <>
           <WorkspaceFrame>
-            <WorkspaceSidebar
-              data-testid="planning-sidebar"
-              appName="Hosanna Planning"
-              logo={
-                <img
-                  src="/brand/planning-source.jpeg"
-                  alt=""
-                  className="h-10 w-10 rounded-lg object-cover"
-                />
-              }
-              logoAlt="Hosanna Planning"
-              open={sidebarOpen}
-              collapsed={sidebarCollapsed}
-              onDismiss={() => setSidebarOpen(false)}
-              onToggleCollapse={toggleSidebarCollapsed}
-              collapseLabel={t("sidebar.collapse")}
-              expandLabel={t("sidebar.expand")}
-              navigationLabel={t("sidebar.mainMenu")}
-              navItems={navItems}
-              headerContent={
-                organization ? (
-                  <span className="truncate text-caption text-m3-secondary">
-                    {organization.metadata?.shortName || organization.name}
-                  </span>
-                ) : null
-              }
-              footerContent={
-                <div className="mt-auto shrink-0">
-                  {!isTrashPermissionLoading && canManageTrash ? (
-                    <WorkspaceNavItem
-                      icon={<Trash2 className="h-4 w-4" />}
-                      label={t("sidebar.trash")}
-                      active={activePage === "trash"}
-                      collapsed={sidebarCollapsed}
-                      badge={
-                        <NavCountBadge
-                          active={activePage === "trash"}
-                          value={counts?.trash ?? null}
-                          isLoading={isCountsLoading}
-                        />
-                      }
-                      aria-label={
-                        counts
-                          ? `${t("sidebar.trash")}, ${tc("sidebar.countTrash", counts.trash)}`
-                          : undefined
-                      }
-                      onClick={() => select("trash")}
-                    />
-                  ) : null}
-                  {user ? (
-                    <div className="mt-2 border-t border-m3-border pt-2">
-                      <AccountMenu
-                        variant="extended"
+            {!leaderMode && (
+              <WorkspaceSidebar
+                data-testid="planning-sidebar"
+                appName="Hosanna Planning"
+                logo={
+                  <img
+                    src="/brand/planning-source.jpeg"
+                    alt=""
+                    className="h-10 w-10 rounded-lg object-cover"
+                  />
+                }
+                logoAlt="Hosanna Planning"
+                open={sidebarOpen}
+                collapsed={sidebarCollapsed}
+                onDismiss={() => setSidebarOpen(false)}
+                onToggleCollapse={toggleSidebarCollapsed}
+                collapseLabel={t("sidebar.collapse")}
+                expandLabel={t("sidebar.expand")}
+                navigationLabel={t("sidebar.mainMenu")}
+                navItems={navItems}
+                headerContent={
+                  organization ? (
+                    <span className="truncate text-caption text-m3-secondary">
+                      {organization.metadata?.shortName || organization.name}
+                    </span>
+                  ) : null
+                }
+                footerContent={
+                  <div className="mt-auto shrink-0">
+                    {!isTrashPermissionLoading && canManageTrash ? (
+                      <WorkspaceNavItem
+                        icon={<Trash2 className="h-4 w-4" />}
+                        label={t("sidebar.trash")}
+                        active={activePage === "trash"}
                         collapsed={sidebarCollapsed}
-                        organizationRole={user.role}
-                        user={{
-                          name: user.name,
-                          email: user.email,
-                          image: typeof user.image === "string" ? user.image : null,
-                        }}
-                        organization={
-                          organization
-                            ? {
-                                id: organization.id,
-                                name: organization.name,
-                                slug: organization.slug,
-                                logo: organization.logo ?? null,
-                              }
-                            : null
+                        badge={
+                          <NavCountBadge
+                            active={activePage === "trash"}
+                            value={counts?.trash ?? null}
+                            isLoading={isCountsLoading}
+                          />
                         }
-                        organizations={organizations.map((org) => ({
-                          id: org.id,
-                          name: org.name,
-                          slug: org.slug,
-                          logo: org.logo ?? null,
-                        }))}
-                        onSwitchOrganization={(org) => handleSwitchOrganization(org)}
-                        onSignOut={logout}
-                        language={language}
-                        theme={{ value: theme, onChange: setTheme }}
-                        hide={{ language: true }}
-                        links={accountLinks}
-                        sections={(close) => (
-                          <>
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
-                              onClick={() => {
-                                close();
-                                select("settings");
-                              }}
-                            >
-                              <Settings className="h-4 w-4 text-m3-secondary" aria-hidden />
-                              {t("common.settings")}
-                            </button>
-                            {!isAnalyticsPermissionLoading && canViewAnalytics ? (
+                        aria-label={
+                          counts
+                            ? `${t("sidebar.trash")}, ${tc("sidebar.countTrash", counts.trash)}`
+                            : undefined
+                        }
+                        onClick={() => select("trash")}
+                      />
+                    ) : null}
+                    {user ? (
+                      <div className="mt-2 border-t border-m3-border pt-2">
+                        <AccountMenu
+                          variant="extended"
+                          collapsed={sidebarCollapsed}
+                          organizationRole={user.role}
+                          user={{
+                            name: user.name,
+                            email: user.email,
+                            image: typeof user.image === "string" ? user.image : null,
+                          }}
+                          organization={
+                            organization
+                              ? {
+                                  id: organization.id,
+                                  name: organization.name,
+                                  slug: organization.slug,
+                                  logo: organization.logo ?? null,
+                                }
+                              : null
+                          }
+                          organizations={organizations.map((org) => ({
+                            id: org.id,
+                            name: org.name,
+                            slug: org.slug,
+                            logo: org.logo ?? null,
+                          }))}
+                          onSwitchOrganization={(org) => handleSwitchOrganization(org)}
+                          onSignOut={logout}
+                          language={language}
+                          theme={{ value: theme, onChange: setTheme }}
+                          hide={{ language: true }}
+                          links={accountLinks}
+                          sections={(close) => (
+                            <>
                               <button
                                 type="button"
                                 role="menuitem"
                                 className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
                                 onClick={() => {
                                   close();
-                                  select("analytics");
+                                  select("settings");
                                 }}
                               >
-                                <BarChart3 className="h-4 w-4 text-m3-secondary" aria-hidden />
-                                {t("sidebar.openAnalytics")}
+                                <Settings className="h-4 w-4 text-m3-secondary" aria-hidden />
+                                {t("common.settings")}
                               </button>
-                            ) : null}
-                          </>
-                        )}
-                        renderLink={(link, className, onNavigate) => (
-                          <button
-                            key={link.href}
-                            type="button"
-                            role="menuitem"
-                            className={`${className} w-full cursor-pointer text-left`}
-                            onClick={() => {
-                              onNavigate();
-                              const destination =
-                                link.href === "#organization"
-                                  ? "/account/organization/profile"
-                                  : "/account";
-                              const url = new URL(destination, `${authOrigin}/`);
-                              url.searchParams.set("returnUrl", window.location.href);
-                              window.location.assign(url.toString());
-                            }}
-                          >
-                            {link.icon}
-                            {link.label}
-                          </button>
-                        )}
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              }
-            />
+                              {!isAnalyticsPermissionLoading && canViewAnalytics ? (
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm text-m3-text transition-colors hover:bg-m3-hover"
+                                  onClick={() => {
+                                    close();
+                                    select("analytics");
+                                  }}
+                                >
+                                  <BarChart3 className="h-4 w-4 text-m3-secondary" aria-hidden />
+                                  {t("sidebar.openAnalytics")}
+                                </button>
+                              ) : null}
+                            </>
+                          )}
+                          renderLink={(link, className, onNavigate) => (
+                            <button
+                              key={link.href}
+                              type="button"
+                              role="menuitem"
+                              className={`${className} w-full cursor-pointer text-left`}
+                              onClick={() => {
+                                onNavigate();
+                                const destination =
+                                  link.href === "#organization"
+                                    ? "/account/organization/profile"
+                                    : "/account";
+                                const url = new URL(destination, `${authOrigin}/`);
+                                url.searchParams.set("returnUrl", window.location.href);
+                                window.location.assign(url.toString());
+                              }}
+                            >
+                              {link.icon}
+                              {link.label}
+                            </button>
+                          )}
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                }
+              />
+            )}
             <WorkspaceMain>
               <WorkspaceSurface role="main">
-                <WorkspaceAddressBar
-                  breadcrumbs={breadcrumbs}
-                  breadcrumbLabel={t("sidebar.mainMenu")}
-                  mobileMenuLabel={t("sidebar.mainMenu")}
-                  onToggleSidebar={() => setSidebarOpen((value) => !value)}
-                  backLabel={t("addressBar.back")}
-                  backDisabled={activePage === "calendar" && page.length < 2 && !eventId}
-                  onBack={() => navigate(-1)}
-                  search={
-                    activePage === "services" && !serviceDetail
-                      ? {
-                          value: searchQuery,
-                          placeholder: t("addressBar.searchServices"),
-                          label: t("addressBar.searchServices"),
-                          clearLabel: t("addressBar.clearSearch"),
-                          onChange: setSearchQuery,
-                        }
-                      : activePage === "events" && !eventRouteId
+                {!leaderMode && (
+                  <WorkspaceAddressBar
+                    breadcrumbs={breadcrumbs}
+                    breadcrumbLabel={t("sidebar.mainMenu")}
+                    mobileMenuLabel={t("sidebar.mainMenu")}
+                    onToggleSidebar={() => setSidebarOpen((value) => !value)}
+                    backLabel={t("addressBar.back")}
+                    backDisabled={activePage === "calendar" && page.length < 2 && !eventId}
+                    onBack={() => navigate(-1)}
+                    search={
+                      activePage === "services" && !serviceDetail
                         ? {
                             value: searchQuery,
-                            placeholder: t("addressBar.searchEvents"),
-                            label: t("addressBar.searchEvents"),
+                            placeholder: t("addressBar.searchServices"),
+                            label: t("addressBar.searchServices"),
                             clearLabel: t("addressBar.clearSearch"),
                             onChange: setSearchQuery,
                           }
-                        : undefined
-                  }
-                  actions={
-                    <div className="flex w-full items-center justify-end gap-2 md:w-auto">
-                      <SyncStatusBadge
-                        syncStatus={syncStatus}
-                        lastSyncedAt={lastSyncedAt}
-                        onSync={triggerSyncCheck}
-                        onOrgRequired={() =>
-                          redirectToAuthApp("/home", { returnUrl: window.location.href })
-                        }
-                        language={language}
-                        showText={false}
-                      />
-                      <AiChatToggle />
-                      <InboxButton client={authClient} language={language} className="shrink-0" />
-                      <PlanningAppSwitcher />
-                      <PlanningCreateMenu slugPrefix={slugPrefix} navigate={navigate} />
-                    </div>
-                  }
-                />
+                        : activePage === "events" && !eventRouteId
+                          ? {
+                              value: searchQuery,
+                              placeholder: t("addressBar.searchEvents"),
+                              label: t("addressBar.searchEvents"),
+                              clearLabel: t("addressBar.clearSearch"),
+                              onChange: setSearchQuery,
+                            }
+                          : undefined
+                    }
+                    actions={
+                      <div className="flex items-center justify-end gap-2">
+                        <AiChatToggle />
+                        <PlanningCreateMenu slugPrefix={slugPrefix} navigate={navigate} />
+                      </div>
+                    }
+                    secondaryActions={
+                      <>
+                        <SyncStatusBadge
+                          syncStatus={syncStatus}
+                          lastSyncedAt={lastSyncedAt}
+                          onSync={triggerSyncCheck}
+                          onOrgRequired={() =>
+                            redirectToAuthApp("/home", { returnUrl: window.location.href })
+                          }
+                          language={language}
+                          showText={false}
+                        />
+                        <InboxButton client={authClient} language={language} className="shrink-0" />
+                        <PlanningAppSwitcher />
+                      </>
+                    }
+                    moreLabel={t("addressBar.moreActions")}
+                  />
+                )}
                 <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg">
                   <Suspense fallback={<OutletLoader />}>
                     <div
@@ -562,7 +590,7 @@ export function PlanningLayout() {
                 </div>
               </WorkspaceSurface>
             </WorkspaceMain>
-            <AiChatDock />
+            {!leaderMode && <AiChatDock />}
           </WorkspaceFrame>
           <ToastContainer toasts={toasts} onRemove={removeToast} />
         </>

@@ -12,6 +12,7 @@ describe("route registration", () => {
   it("mounts every router with at least one handler", async () => {
     const modules = await Promise.all([
       import("../../src/routes/agendaEvent.routes.js"),
+      import("../../src/routes/assignmentRequest.routes.js"),
       import("../../src/routes/ai.routes.js"),
       import("../../src/routes/cifra.routes.js"),
       import("../../src/routes/collection.routes.js"),

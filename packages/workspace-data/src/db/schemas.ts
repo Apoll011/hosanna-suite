@@ -139,6 +139,7 @@ export interface ResponsibilityDefinitionDocType {
   strategy: string;
   strategyConfig: Record<string, unknown>;
   assignmentRules?: import("../types").ResponsibilityRuleSet;
+  incompatibleDefinitionIds?: string[];
   archivedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -157,5 +158,7 @@ export interface AvailabilityBlockoutDocType {
   createdById?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  purgeAt?: string | null;
+  isDeleted?: boolean;
   _deleted?: boolean;
 }

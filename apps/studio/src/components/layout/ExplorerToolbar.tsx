@@ -3,7 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Button, Can, SpringDropdown, type SpringDropdownOption } from "@hosanna/ui";
+import {
+  Button,
+  Can,
+  SegmentedControl,
+  SpringDropdown,
+  type SpringDropdownOption,
+} from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
 
 import {
@@ -125,8 +131,8 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
     return null;
 
   return (
-    <div className="px-4 py-2.5 bg-m3-sidebar/20 border-b border-m3-border/40 flex items-center justify-between gap-3 flex-wrap">
-      <div className="flex items-center gap-2.5 flex-wrap">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-m3-border/40 bg-m3-sidebar/20 px-3 py-2 sm:px-4 sm:py-2.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         <SpringDropdown
           mode="single"
           options={sortOptions}
@@ -145,13 +151,14 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           }}
           ariaLabel={t("toolbar.sortFiles")}
           startAdornment={<ArrowUpDown className="h-4 w-4" aria-hidden="true" />}
-          className="h-10"
+          summaryClassName="hidden lg:inline"
+          className="h-11 min-w-11 justify-center md:h-10"
         />
 
         {(view === "explorer" || view === "songs" || view === "collection-detail") && (
           <button
             onClick={onOpenFilterPanel}
-            className={`flex items-center gap-2 px-4 py-1.5 min-h-10 rounded-md border text-label transition-colors cursor-pointer relative ${
+            className={`relative flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-2 text-label transition-colors sm:min-w-0 sm:justify-start sm:px-4 md:min-h-10 ${
               activeFiltersCount > 0
                 ? "bg-m3-primary/10 border-m3-primary/30 text-m3-primary"
                 : "bg-m3-card border-m3-border text-m3-secondary hover:bg-m3-hover hover:text-m3-text hover:border-m3-primary/30"
@@ -159,7 +166,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
             title={t("toolbar.openFilters")}
           >
             <Filter className="w-4 h-4" />
-            <span>{t("toolbar.filters")}</span>
+            <span className="hidden sm:inline">{t("toolbar.filters")}</span>
             {activeFiltersCount > 0 && (
               <span className="w-4.5 h-4.5 rounded-full bg-m3-primary text-white text-[10px] font-semibold flex items-center justify-center shadow-sm">
                 {activeFiltersCount}
@@ -169,14 +176,14 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex shrink-0 items-center gap-2">
         {view === "collection-detail" && collectionActions && (
           <div ref={collectionMenuRef} className="relative shrink-0">
             <button
               type="button"
               data-collection-context-menu
               onClick={() => setIsCollectionMenuOpen((v) => !v)}
-              className="p-2 min-h-10 min-w-10 inline-flex items-center justify-center rounded-md border border-m3-border bg-m3-card text-m3-secondary hover:text-m3-text hover:bg-m3-hover transition-colors cursor-pointer"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-m3-border bg-m3-card p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text md:min-h-10 md:min-w-10"
               title={t("explorer.moreOptions")}
               aria-expanded={isCollectionMenuOpen}
               aria-haspopup="menu"
@@ -249,45 +256,26 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
         )}
 
         {view !== "songs" && view !== "collection-detail" && (
-          <div
-            role="group"
+          <SegmentedControl
             aria-label={t("toolbar.viewMode")}
-            className="inline-flex items-center bg-m3-bg p-px rounded-md border border-m3-border select-none shrink-0"
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => onViewModeChange("grid")}
-              title={t("toolbar.gridView")}
-              aria-label={t("toolbar.gridView")}
-              aria-pressed={viewMode === "grid"}
-              className={`min-h-10 min-w-10 ${
-                viewMode === "grid"
-                  ? "bg-m3-card text-m3-primary shadow-sm"
-                  : "text-m3-secondary hover:text-m3-text"
-              }`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => onViewModeChange("list")}
-              title={t("toolbar.listView")}
-              aria-label={t("toolbar.listView")}
-              aria-pressed={viewMode === "list"}
-              className={`min-h-10 min-w-10 ${
-                viewMode === "list"
-                  ? "bg-m3-card text-m3-primary shadow-sm"
-                  : "text-m3-secondary hover:text-m3-text"
-              }`}
-            >
-              <List className="w-4 h-4" />
-            </Button>
-          </div>
+            value={viewMode}
+            onChange={onViewModeChange}
+            iconOnly
+            items={[
+              {
+                value: "grid",
+                label: t("toolbar.gridView"),
+                ariaLabel: t("toolbar.gridView"),
+                icon: <LayoutGrid className="h-4 w-4" />,
+              },
+              {
+                value: "list",
+                label: t("toolbar.listView"),
+                ariaLabel: t("toolbar.listView"),
+                icon: <List className="h-4 w-4" />,
+              },
+            ]}
+          />
         )}
         <SpringDropdown
           mode="single"
@@ -296,7 +284,8 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           onChange={onDensityChange}
           ariaLabel={t("toolbar.density")}
           startAdornment={<LayoutGrid className="h-4 w-4 text-m3-primary" aria-hidden="true" />}
-          className="h-10"
+          summaryClassName="hidden lg:inline"
+          className="h-11 min-w-11 justify-center md:h-10"
         />
       </div>
     </div>

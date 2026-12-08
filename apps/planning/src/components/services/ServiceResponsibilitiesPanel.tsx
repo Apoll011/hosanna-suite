@@ -11,6 +11,7 @@ import type {
   Assignee,
   Responsibility,
   ResponsibilityCategory,
+  ResponsibilityConflict,
 } from "@hosanna/workspace-data/types";
 import {
   CalendarDays,
@@ -18,7 +19,7 @@ import {
   ExternalLink,
   Info,
   Plus,
-  Sparkles,
+  RotateCcw,
   Users,
   WandSparkles,
   X,
@@ -28,6 +29,7 @@ import { formatLongDate } from "@hosanna/workspace-data";
 import type { SuggestAssignmentsResult } from "@hosanna/workspace-data/react";
 import { useAuth } from "../../contexts/AuthContext";
 import { ResponsibilityRow } from "../agenda/ResponsibilityRow";
+import { resolveExclusiveConflictLabels } from "../../lib/responsibilityConflicts";
 import { ResponsibilityDrawer } from "./ResponsibilityDrawer";
 
 const NO_RESPONSIBILITIES: Responsibility[] = [];
@@ -59,15 +61,7 @@ interface ServiceResponsibilitiesPanelProps {
     ruleId?: string,
   ) => Promise<void>;
   onStatusChange?: (responsibilityId: string, status: Responsibility["status"]) => Promise<void>;
-  getAssignmentConflicts?: (
-    definitionId: string,
-    memberIds: string[],
-  ) => Array<{
-    memberId: string;
-    eventId: string;
-    eventTitle: string;
-    definitionId: string;
-  }>;
+  getAssignmentConflicts?: (definitionId: string, memberIds: string[]) => ResponsibilityConflict[];
 }
 
 export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanelProps> = ({
@@ -107,6 +101,8 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   }> | null>(null);
   const [fillConfirming, setFillConfirming] = useState<string | null>(null);
   const [fillError, setFillError] = useState<string | null>(null);
+  const [autoAssigning, setAutoAssigning] = useState<string | null>(null);
+  const [declinedError, setDeclinedError] = useState<{ id: string; message: string } | null>(null);
 
   const responsibilities = event?.responsibilities ?? NO_RESPONSIBILITIES;
   const categoryList = useMemo(() => Object.values(categories), [categories]);
@@ -200,10 +196,10 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
     setFillError(null);
     try {
       await onConfirmSuggestion(category.id, result.memberIds, result.strategy, result.ruleId);
-      setFillSuggestions(
-        (current) =>
-          current?.filter((suggestion) => suggestion.category.id !== category.id) ?? null,
-      );
+      setFillSuggestions((current) => {
+        const next = current?.filter((suggestion) => suggestion.category.id !== category.id);
+        return next && next.length > 0 ? next : null;
+      });
     } catch {
       setFillError(t("agenda.suggestionSaveError"));
     } finally {
@@ -211,27 +207,53 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
     }
   };
 
+  const autoAssignDeclined = async (responsibilityId: string, definitionId: string) => {
+    if (!suggestAssignments || !onConfirmSuggestion || autoAssigning) return;
+    const result = suggestAssignments(definitionId);
+    if (!result || result.memberIds.length === 0) {
+      setDeclinedError({ id: responsibilityId, message: t("agenda.suggestionNoAvailablePeople") });
+      return;
+    }
+    setAutoAssigning(responsibilityId);
+    setDeclinedError(null);
+    try {
+      await onConfirmSuggestion(definitionId, result.memberIds, result.strategy, result.ruleId);
+    } catch {
+      setDeclinedError({ id: responsibilityId, message: t("agenda.suggestionSaveError") });
+    } finally {
+      setAutoAssigning(null);
+    }
+  };
+
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col">
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="grid min-h-full lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div className="min-w-0 px-4 py-4 sm:px-6 lg:px-8">
-            <dl className="grid grid-cols-3 gap-4 border-b border-m3-border pb-4">
+          <div className="min-w-0 px-3 py-3 sm:px-6 sm:py-4 lg:px-8">
+            <dl className="grid grid-cols-3 gap-2 border-b border-m3-border pb-3 sm:gap-4 sm:pb-4">
               <div>
-                <dt className="text-label">{t("serviceDetail.responsibilityAreas")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">
+                <dt className="truncate text-[11px] leading-tight text-m3-secondary sm:text-label">
+                  {t("serviceDetail.responsibilityAreas")}
+                </dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums text-m3-text sm:text-lg">
                   {responsibilities.length}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">{t("serviceDetail.responsibilityAssigned")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">
+                <dt className="truncate text-[11px] leading-tight text-m3-secondary sm:text-label">
+                  {t("serviceDetail.responsibilityAssigned")}
+                </dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums text-m3-text sm:text-lg">
                   {assignedCount}
                 </dd>
               </div>
               <div>
-                <dt className="text-label">{t("serviceDetail.responsibilityPeople")}</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-m3-text">{people}</dd>
+                <dt className="truncate text-[11px] leading-tight text-m3-secondary sm:text-label">
+                  {t("serviceDetail.responsibilityPeople")}
+                </dt>
+                <dd className="mt-0.5 text-base font-semibold tabular-nums text-m3-text sm:text-lg">
+                  {people}
+                </dd>
               </div>
             </dl>
 
@@ -243,9 +265,6 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3">
-                      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-m3-primary/10 text-m3-primary">
-                        <Sparkles className="h-4 w-4" aria-hidden="true" />
-                      </span>
                       <div>
                         <h3
                           id="responsibility-suggestion-title"
@@ -343,6 +362,7 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                         canUpdate={canUpdate}
                         onSuggestPeople={
                           canUpdate &&
+                          !categories[responsibility.definitionId]?.archivedAt &&
                           (categories[responsibility.definitionId]?.strategy !== "manual" ||
                             categories[responsibility.definitionId]?.assignmentRules?.rules.some(
                               (rule) => rule.strategy !== "manual",
@@ -365,25 +385,98 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                         onEditAssignees={() => onEditAssignees(responsibility.id)}
                         onRemove={() => onRemoveResponsibility(responsibility.id)}
                       />
-                      {onStatusChange && responsibility.assignees.length > 0 && (
-                        <label className="mb-2 flex items-center gap-2 text-caption">
+                      {responsibility.assignees.length > 0 && (
+                        <div className="mb-2 flex items-center gap-2 text-caption">
                           <span>{t("agenda.assignmentStatus")}</span>
-                          <SpringDropdown<Responsibility["status"]>
-                            mode="single"
-                            ariaLabel={t("agenda.assignmentStatus")}
-                            options={
-                              (["pending", "accepted", "declined"] as const).map((status) => ({
-                                id: status,
-                                label: t(`agenda.status.${status}`),
-                              })) satisfies SpringDropdownOption<Responsibility["status"]>[]
-                            }
-                            selected={responsibility.status}
-                            onChange={(status) => void onStatusChange(responsibility.id, status)}
-                            disabled={!canUpdate}
-                            className="w-48"
-                          />
-                        </label>
+                          {responsibility.assignees.some(
+                            (assignee) =>
+                              assignee.type === "member" && assignee.responseStatus !== undefined,
+                          ) ? (
+                            <Badge
+                              variant={
+                                responsibility.status === "accepted"
+                                  ? "success"
+                                  : responsibility.status === "declined"
+                                    ? "danger"
+                                    : "warning"
+                              }
+                            >
+                              {t(`agenda.status.${responsibility.status}`)}
+                            </Badge>
+                          ) : onStatusChange ? (
+                            <SpringDropdown<Responsibility["status"]>
+                              mode="single"
+                              ariaLabel={t("agenda.assignmentStatus")}
+                              options={
+                                (["pending", "accepted", "declined"] as const).map((status) => ({
+                                  id: status,
+                                  label: t(`agenda.status.${status}`),
+                                })) satisfies SpringDropdownOption<Responsibility["status"]>[]
+                              }
+                              selected={responsibility.status}
+                              onChange={(status) => void onStatusChange(responsibility.id, status)}
+                              disabled={!canUpdate}
+                              className="w-48"
+                            />
+                          ) : null}
+                        </div>
                       )}
+                      {(() => {
+                        const declinedNames = responsibility.assignees.flatMap((assignee) =>
+                          assignee.type === "member" && assignee.responseStatus === "declined"
+                            ? [
+                                memberNameById.get(assignee.memberId) ??
+                                  t("agenda.assignmentDeclinedFallbackName"),
+                              ]
+                            : [],
+                        );
+                        if (declinedNames.length === 0) return null;
+                        return (
+                          <div className="mb-3 flex flex-col gap-2 rounded-lg border border-m3-danger/30 bg-m3-danger/5 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                            <p className="text-xs font-medium text-m3-danger">
+                              {t("agenda.assignmentDeclinedWarning", {
+                                names: declinedNames.join(", "),
+                              })}
+                            </p>
+                            {canUpdate ? (
+                              <div className="flex shrink-0 flex-wrap gap-2">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => onEditAssignees(responsibility.id)}
+                                  icon={<RotateCcw className="h-3.5 w-3.5" />}
+                                >
+                                  {t("agenda.reassign")}
+                                </Button>
+                                {suggestAssignments && onConfirmSuggestion ? (
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    isLoading={autoAssigning === responsibility.id}
+                                    disabled={
+                                      autoAssigning !== null && autoAssigning !== responsibility.id
+                                    }
+                                    onClick={() =>
+                                      void autoAssignDeclined(
+                                        responsibility.id,
+                                        responsibility.definitionId,
+                                      )
+                                    }
+                                    icon={<WandSparkles className="h-3.5 w-3.5" />}
+                                  >
+                                    {t("agenda.autoAssign")}
+                                  </Button>
+                                ) : null}
+                              </div>
+                            ) : null}
+                            {declinedError?.id === responsibility.id ? (
+                              <p role="alert" className="text-xs font-medium text-m3-danger">
+                                {declinedError.message}
+                              </p>
+                            ) : null}
+                          </div>
+                        );
+                      })()}
                       {responsibility.assignees.length === 0 &&
                         (categories[responsibility.definitionId]?.teamIds.length ?? 0) > 0 && (
                           <p className="pb-2 text-caption">{t("agenda.teamAccountableNoPerson")}</p>
@@ -395,6 +488,12 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                           );
                           const conflicts =
                             getAssignmentConflicts?.(responsibility.definitionId, memberIds) ?? [];
+                          const exclusiveConflicts = conflicts.filter(
+                            (conflict) => conflict.reason === "exclusive",
+                          );
+                          const overlapConflicts = conflicts.filter(
+                            (conflict) => conflict.reason === "overlap",
+                          );
                           const unavailableNames = memberIds
                             .filter((memberId) => unavailable.has(memberId))
                             .map(
@@ -404,12 +503,29 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                             );
                           return conflicts.length > 0 || unavailableNames.length > 0 ? (
                             <>
-                              {conflicts.length > 0 ? (
+                              {exclusiveConflicts.length > 0 ? (
+                                <p className="pb-2 text-xs font-medium text-m3-warning">
+                                  {t("agenda.exclusiveConflict", {
+                                    responsibilities: [
+                                      ...new Set(
+                                        exclusiveConflicts.map(
+                                          (conflict) =>
+                                            categories[conflict.definitionId]?.label ??
+                                            t("agenda.responsibility"),
+                                        ),
+                                      ),
+                                    ].join(", "),
+                                  })}
+                                </p>
+                              ) : null}
+                              {overlapConflicts.length > 0 ? (
                                 <p className="pb-2 text-xs font-medium text-m3-warning">
                                   {t("agenda.existingAssignmentConflicts", {
-                                    count: conflicts.length,
+                                    count: overlapConflicts.length,
                                     events: [
-                                      ...new Set(conflicts.map((conflict) => conflict.eventTitle)),
+                                      ...new Set(
+                                        overlapConflicts.map((conflict) => conflict.eventTitle),
+                                      ),
                                     ].join(", "),
                                   })}
                                 </p>
@@ -646,6 +762,13 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
         existingCategoryIds={existingCategoryIds}
         manualSuggestions={manualSuggestions}
         unavailableMemberIds={unavailableMemberIds}
+        exclusiveConflictLabels={(definitionId, memberIds) =>
+          resolveExclusiveConflictLabels(
+            getAssignmentConflicts?.(definitionId, memberIds) ?? [],
+            categories,
+            t("agenda.responsibility"),
+          )
+        }
         onSubmit={onAddResponsibility}
       />
     </div>

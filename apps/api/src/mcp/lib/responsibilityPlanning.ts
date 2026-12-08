@@ -3,6 +3,12 @@ import { randomUUID } from "node:crypto";
 import type { McpContext } from "../context.js";
 import { requireWriteEntitlement } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
+import {
+  aggregateAssignmentStatus,
+  initializeAssignees,
+  mergeAssigneeResponseState,
+  notifyPendingAssignees,
+} from "../../services/assignmentRequest.service.js";
 import { blockoutOccursOn } from "../../lib/availability.js";
 
 export type DelegationStrategyId = "manual" | "all" | "rotate" | "fixed" | "periodRotate";
@@ -13,6 +19,7 @@ export type ResponsibilityStrategyConfig = {
   period?: "week" | "month" | "days";
   interval?: number;
   sequence?: string[];
+  skipUnavailable?: boolean;
   avoidTogether?: [string, string][];
   [key: string]: unknown;
 };
@@ -39,6 +46,7 @@ export type PlanningDefinition = {
   assignmentRules: unknown;
   teamIds: string[];
   memberIds: string[];
+  incompatibleDefinitionIds?: string[];
 };
 export type PlanningEvent = {
   id: string;
@@ -79,6 +87,7 @@ export type AssignmentConflict = {
   eventId: string;
   eventTitle: string;
   definitionId: string;
+  reason: "exclusive" | "overlap";
 };
 
 type AssignmentAssignee =
@@ -259,6 +268,23 @@ function applyAvoidTogether(memberIds: string[], config: ResponsibilityStrategyC
   return selected;
 }
 
+function exclusionReason(
+  pool: ResolvedPool,
+  unavailableMemberIds: string[],
+  excludedMemberIds: string[],
+): "all_excluded" | "all_unavailable" {
+  const unavailable = new Set(unavailableMemberIds);
+  const excluded = new Set(excludedMemberIds);
+  const exclusionIsSoleBlocker =
+    pool.members.some(
+      (member) => !unavailable.has(member.memberId) && excluded.has(member.memberId),
+    ) &&
+    pool.members.every(
+      (member) => !unavailable.has(member.memberId) || excluded.has(member.memberId),
+    );
+  return exclusionIsSoleBlocker ? "all_excluded" : "all_unavailable";
+}
+
 function resolveStrategy(input: {
   strategy: DelegationStrategyId;
   config: ResponsibilityStrategyConfig;
@@ -266,16 +292,23 @@ function resolveStrategy(input: {
   event: Pick<PlanningEvent, "date">;
   history: Array<{ date: string; memberIds: string[] }>;
   unavailableMemberIds: string[];
+  excludedMemberIds: string[];
 }): { memberIds: string[]; reason: string } {
-  const { strategy, config, pool, event, history, unavailableMemberIds } = input;
+  const { strategy, config, pool, event, history, excludedMemberIds } = input;
+  const unavailable = new Set(input.unavailableMemberIds);
+  const excluded = new Set(excludedMemberIds);
   if (strategy === "manual") return { memberIds: [], reason: "manual" };
   if (pool.members.length === 0) return { memberIds: [], reason: "empty_pool" };
 
-  const unavailable = new Set(unavailableMemberIds);
   const available = pool.members
     .map((member) => member.memberId)
-    .filter((memberId) => !unavailable.has(memberId));
-  if (available.length === 0) return { memberIds: [], reason: "all_unavailable" };
+    .filter((memberId) => !unavailable.has(memberId) && !excluded.has(memberId));
+  if (available.length === 0) {
+    return {
+      memberIds: [],
+      reason: exclusionReason(pool, input.unavailableMemberIds, excludedMemberIds),
+    };
+  }
 
   if (strategy === "all") {
     return { memberIds: applyAvoidTogether(available, config), reason: "all" };
@@ -291,6 +324,9 @@ function resolveStrategy(input: {
     }
     if (unavailable.has(memberId)) {
       return { memberIds: [], reason: "fixed_member_unavailable" };
+    }
+    if (excluded.has(memberId)) {
+      return { memberIds: [], reason: "fixed_member_excluded" };
     }
     return { memberIds: [memberId], reason: "fixed" };
   }
@@ -310,11 +346,31 @@ function resolveStrategy(input: {
         ? [...new Set(configured)]
         : [...eligible].sort((a, b) => a.localeCompare(b));
     if (sequence.length === 0) return { memberIds: [], reason: "empty_pool" };
-    const memberId = sequence[((index % sequence.length) + sequence.length) % sequence.length]!;
-    if (unavailable.has(memberId)) {
-      return { memberIds: [], reason: "period_member_unavailable" };
+    const start = ((index % sequence.length) + sequence.length) % sequence.length;
+    const anchored = sequence[start]!;
+    if (!unavailable.has(anchored) && !excluded.has(anchored)) {
+      return { memberIds: [anchored], reason: "period_rotate" };
     }
-    return { memberIds: [memberId], reason: "period_rotate" };
+    if (config.skipUnavailable !== true) {
+      return {
+        memberIds: [],
+        reason: unavailable.has(anchored) ? "period_member_unavailable" : "period_member_excluded",
+      };
+    }
+    for (let offset = 1; offset < sequence.length; offset += 1) {
+      const candidate = sequence[(start + offset) % sequence.length]!;
+      if (!unavailable.has(candidate) && !excluded.has(candidate)) {
+        return { memberIds: [candidate], reason: "period_rotate_skipped" };
+      }
+    }
+    return {
+      memberIds: [],
+      reason: exclusionReason(
+        { ...pool, members: sequence.map((memberId) => ({ memberId, teamIds: [] })) },
+        input.unavailableMemberIds,
+        excludedMemberIds,
+      ),
+    };
   }
 
   const rawCount = config.count;
@@ -344,6 +400,7 @@ export function suggestAssignment(input: {
   event: Pick<PlanningEvent, "date" | "type">;
   history: Array<{ date: string; memberIds: string[] }>;
   unavailableMemberIds: string[];
+  excludedMemberIds?: string[];
 }): {
   strategy: DelegationStrategyId;
   ruleId?: string;
@@ -366,6 +423,7 @@ export function suggestAssignment(input: {
     event: input.event,
     history: input.history,
     unavailableMemberIds: input.unavailableMemberIds,
+    excludedMemberIds: input.excludedMemberIds ?? [],
   });
   return {
     ...result,
@@ -391,25 +449,46 @@ export function responsibleMemberIds(input: unknown): string[] {
   });
 }
 
+export function exclusiveMemberIdsForEvent(
+  event: Pick<PlanningEvent, "responsibilities">,
+  definition: PlanningDefinition,
+): string[] {
+  const partners = new Set(definition.incompatibleDefinitionIds ?? []);
+  if (partners.size === 0) return [];
+  const assignments = Array.isArray(event.responsibilities) ? event.responsibilities : [];
+  const excluded = new Set<string>();
+  for (const assignment of assignments) {
+    if (!assignment || typeof assignment !== "object") continue;
+    const record = assignment as { definitionId?: unknown; assignees?: unknown };
+    if (record.definitionId === definition.id) continue;
+    if (typeof record.definitionId !== "string" || !partners.has(record.definitionId)) continue;
+    for (const memberId of responsibleMemberIds([record])) excluded.add(memberId);
+  }
+  return [...excluded];
+}
+
 export function findAssignmentConflicts(input: {
   events: PlanningEvent[];
   targetEvent: PlanningEvent;
   memberIds: string[];
   targetDefinitionId: string;
   memberNameById: Map<string, string>;
+  exclusiveDefinitionIds?: string[];
 }): AssignmentConflict[] {
   const { targetEvent, memberIds } = input;
   if (memberIds.length === 0) return [];
   const targetStart = new Date(`${targetEvent.date}T${targetEvent.time}`).getTime();
   const targetEnd = targetStart + targetEvent.durationMinutes * 60_000;
   const selected = new Set(memberIds);
+  const exclusive = new Set(input.exclusiveDefinitionIds ?? []);
   const conflicts: AssignmentConflict[] = [];
 
   for (const event of input.events) {
     if (event.id !== targetEvent.id && event.date !== targetEvent.date) continue;
+    const sameEvent = event.id === targetEvent.id;
     const start = new Date(`${event.date}T${event.time}`).getTime();
     const end = start + event.durationMinutes * 60_000;
-    if (event.id !== targetEvent.id && (start >= targetEnd || end <= targetStart)) continue;
+    if (!sameEvent && (start >= targetEnd || end <= targetStart)) continue;
     const assignments = Array.isArray(event.responsibilities) ? event.responsibilities : [];
     for (const assignment of assignments) {
       if (!assignment || typeof assignment !== "object") continue;
@@ -417,10 +496,11 @@ export function findAssignmentConflicts(input: {
         definitionId?: unknown;
         assignees?: unknown;
       };
-      if (event.id === targetEvent.id && record.definitionId === input.targetDefinitionId) {
+      if (sameEvent && record.definitionId === input.targetDefinitionId) {
         continue;
       }
       if (typeof record.definitionId !== "string" || !Array.isArray(record.assignees)) continue;
+      if (sameEvent && !exclusive.has(record.definitionId)) continue;
       for (const assignee of record.assignees) {
         if (!assignee || typeof assignee !== "object") continue;
         const candidate = assignee as { type?: unknown; memberId?: unknown };
@@ -435,6 +515,7 @@ export function findAssignmentConflicts(input: {
             eventId: event.id,
             eventTitle: event.title,
             definitionId: record.definitionId,
+            reason: sameEvent ? "exclusive" : "overlap",
           });
         }
       }
@@ -497,6 +578,7 @@ async function loadPlanningContext(ctx: McpContext, event: PlanningEvent) {
   const [directory, blockouts, eventRows] = await Promise.all([
     loadDirectory(ctx),
     ctx.db.availabilityBlockout.findMany({
+      where: { deleted: false },
       select: {
         memberId: true,
         startDate: true,
@@ -584,6 +666,7 @@ export async function suggestForEvent(
     event,
     history,
     unavailableMemberIds,
+    excludedMemberIds: exclusiveMemberIdsForEvent(event, definition),
   });
   return {
     definitionId: definition.id,
@@ -602,8 +685,40 @@ export async function suggestForEvent(
       memberIds: result.memberIds,
       targetDefinitionId: definition.id,
       memberNameById: directory.memberNameById,
+      exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
     }),
   };
+}
+
+async function conflictsForMembers(
+  ctx: McpContext,
+  event: PlanningEvent,
+  definition: PlanningDefinition,
+  directory: Awaited<ReturnType<typeof loadDirectory>>,
+  memberIds: string[],
+): Promise<AssignmentConflict[]> {
+  if (memberIds.length === 0) return [];
+  const eventRows = await ctx.db.agendaEvent.findMany({
+    where: { deleted: false, date: { lte: event.date } },
+    select: {
+      id: true,
+      title: true,
+      date: true,
+      type: true,
+      time: true,
+      durationMinutes: true,
+      responsibilities: true,
+    },
+    orderBy: [{ date: "asc" }],
+  });
+  return findAssignmentConflicts({
+    events: eventRows as PlanningEvent[],
+    targetEvent: event,
+    memberIds,
+    targetDefinitionId: definition.id,
+    memberNameById: directory.memberNameById,
+    exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
+  });
 }
 
 function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
@@ -701,6 +816,7 @@ async function loadDefinition(ctx: McpContext, definitionId: string): Promise<Pl
       assignmentRules: true,
       teamIds: true,
       memberIds: true,
+      incompatibleDefinitionIds: true,
     },
   });
   if (!definition) throw new Error("Responsibility not found or archived");
@@ -780,17 +896,30 @@ export async function applyAssignment(
     throw new Error(`Unknown org members: ${unknownMemberIds.join(", ")}`);
   }
 
+  const conflicts = suggestion
+    ? suggestion.conflicts
+    : await conflictsForMembers(ctx, event, definition, directory, memberIds);
   const source = useSuggestion && suggestion ? `auto:${suggestion.strategy}` : "manual";
+  const nextAssignees = mergeAssigneeResponseState(
+    [
+      ...memberIds.map((memberId) => ({ type: "member" as const, memberId, notified: false })),
+      ...externalNames.map((name) => ({ type: "external" as const, name, notified: false })),
+    ],
+    existing?.assignees,
+  );
+  const assignees = await initializeAssignees(nextAssignees, ctx.orgId, ctx.user.id);
+  const previousMemberIds = new Set(
+    (existing?.assignees ?? []).flatMap((assignee) =>
+      assignee.type === "member" ? [assignee.memberId] : [],
+    ),
+  );
   const assignment: StoredAssignment = {
     id: existing?.id ?? randomUUID(),
     definitionId: definition.id,
     ...(useSuggestion && suggestion?.ruleId ? { ruleId: suggestion.ruleId } : {}),
-    assignees: [
-      ...memberIds.map((memberId) => ({ type: "member" as const, memberId, notified: false })),
-      ...externalNames.map((name) => ({ type: "external" as const, name, notified: false })),
-    ],
+    assignees,
     source,
-    status: input.status ?? "pending",
+    status: aggregateAssignmentStatus(assignees, existing?.status ?? "pending"),
   };
   const responsibilities = replaceInRawAssignments(
     event.responsibilities,
@@ -802,13 +931,22 @@ export async function applyAssignment(
     data: { responsibilities },
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  await notifyPendingAssignees({
+    organizationId: ctx.orgId,
+    assignees,
+    responsibility: definition.label,
+    eventTitle: event.title,
+    href: "/account/assignment-requests",
+    locale: ctx.locale,
+    onlyMemberIds: memberIds.filter((memberId) => !previousMemberIds.has(memberId)),
+  });
   return {
     applied: true,
     event: { ...event, responsibilities, updatedAt: updated.updatedAt },
     assignment,
     suggestion,
     unavailableMemberIds: suggestion?.unavailableMemberIds ?? [],
-    conflicts: suggestion?.conflicts ?? [],
+    conflicts,
   };
 }
 
@@ -835,6 +973,7 @@ export async function autoAssignEvent(
       assignmentRules: true,
       teamIds: true,
       memberIds: true,
+      incompatibleDefinitionIds: true,
     },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   })) as PlanningDefinition[];
@@ -864,6 +1003,11 @@ export async function autoAssignEvent(
   let nextAssignments: unknown[] = Array.isArray(event.responsibilities)
     ? [...event.responsibilities]
     : [];
+  const pendingNotifications: Array<{
+    assignees: unknown[];
+    responsibility: string;
+    memberIds: string[];
+  }> = [];
 
   for (const definition of definitions) {
     const existing = existingByDefinition.get(definition.id);
@@ -893,7 +1037,11 @@ export async function autoAssignEvent(
       });
       continue;
     }
-    const suggestion = await suggestForEvent(ctx, event, definition);
+    const suggestion = await suggestForEvent(
+      ctx,
+      { ...event, responsibilities: nextAssignments },
+      definition,
+    );
     if (suggestion.memberIds.length === 0) {
       results.push({
         definitionId: definition.id,
@@ -909,20 +1057,38 @@ export async function autoAssignEvent(
       status: "suggested",
       suggestion,
     });
-    if (!dryRun) {
-      const assignment: StoredAssignment = {
-        id: existing?.id ?? randomUUID(),
-        definitionId: definition.id,
-        ...(suggestion.ruleId ? { ruleId: suggestion.ruleId } : {}),
-        assignees: suggestion.memberIds.map((memberId) => ({
-          type: "member",
+    const assignees = await initializeAssignees(
+      mergeAssigneeResponseState(
+        suggestion.memberIds.map((memberId) => ({
+          type: "member" as const,
           memberId,
           notified: false,
         })),
-        source: `auto:${suggestion.strategy}`,
-        status: "pending",
-      };
-      nextAssignments = replaceInRawAssignments(nextAssignments, definition.id, assignment);
+        existing?.assignees,
+      ),
+      ctx.orgId,
+      ctx.user.id,
+    );
+    const previousMemberIds = new Set(
+      (existing?.assignees ?? []).flatMap((assignee) =>
+        assignee.type === "member" ? [assignee.memberId] : [],
+      ),
+    );
+    const assignment: StoredAssignment = {
+      id: existing?.id ?? randomUUID(),
+      definitionId: definition.id,
+      ...(suggestion.ruleId ? { ruleId: suggestion.ruleId } : {}),
+      assignees,
+      source: `auto:${suggestion.strategy}`,
+      status: aggregateAssignmentStatus(assignees, existing?.status ?? "pending"),
+    };
+    nextAssignments = replaceInRawAssignments(nextAssignments, definition.id, assignment);
+    if (!dryRun) {
+      pendingNotifications.push({
+        assignees,
+        responsibility: definition.label,
+        memberIds: suggestion.memberIds.filter((memberId) => !previousMemberIds.has(memberId)),
+      });
     }
   }
 
@@ -934,6 +1100,19 @@ export async function autoAssignEvent(
     data: { responsibilities: nextAssignments },
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  await Promise.all(
+    pendingNotifications.map((notification) =>
+      notifyPendingAssignees({
+        organizationId: ctx.orgId,
+        assignees: notification.assignees,
+        responsibility: notification.responsibility,
+        eventTitle: event.title,
+        href: "/account/assignment-requests",
+        locale: ctx.locale,
+        onlyMemberIds: notification.memberIds,
+      }),
+    ),
+  );
   return {
     dryRun: false,
     event: { ...event, responsibilities: nextAssignments, updatedAt: updated.updatedAt },

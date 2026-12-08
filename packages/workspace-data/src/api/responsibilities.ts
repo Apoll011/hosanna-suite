@@ -14,6 +14,7 @@ export type ResponsibilityDefinitionInput = {
   strategy?: string;
   strategyConfig?: Record<string, unknown>;
   assignmentRules?: ResponsibilityDefinition["assignmentRules"];
+  incompatibleDefinitionIds?: string[];
 };
 
 export type ResponsibilityDefinitionUpdate = Partial<ResponsibilityDefinitionInput> & {

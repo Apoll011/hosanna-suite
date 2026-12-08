@@ -124,6 +124,7 @@ export interface ServiceElement {
   content?: string;
   position?: number;
   songId?: string;
+  variantId?: string;
   notes?: string;
   passage?: string;
   duration?: number;
@@ -180,6 +181,7 @@ export interface ResponsibilityStrategyConfig {
   period?: "week" | "month" | "days";
   interval?: number;
   sequence?: string[];
+  skipUnavailable?: boolean;
   avoidTogether?: [string, string][];
   [key: string]: unknown;
 }
@@ -226,13 +228,22 @@ export interface ResponsibilityDefinition {
   strategy: DelegationStrategyId;
   strategyConfig: ResponsibilityStrategyConfig;
   assignmentRules?: ResponsibilityRuleSet;
+  /** Excluded partners are kept symmetric by the API. */
+  incompatibleDefinitionIds?: string[];
   archivedAt?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export type ResponsibilityAssignee =
-  | { type: "member"; memberId: string; notified?: boolean }
+  | {
+      type: "member";
+      memberId: string;
+      notified?: boolean;
+      responseStatus?: ResponsibilityStatus;
+      responseAt?: string;
+      assignedByUserId?: string;
+    }
   | { type: "external"; name: string; notified?: boolean };
 
 export interface ResponsibilityAssignment {
@@ -242,6 +253,16 @@ export interface ResponsibilityAssignment {
   assignees: ResponsibilityAssignee[];
   source: ResponsibilitySource;
   status: ResponsibilityStatus;
+}
+
+export type ResponsibilityConflictReason = "exclusive" | "overlap";
+
+export interface ResponsibilityConflict {
+  memberId: string;
+  eventId: string;
+  eventTitle: string;
+  definitionId: string;
+  reason: ResponsibilityConflictReason;
 }
 
 export type Assignee = ResponsibilityAssignee;
@@ -298,6 +319,9 @@ export interface AvailabilityBlockout {
   createdById?: string | null;
   createdAt?: string;
   updatedAt?: string;
+  purgeAt?: string | null;
+  isDeleted?: boolean;
+  _deleted?: boolean;
 }
 
 export type AvailabilityConflictBehavior = "warn" | "block";

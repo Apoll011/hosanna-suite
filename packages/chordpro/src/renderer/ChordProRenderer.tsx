@@ -27,11 +27,12 @@ import { ChordRoll } from "./ChordRoll";
 function getDuration(duration: string): string {
   const seconds = Number(duration);
 
-  if (isNaN(seconds)) {
+  if (!Number.isFinite(seconds) || seconds < 0) {
     return "00:00";
-  } else {
-    return `${Math.trunc(seconds / 60)}:${seconds % 60}`;
   }
+
+  const whole = Math.trunc(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
 function songHasChords(song: SongAST): boolean {
@@ -339,6 +340,41 @@ const ChordProRenderer = React.memo(
                   );
                 }
 
+                if (section.type === "part") {
+                  return (
+                    <section
+                      key={secIdx}
+                      className={`my-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 px-4 py-4 ${
+                        twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""
+                      }`}
+                      data-testid="part-section"
+                    >
+                      <div className="flex items-center gap-2 mb-3 select-none">
+                        <Music className="w-4 h-4 shrink-0 text-[#0284c7]" />
+                        <h3 className="text-sm font-bold tracking-tight text-neutral-900 dark:text-white">
+                          {section.label || "Parte"}
+                        </h3>
+                        {section.repeat && (
+                          <span className="ml-1 px-2 py-0.5 rounded text-[10px] font-black border bg-slate-100 border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
+                            {section.repeat}x
+                          </span>
+                        )}
+                      </div>
+                      <div className="space-y-4 font-medium">
+                        {section.lines.map((line, lineIdx) => (
+                          <LineRenderer
+                            key={lineIdx}
+                            line={line}
+                            showChords={showChords}
+                            transpose={0}
+                            onChordClick={handleChordClick}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  );
+                }
+
                 // Verse / Chorus / Bridge
                 if (isChorus || isBridge) {
                   const borderColor = isChorus
@@ -397,7 +433,7 @@ const ChordProRenderer = React.memo(
                 }
 
                 // Tablaturas melhoradas
-                if (section.type === "tab" && showChords) {
+                if (section.type === "tab") {
                   return (
                     <div
                       key={secIdx}
@@ -421,9 +457,17 @@ const ChordProRenderer = React.memo(
                   return (
                     <div
                       key={secIdx}
-                      className={`my-2 select-none pl-3 text-[11px] italic text-m3-secondary/70 dark:text-m3-dark-secondary/70 ${twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""}`}
+                      className={`my-2 ${twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""}`}
                     >
-                      {section.lines.map((l) => l.text).join(", ")}
+                      {section.lines.map((line, lineIdx) => (
+                        <LineRenderer
+                          key={lineIdx}
+                          line={line}
+                          showChords={showChords}
+                          transpose={0}
+                          onChordClick={handleChordClick}
+                        />
+                      ))}
                     </div>
                   );
                 }
@@ -613,16 +657,18 @@ const LineRenderer = React.memo(
 );
 
 // Plain, unobtrusive comment (`{comment}` / `{c}`) — small, muted, upright text.
-const CommentRenderer = React.memo(({ line }: { line: LineAST }) => (
-  <div className="text-xs text-slate-400 dark:text-slate-500 my-1">{line.text}</div>
-));
+const CommentRenderer = React.memo(({ line }: { line: LineAST }) => {
+  if (line.style) return <CommentBoxRenderer line={line} />;
+  return <div className="text-xs text-slate-400 dark:text-slate-500 my-1">{line.text}</div>;
+});
 
 // Italic comment (`{comment_italic}` / `{ci}`) — same weight as a plain
 // comment but visually distinct so the two directives don't collapse into
 // one look.
-const CommentItalicRenderer = React.memo(({ line }: { line: LineAST }) => (
-  <div className="text-xs text-slate-400 dark:text-slate-500 italic my-1">{line.text}</div>
-));
+const CommentItalicRenderer = React.memo(({ line }: { line: LineAST }) => {
+  if (line.style) return <CommentBoxRenderer line={line} italic />;
+  return <div className="text-xs text-slate-400 dark:text-slate-500 italic my-1">{line.text}</div>;
+});
 
 /** Visual styles available to `{comment_box}` (and, via `|style=`, to
  *  `{comment}`/`{comment_italic}`). Adding a new style here is enough to
@@ -657,7 +703,7 @@ const COMMENT_BOX_STYLES: Record<
   },
 };
 
-const CommentBoxRenderer = React.memo(({ line }: { line: LineAST }) => {
+const CommentBoxRenderer = React.memo(({ line, italic }: { line: LineAST; italic?: boolean }) => {
   const style = COMMENT_BOX_STYLES[line.style ?? "info"] ?? COMMENT_BOX_STYLES.info;
   const { Icon } = style;
   return (
@@ -665,7 +711,7 @@ const CommentBoxRenderer = React.memo(({ line }: { line: LineAST }) => {
       className={`${style.container} p-2.5 my-2.5 rounded-r-md text-xs font-bold tracking-wide flex items-center gap-2 shadow-sm max-w-fit`}
     >
       <Icon className={`w-4 h-4 shrink-0 ${style.iconClass}`} />
-      <span>{line.text}</span>
+      <span className={italic ? "italic" : undefined}>{line.text}</span>
     </div>
   );
 });
@@ -706,7 +752,7 @@ const LyricsRenderer = React.memo(
                 (onChordClick ? (
                   <button
                     type="button"
-                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 transition-all cursor-pointer hover:opacity-80"
+                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 text-left transition-all cursor-pointer hover:opacity-80"
                     style={{ fontSize: "0.85em", lineHeight: "1" }}
                     onClick={() => onChordClick(transposed)}
                   >

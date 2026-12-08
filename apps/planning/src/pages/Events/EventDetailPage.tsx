@@ -5,6 +5,7 @@
 
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
+import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import { usePrint } from "@hosanna/print";
 import { Badge, Button, Spinner, Surface, Tabs, useCan } from "@hosanna/ui";
@@ -710,7 +711,15 @@ export const EventDetailPage: React.FC = () => {
         <EditAssigneesModal
           isOpen={Boolean(editingAssigneesFor)}
           onClose={() => setEditingAssigneesFor(null)}
+          definitionId={editingAssigneesResponsibility.definitionId}
           categoryLabel={categoriesById[editingAssigneesResponsibility.definitionId]?.label ?? ""}
+          exclusiveConflictLabels={(definitionId, memberIds) =>
+            resolveExclusiveConflictLabels(
+              agenda.getAssignmentConflicts(event.id, definitionId, memberIds),
+              categoriesById,
+              t("agenda.responsibility"),
+            )
+          }
           eligibleMemberIds={getEligibleResponsibilityMemberIds(
             categoriesById[editingAssigneesResponsibility.definitionId] ?? {
               memberIds: [],

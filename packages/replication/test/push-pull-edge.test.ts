@@ -6,7 +6,11 @@ import { replicateCollection } from "../src/replication/cycle.js";
 import { pullCollection } from "../src/replication/pull.js";
 import { PULL_BATCH } from "../src/replication/pull.js";
 import { pushWithConflictRetry } from "../src/replication/push.js";
-import { clearServerCacheModule, type ServerCache } from "../src/replication/serverCache.js";
+import {
+  clearServerCacheModule,
+  rememberPushBaseline,
+  type ServerCache,
+} from "../src/replication/serverCache.js";
 import type {
   PendingChange,
   ReplicationHttpClient,
@@ -257,6 +261,44 @@ describe("pullCollection", () => {
 });
 
 describe("replicateCollection resource selection", () => {
+  it("reports a real conflict and leaves the local document intact for explicit resolution", async () => {
+    const local = doc("song", { title: "local", updatedAt: "2026-12-01T11:00:00.000Z" });
+    const assumed = doc("song", { title: "before" });
+    const server = doc("song", { title: "server", updatedAt: "2026-12-01T12:00:00.000Z" });
+    const localDocs = [local];
+    const { collection, state } = collectionFakes();
+    Object.assign(collection, {
+      getAllRaw: () => localDocs,
+      _mergeBatchFromServer: async (docs: Doc[]) => {
+        state.merged.push(docs);
+      },
+    });
+    rememberPushBaseline("songs", assumed, new Set());
+    const { http } = httpWithResponses([
+      { conflicts: [server] },
+      { documents: [], checkpoint: { updatedAt: 0, id: "" } },
+    ]);
+    const conflicts: Array<{ collection: string; local: SyncableDoc; server: SyncableDoc }> = [];
+
+    await replicateCollection(
+      collection,
+      { name: "songs", wave: 0 },
+      http,
+      storage(),
+      false,
+      () => false,
+      (conflict) => {
+        conflicts.push(conflict);
+      },
+    );
+
+    assert.equal(conflicts.length, 1);
+    assert.equal(conflicts[0]?.local.id, local.id);
+    assert.equal(conflicts[0]?.server.updatedAt, server.updatedAt);
+    assert.deepEqual(state.merged, []);
+    assert.equal(localDocs[0]?.title, "local");
+  });
+
   it("keeps configured read-only resources pull-only", async () => {
     const localDocs = [doc("selected"), doc("stale")];
     const collection = {

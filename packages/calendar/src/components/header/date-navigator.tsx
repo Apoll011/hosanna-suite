@@ -35,31 +35,30 @@ export function DateNavigator({ view, events, locale }: IProps) {
   const handleNext = () => setSelectedDate(navigateDate(selectedDate, view, "next"));
 
   return (
-    <div className="space-y-0.5">
-      <div className="flex items-center gap-2">
-        <span className="text-lg font-semibold">
+    <div className="min-w-0 flex-1 sm:flex-none">
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <span className="truncate text-base font-semibold sm:text-lg">
           {month} {year}
         </span>
-        <Badge className="px-1.5">{t("calendar.eventCount", { count: eventCount })}</Badge>
-      </div>
-
-      <div className="flex items-center gap-2">
+        <Badge className="hidden px-1.5 sm:inline-flex">
+          {t("calendar.eventCount", { count: eventCount })}
+        </Badge>
         <Button
           variant="outline"
-          className="size-6.5 px-0 [&_svg]:size-4.5"
+          className="ml-auto size-10 shrink-0 self-center px-0 sm:ml-0 sm:size-8 [&_svg]:size-4"
           aria-label={t("calendar.previousPeriod")}
           onClick={handlePrevious}
         >
           <ChevronLeft />
         </Button>
 
-        <p className="text-sm text-m3-secondary">
+        <p className="hidden text-sm text-m3-secondary sm:block">
           {rangeText(view, selectedDate, dateLocale, weekStartsOn)}
         </p>
 
         <Button
           variant="outline"
-          className="size-6.5 px-0 [&_svg]:size-4.5"
+          className="size-10 shrink-0 self-center px-0 sm:size-8 [&_svg]:size-4"
           aria-label={t("calendar.nextPeriod")}
           onClick={handleNext}
         >

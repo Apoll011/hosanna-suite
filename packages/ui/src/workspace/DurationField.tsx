@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import React from "react";
+import React, { useId } from "react";
 import { sharedUiT, type Interpolation, type Language } from "../utils/i18n";
 
 export function secondsToDurationInput(seconds?: number): string {
@@ -61,13 +61,14 @@ export const DurationField: React.FC<DurationFieldProps> = ({
   label,
   icon,
   accentRingClass = "focus:ring-m3-primary/40",
-  badgeClass = "text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700",
+  badgeClass = "text-m3-secondary bg-m3-sidebar border-m3-border",
   presets,
   disabled = false,
   placeholder = "00:00",
   language,
 }) => {
   const t = sharedUiT(language);
+  const inputId = useId();
   const seconds = durationInputToSeconds(value);
   const resolvedLabel = label ?? t("serviceModals.duration.label");
 
@@ -76,39 +77,41 @@ export const DurationField: React.FC<DurationFieldProps> = ({
   };
 
   return (
-    <div className="space-y-2.5 p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-m3-bg">
+    <div className="space-y-2.5 rounded-lg border border-m3-border bg-m3-sidebar/20 p-3">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide flex items-center gap-1.5">
+        <label htmlFor={inputId} className="text-label flex items-center gap-1.5">
           {icon}
           {resolvedLabel}
         </label>
-        <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded border ${badgeClass}`}>
+        <span
+          className={`rounded-md border px-2 py-1 text-xs font-semibold tabular-nums ${badgeClass}`}
+        >
           {formatHumanDuration(seconds, t)}
         </span>
       </div>
 
       <input
         type="text"
+        id={inputId}
         value={value}
         disabled={disabled}
+        inputMode="numeric"
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         onBlur={handleBlur}
-        className={`w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm px-3.5 py-2.5 font-mono tracking-widest text-center focus:outline-none focus:ring-2 ${accentRingClass} focus:border-m3-primary disabled:opacity-60 disabled:bg-slate-50 dark:disabled:bg-slate-800/50 transition-colors`}
+        className={`h-11 w-full rounded-md border border-m3-border bg-m3-card px-3 text-center text-base font-semibold tabular-nums text-m3-text placeholder:text-m3-secondary focus:border-m3-primary focus:outline-none focus:ring-2 ${accentRingClass} disabled:opacity-60 transition-colors`}
       />
 
       {presets && presets.length > 0 && !disabled && (
         <div className="flex items-center gap-1.5 pt-0.5">
-          <span className="text-[11px] text-slate-400 font-medium shrink-0">
-            {t("settings.general.suggestions")}
-          </span>
+          <span className="text-caption shrink-0">{t("settings.general.suggestions")}</span>
           <div className="flex flex-wrap gap-1">
             {presets.map((preset) => (
               <button
                 key={preset.label}
                 type="button"
                 onClick={() => onChange(secondsToDurationInput(preset.sec))}
-                className="px-2 py-0.5 text-xs font-mono rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-m3-primary dark:hover:border-m3-primary text-slate-600 dark:text-slate-300 transition-colors"
+                className="min-h-9 rounded-md border border-m3-border bg-m3-card px-3 text-xs font-semibold tabular-nums text-m3-secondary transition-colors hover:border-m3-primary/40 hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
               >
                 {preset.label}
               </button>

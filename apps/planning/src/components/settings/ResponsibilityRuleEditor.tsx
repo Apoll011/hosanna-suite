@@ -507,6 +507,31 @@ export function ResponsibilityRuleEditor({
                         })}
                       </div>
                     </div>
+                    <label className="flex items-start gap-2.5 rounded-lg border border-m3-border px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={rule.strategyConfig.skipUnavailable === true}
+                        onChange={(event) =>
+                          onChange({
+                            ...rule,
+                            strategyConfig: {
+                              ...rule.strategyConfig,
+                              skipUnavailable: event.target.checked,
+                            },
+                          })
+                        }
+                        disabled={disabled}
+                        className="mt-0.5 h-4 w-4 accent-m3-primary"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-m3-text">
+                          {t("settings.responsibilities.skipUnavailable")}
+                        </span>
+                        <span className="mt-0.5 block text-caption">
+                          {t("settings.responsibilities.skipUnavailableHint")}
+                        </span>
+                      </span>
+                    </label>
                   </>
                 )}
                 {(rule.strategy === "all" || rule.strategy === "rotate") && (

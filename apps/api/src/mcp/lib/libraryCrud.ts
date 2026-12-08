@@ -7,6 +7,10 @@ import {
   requireWriteEntitlement,
 } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
+import {
+  initializeAssignmentResponses,
+  notifyPendingAssignees,
+} from "../../services/assignmentRequest.service.js";
 import { normalizeResponsibilities, type OrgResponsibility } from "./orgDirectory.js";
 
 const PURGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -411,6 +415,45 @@ export async function getAgendaEvent(ctx: McpContext, eventId: string) {
   return { event: serializeAgenda(event) };
 }
 
+async function initializeResponsibilityAssignees(
+  responsibilities: OrgResponsibility[],
+  ctx: McpContext,
+): Promise<OrgResponsibility[]> {
+  return initializeAssignmentResponses(responsibilities, ctx.orgId, ctx.user.id);
+}
+
+async function notifyNewAssignees(
+  responsibilities: OrgResponsibility[],
+  ctx: McpContext,
+  eventTitle: string,
+  previous?: OrgResponsibility[],
+) {
+  const previousByResponsibility = new Map(
+    (previous ?? []).map((responsibility) => [responsibility.id, responsibility]),
+  );
+  await Promise.all(
+    responsibilities.map((responsibility) => {
+      const before = new Set(
+        (previousByResponsibility.get(responsibility.id)?.assignees ?? []).flatMap((assignee) =>
+          assignee.memberId ? [assignee.memberId] : [],
+        ),
+      );
+      return notifyPendingAssignees({
+        organizationId: ctx.orgId,
+        assignees: responsibility.assignees,
+        responsibility:
+          responsibility.definitionId ?? responsibility.categoryId ?? "Responsibility",
+        eventTitle,
+        href: "/account/assignment-requests",
+        locale: ctx.locale,
+        onlyMemberIds: responsibility.assignees.flatMap((assignee) =>
+          assignee.memberId && !before.has(assignee.memberId) ? [assignee.memberId] : [],
+        ),
+      });
+    }),
+  );
+}
+
 export async function createAgendaEvent(
   ctx: McpContext,
   args: {
@@ -427,7 +470,10 @@ export async function createAgendaEvent(
 ) {
   requirePermission(ctx, "agenda.create");
   requireWriteEntitlement(ctx);
-  const responsibilities = normalizeResponsibilities(args.responsibilities ?? []);
+  const responsibilities = await initializeResponsibilityAssignees(
+    normalizeResponsibilities(args.responsibilities ?? []),
+    ctx,
+  );
   const durationProvided = args.durationMinutes != null;
   const durationMinutes = args.durationMinutes ?? 60;
   const created = await ctx.db.agendaEvent.create({
@@ -447,6 +493,7 @@ export async function createAgendaEvent(
     } as never,
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  await notifyNewAssignees(responsibilities, ctx, args.title.trim());
   return {
     status: "saved" as const,
     created: true,
@@ -488,6 +535,13 @@ export async function updateAgendaEvent(
   if (current.updatedAt.getTime() !== new Date(args.updatedAt).getTime()) {
     throw new Error("Event was modified elsewhere; refresh and retry with current updatedAt");
   }
+  const nextResponsibilities =
+    args.responsibilities !== undefined
+      ? await initializeResponsibilityAssignees(
+          normalizeResponsibilities(args.responsibilities),
+          ctx,
+        )
+      : undefined;
   const updated = await ctx.db.agendaEvent.update({
     where: { id: args.eventId },
     data: {
@@ -499,11 +553,7 @@ export async function updateAgendaEvent(
       ...(args.location !== undefined ? { location: args.location } : {}),
       ...(args.notes !== undefined ? { notes: args.notes } : {}),
       ...(args.linkedServiceId !== undefined ? { linkedServiceId: args.linkedServiceId } : {}),
-      ...(args.responsibilities !== undefined
-        ? {
-            responsibilities: normalizeResponsibilities(args.responsibilities),
-          }
-        : {}),
+      ...(nextResponsibilities !== undefined ? { responsibilities: nextResponsibilities } : {}),
     } as never,
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
@@ -511,6 +561,14 @@ export async function updateAgendaEvent(
     args.responsibilities !== undefined
       ? normalizeResponsibilities(args.responsibilities)
       : normalizeResponsibilities(updated.responsibilities);
+  if (nextResponsibilities !== undefined) {
+    await notifyNewAssignees(
+      nextResponsibilities,
+      ctx,
+      String(updated.title),
+      normalizeResponsibilities(current.responsibilities),
+    );
+  }
   return {
     updated: true,
     event: serializeAgenda(updated),

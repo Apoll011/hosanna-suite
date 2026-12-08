@@ -83,7 +83,7 @@ export const Tabs: React.FC<TabsProps> = ({
       {items.map((item, index) => {
         const selected = item.id === value;
         const base =
-          "inline-flex items-center gap-2 shrink-0 box-border px-3.5 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed " +
+          "inline-flex items-center gap-1.5 sm:gap-2 shrink-0 box-border px-2.5 sm:px-3.5 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed " +
           (variant === "underline" ? "h-10" : "h-8");
 
         const styles =
@@ -91,7 +91,7 @@ export const Tabs: React.FC<TabsProps> = ({
             ? // -mb-px overlaps the tablist border; overflow-y-hidden on the list
               // prevents that 1px from spawning a tiny vertical scrollbar.
               selected
-              ? "text-m3-primary border-b-2 border-m3-primary -mb-px"
+              ? "rounded-t-md bg-m3-primary/8 font-bold text-m3-primary border-b-2 border-m3-primary -mb-px"
               : "text-m3-secondary hover:text-m3-text border-b-2 border-transparent -mb-px"
             : selected
               ? "bg-m3-card text-m3-text shadow-sm rounded-sm"

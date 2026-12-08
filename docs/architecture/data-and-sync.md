@@ -20,6 +20,7 @@ Demo sessions use the shared `@hosanna/demo` fixtures with deterministic documen
 Typical fields on replicated docs:
 
 - Domain payload (title, content, elements JSON, …)
+- Service song elements may include `variantId` to select a ChordPro version; omitted values keep the song's default version.
 - `updatedAt`, `id` — checkpoint / conflict identity
 - Soft-delete: `isDeleted` / `purgeAt` (or server `_deleted` tombstone)
 - Flutter: `dirty` marks rows waiting for push
@@ -92,7 +93,7 @@ Restore: `POST /api/trash/{songs|folders|services}/:id/restore` (then sync).
 ## Conflict model
 
 - Identity: `(id, updatedAt)` optimistic lock
-- On conflict, server returns its master document; clients overwrite local
+- On conflict, the server returns its master document. Studio keeps the local song and server snapshot available for an explicit editor choice; other clients retain their existing conflict behavior.
 - Partial field diffs on Studio push reduce payload size
 
 ## Backup

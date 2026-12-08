@@ -17,7 +17,7 @@ import {
 } from "@hosanna/ui";
 
 import { Song } from "@hosanna/workspace-data/types";
-import { FileText, FolderInput, Music, Trash2, X } from "lucide-react";
+import { FileText, FolderInput, MoreVertical, Music, Trash2, X } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -327,16 +327,25 @@ export const SongsPage: React.FC<SongsPageProps> = ({
     [navigate, slugPrefix, lastClickedId, selectedSongIds, songsData, setSelectedSongIds],
   );
 
+  const openContextMenuAt = useCallback(
+    (x: number, y: number, song: Song) => {
+      setContextMenu({
+        x: Math.min(x, window.innerWidth - 240),
+        y: Math.min(y, window.innerHeight - 320),
+        song,
+        isMulti: selectedSongIds.size > 1 && selectedSongIds.has(song.id),
+      });
+    },
+    [selectedSongIds],
+  );
+
   const openContextMenu = useCallback(
     (e: React.MouseEvent, song: Song) => {
       e.preventDefault();
       e.stopPropagation();
-      const x = Math.min(e.clientX, window.innerWidth - 240);
-      const y = Math.min(e.clientY, window.innerHeight - 320);
-      const isMulti = selectedSongIds.size > 1 && selectedSongIds.has(song.id);
-      setContextMenu({ x, y, song, isMulti });
+      openContextMenuAt(e.clientX, e.clientY, song);
     },
-    [selectedSongIds],
+    [openContextMenuAt],
   );
 
   return (
@@ -345,7 +354,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
       ref={containerRef}
       data-tour="songs-list"
       onMouseDown={handleWorkspaceMouseDown}
-      className="flex-1 flex flex-col w-full animate-in fade-in duration-300 overflow-hidden h-full relative select-none p-6"
+      className="flex h-full w-full flex-1 flex-col select-none overflow-hidden p-2 sm:p-4 lg:p-6"
     >
       <Table
         isLoading={songsQuery.isLoading}
@@ -374,22 +383,36 @@ export const SongsPage: React.FC<SongsPageProps> = ({
           <table className="w-full text-left border-collapse select-none">
             <thead>
               <tr className="bg-m3-sidebar/40 border-b border-m3-border text-label">
-                <th className={isCompact ? "py-2.5 px-4" : "py-3 px-5"}>
+                <th
+                  className={
+                    isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"
+                  }
+                >
                   {t("songsPage.titlePath")}
                 </th>
-                <th className={`hidden sm:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden sm:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.artist")}
                 </th>
-                <th className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.folder")}
                 </th>
-                <th className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.tags")}
                 </th>
-                <th className={`hidden md:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                <th
+                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
+                >
                   {t("songsPage.updatedAt")}
                 </th>
-                <th className={`${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-right`}>
+                <th
+                  className={`${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"} text-right`}
+                >
                   <span className="sr-only">{t("songsPage.actions")}</span>
                 </th>
               </tr>
@@ -468,7 +491,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   </td>
 
                   <td
-                    className={`hidden md:table-cell tabular-nums ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-caption whitespace-nowrap`}
+                    className={`hidden lg:table-cell tabular-nums ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-caption whitespace-nowrap`}
                   >
                     {new Date(song.updatedAt).toLocaleDateString(locale)}
                   </td>
@@ -509,6 +532,18 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </Can>
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          const rect = event.currentTarget.getBoundingClientRect();
+                          openContextMenuAt(rect.right, rect.bottom + 4, song);
+                        }}
+                        title={t("explorer.moreOptions")}
+                        aria-label={t("explorer.moreOptions")}
+                        className="inline-flex min-h-11 min-w-11 items-center justify-center text-m3-secondary hover:text-m3-text hover:bg-m3-hover rounded-md cursor-pointer transition-colors md:hidden"
+                      >
+                        <MoreVertical className="w-4 h-4" />
+                      </button>
                     </div>
                   </td>
                 </tr>

@@ -191,52 +191,6 @@ export async function registerChordproSnippets(aceInstance?: any): Promise<void>
         "\t${2:[Acorde]Introdução}",
         "\t{end_of_part}",
 
-        // ─── Outro ─────────────────────────────────────────────────────────────
-        "snippet outro",
-        "\t{start_of_outro: ${1:Final}}",
-        "\t${2:[Acorde]Encerramento}",
-        "\t{end_of_outro}",
-
-        "snippet soe",
-        "\t{start_of_outro}",
-
-        "snippet eoe",
-        "\t{end_of_outro}",
-
-        // ─── Lead / Refrain / Middle ───────────────────────────────────────────
-        "snippet lead",
-        "\t{start_of_lead: ${1:Solo}}",
-        "\t${2:[Acorde]}",
-        "\t{end_of_lead}",
-
-        "snippet sol",
-        "\t{start_of_lead}",
-
-        "snippet eol",
-        "\t{end_of_lead}",
-
-        "snippet refrain",
-        "\t{start_of_refrain: ${1:Refrão}}",
-        "\t${2:[Acorde]Letra}",
-        "\t{end_of_refrain}",
-
-        "snippet sor",
-        "\t{start_of_refrain}",
-
-        "snippet eor",
-        "\t{end_of_refrain}",
-
-        "snippet middle",
-        "\t{start_of_middle: ${1:Interlúdio}}",
-        "\t${2:[Acorde]Letra}",
-        "\t{end_of_middle}",
-
-        "snippet som",
-        "\t{start_of_middle}",
-
-        "snippet eom",
-        "\t{end_of_middle}",
-
         "snippet part",
         "\t{start_of_part: ${1:Secção}}",
         "\t${2:[Acorde]Letra}",

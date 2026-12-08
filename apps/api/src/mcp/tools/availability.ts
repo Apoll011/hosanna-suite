@@ -257,7 +257,7 @@ export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo
             select: { id: true, user: { select: { name: true } } },
           }),
           ctx.db.availabilityBlockout.findMany({
-            where: { memberId: { in: requested } },
+            where: { memberId: { in: requested }, deleted: false },
             orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
           }),
           args.includeSettings

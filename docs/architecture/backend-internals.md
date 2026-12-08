@@ -73,7 +73,7 @@ Repositories (`song`, `folder`, `service`, `serviceNote`) are thin Prisma access
 - `attachDatabasePool` on Vercel when available
 - `forOrganization(orgId)` extension scopes domain models
 
-**Domain models:** Folder, Collection, Song, Service, ServiceSongAnnotation, ServiceNote, AgendaEvent, AgendaReminderDispatch
+**Domain models:** Folder, Collection, Song, Service, ServiceSongAnnotation, ServiceNote, AgendaEvent, AgendaReminderDispatch, ResponsibilityDefinition, AvailabilityBlockout, AvailabilitySettings
 
 **Auth / org:** User, Session, Account, Verification, Notification, TwoFactor, Organization, Team, TeamMember, Member, Invitation
 
@@ -81,7 +81,7 @@ Repositories (`song`, `folder`, `service`, `serviceNote`) are thin Prisma access
 
 **OAuth / JWT:** Jwks, OauthClient, OauthResource, OauthClientResource, OauthRefreshToken, OauthAccessToken, OauthConsent, OauthClientAssertion
 
-Soft-delete: `_deleted` + `purge_at` on songs/folders/collections/services/agenda_events. Replication indexes: `(orgId, updatedAt, id)`.
+Soft-delete: `_deleted` + `purge_at` on songs/folders/collections/services/agenda_events/availability_blockouts. Replication indexes: `(orgId, updatedAt, id)`.
 
 ## MCP layout (`src/mcp/`)
 

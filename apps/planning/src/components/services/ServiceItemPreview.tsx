@@ -13,37 +13,64 @@ import {
   resolveChords,
 } from "@hosanna/chordpro";
 import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
-import { Spinner } from "@hosanna/ui";
+import { SpringDropdown, type SpringDropdownOption, Spinner } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
 import { useSong } from "@hosanna/workspace-data/react";
 import { LayoutTemplate, Settings2 } from "lucide-react";
-import React, { useDeferredValue, useMemo, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 
-export const ServiceItemPreview: React.FC<{ element: ServiceElement; chrome?: boolean }> = ({
-  element,
-  chrome = true,
-}) => {
+export const ServiceItemPreview: React.FC<{
+  element: ServiceElement;
+  chrome?: boolean;
+  leaderMode?: boolean;
+  onVersionChange?: (variantId: string) => void;
+  selectedVariantId?: string;
+}> = ({ element, chrome = true, leaderMode = false, onVersionChange, selectedVariantId }) => {
   const { t } = useI18n();
   const { data: song, isLoading } = useSong(element.songId ?? null);
   const [showSettings, setShowSettings] = useState(false);
+  const [selectedVersionId, setSelectedVersionId] = useState(
+    () => selectedVariantId ?? element.variantId ?? "default",
+  );
+  useEffect(() => {
+    setSelectedVersionId(selectedVariantId ?? element.variantId ?? "default");
+  }, [element.id, element.variantId, selectedVariantId]);
   const deferredContent = useDeferredValue(song?.content || "");
 
   const parsed = useMemo(
     () => parseChordPro(deferredContent || song?.content || ""),
     [deferredContent, song?.content],
   );
+  const versionOptions = useMemo<SpringDropdownOption<string>[]>(
+    () => [
+      { id: "default", label: t("serviceDetail.leaderDefaultVersion") },
+      ...(parsed.variants ?? []).map((variant) => ({ id: variant.id, label: variant.name })),
+    ],
+    [parsed.variants, t],
+  );
+  const effectiveVersionId = versionOptions.some((option) => option.id === selectedVersionId)
+    ? selectedVersionId
+    : "default";
+  const selectedSong = useMemo(
+    () =>
+      effectiveVersionId === "default"
+        ? parsed.selectVariant(null)
+        : parsed.selectVariant(effectiveVersionId),
+    [effectiveVersionId, parsed],
+  );
 
   const directiveDefaults = useMemo(
     () => ({
-      transposeVal: parseKeyShiftValue(parsed.metadata.keyShift),
-      capoVal: parseCapoValue(parsed.metadata.capo),
+      transposeVal: parseKeyShiftValue(selectedSong.metadata.keyShift),
+      capoVal: parseCapoValue(selectedSong.metadata.capo),
     }),
-    [parsed.metadata.keyShift, parsed.metadata.capo],
+    [selectedSong.metadata.keyShift, selectedSong.metadata.capo],
   );
 
   const { settings, updateSetting, resetSettings } = usePreviewSettings(
     element.songId,
     directiveDefaults,
+    effectiveVersionId,
   );
 
   const supportsCapo = instrumentRegistry.get(settings.instrument)?.supportsCapo ?? false;
@@ -52,21 +79,21 @@ export const ServiceItemPreview: React.FC<{ element: ServiceElement; chrome?: bo
     () =>
       resolveChords({
         chords: [],
-        key: parsed.metadata.key,
+        key: selectedSong.metadata.key,
         keyShift: settings.transposeVal,
         capo: settings.capoVal,
         instrument: settings.instrument,
       }),
-    [parsed.metadata.key, settings.transposeVal, settings.capoVal, settings.instrument],
+    [selectedSong.metadata.key, settings.transposeVal, settings.capoVal, settings.instrument],
   );
 
   const transformedSong = useMemo(() => {
     const delta = settings.transposeVal - (supportsCapo ? settings.capoVal : 0);
-    let transformed = parsed.transpose(delta).instrument(settings.instrument);
+    let transformed = selectedSong.transpose(delta).instrument(settings.instrument);
     if (!settings.showChords) transformed = transformed.removeChords(true);
     return transformed;
   }, [
-    parsed,
+    selectedSong,
     settings.instrument,
     settings.showChords,
     settings.transposeVal,
@@ -99,18 +126,77 @@ export const ServiceItemPreview: React.FC<{ element: ServiceElement; chrome?: bo
               <LayoutTemplate className="h-3 w-3" aria-hidden="true" />
               {t("serviceDetailPage.previewTitle")}
             </span>
+            <div className="flex items-center gap-2">
+              {leaderMode && versionOptions.length > 1 && element.songId && (
+                <SpringDropdown
+                  mode="single"
+                  options={versionOptions}
+                  selected={effectiveVersionId}
+                  ariaLabel={t("serviceDetail.leaderVersion")}
+                  startAdornment={<span>{t("serviceDetail.leaderVersion")}</span>}
+                  className="h-9 max-w-48 bg-m3-card text-xs"
+                  summaryClassName="max-w-28"
+                  onChange={(variantId) => {
+                    setSelectedVersionId(variantId);
+                    onVersionChange?.(variantId);
+                  }}
+                />
+              )}
+              <button
+                type="button"
+                aria-pressed={showSettings}
+                aria-label={t("serviceDetailPage.readingSettings")}
+                onClick={() => setShowSettings((current) => !current)}
+                className={`cursor-pointer rounded-md p-1.5 transition-colors ${
+                  showSettings
+                    ? "bg-m3-primary/10 text-m3-primary"
+                    : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+                }`}
+              >
+                <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          <ChordProPreviewSettings
+            isOpen={showSettings}
+            settings={settings}
+            updateSetting={updateSetting}
+            resetSettings={resetSettings}
+            supportsCapo={supportsCapo}
+          />
+        </>
+      )}
+      {!chrome && (
+        <>
+          <div className="absolute right-3 top-3 z-30 flex items-center gap-2">
+            {leaderMode && versionOptions.length > 1 && element.songId && (
+              <SpringDropdown
+                mode="single"
+                options={versionOptions}
+                selected={effectiveVersionId}
+                ariaLabel={t("serviceDetail.leaderVersion")}
+                startAdornment={<span>{t("serviceDetail.leaderVersion")}</span>}
+                className="h-10 max-w-48 bg-m3-card/95 text-sm shadow-sm"
+                summaryClassName="max-w-28"
+                onChange={(variantId) => {
+                  setSelectedVersionId(variantId);
+                  onVersionChange?.(variantId);
+                }}
+              />
+            )}
             <button
               type="button"
               aria-pressed={showSettings}
               aria-label={t("serviceDetailPage.readingSettings")}
+              title={t("serviceDetailPage.readingSettings")}
               onClick={() => setShowSettings((current) => !current)}
-              className={`cursor-pointer rounded-md p-1.5 transition-colors ${
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-md border border-m3-border bg-m3-card/95 shadow-sm transition-colors ${
                 showSettings
-                  ? "bg-m3-primary/10 text-m3-primary"
+                  ? "text-m3-primary"
                   : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
               }`}
             >
-              <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <Settings2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
           <ChordProPreviewSettings

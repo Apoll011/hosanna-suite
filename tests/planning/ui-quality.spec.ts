@@ -48,13 +48,21 @@ test("Planning event creation and editing complete from the Events page", async 
   await page.getByRole("button", { name: /novo evento|new event/i }).click();
 
   const createDialog = page.getByRole("dialog");
-  await createDialog.getByLabel("Title").fill("QA event");
+  await createDialog.getByLabel(/título|title/i).fill("QA event");
   await createDialog.getByRole("button", { name: /create event|criar evento/i }).click();
   await expect(page.getByText("QA event").last()).toBeVisible();
 
-  await page.getByRole("button", { name: /edit event|editar evento/i }).click();
+  await page.getByRole("button", { name: /back to events|voltar aos eventos/i }).click();
+  await page.waitForURL("**/hosanna-demo/events");
+  await page.getByRole("tab", { name: /^todos$/i }).click();
+  await expect(page.getByText("QA event").last()).toBeVisible();
+  await page
+    .getByRole("button", { name: /more actions.*QA event|mais ações.*QA event/i })
+    .first()
+    .click();
+  await page.getByRole("menuitem", { name: /^edit( event)?$|^editar( evento)?$/i }).click();
   const editDialog = page.getByRole("dialog");
-  await editDialog.getByLabel("Title").fill("Updated QA event");
+  await editDialog.getByLabel(/título|title/i).fill("Updated QA event");
   await editDialog.getByRole("button", { name: /save|salvar|guardar/i }).click();
   await expect(page.getByText("Updated QA event").last()).toBeVisible();
 });
@@ -82,27 +90,90 @@ test("Planning calendar toolbar and views fit representative viewport sizes", as
   await page.goto("/demo");
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
 
-  await expect(page.getByRole("heading", { name: /calendar|calend.rio/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /add event|adicionar evento/i })).toBeVisible();
 
-  const views = [
-    /view by day|ver por dia/i,
-    /view by week|ver por semana/i,
-    /view by month|ver por m.s/i,
-    /view by year|ver por ano/i,
-    /view by agenda|ver por agenda/i,
-  ];
+  const views = {
+    day: /view by day|ver por dia/i,
+    week: /view by week|ver por semana/i,
+    month: /view by month|ver por m.s/i,
+    year: /view by year|ver por ano/i,
+    agenda: /view by agenda|ver por agenda/i,
+  };
 
-  for (const width of [390, 768, 1440]) {
+  for (const width of [320, 360, 390, 430, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const view of views) {
+    const userSelect = page.getByRole("combobox", {
+      name: /filter calendar by person|filtrar calendário por pessoa|filtrar calendario por persona/i,
+    });
+    const addEvent = page.getByRole("button", {
+      name: /add event|adicionar evento|novo evento|new event/i,
+    });
+    const [userSelectBox, addEventBox] = await Promise.all([
+      userSelect.boundingBox(),
+      addEvent.boundingBox(),
+    ]);
+
+    if (!userSelectBox || !addEventBox) {
+      throw new Error("Calendar toolbar actions should have measurable bounds");
+    }
+    expect(userSelectBox.height).toBe(addEventBox.height);
+
+    for (const [viewName, view] of Object.entries(views)) {
       const control = page.getByRole("button", { name: view });
+      if (width < 640 && viewName !== "month" && viewName !== "agenda") {
+        await expect(control).toBeHidden();
+        continue;
+      }
       await expect(control).toBeVisible();
-      await control.click();
       const hasHorizontalOverflow = await page.evaluate(
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
       );
       expect(hasHorizontalOverflow).toBe(false);
+      await control.click();
     }
+  }
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
+});
+
+test("Availability calendar stays within phone and tablet viewports", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page
+    .getByTestId("planning-sidebar")
+    .getByRole("button", { name: /disponibilidade|availability/i })
+    .click();
+  await page.waitForURL("**/hosanna-demo/availability");
+
+  for (const viewport of [
+    { width: 320, height: 740 },
+    { width: 360, height: 800 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 844, height: 390 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(
+      page.getByRole("heading", { name: /disponibilidade|availability/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /todos os membros|all members/i }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /mês anterior|previous month/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /mês seguinte|próximo mês|next month/i }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
   }
 });

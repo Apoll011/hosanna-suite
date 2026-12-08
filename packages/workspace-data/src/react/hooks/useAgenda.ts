@@ -3,7 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { mergeAssigneeNotificationState } from "../../agendaNotify";
 import { unavailableMemberIdsForDate } from "../../availability";
 import {
+  aggregateResponsibilityStatus,
   buildResponsibilityHistory,
+  exclusiveMemberIdsForEvent,
   findAssignmentConflicts,
   resolvePool,
   suggestAssignment,
@@ -64,6 +66,9 @@ function toDefinition(doc: Record<string, unknown>): ResponsibilityDefinition {
       doc.assignmentRules && typeof doc.assignmentRules === "object"
         ? (doc.assignmentRules as ResponsibilityDefinition["assignmentRules"])
         : undefined,
+    incompatibleDefinitionIds: Array.isArray(doc.incompatibleDefinitionIds)
+      ? (doc.incompatibleDefinitionIds as string[])
+      : [],
     archivedAt: (doc.archivedAt ?? null) as string | null,
   };
 }
@@ -136,7 +141,6 @@ export function useAgenda() {
           if (!isSubscribed) return;
           const data = docs
             .map((doc) => toDefinition(doc.toJSON() as Record<string, unknown>))
-            .filter((definition) => !definition.archivedAt)
             .sort(bySortOrder);
           cachedDefinitions = data;
           setDefinitions(data);
@@ -144,7 +148,11 @@ export function useAgenda() {
 
         availabilitySub = db.availabilityBlockouts.find({ selector: {} }).$.subscribe((docs) => {
           if (!isSubscribed) return;
-          setBlockouts(docs.map((doc) => doc.toJSON() as unknown as AvailabilityBlockout));
+          setBlockouts(
+            docs
+              .filter((doc) => !doc.isDeleted)
+              .map((doc) => doc.toJSON() as unknown as AvailabilityBlockout),
+          );
         });
       } catch (err) {
         console.error("Failed to query agenda data from RxDB", err);
@@ -240,7 +248,7 @@ export function useAgenda() {
     ): SuggestAssignmentsResult | null => {
       const event = events.find((candidate) => candidate.id === eventId);
       const definition = definitionsById[definitionId];
-      if (!event || !definition) return null;
+      if (!event || !definition || definition.archivedAt) return null;
 
       const pool = resolveDefinitionPool(definition);
       const history = buildResponsibilityHistory(events, definitionId, {
@@ -260,6 +268,7 @@ export function useAgenda() {
         },
         history,
         unavailableMemberIds: unavailableMemberIdsForDate(blockouts, event.date),
+        excludedMemberIds: exclusiveMemberIdsForEvent(event, definition),
         resolveRulePool: (rule) =>
           rule.pool
             ? resolvePool({
@@ -280,7 +289,9 @@ export function useAgenda() {
         reason: result.reason,
         pool,
         historySize: history.length,
-        conflicts: findAssignmentConflicts(events, eventId, result.memberIds, definitionId),
+        conflicts: findAssignmentConflicts(events, eventId, result.memberIds, definitionId, {
+          exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
+        }),
         strategy: result.strategy,
         ...(result.ruleId ? { ruleId: result.ruleId } : {}),
       };
@@ -295,8 +306,10 @@ export function useAgenda() {
 
   const getAssignmentConflicts = useCallback(
     (eventId: string, definitionId: string, memberIds: string[]) =>
-      findAssignmentConflicts(events, eventId, memberIds, definitionId),
-    [events],
+      findAssignmentConflicts(events, eventId, memberIds, definitionId, {
+        exclusiveDefinitionIds: definitionsById[definitionId]?.incompatibleDefinitionIds,
+      }),
+    [definitionsById, events],
   );
 
   const addEvent = useCallback(
@@ -499,14 +512,15 @@ export function useAgenda() {
       } = {},
     ): Promise<string> => {
       const id = newId("resp");
+      const nextAssignees = assignees.map((assignee) =>
+        assignee.notified === undefined ? { ...assignee, notified: false } : assignee,
+      );
       const responsibility: ResponsibilityAssignment = {
         id,
         definitionId,
-        assignees: assignees.map((assignee) =>
-          assignee.notified === undefined ? { ...assignee, notified: false } : assignee,
-        ),
+        assignees: nextAssignees,
         source: options.source ?? "manual",
-        status: options.status ?? "pending",
+        status: aggregateResponsibilityStatus(nextAssignees, options.status ?? "pending"),
         ...(options.ruleId ? { ruleId: options.ruleId } : {}),
       };
       try {
@@ -514,11 +528,17 @@ export function useAgenda() {
         const doc = await db.agendaEvents.findOne(eventId).exec();
         if (!doc) throw new Error("Event not found");
         const existing = doc.responsibilities.find((entry) => entry.definitionId === definitionId);
+        const existingDeclined =
+          existing?.status === "declined" ||
+          existing?.assignees.some(
+            (assignee) => assignee.type === "member" && assignee.responseStatus === "declined",
+          );
         if (
           existing &&
           existing.source === "manual" &&
           existing.assignees.length > 0 &&
-          options.source?.startsWith("auto:")
+          options.source?.startsWith("auto:") &&
+          !existingDeclined
         ) {
           throw new Error("Auto suggestions cannot replace manual assignments");
         }
@@ -557,16 +577,17 @@ export function useAgenda() {
         if (!doc) return;
         const previous = doc.responsibilities.find((r) => r.id === respId)?.assignees ?? [];
         await doc.patch({
-          responsibilities: doc.responsibilities.map((r) =>
-            r.id === respId
-              ? {
-                  ...r,
-                  assignees: mergeAssigneeNotificationState(previous, assignees),
-                  source: "manual",
-                  ruleId: undefined,
-                }
-              : r,
-          ),
+          responsibilities: doc.responsibilities.map((r) => {
+            if (r.id !== respId) return r;
+            const merged = mergeAssigneeNotificationState(previous, assignees);
+            return {
+              ...r,
+              assignees: merged,
+              status: aggregateResponsibilityStatus(merged, r.status),
+              source: "manual",
+              ruleId: undefined,
+            };
+          }),
           updatedAt: new Date().toISOString(),
         });
         track("agenda_responsibility_assignees_changed", { assignee_count: assignees.length });

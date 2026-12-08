@@ -4,8 +4,10 @@
  */
 
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
-import { Button, Input, SpringDropdown, useScriptureLookup } from "@hosanna/ui";
+import { parseChordPro } from "@hosanna/chordpro";
+import { Button, DurationField, Input, SpringDropdown, useScriptureLookup } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
+import { useSong } from "@hosanna/workspace-data/react";
 import {
   BookOpen,
   Check,
@@ -114,6 +116,12 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const [saveError, setSaveError] = useState(false);
   const [passageInput, setPassageInput] = useState(element?.passage ?? "");
   const [acceptedPassage, setAcceptedPassage] = useState(false);
+  const [selectedVariantId, setSelectedVariantId] = useState(element?.variantId ?? "default");
+  const { data: song } = useSong(element?.songId ?? null);
+  const songVersions = useMemo(
+    () => parseChordPro(song?.content ?? "").variants ?? [],
+    [song?.content],
+  );
 
   const scripture = useScriptureLookup();
   const resetScripture = scripture.reset;
@@ -168,6 +176,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     lastElementIdRef.current = element?.id ?? null;
     setPassageInput(element?.passage ?? "");
     setAcceptedPassage(false);
+    setSelectedVariantId(element?.variantId ?? "default");
     resetScripture();
   }, [element, resetScripture]);
 
@@ -175,6 +184,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setTrackedId(element?.id ?? null);
     setTrackedToken(sessionToken);
     setDraft(buildDraft(element));
+    setSelectedVariantId(element?.variantId ?? "default");
     setEditing(startInEdit);
     setSaveError(false);
   }
@@ -302,7 +312,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               onClick={onClose}
               aria-label={t("serviceDetail.closeInspector")}
               title={t("serviceDetail.closeInspector")}
-              className="cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -323,23 +333,32 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   <p className="mt-0.5 truncate text-xs text-m3-secondary">
                     {songMeta?.artist || element.content || t("serviceDetailPage.noComposer")}
                   </p>
-                  <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                    {songMeta?.key && (
-                      <div>
-                        <dt className="text-caption">{t("serviceDetail.songKey")}</dt>
-                        <dd className="text-xs font-semibold text-m3-text">{songMeta.key}</dd>
-                      </div>
-                    )}
-                    {songMeta?.tempo && (
-                      <div>
-                        <dt className="text-caption">{t("serviceDetail.songTempo")}</dt>
-                        <dd className="text-xs font-semibold tabular-nums text-m3-text">
-                          {t("serviceDetail.libraryTempo", { tempo: songMeta.tempo })}
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
                 </div>
+                {songVersions.length > 0 && (
+                  <div className="mt-3">
+                    <SectionTitle>{t("serviceDetail.leaderVersion")}</SectionTitle>
+                    <SpringDropdown
+                      mode="single"
+                      options={[
+                        { id: "default", label: t("serviceDetail.leaderDefaultVersion") },
+                        ...songVersions.map((version) => ({
+                          id: version.id,
+                          label: version.name,
+                        })),
+                      ]}
+                      selected={selectedVariantId}
+                      disabled={!canEdit}
+                      ariaLabel={t("serviceDetail.leaderVersion")}
+                      className="h-10 w-full justify-between"
+                      onChange={(variantId) => {
+                        setSelectedVariantId(variantId);
+                        queue(element.id, {
+                          variantId: variantId === "default" ? undefined : variantId,
+                        });
+                      }}
+                    />
+                  </div>
+                )}
               </section>
             ) : (
               <section>
@@ -353,43 +372,17 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
             )}
 
             <section>
-              <SectionTitle>{t("serviceDetail.itemDuration")}</SectionTitle>
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={draft.duration}
-                  onChange={(changeEvent) => updateDuration(changeEvent.target.value)}
-                  onBlur={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      duration: formatClockDuration(parseDurationInput(current.duration)),
-                    }))
-                  }
-                  aria-label={t("serviceDetail.itemDurationHint")}
-                  disabled={!canEdit}
-                  className="h-10 w-24 rounded-md border border-m3-border bg-m3-card px-2.5 text-center font-mono text-sm tabular-nums text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
-                />
-                <div className="flex flex-wrap gap-1">
-                  {DURATION_PRESETS.map((seconds) => (
-                    <button
-                      key={seconds}
-                      type="button"
-                      disabled={!canEdit}
-                      onClick={() => {
-                        setDraft((current) => ({
-                          ...current,
-                          duration: formatClockDuration(seconds),
-                        }));
-                        queue(element.id, { duration: seconds });
-                      }}
-                      className="cursor-pointer rounded-sm border border-m3-border bg-m3-sidebar/60 px-2 py-1 text-[11px] font-semibold tabular-nums text-m3-secondary transition-colors hover:border-m3-primary/40 hover:text-m3-text disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {formatClockDuration(seconds)}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <DurationField
+                label={t("serviceDetail.itemDuration")}
+                value={draft.duration}
+                disabled={!canEdit}
+                accentRingClass="focus:ring-m3-primary/25"
+                presets={DURATION_PRESETS.map((seconds) => ({
+                  label: formatClockDuration(seconds),
+                  sec: seconds,
+                }))}
+                onChange={updateDuration}
+              />
             </section>
 
             {isScripture && (
@@ -545,7 +538,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               <section className="flex flex-col">
                 <SectionTitle>{t("serviceDetailPage.previewTitle")}</SectionTitle>
                 <div className="h-[44vh] min-h-64 overflow-hidden rounded-lg border border-m3-border">
-                  <ServiceItemPreview element={element} />
+                  <ServiceItemPreview element={element} selectedVariantId={selectedVariantId} />
                 </div>
               </section>
             )}
@@ -571,17 +564,12 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   </span>
                 </dd>
               </div>
-              {isSong && songMeta?.key && (
+              {isSong && element.variantId && (
                 <div>
-                  <dt className="text-label">{t("serviceDetail.songKey")}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold text-m3-text">{songMeta.key}</dd>
-                </div>
-              )}
-              {isSong && songMeta?.tempo && (
-                <div>
-                  <dt className="text-label">{t("serviceDetail.songTempo")}</dt>
-                  <dd className="mt-0.5 text-sm font-semibold tabular-nums text-m3-text">
-                    {t("serviceDetail.libraryTempo", { tempo: songMeta.tempo })}
+                  <dt className="text-label">{t("serviceDetail.leaderVersion")}</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-m3-text">
+                    {songVersions.find((version) => version.id === element.variantId)?.name ??
+                      element.variantId}
                   </dd>
                 </div>
               )}

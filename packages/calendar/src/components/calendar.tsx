@@ -27,8 +27,10 @@ export interface CalendarProps {
   visibleHours?: TVisibleHours;
   view?: TCalendarView;
   defaultView?: TCalendarView;
+  views?: TCalendarView[];
   initialDate?: Date;
   initialEventId?: string | null;
+  eventSelectionView?: TCalendarView | null;
   onViewChange?: (view: TCalendarView) => void;
   onDateChange?: (date: Date) => void;
   onEventCreate?: (event: AgendaEvent) => void;
@@ -65,8 +67,10 @@ export function Calendar({
   visibleHours,
   view,
   defaultView = "month",
+  views,
   initialDate,
   initialEventId,
+  eventSelectionView,
   onViewChange,
   onDateChange,
   onEventCreate,
@@ -103,6 +107,7 @@ export function Calendar({
       visibleHours={visibleHours}
       initialDate={initialDate}
       initialEventId={initialEventId}
+      eventSelectionView={eventSelectionView}
       view={view}
       defaultView={defaultView}
       locale={locale}
@@ -133,6 +138,7 @@ export function Calendar({
         toolbarTitle={toolbarTitle}
         fillAvailableSpace={fillAvailableSpace}
         locale={locale}
+        views={views}
       />
     </CalendarProvider>
   );
@@ -143,14 +149,17 @@ function CalendarContent({
   toolbarTitle,
   fillAvailableSpace = false,
   locale,
+  views,
 }: {
   className?: string;
   toolbarTitle?: string;
   fillAvailableSpace?: boolean;
   locale?: string;
+  views?: TCalendarView[];
 }) {
   const { view, setView, selectedDate, selectedUserId, events, setSelectedDate, weekStartsOn } =
     useCalendar();
+  const canOpenDayView = !views || views.includes("day");
 
   const userEvents = useMemo(() => {
     return events.filter((event) => {
@@ -229,6 +238,7 @@ function CalendarContent({
         toolbarTitle={toolbarTitle}
         fillAvailableSpace={fillAvailableSpace}
         locale={locale}
+        views={views}
         onViewChange={setView}
       />
       <DndProviderWrapper>
@@ -252,7 +262,7 @@ function CalendarContent({
               fillAvailableSpace={fillAvailableSpace}
               onDateClick={(date) => {
                 setSelectedDate(date);
-                setView("day");
+                if (canOpenDayView) setView("day");
               }}
             />
           )}
@@ -269,7 +279,7 @@ function CalendarContent({
               fillAvailableSpace={fillAvailableSpace}
               onDateClick={(date) => {
                 setSelectedDate(date);
-                setView("day");
+                if (canOpenDayView) setView("day");
               }}
               onMonthClick={(date) => {
                 setSelectedDate(date);

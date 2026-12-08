@@ -27,6 +27,27 @@ export function getAgendaEventPaths(): Record<string, Record<string, OpenApiOper
         }),
       }),
     },
+    "/agenda-events/mine": {
+      get: op("List my agenda events", {
+        tags: ["Agenda"],
+        operationId: "listMyAgendaEvents",
+        security: sessionAuth,
+        description:
+          "Retrieve only events where the authenticated member is assigned, with responsibilities scoped to their own assignments.",
+        parameters: zodToQueryParams(listAgendaEventsQuerySchema),
+        responses: jsonResp(200, {
+          type: "object",
+          required: ["memberId", "events"],
+          properties: {
+            memberId: { type: "string" },
+            events: {
+              type: "array",
+              items: { $ref: "#/components/schemas/AgendaEvent" },
+            },
+          },
+        }),
+      }),
+    },
     "/agenda-events/{id}": {
       get: op("Get agenda event", {
         tags: ["Agenda"],

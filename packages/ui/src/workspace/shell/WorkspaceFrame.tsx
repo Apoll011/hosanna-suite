@@ -20,7 +20,7 @@ export function WorkspaceMain({ className, ...props }: WorkspaceMainProps) {
     <div
       {...props}
       className={cn(
-        "flex h-full min-w-0 flex-1 flex-col overflow-hidden p-2 sm:p-4 md:p-0",
+        "flex h-full min-w-0 flex-1 flex-col overflow-hidden p-0 sm:p-4 md:p-0",
         className,
       )}
     />
@@ -34,7 +34,7 @@ export function WorkspaceSurface({ className, ...props }: WorkspaceSurfaceProps)
     <section
       {...props}
       className={cn(
-        "flex h-full flex-1 flex-col overflow-hidden rounded-xl border border-m3-border bg-m3-card shadow-lg transition-colors duration-300 md:rounded-none md:border-none md:shadow-none",
+        "flex h-full flex-1 flex-col overflow-hidden rounded-none border-0 bg-m3-card shadow-none transition-colors duration-300 sm:rounded-xl sm:border sm:border-m3-border sm:shadow-lg md:rounded-none md:border-none md:shadow-none",
         className,
       )}
     />
@@ -48,7 +48,7 @@ export function WorkspaceHeader({ className, ...props }: WorkspaceHeaderProps) {
     <header
       {...props}
       className={cn(
-        "relative flex flex-col items-center justify-between gap-3 border-b border-m3-border/50 bg-m3-sidebar/40 p-3 sm:gap-4 sm:p-4 md:flex-row",
+        "relative flex flex-row items-center justify-between gap-1 border-b border-m3-border/50 bg-m3-sidebar/40 p-1 sm:gap-3 sm:p-3",
         className,
       )}
     />

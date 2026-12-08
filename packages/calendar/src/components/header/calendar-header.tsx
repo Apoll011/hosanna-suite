@@ -2,6 +2,7 @@
 import { Columns, Grid3x3, List, Plus, Grid2x2, CalendarRange } from "lucide-react";
 
 import { Button } from "../../ui/button";
+import { SegmentedControl } from "@hosanna/ui";
 import { cn } from "../../lib/cn";
 import { calendarT } from "../../utils/locale";
 
@@ -17,6 +18,7 @@ import type { TCalendarView } from "../../types";
 interface IProps {
   view: TCalendarView;
   events: AgendaEvent[];
+  views?: TCalendarView[];
   toolbarTitle?: string;
   fillAvailableSpace?: boolean;
   locale?: string;
@@ -26,6 +28,7 @@ interface IProps {
 export function CalendarHeader({
   view,
   events,
+  views,
   toolbarTitle,
   fillAvailableSpace = false,
   locale,
@@ -34,15 +37,53 @@ export function CalendarHeader({
   const { canCreate, onRequestCreateEvent } = useCalendar();
   const t = calendarT(locale);
 
+  const viewButtons: Array<{
+    view: TCalendarView;
+    label: string;
+    icon: React.ReactNode;
+  }> = [
+    {
+      view: "day",
+      label: t("calendar.viewByDay"),
+      icon: <List strokeWidth={1.8} />,
+    },
+    {
+      view: "week",
+      label: t("calendar.viewByWeek"),
+      icon: <Columns strokeWidth={1.8} />,
+    },
+    {
+      view: "month",
+      label: t("calendar.viewByMonth"),
+      icon: <Grid2x2 strokeWidth={1.8} />,
+    },
+    {
+      view: "year",
+      label: t("calendar.viewByYear"),
+      icon: <Grid3x3 strokeWidth={1.8} />,
+    },
+    {
+      view: "agenda",
+      label: t("calendar.viewByAgenda"),
+      icon: <CalendarRange strokeWidth={1.8} />,
+    },
+  ];
+  const visibleViews = views ?? viewButtons.map((button) => button.view);
+
   return (
     <div
       className={cn(
-        "flex shrink-0 flex-col gap-3 border-b border-m3-border",
-        fillAvailableSpace ? "bg-m3-bg px-3 py-2.5 sm:px-4" : "px-4 py-3",
+        "flex shrink-0 flex-col gap-2 border-b border-m3-border sm:gap-3",
+        fillAvailableSpace ? "bg-m3-bg px-2 py-2 sm:px-4 sm:py-2.5" : "px-4 py-3",
         "lg:flex-row lg:items-center lg:justify-between",
       )}
     >
-      <div className={cn("flex items-center gap-3", fillAvailableSpace && "min-w-0 flex-wrap")}>
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2 sm:gap-3",
+          fillAvailableSpace && "flex-wrap sm:flex-nowrap",
+        )}
+      >
         {toolbarTitle ? (
           <h1 className="text-title font-semibold text-m3-text">{toolbarTitle}</h1>
         ) : null}
@@ -52,92 +93,54 @@ export function CalendarHeader({
 
       <div
         className={cn(
-          "flex flex-col items-center gap-1.5 sm:flex-row sm:justify-between",
+          "flex min-w-0 flex-row !items-center gap-1.5",
           fillAvailableSpace && "min-w-0 flex-wrap lg:justify-end",
         )}
       >
         <div
           className={cn(
-            "flex w-full items-center gap-1.5",
-            fillAvailableSpace && "min-w-0 flex-wrap lg:w-auto",
+            "flex min-w-0 flex-1 !items-center gap-1.5",
+            fillAvailableSpace && "lg:w-auto",
           )}
         >
-          <div className="inline-flex items-center gap-1 rounded-lg bg-m3-sidebar p-1">
-            <Button
-              asChild
-              aria-label={t("calendar.viewByDay")}
-              size="icon"
-              variant={view === "day" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("day")}>
-                <List strokeWidth={1.8} />
-              </button>
-            </Button>
+          <SegmentedControl
+            aria-label={t("calendar.viewMode")}
+            value={view}
+            onChange={(nextView) => onViewChange?.(nextView)}
+            iconOnly
+            items={viewButtons
+              .filter((button) => visibleViews.includes(button.view))
+              .map((button) => ({
+                value: button.view,
+                label: button.label,
+                ariaLabel: button.label,
+                icon: button.icon,
+              }))}
+          />
 
-            <Button
-              asChild
-              aria-label={t("calendar.viewByWeek")}
-              size="icon"
-              variant={view === "week" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("week")}>
-                <Columns strokeWidth={1.8} />
-              </button>
-            </Button>
-
-            <Button
-              asChild
-              aria-label={t("calendar.viewByMonth")}
-              size="icon"
-              variant={view === "month" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("month")}>
-                <Grid2x2 strokeWidth={1.8} />
-              </button>
-            </Button>
-
-            <Button
-              asChild
-              aria-label={t("calendar.viewByYear")}
-              size="icon"
-              variant={view === "year" ? "default" : "outline"}
-              className="rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("year")}>
-                <Grid3x3 strokeWidth={1.8} />
-              </button>
-            </Button>
-
-            <Button
-              asChild
-              aria-label={t("calendar.viewByAgenda")}
-              size="icon"
-              variant={view === "agenda" ? "default" : "outline"}
-              className="-ml-px rounded-md [&_svg]:size-5"
-            >
-              <button type="button" onClick={() => onViewChange?.("agenda")}>
-                <CalendarRange strokeWidth={1.8} />
-              </button>
-            </Button>
+          <div className="min-w-0 flex-1 sm:flex-none">
+            <UserSelect />
           </div>
-
-          <UserSelect />
         </div>
 
         {canCreate &&
           (onRequestCreateEvent ? (
-            <Button className="w-full shrink-0 sm:w-auto" onClick={() => onRequestCreateEvent()}>
-              <Plus />
-              {t("calendar.addEvent")}
+            <Button
+              className="h-8 min-h-8 w-8 shrink-0 self-center justify-center px-0 sm:w-auto sm:justify-start sm:px-4"
+              aria-label={t("calendar.addEvent")}
+              onClick={() => onRequestCreateEvent()}
+            >
+              <Plus className="size-4 sm:mr-1" />
+              <span className="hidden sm:inline">{t("calendar.addEvent")}</span>
             </Button>
           ) : (
             <AddEventDialog>
-              <Button className="w-full shrink-0 sm:w-auto">
-                <Plus />
-                {t("calendar.addEvent")}
+              <Button
+                className="h-8 min-h-8 w-8 shrink-0 self-center justify-center px-0 sm:w-auto sm:justify-start sm:px-4"
+                aria-label={t("calendar.addEvent")}
+              >
+                <Plus className="size-4 sm:mr-1" />
+                <span className="hidden sm:inline">{t("calendar.addEvent")}</span>
               </Button>
             </AddEventDialog>
           ))}

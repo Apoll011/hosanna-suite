@@ -19,6 +19,7 @@ import { useAuth } from "./AuthContext";
 import { isDemoMode } from "@hosanna/demo";
 import { authClient } from "../lib/authClient";
 import { captureException, track } from "../lib/posthog";
+import { publishSongConflict } from "../lib/songConflicts";
 
 export interface ToastAction {
   label: string;
@@ -197,6 +198,14 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         const repl = setupReplication(db, orgSlug, {
           collections: createStudioReplicationCollections(),
+          onConflict: ({ collection, local, server }) => {
+            if (collection === "songs") {
+              publishSongConflict({
+                local: local as unknown as import("@hosanna/workspace-data/types").Song,
+                server: server as unknown as import("@hosanna/workspace-data/types").Song,
+              });
+            }
+          },
           onSyncError: (error, { canRetry }) =>
             recoverActiveOrganizationForSync({
               error,

@@ -249,7 +249,8 @@ function toWireAvailabilityBlockout(doc: any): any {
     createdById: doc.createdById ?? null,
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
     updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
-    isDeleted: false,
+    purgeAt: doc.purgeAt instanceof Date ? doc.purgeAt.toISOString() : (doc.purgeAt ?? null),
+    isDeleted: Boolean(doc.deleted),
     _deleted: false,
   };
 }
@@ -272,6 +273,9 @@ function toWireResponsibilityDefinition(doc: any): any {
       doc.assignmentRules && typeof doc.assignmentRules === "object"
         ? doc.assignmentRules
         : { version: 1, rules: [] },
+    incompatibleDefinitionIds: Array.isArray(doc.incompatibleDefinitionIds)
+      ? doc.incompatibleDefinitionIds
+      : [],
     archivedAt:
       doc.archivedAt instanceof Date ? doc.archivedAt.toISOString() : (doc.archivedAt ?? null),
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,

@@ -94,6 +94,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const [strategy, setStrategy] = useState<ResponsibilityStrategy>("manual");
   const [strategyConfig, setStrategyConfig] = useState<ResponsibilityStrategyConfig>({});
   const [assignmentRules, setAssignmentRules] = useState<ResponsibilityAssignmentRule[]>([]);
+  const [incompatibleDefinitionIds, setIncompatibleDefinitionIds] = useState<string[]>([]);
   const [expandedRuleId, setExpandedRuleId] = useState<string | null>(null);
   const [choosingRuleType, setChoosingRuleType] = useState(false);
   const [poolDrawerOpen, setPoolDrawerOpen] = useState(false);
@@ -104,8 +105,17 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     getDefaultEventTypes(t),
     assignmentRules.flatMap((rule) => rule.conditions.eventTypes ?? []),
   );
-  const { responsibilities, isLoading, isSaving, create, update, archive, restore, reorder } =
-    useResponsibilities({ includeArchived: showArchived });
+  const {
+    responsibilities,
+    isLoading,
+    isSaving,
+    create,
+    update,
+    archive,
+    restore,
+    reorder,
+    reload,
+  } = useResponsibilities({ includeArchived: showArchived });
   const { granted: canUpdateResponsibilities, loading: updateLoading } =
     useCan("responsibility.update");
   const { granted: canCreateResponsibilities, loading: createLoading } =
@@ -123,6 +133,18 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
 
   const activeResponsibilities = responsibilities.filter((entry) => !entry.archivedAt);
   const displayedResponsibilities = showArchived ? responsibilities : activeResponsibilities;
+  const incompatibleOptions = responsibilities
+    .filter(
+      (entry) =>
+        entry.id !== editingId &&
+        (!entry.archivedAt || incompatibleDefinitionIds.includes(entry.id)),
+    )
+    .map((entry) => ({
+      id: entry.id,
+      label: entry.archivedAt
+        ? `${entry.label} · ${t("settings.responsibilities.archived")}`
+        : entry.label,
+    }));
   const editing = editingId !== null;
   const editorDisabled =
     isSaving || (editing ? !canUpdateResponsibilities : !canCreateResponsibilities);
@@ -201,6 +223,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setStrategy("manual");
     setStrategyConfig({});
     setAssignmentRules([]);
+    setIncompatibleDefinitionIds([]);
     setExpandedRuleId(null);
     setChoosingRuleType(false);
     setPoolDrawerOpen(false);
@@ -284,6 +307,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
           }))
         : [],
     );
+    setIncompatibleDefinitionIds(entry.incompatibleDefinitionIds ?? []);
     setExpandedRuleId(null);
     setPoolDrawerOpen(false);
     setShowAdvanced(Boolean(entry.description || entry.instructions));
@@ -359,6 +383,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
         strategy,
         strategyConfig: savedStrategyConfig,
         assignmentRules: { version: 1 as const, rules: assignmentRules },
+        incompatibleDefinitionIds,
       };
       if (editingId) {
         await update(editingId, payload);
@@ -367,6 +392,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
         await create(payload);
         resetEditor();
       }
+      await reload();
       showToast({ type: "success", title: t("settings.toast.orgSaved") });
     } catch {
       showToast({
@@ -768,6 +794,28 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                         })}
                       </div>
                     </div>
+                    <label className="flex items-start gap-2.5 rounded-lg border border-m3-border px-3 py-2.5">
+                      <input
+                        type="checkbox"
+                        checked={strategyConfig.skipUnavailable === true}
+                        onChange={(event) =>
+                          setStrategyConfig((current) => ({
+                            ...current,
+                            skipUnavailable: event.target.checked,
+                          }))
+                        }
+                        disabled={editorDisabled}
+                        className="mt-0.5 h-4 w-4 accent-m3-primary"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-m3-text">
+                          {t("settings.responsibilities.skipUnavailable")}
+                        </span>
+                        <span className="mt-0.5 block text-caption">
+                          {t("settings.responsibilities.skipUnavailableHint")}
+                        </span>
+                      </span>
+                    </label>
                   </>
                 )}
                 {hasIncompleteDefaultStrategy && (
@@ -874,6 +922,54 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
                 ) : (
                   <p className="text-sm text-m3-secondary">
                     {t("settings.responsibilities.noRules")}
+                  </p>
+                )}
+              </section>
+
+              <section className="space-y-3 border-t border-m3-border pt-6">
+                <div>
+                  <h4 className="text-sm font-semibold text-m3-text">
+                    {t("settings.responsibilities.incompatibleTitle")}
+                  </h4>
+                  <p className="mt-1 text-caption">
+                    {t("settings.responsibilities.incompatibleHint")}
+                  </p>
+                </div>
+                {incompatibleOptions.length > 0 ? (
+                  <div
+                    className="flex flex-wrap gap-1.5"
+                    role="group"
+                    aria-label={t("settings.responsibilities.incompatibleTitle")}
+                  >
+                    {incompatibleOptions.map((option) => {
+                      const selected = incompatibleDefinitionIds.includes(option.id);
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={selected}
+                          disabled={editorDisabled}
+                          onClick={() =>
+                            setIncompatibleDefinitionIds((current) =>
+                              selected
+                                ? current.filter((id) => id !== option.id)
+                                : [...current, option.id],
+                            )
+                          }
+                          className={`min-h-9 cursor-pointer rounded-md border px-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary disabled:cursor-not-allowed disabled:opacity-50 ${
+                            selected
+                              ? "border-m3-primary/50 bg-m3-primary/10 text-m3-primary"
+                              : "border-m3-border text-m3-secondary hover:bg-m3-hover"
+                          }`}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-m3-secondary">
+                    {t("settings.responsibilities.incompatibleEmpty")}
                   </p>
                 )}
               </section>

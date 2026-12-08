@@ -29,7 +29,10 @@ export function useAvailability() {
         subscription = db.availabilityBlockouts.find({ selector: {} }).$.subscribe((docs) => {
           if (!isSubscribed) return;
           setBlockouts(
-            docs.map((doc) => doc.toJSON() as unknown as AvailabilityBlockout).sort(byStartDate),
+            docs
+              .filter((doc) => !doc.isDeleted)
+              .map((doc) => doc.toJSON() as unknown as AvailabilityBlockout)
+              .sort(byStartDate),
           );
           setIsLoading(false);
         });

@@ -6,7 +6,7 @@
 import { Calendar, EventFormModal, type EventFormValue, type IUser } from "@hosanna/calendar";
 import "@hosanna/calendar/styles.css";
 import { Spinner, useCan } from "@hosanna/ui";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { DeleteEventModal } from "@/src/components/agenda/DeleteEventModal";
@@ -23,6 +23,7 @@ import {
 } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
+import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
   getDefaultEventTypes,
@@ -49,6 +50,20 @@ export function CalendarPage() {
   const { servicesQuery } = useServices();
   const { settings: organizationSettings } = useOrgSettings();
   const { settings: planningSettings } = usePlanningSettings();
+  const [isPhone, setIsPhone] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
+  );
+  const [calendarView, setCalendarView] = useState(planningSettings.calendarView);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsPhone(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    if (isPhone && ["day", "week", "year"].includes(calendarView)) setCalendarView("agenda");
+  }, [calendarView, isPhone]);
   const defaultEventTypes = getDefaultEventTypes(t);
   const store = useAgenda();
   const eventTypes = resolveEventTypes(organizationSettings.agenda.eventTypes, defaultEventTypes, [
@@ -273,7 +288,10 @@ export function CalendarPage() {
           categories={store.categories}
           users={memberUsers}
           services={servicesQuery.data ?? []}
-          defaultView={planningSettings.calendarView}
+          view={calendarView}
+          onViewChange={setCalendarView}
+          views={isPhone ? ["month", "agenda"] : undefined}
+          eventSelectionView={isPhone ? "agenda" : "day"}
           workingHours={null}
           canCreate={canCreateAgenda}
           canUpdate={canUpdateAgenda}
@@ -372,6 +390,13 @@ export function CalendarPage() {
           categories={store.categories}
           existingCategoryIds={responsibilitiesForSelectedEvent.map((r) => r.definitionId)}
           manualSuggestions={store.manualAssignees}
+          exclusiveConflictLabels={(definitionId, memberIds) =>
+            resolveExclusiveConflictLabels(
+              store.getAssignmentConflicts(selectedEvent.id, definitionId, memberIds),
+              categoriesById,
+              t("agenda.responsibility"),
+            )
+          }
           onSubmit={async (categoryId, assignees) => {
             await store.addResponsibility(selectedEvent.id, categoryId, assignees);
             setIsAddResponsibilityOpen(false);
@@ -383,8 +408,16 @@ export function CalendarPage() {
         <EditAssigneesModal
           isOpen={!!editingAssigneesFor}
           onClose={() => setEditingAssigneesFor(null)}
+          definitionId={editingAssigneesResp.responsibility.definitionId}
           categoryLabel={
             categoriesById[editingAssigneesResp.responsibility.definitionId]?.label ?? ""
+          }
+          exclusiveConflictLabels={(definitionId, memberIds) =>
+            resolveExclusiveConflictLabels(
+              store.getAssignmentConflicts(editingAssigneesResp.eventId, definitionId, memberIds),
+              categoriesById,
+              t("agenda.responsibility"),
+            )
           }
           eligibleMemberIds={getEligibleResponsibilityMemberIds(
             categoriesById[editingAssigneesResp.responsibility.definitionId] ?? {

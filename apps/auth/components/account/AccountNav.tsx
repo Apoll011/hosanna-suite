@@ -12,6 +12,8 @@ import {
   Activity,
   Bot,
   Building2,
+  CalendarDays,
+  ClipboardCheck,
   CreditCard,
   Database,
   MapPin,
@@ -40,6 +42,12 @@ type OrgNavItem = NavItem & {
 
 const PERSONAL_ITEMS: NavItem[] = [
   { href: "/account", labelKey: "account.nav.home", icon: User, exact: true },
+  { href: "/account/calendar", labelKey: "account.nav.calendar", icon: CalendarDays },
+  {
+    href: "/account/assignment-requests",
+    labelKey: "assignmentRequests.navLabel",
+    icon: ClipboardCheck,
+  },
 ];
 
 const ORG_ITEMS: OrgNavItem[] = [

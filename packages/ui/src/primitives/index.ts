@@ -21,6 +21,11 @@ export { Modal, type ModalProps } from "./Modal";
 export { PageHeader, type PageHeaderProps } from "./PageHeader";
 export { Spinner, type SpinnerProps } from "./Spinner";
 export {
+  SegmentedControl,
+  type SegmentedControlItem,
+  type SegmentedControlProps,
+} from "./SegmentedControl";
+export {
   SpringDropdown,
   type SpringDropdownOption,
   type SpringDropdownProps,

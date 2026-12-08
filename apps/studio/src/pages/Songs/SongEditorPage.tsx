@@ -3,30 +3,32 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
+import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
-import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
+import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import {
   Button,
   Can,
+  Modal,
   Spinner,
   SpringDropdown,
   useCan,
   type SpringDropdownOption,
 } from "@hosanna/ui";
 
-import { Song } from "@hosanna/workspace-data/types";
 import {
   ChordProRenderer,
+  SCORE_CRITERION_POINTS,
   instrumentRegistry,
   parseChordPro,
-  resolveVariantDefaults,
   resolveChords,
+  resolveVariantDefaults,
 } from "@hosanna/chordpro";
 import { Editor } from "@hosanna/chordpro/editor";
+import { ChordProDiffEditor } from "@hosanna/chordpro/diff";
 import {
   DIFF_THEME_STYLE,
   aiContextBridge,
@@ -34,6 +36,9 @@ import {
   useDiffLabels,
   useSongProposal,
 } from "@hosanna/logos-ai";
+import { usePrint } from "@hosanna/print";
+import { useSong, useSongs } from "@hosanna/workspace-data/react";
+import { Song } from "@hosanna/workspace-data/types";
 import {
   ArrowLeft,
   Columns,
@@ -46,15 +51,21 @@ import {
   Save,
   Settings,
   Settings2,
+  X,
 } from "lucide-react";
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { HelpModal } from "../../components/modals/HelpModal";
 import { useAuth } from "../../contexts/AuthContext";
-import { usePrint } from "@hosanna/print";
 import { useSync } from "../../contexts/SyncContext";
-import { useSong, useSongs } from "@hosanna/workspace-data/react";
 import { track } from "../../lib/posthog";
+import { getAutoFixForCriterion } from "../../lib/libraryHealth/autoFixes/registry";
+import {
+  clearSongConflict,
+  subscribeSongConflict,
+  type SongConflict,
+} from "../../lib/songConflicts";
+import { getDatabase } from "@hosanna/workspace-data/db";
 
 type LayoutMode = "editor" | "split" | "preview";
 
@@ -81,11 +92,22 @@ export const SongEditorPage: React.FC = () => {
   const deferredContent = useDeferredValue(content);
 
   const [layoutMode, setLayoutMode] = useState<LayoutMode>(canUpdateSong ? "split" : "preview");
+  const layoutModeChosenRef = useRef(false);
+  const setUserLayoutMode = useCallback((mode: LayoutMode) => {
+    layoutModeChosenRef.current = true;
+    setLayoutMode(mode);
+  }, []);
+
+  useEffect(() => {
+    if (!canUpdateSong || layoutModeChosenRef.current) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(max-width: 767px)").matches) setLayoutMode("editor");
+  }, [canUpdateSong]);
 
   const [prevCanUpdate, setPrevCanUpdate] = useState(canUpdateSong);
   if (canUpdateSong !== prevCanUpdate) {
     setPrevCanUpdate(canUpdateSong);
-    setLayoutMode(canUpdateSong ? "split" : "preview");
+    if (!layoutModeChosenRef.current) setLayoutMode(canUpdateSong ? "split" : "preview");
   }
 
   const [showEditorSettings, setShowEditorSettings] = useState(false);
@@ -93,6 +115,13 @@ export const SongEditorPage: React.FC = () => {
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showScoreDrawer, setShowScoreDrawer] = useState(false);
+  const [songConflicts, setSongConflicts] = useState<SongConflict[]>([]);
+  const songConflict = songConflicts.find((conflict) => conflict.server.id === song?.id) ?? null;
+  const [conflictError, setConflictError] = useState<string | null>(null);
+  const [resolvingConflict, setResolvingConflict] = useState(false);
+
+  useEffect(() => subscribeSongConflict(setSongConflicts), []);
 
   const {
     settings: editorSettings,
@@ -101,6 +130,17 @@ export const SongEditorPage: React.FC = () => {
   } = useEditorSettings();
 
   const parsedSong = useMemo(() => parseChordPro(deferredContent), [deferredContent]);
+  const songScore = parsedSong.score();
+  const missingCriteria = new Set(songScore.missing);
+
+  useEffect(() => {
+    if (!showScoreDrawer) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowScoreDrawer(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showScoreDrawer]);
   const variantOptions = useMemo<SpringDropdownOption<string>[]>(
     () => [
       { id: "", label: t("songEditor.defaultVariant") },
@@ -185,10 +225,8 @@ export const SongEditorPage: React.FC = () => {
   }, [song, hasUnsavedChanges]);
 
   const [prevSongIdForVariant, setPrevSongIdForVariant] = useState(song?.id);
-  const [prevDeferredContent, setPrevDeferredContent] = useState(deferredContent);
-  if (song?.id !== prevSongIdForVariant || deferredContent !== prevDeferredContent) {
+  if (song?.id !== prevSongIdForVariant) {
     setPrevSongIdForVariant(song?.id);
-    setPrevDeferredContent(deferredContent);
     setSelectedVariant(null);
   }
 
@@ -259,6 +297,7 @@ export const SongEditorPage: React.FC = () => {
   const handleSave = useCallback(
     async (updatedContent: string) => {
       if (isSavingRef.current) return;
+      if (songConflict?.server.id === song?.id) return;
       isSavingRef.current = true;
 
       try {
@@ -291,18 +330,66 @@ export const SongEditorPage: React.FC = () => {
         isSavingRef.current = false;
       }
     },
-    [song, updateSong, layoutMode],
+    [song, updateSong, layoutMode, songConflict],
+  );
+
+  const resolveSongConflict = useCallback(
+    async (choice: "mine" | "theirs", merged?: string) => {
+      if (!songConflict || resolvingConflict) return;
+      setResolvingConflict(true);
+      setConflictError(null);
+      try {
+        if (choice === "theirs") {
+          const db = await getDatabase();
+          if (songConflict.server._deleted) {
+            await db.songs._purgeIds([songConflict.server.id]);
+          } else {
+            await db.songs._mergeBatchFromServer([songConflict.server], { force: true });
+          }
+          setContent(songConflict.server.content);
+          setHasUnsavedChanges(false);
+        } else {
+          const source = merged ?? songConflict.local.content;
+          const parsed = parseChordPro(source);
+          const meta = parsed.metadata;
+          const data: Partial<Song> = {
+            content: source,
+            title: meta.title || songConflict.local.title,
+            artist: meta.artist || songConflict.local.artist,
+            song_number:
+              meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null,
+            tags: meta.tags,
+          };
+          const updated = await updateSong({ id: songConflict.server.id, data });
+          if (updated?.updatedAt) appliedUpdatedAtRef.current = updated.updatedAt;
+          setContent(source);
+          setHasUnsavedChanges(false);
+        }
+        clearSongConflict(songConflict.server.id);
+      } catch {
+        setConflictError(t("songEditor.conflictSaveError"));
+      } finally {
+        setResolvingConflict(false);
+      }
+    },
+    [songConflict, resolvingConflict, updateSong, t],
   );
 
   useEffect(() => {
-    if (!hasUnsavedChanges || isUpdating || isSavingRef.current) return;
+    if (
+      !hasUnsavedChanges ||
+      isUpdating ||
+      isSavingRef.current ||
+      songConflict?.server.id === song?.id
+    )
+      return;
 
     const timer = setTimeout(() => {
       handleSave(content);
     }, 15000);
 
     return () => clearTimeout(timer);
-  }, [hasUnsavedChanges, content, handleSave, isUpdating]);
+  }, [hasUnsavedChanges, content, handleSave, isUpdating, songConflict, song?.id]);
 
   if (isLoading) {
     return (
@@ -340,13 +427,13 @@ export const SongEditorPage: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-m3-sidebar/10">
-      <div className="h-14 bg-m3-sidebar border-b border-m3-border flex items-center justify-between px-4 shrink-0 gap-4">
-        <div className="flex items-center gap-3">
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold text-m3-text flex items-center gap-1.5">
-                <File className="w-3.5 h-3.5 text-m3-primary" />
-                {song.title || t("songEditor.untitled")}
+      <div className="min-h-14 bg-m3-sidebar border-b border-m3-border flex items-center justify-between px-3 sm:px-4 shrink-0 gap-2 sm:gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 flex-col">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="text-[11px] font-bold text-m3-text flex min-w-0 items-center gap-1.5">
+                <File className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
+                <span className="truncate">{song.title || t("songEditor.untitled")}</span>
               </span>
               {hasUnsavedChanges && (
                 <span
@@ -356,38 +443,59 @@ export const SongEditorPage: React.FC = () => {
               )}
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowScoreDrawer(true)}
+            aria-label={t("songEditor.scoreOpen", { score: songScore.score })}
+            aria-haspopup="dialog"
+            className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-m3-border bg-m3-card px-2.5 text-xs font-semibold text-m3-text hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          >
+            <span className="tabular-nums text-m3-primary">{songScore.score}%</span>
+            <span className="hidden sm:inline">{t("songEditor.scoreLabel")}</span>
+          </button>
         </div>
 
         <Can permission="song.update">
-          <div className="hidden md:flex bg-m3-card/50 border border-m3-border rounded-lg p-0.5">
+          <div className="flex bg-m3-card/50 border border-m3-border rounded-lg p-0.5">
             <button
-              onClick={() => setLayoutMode("editor")}
-              className={`p-1.5 rounded-md transition-all ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              type="button"
+              onClick={() => setUserLayoutMode("editor")}
+              aria-label={t("songEditor.editorOnly")}
+              aria-pressed={layoutMode === "editor"}
+              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.editorOnly")}
             >
               <EditIcon className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setLayoutMode("split")}
-              className={`p-1.5 rounded-md transition-all ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              type="button"
+              onClick={() => setUserLayoutMode("split")}
+              aria-label={t("songEditor.split")}
+              aria-pressed={layoutMode === "split"}
+              className={`hidden  items-center justify-center rounded-md transition-all md:inline-flex min-h-8 min-w-8 ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.split")}
             >
               <Columns className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setLayoutMode("preview")}
-              className={`p-1.5 rounded-md transition-all ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              type="button"
+              onClick={() => setUserLayoutMode("preview")}
+              aria-label={t("songEditor.previewOnly")}
+              aria-pressed={layoutMode === "preview"}
+              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
               title={t("songEditor.previewOnly")}
             >
               <PanelRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center shrink-0">
             <button
+              type="button"
               onClick={() => setShowHelp(true)}
-              className="p-2 text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-lg transition-all"
+              className="hidden p-2 text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-lg transition-all sm:inline-flex"
               title={t("songEditor.chordproHelp")}
+              aria-label={t("songEditor.chordproHelp")}
             >
               <HelpCircle className="w-4 h-4" />
             </button>
@@ -409,7 +517,8 @@ export const SongEditorPage: React.FC = () => {
                 }
               }}
               title={t("print.buttons.printSong")}
-              className="rounded-xl font-bold text-xs h-8"
+              aria-label={t("print.buttons.printSong")}
+              className="h-10 rounded-xl px-2 text-xs font-bold sm:h-8 sm:px-3"
             >
               <span className="hidden sm:inline">{t("common.print")}</span>
             </Button>
@@ -420,10 +529,12 @@ export const SongEditorPage: React.FC = () => {
               size="sm"
               icon={<Save className="w-4 h-4" />}
               isLoading={isUpdating}
+              disabled={songConflict?.server.id === song.id}
               onClick={() => handleSave(content)}
-              className="rounded-xl font-bold text-xs h-8 ml-2"
+              aria-label={t("common.save")}
+              className="ml-1 h-10 min-w-10 rounded-xl px-2 text-xs font-bold sm:ml-2 sm:h-8 sm:min-w-0 sm:px-3"
             >
-              {t("common.save")}
+              <span className="hidden sm:inline">{t("common.save")}</span>
             </Button>
           </div>
         </Can>
@@ -452,8 +563,11 @@ export const SongEditorPage: React.FC = () => {
               {t("songEditor.code")}
             </span>
             <button
+              type="button"
               onClick={() => setShowEditorSettings(!showEditorSettings)}
-              className={`p-1 rounded transition-colors ${showEditorSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
+              aria-pressed={showEditorSettings}
+              aria-label={t("songEditor.editorSettings")}
+              className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded p-1 transition-colors md:min-h-0 md:min-w-0 ${showEditorSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
               title={t("songEditor.editorSettings")}
             >
               <Settings className="w-3.5 h-3.5" />
@@ -473,7 +587,7 @@ export const SongEditorPage: React.FC = () => {
               value={content}
               onChange={handleEditorChange}
               settings={editorSettings}
-              readOnly={!canUpdateSong}
+              readOnly={!canUpdateSong || songConflict?.server.id === song.id}
               onSave={handleSave}
               proposal={editorProposal}
               mode="chordpro"
@@ -516,12 +630,15 @@ export const SongEditorPage: React.FC = () => {
                   selected={selectedVariant ?? ""}
                   onChange={(variant) => setSelectedVariant(variant || null)}
                   ariaLabel={t("songEditor.variant")}
-                  className="h-8 max-w-32 text-[10px]"
+                  className="h-10 max-w-36 text-[10px] md:h-8 md:max-w-32"
                 />
               )}
               <button
+                type="button"
                 onClick={() => setShowPreviewSettings(!showPreviewSettings)}
-                className={`p-1 rounded transition-colors ${showPreviewSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
+                aria-pressed={showPreviewSettings}
+                aria-label={t("songEditor.readingSettings")}
+                className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded p-1 transition-colors md:min-h-0 md:min-w-0 ${showPreviewSettings ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
                 title={t("songEditor.readingSettings")}
               >
                 <Settings2 className="w-3.5 h-3.5" />
@@ -552,6 +669,181 @@ export const SongEditorPage: React.FC = () => {
           </div>
         </div>
       </div>
+      {showScoreDrawer && (
+        <div className="fixed inset-0 z-90 flex justify-end">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/30"
+            aria-label={t("songEditor.scoreClose")}
+            onClick={() => setShowScoreDrawer(false)}
+          />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="song-score-title"
+            className="relative flex h-full w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-lg animate-in slide-in-from-right duration-200 motion-reduce:animate-none"
+          >
+            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-m3-border px-5 py-4">
+              <div>
+                <h2 id="song-score-title" className="text-title">
+                  {t("songEditor.scoreTitle")}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowScoreDrawer(false)}
+                aria-label={t("songEditor.scoreClose")}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-m3-secondary hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </header>
+            <div className="flex-1 overflow-y-auto px-5 py-5">
+              <div className="flex items-end gap-2">
+                <span className="text-4xl font-semibold tabular-nums text-m3-primary">
+                  {songScore.score}
+                </span>
+                <span className="pb-1 text-muted">/ 100</span>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-m3-sidebar">
+                <div
+                  className="h-full rounded-full bg-m3-primary transition-[width] duration-300"
+                  style={{ width: `${songScore.score}%` }}
+                />
+              </div>
+              <p className="mt-3 text-body">{t("songEditor.scoreMethod")}</p>
+              <p className="mt-2 text-caption">{t("songEditor.scoreOptionalNote")}</p>
+              <h3 className="mt-6 border-b border-m3-border pb-2 text-label">
+                {t("songEditor.scoreBreakdown")}
+              </h3>
+              <ul className="divide-y divide-m3-border">
+                {(
+                  [
+                    ["title", "required"],
+                    ["artist", "required"],
+                    ["sections", "required"],
+                    ["errors", "required"],
+                    ["chords", "recommended"],
+                    ["key", "recommended"],
+                    ["tempo", "recommended"],
+                    ["songNumber", "optional"],
+                    ["youtube", "optional"],
+                    ["duration", "optional"],
+                  ] as const
+                ).map(([criterion, importance]) => {
+                  const missing = missingCriteria.has(criterion);
+                  const fixer = getAutoFixForCriterion(criterion);
+                  const fixable = fixer?.canFix({ ...song, content }) === true;
+                  return (
+                    <li key={criterion} className="flex items-center justify-between gap-3 py-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="text-sm font-medium">
+                            {t(`songEditor.scoreCategories.${criterion}`)}
+                          </span>
+                          <span className="text-caption">
+                            {t(`songEditor.scoreImportance.${importance}`)}
+                          </span>
+                          <span className="text-caption tabular-nums">
+                            {missing
+                              ? `−${SCORE_CRITERION_POINTS[criterion]}`
+                              : `+${SCORE_CRITERION_POINTS[criterion]}`}{" "}
+                            pts
+                          </span>
+                        </div>
+                        <p className={`mt-0.5 text-caption ${missing ? "text-m3-warning" : ""}`}>
+                          {missing ? t("songEditor.scoreMissing") : t("songEditor.scorePresent")}
+                        </p>
+                      </div>
+                      {(missing || fixable) && (
+                        <div className="flex shrink-0 items-center gap-1">
+                          {fixable && fixer && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={async () => {
+                                const patch = await fixer.apply({ ...song, content });
+                                if (patch?.content) {
+                                  setContent(patch.content);
+                                  setHasUnsavedChanges(true);
+                                  await handleSave(patch.content);
+                                }
+                              }}
+                            >
+                              {t("songEditor.scoreFix")}
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setShowScoreDrawer(false);
+                              setUserLayoutMode("editor");
+                            }}
+                          >
+                            {t("songEditor.scoreEdit")}
+                          </Button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </aside>
+        </div>
+      )}
+      <Modal
+        isOpen={songConflict?.server.id === song.id}
+        onClose={() => {}}
+        title={t("songEditor.conflictTitle")}
+        maxWidth="2xl"
+        footer={
+          <div className="flex w-full flex-wrap justify-between gap-2">
+            <Button
+              variant="secondary"
+              disabled={resolvingConflict}
+              onClick={() => void resolveSongConflict("theirs")}
+            >
+              {t("songEditor.keepTheirs")}
+            </Button>
+            <Button
+              variant="primary"
+              disabled={resolvingConflict}
+              onClick={() => void resolveSongConflict("mine")}
+            >
+              {t("songEditor.keepMine")}
+            </Button>
+          </div>
+        }
+      >
+        {songConflict && (
+          <div className="space-y-3">
+            <p className="text-sm text-m3-secondary">{t("songEditor.conflictDescription")}</p>
+            {conflictError && (
+              <p role="alert" className="text-sm text-m3-danger">
+                {conflictError}
+              </p>
+            )}
+            <div className="max-h-[55vh] overflow-auto">
+              <ChordProDiffEditor
+                original={songConflict.server.content}
+                modified={songConflict.local.content}
+                title={t("songEditor.conflictDiffTitle")}
+                labels={{
+                  ...diffLabels,
+                  original: t("songEditor.keepTheirs"),
+                  modified: t("songEditor.keepMine"),
+                }}
+                defaultView="split"
+                onReject={() => {}}
+                onAccept={(merged) => void resolveSongConflict("mine", merged)}
+              />
+            </div>
+            <p className="text-xs text-m3-secondary">{t("songEditor.conflictManualHint")}</p>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

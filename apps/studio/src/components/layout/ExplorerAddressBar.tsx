@@ -160,111 +160,113 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
         ? t("addressBar.searchFolders")
         : t("addressBar.searchCollections");
 
-  const actions = (
+  const secondaryActions = (
     <>
-      <div className="flex items-center gap-3 w-full md:w-auto overflow-visible hide-scrollbar pb-1 md:pb-0 justify-end">
-        <SyncStatusBadge
-          syncStatus={syncStatus}
-          lastSyncedAt={lastSyncedAt}
-          onSync={triggerSyncCheck}
-          onOrgRequired={() => redirectToAuthApp("/home", { returnUrl: window.location.href })}
-          language={language}
-          className="shrink-0"
-          showText={false}
-        />
+      <SyncStatusBadge
+        syncStatus={syncStatus}
+        lastSyncedAt={lastSyncedAt}
+        onSync={triggerSyncCheck}
+        onOrgRequired={() => redirectToAuthApp("/home", { returnUrl: window.location.href })}
+        language={language}
+        className="shrink-0"
+        showText={false}
+      />
 
-        <InboxButton client={authClient} language={language} className="shrink-0" />
-
-        <AiChatToggle />
-        <StudioAppSwitcher />
-
-        <CanAny permissions={["song.create", "folder.create", "song.import", "collection.create"]}>
-          <div className="relative shrink-0 ml-1" ref={plusMenuRef}>
-            <Button
-              type="button"
-              data-tour="toolbar-create"
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                const next = !isPlusMenuOpen;
-                setIsPlusMenuOpen(next);
-                if (next) emitOnboardingEvent("create-menu-opened");
-              }}
-              title={t("addressBar.create")}
-              aria-label={t("addressBar.create")}
-            >
-              <Plus className="w-5 h-5" />
-            </Button>
-            {plusMenuMounted && (
-              <div
-                data-tour="create-menu"
-                aria-hidden={!isPlusMenuOpen}
-                inert={!isPlusMenuOpen}
-                className={`absolute right-0 top-full mt-3 w-64 bg-m3-card border border-m3-border rounded-xl shadow-lg z-50 p-2 space-y-1 [--hosanna-origin:top_right] ${isPlusMenuOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
-              >
-                <div className="px-4 py-2 text-label">{t("addressBar.createNew")}</div>
-                <Can permission="song.create">
-                  <button
-                    onClick={() => {
-                      setIsPlusMenuOpen(false);
-                      onOpenModal("create-song");
-                    }}
-                    className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
-                  >
-                    <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
-                      <Music className="w-4 h-4" />
-                    </div>
-                    {t("addressBar.newSong")}
-                  </button>
-                </Can>
-                <Can permission="song.import">
-                  <button
-                    onClick={() => {
-                      setIsPlusMenuOpen(false);
-                      onOpenModal("cifra-import");
-                    }}
-                    className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
-                  >
-                    <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
-                      <Music2 className="w-4 h-4" />
-                    </div>
-                    {t("addressBar.importSongs")}
-                  </button>
-                </Can>
-                <Can permission="folder.create">
-                  <button
-                    onClick={() => {
-                      setIsPlusMenuOpen(false);
-                      onOpenModal("create-folder");
-                    }}
-                    className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
-                  >
-                    <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
-                      <FolderPlus className="w-4 h-4" />
-                    </div>
-                    {t("addressBar.newFolder")}
-                  </button>
-                </Can>
-                <Can permission="collection.create">
-                  <button
-                    onClick={() => {
-                      setIsPlusMenuOpen(false);
-                      onOpenModal("create-collection");
-                    }}
-                    className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
-                  >
-                    <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
-                      <LibraryBig className="w-4 h-4" />
-                    </div>
-                    {t("addressBar.newCollection")}
-                  </button>
-                </Can>
-              </div>
-            )}
-          </div>
-        </CanAny>
-      </div>
+      <InboxButton client={authClient} language={language} className="shrink-0" />
+      <StudioAppSwitcher />
     </>
+  );
+
+  const actions = (
+    <div className="flex items-center justify-end gap-2">
+      <AiChatToggle />
+
+      <CanAny permissions={["song.create", "folder.create", "song.import", "collection.create"]}>
+        <div className="relative shrink-0 ml-1" ref={plusMenuRef}>
+          <Button
+            type="button"
+            data-tour="toolbar-create"
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              const next = !isPlusMenuOpen;
+              setIsPlusMenuOpen(next);
+              if (next) emitOnboardingEvent("create-menu-opened");
+            }}
+            title={t("addressBar.create")}
+            aria-label={t("addressBar.create")}
+          >
+            <Plus className="w-5 h-5" />
+          </Button>
+          {plusMenuMounted && (
+            <div
+              data-tour="create-menu"
+              aria-hidden={!isPlusMenuOpen}
+              inert={!isPlusMenuOpen}
+              className={`absolute right-0 top-full mt-3 w-64 bg-m3-card border border-m3-border rounded-xl shadow-lg z-50 p-2 space-y-1 [--hosanna-origin:top_right] ${isPlusMenuOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
+            >
+              <div className="px-4 py-2 text-label">{t("addressBar.createNew")}</div>
+              <Can permission="song.create">
+                <button
+                  onClick={() => {
+                    setIsPlusMenuOpen(false);
+                    onOpenModal("create-song");
+                  }}
+                  className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
+                >
+                  <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
+                    <Music className="w-4 h-4" />
+                  </div>
+                  {t("addressBar.newSong")}
+                </button>
+              </Can>
+              <Can permission="song.import">
+                <button
+                  onClick={() => {
+                    setIsPlusMenuOpen(false);
+                    onOpenModal("cifra-import");
+                  }}
+                  className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
+                >
+                  <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
+                    <Music2 className="w-4 h-4" />
+                  </div>
+                  {t("addressBar.importSongs")}
+                </button>
+              </Can>
+              <Can permission="folder.create">
+                <button
+                  onClick={() => {
+                    setIsPlusMenuOpen(false);
+                    onOpenModal("create-folder");
+                  }}
+                  className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
+                >
+                  <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
+                    <FolderPlus className="w-4 h-4" />
+                  </div>
+                  {t("addressBar.newFolder")}
+                </button>
+              </Can>
+              <Can permission="collection.create">
+                <button
+                  onClick={() => {
+                    setIsPlusMenuOpen(false);
+                    onOpenModal("create-collection");
+                  }}
+                  className="w-full flex items-center gap-4 px-4 py-3 min-h-10 text-xs font-medium text-m3-text hover:bg-m3-hover rounded-md transition-colors cursor-pointer text-left"
+                >
+                  <div className="w-8 h-8 rounded-md bg-m3-primary/10 text-m3-primary flex items-center justify-center shrink-0">
+                    <LibraryBig className="w-4 h-4" />
+                  </div>
+                  {t("addressBar.newCollection")}
+                </button>
+              </Can>
+            </div>
+          )}
+        </div>
+      </CanAny>
+    </div>
   );
 
   return (
@@ -297,6 +299,8 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
           : undefined
       }
       actions={actions}
+      secondaryActions={secondaryActions}
+      moreLabel={t("addressBar.moreActions")}
     />
   );
 };

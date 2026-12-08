@@ -74,6 +74,20 @@ describe("ChordPro linter — capo / keyshift validation", () => {
     assert.ok(!d.some((x) => x.code === "invalid-keyshift-value"));
   });
 
+  it("validates the transpose alias", () => {
+    assert.deepEqual(lintChordPro("{transpose: 2}"), []);
+    assert.deepEqual(lintChordPro("{transpose: -3}"), []);
+    const invalid = lintChordPro("{transpose: abc}");
+    assert.ok(invalid.some((x) => x.code === "invalid-keyshift-value"));
+    const empty = lintChordPro("{transpose: }");
+    assert.ok(empty.some((x) => x.code === "empty-directive-value"));
+  });
+
+  it("validates the uppercase transpose alias", () => {
+    const d = lintChordPro("{Transpose: 2}");
+    assert.deepEqual(d, []);
+  });
+
   it("warns on empty capo or keyshift", () => {
     const d = lintChordPro("{capo}\n{keyshift: }");
     assert.equal(d.filter((x) => x.code === "empty-directive-value").length, 2);
@@ -94,14 +108,14 @@ describe("ChordPro linter — section interlocking and nesting", () => {
     assert.equal(nested.line, 2);
   });
 
-  it("handles user example variation with {sol} alias", () => {
-    const song = "{sol}\nlyrics\n{soc}\nddd\n{eov}\n{eoc}";
+  it("handles a custom block closed by a different section end", () => {
+    const song = "{start_of_lead}\nlyrics\n{soc}\nddd\n{eov}\n{eoc}";
     const d = lintChordPro(song);
     assert.ok(d.some((x) => x.code === "mismatched-block-end" || x.code === "unmatched-block-end"));
   });
 
-  it("detects interlocking with {sol} and {eol}", () => {
-    const song = "{sol}\nlyrics\n{soc}\nddd\n{eol}\n{eoc}";
+  it("detects interlocking with canonical custom blocks", () => {
+    const song = "{start_of_lead}\nlyrics\n{soc}\nddd\n{end_of_lead}\n{eoc}";
     const d = lintChordPro(song);
     const interlocked = d.find((x) => x.code === "interlocked-blocks");
     assert.ok(interlocked);
@@ -124,10 +138,15 @@ describe("ChordPro linter — section interlocking and nesting", () => {
     assert.equal(d.filter((x) => x.code.includes("block") || x.code.includes("section")).length, 0);
   });
 
-  it("detects interlocking custom blocks (grid and tab)", () => {
-    const song = "{start_of_grid}\n| C |\n{start_of_tab}\n---\n{end_of_grid}\n{end_of_tab}";
+  it("detects interlocking custom blocks (part and verse)", () => {
+    const song = "{start_of_part}\npart\n{start_of_verse}\nverse\n{end_of_part}\n{end_of_verse}";
     const d = lintChordPro(song);
     assert.ok(d.some((x) => x.code === "interlocked-blocks"));
+  });
+
+  it("treats directive-looking lines inside a tab block as tab text", () => {
+    const song = "{start_of_tab}\n{comment: not a directive}\n# hashes\n{end_of_tab}";
+    assert.deepEqual(lintChordPro(song), []);
   });
 
   it("reports unclosed blocks at EOF", () => {

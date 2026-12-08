@@ -140,6 +140,24 @@ export const NOTIFICATION_TYPES: Record<string, NotificationTypeDefinition> = {
     defaultChannels: ["inbox", "push"],
     userOverridable: true,
   },
+  "assignment.requested": {
+    type: "assignment.requested",
+    category: "agenda",
+    defaultChannels: ["inbox", "push"],
+    userOverridable: true,
+  },
+  "assignment.accepted": {
+    type: "assignment.accepted",
+    category: "agenda",
+    defaultChannels: ["inbox", "push"],
+    userOverridable: true,
+  },
+  "assignment.declined": {
+    type: "assignment.declined",
+    category: "agenda",
+    defaultChannels: ["inbox", "push"],
+    userOverridable: true,
+  },
   event_cancelled: {
     type: "event_cancelled",
     category: "agenda",

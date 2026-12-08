@@ -13,6 +13,7 @@ import { getServicePaths } from "./domains/services.js";
 import { getSongPaths } from "./domains/songs.js";
 import { getTrashPaths } from "./domains/trash.js";
 import { getAiPaths } from "./domains/ai.js";
+import { getAssignmentRequestPaths } from "./domains/assignmentRequests.js";
 
 export function getApiPaths(): Record<string, any> {
   return {
@@ -23,6 +24,7 @@ export function getApiPaths(): Record<string, any> {
     ...getCollectionPaths(),
     ...getServicePaths(),
     ...getAgendaEventPaths(),
+    ...getAssignmentRequestPaths(),
     ...getResponsibilityPaths(),
     ...getAvailabilityPaths(),
     ...getMediaPaths(),

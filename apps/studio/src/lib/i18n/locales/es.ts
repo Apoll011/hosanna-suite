@@ -430,6 +430,16 @@ export const es: typeof pt = {
     uploadError: "No se pudieron preparar los archivos",
   },
   songEditor: {
+    conflictTitle: "Conflicto al guardar",
+    conflictDescription:
+      "Esta canción cambió en el servidor mientras la editabas. Revisa ambas versiones antes de elegir.",
+    conflictDiffTitle: "Versión del servidor comparada con la tuya",
+    conflictManualHint:
+      "Usa los controles de diferencias para conservar o deshacer cambios y aplicar la versión combinada.",
+    keepMine: "Conservar la mía",
+    keepTheirs: "Conservar la suya",
+    conflictSaveError:
+      "No se pudo resolver el conflicto. Ambas versiones siguen disponibles; inténtalo de nuevo.",
     loading: "Cargando partitura...",
     notFoundTitle: "Canción No Encontrada",
     notFoundDesc: "La canción solicitada no existe o fue eliminada.",
@@ -446,6 +456,31 @@ export const es: typeof pt = {
     readingSettings: "Ajustes de Lectura",
     variant: "Variante de la canción",
     defaultVariant: "Predeterminada",
+    scoreOpen: "Calidad de la canción: {score}%. Ver detalles",
+    scoreLabel: "Calidad",
+    scoreTitle: "Calidad de la canción",
+    scoreMethod:
+      "Cada categoría suma los puntos indicados cuando está completa. Total posible: 100.",
+    scoreOptionalNote: "Los campos opcionales ayudan, no son errores. El compás no se puntúa.",
+    scoreBreakdown: "Categorías",
+    scoreMissing: "Falta o requiere atención",
+    scorePresent: "Completo",
+    scoreClose: "Cerrar calidad de la canción",
+    scoreImportance: { required: "Esencial", recommended: "Recomendado", optional: "Opcional" },
+    scoreCategories: {
+      errors: "Validez de ChordPro",
+      sections: "Secciones de verso",
+      chords: "Acordes",
+      title: "Título",
+      artist: "Autor / artista",
+      key: "Tonalidad",
+      tempo: "Tempo",
+      songNumber: "Número de canción",
+      youtube: "Enlace de YouTube",
+      duration: "Duración",
+    },
+    scoreFix: "Corregir",
+    scoreEdit: "Editar",
   },
   collectionsPage: {
     edit: "Editar",

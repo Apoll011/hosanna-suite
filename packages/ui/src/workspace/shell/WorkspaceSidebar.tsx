@@ -110,7 +110,7 @@ export function WorkspaceSidebar({
             className={cn(
               "flex min-w-0 flex-1 items-center justify-between gap-1 overflow-hidden whitespace-nowrap transition-[opacity,max-width,transform] duration-300 [transition-timing-function:cubic-bezier(.2,.8,.2,1)]",
               collapsed
-                ? "pointer-events-none max-w-0 -translate-x-2 opacity-0"
+                ? "max-w-60 translate-x-0 opacity-100 md:pointer-events-none md:max-w-0 md:-translate-x-2 md:opacity-0"
                 : "max-w-60 translate-x-0 opacity-100",
             )}
           >
@@ -199,7 +199,7 @@ export function WorkspaceNavItem({
           className={cn(
             "truncate overflow-hidden whitespace-nowrap transition-[opacity,max-width,transform] duration-300 [transition-timing-function:cubic-bezier(.2,.8,.2,1)]",
             collapsed
-              ? "pointer-events-none max-w-0 -translate-x-2 opacity-0"
+              ? "max-w-35 translate-x-0 opacity-100 md:pointer-events-none md:max-w-0 md:-translate-x-2 md:opacity-0"
               : "max-w-35 translate-x-0 opacity-100",
           )}
         >
@@ -210,7 +210,9 @@ export function WorkspaceNavItem({
         <span
           className={cn(
             "shrink-0 overflow-hidden transition-[opacity,max-width] duration-300 [transition-timing-function:cubic-bezier(.2,.8,.2,1)]",
-            collapsed ? "pointer-events-none max-w-0 opacity-0" : "max-w-15 opacity-100",
+            collapsed
+              ? "max-w-15 opacity-100 md:pointer-events-none md:max-w-0 md:opacity-0"
+              : "max-w-15 opacity-100",
           )}
         >
           {badge}

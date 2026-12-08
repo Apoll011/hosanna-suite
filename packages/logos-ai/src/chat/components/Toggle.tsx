@@ -30,7 +30,7 @@ export const AiChatToggle: React.FC = () => {
       aria-label={label}
       aria-pressed={chat.open}
       data-busy={busy}
-      className={`logos-chat-toggle group relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-m3-secondary transition-[background,color,transform] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary/50 focus-visible:ring-offset-1 focus-visible:ring-offset-m3-card ${
+      className={`logos-chat-toggle group relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-m3-secondary transition-[background,color,transform] duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary/50 focus-visible:ring-offset-1 focus-visible:ring-offset-m3-card md:h-9 md:w-9 ${
         chat.open
           ? "bg-m3-primary/10 text-m3-primary"
           : "border-0 bg-transparent hover:bg-m3-hover hover:text-m3-text"

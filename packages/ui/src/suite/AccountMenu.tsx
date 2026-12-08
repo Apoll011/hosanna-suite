@@ -449,7 +449,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
               className={cn(
                 "flex min-w-0 flex-col text-left transition-[opacity,max-width,transform] duration-300 ease-in-out overflow-hidden whitespace-nowrap",
                 collapsed
-                  ? "pointer-events-none max-w-0 -translate-x-2 opacity-0"
+                  ? "max-w-35 translate-x-0 opacity-100 md:pointer-events-none md:max-w-0 md:-translate-x-2 md:opacity-0"
                   : "max-w-35 translate-x-0 opacity-100",
               )}
             >

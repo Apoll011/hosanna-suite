@@ -103,6 +103,7 @@ const basePt = {
     goToToday: "Ir para hoje",
     previousPeriod: "Período anterior",
     nextPeriod: "Próximo período",
+    viewMode: "Visualização do calendário",
     viewByDay: "Ver por dia",
     viewByWeek: "Ver por semana",
     viewByMonth: "Ver por mês",

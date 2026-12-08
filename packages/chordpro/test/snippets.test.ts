@@ -124,20 +124,7 @@ describe("snippets — comments", () => {
 // ─── Section blocks ───────────────────────────────────────────────────────────
 
 describe("snippets — section blocks", () => {
-  for (const trigger of [
-    "chorus",
-    "verse",
-    "bridge",
-    "intro",
-    "outro",
-    "lead",
-    "refrain",
-    "middle",
-    "part",
-    "version",
-    "tab",
-    "grid",
-  ]) {
+  for (const trigger of ["chorus", "verse", "bridge", "intro", "part", "version", "tab", "grid"]) {
     it(`${trigger} block expands without lint errors`, () => assertClean(trigger));
   }
 });
@@ -156,16 +143,8 @@ describe("snippets — block delimiters registered", () => {
     "eot",
     "sog",
     "eog",
-    "sol",
-    "eol",
-    "sor",
-    "eor",
-    "som",
-    "eom",
     "sop",
     "eop",
-    "soe",
-    "eoe",
   ]) {
     it(`${trigger} is registered`, () => {
       assert.ok(snippets.has(trigger), `Snippet "${trigger}" not found`);

@@ -15,6 +15,8 @@ export const chordProEs = {
     "'{chorus}' repite el estribillo anterior, pero no hay ningún '{start_of_chorus}' previo.",
   nestedSection: (name: string, parentName: string, parentLine: number) =>
     `La sección '${name}' se abrió dentro de '${parentName}' (abierta en la línea ${parentLine}) sin cerrar la sección anterior.`,
+  nestedVersionBlock:
+    "Los bloques '{start_of_version}' anidados no son compatibles; cierra la versión actual antes de abrir otra.",
   interlockedBlocks: (
     closingRaw: string,
     closingName: string,
