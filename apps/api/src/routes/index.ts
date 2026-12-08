@@ -21,6 +21,7 @@ import { requireSubscription } from "../middleware/subscription.js";
 import { cifraRouter } from "./cifra.routes.js";
 import { annotationRouter } from "./serviceSongAnnotation.routes.js";
 import { aiRouter } from "./ai.routes.js";
+import { assignmentRequestRouter } from "./assignmentRequest.routes.js";
 import { youtubeRouter } from "./youtube.routes.js";
 import { rateLimit } from "express-rate-limit";
 
@@ -47,6 +48,7 @@ apiRouter.use("/collections", requireSubscription, apiLimiter, collectionRouter)
 apiRouter.use("/services", requireSubscription, apiLimiter, serviceRouter);
 apiRouter.use("/agenda-events", requireSubscription, apiLimiter, agendaEventRouter);
 apiRouter.use("/responsibilities", requireSubscription, apiLimiter, responsibilityRouter);
+apiRouter.use("/assignment-requests", apiLimiter, assignmentRequestRouter);
 apiRouter.use("/availability", requireSubscription, apiLimiter, availabilityRouter);
 apiRouter.use("/cifra", requireSubscription, apiLimiter, cifraRouter);
 apiRouter.use("/youtube", requireSubscription, apiLimiter, youtubeRouter);

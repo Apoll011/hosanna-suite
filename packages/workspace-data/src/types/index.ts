@@ -236,7 +236,14 @@ export interface ResponsibilityDefinition {
 }
 
 export type ResponsibilityAssignee =
-  | { type: "member"; memberId: string; notified?: boolean }
+  | {
+      type: "member";
+      memberId: string;
+      notified?: boolean;
+      responseStatus?: ResponsibilityStatus;
+      responseAt?: string;
+      assignedByUserId?: string;
+    }
   | { type: "external"; name: string; notified?: boolean };
 
 export interface ResponsibilityAssignment {

@@ -6,6 +6,7 @@ import { ActiveSessionsSection } from "@/components/account/ActiveSessions";
 import { LanguagePreferencesSection } from "@/components/account/LanguagePreferences";
 import { LoginHistorySection } from "@/components/account/LoginHistory";
 import { NotificationSettingsSection } from "@/components/account/NotificationSettings";
+import { AssignmentAcceptanceSetting } from "@/components/account/AssignmentAcceptanceSetting";
 import { SocialAccountsSection } from "@/components/account/SocialAccounts";
 import { TwoFactorSection } from "@/components/account/TwoFactor";
 import { PendingInvitationsPanel } from "@/components/invitations/PendingInvitationsPanel";
@@ -664,6 +665,14 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
         {activeTab === "preferences" ? (
           <div className="space-y-6">
             <LanguagePreferencesSection onToast={showToast} />
+            <AssignmentAcceptanceSetting
+              user={user}
+              onSaved={(metadata) => {
+                setUser((previous) => previous ? { ...previous, metadata } : previous);
+                showToast("Assignment preference saved.", "success");
+              }}
+              onError={(message) => showToast(message, "error")}
+            />
             <NotificationSettingsSection onToast={showToast} />
           </div>
         ) : null}

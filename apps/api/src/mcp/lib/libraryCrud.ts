@@ -7,6 +7,7 @@ import {
   requireWriteEntitlement,
 } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
+import { initializeAssignees } from "../../services/assignmentRequest.service.js";
 import { normalizeResponsibilities, type OrgResponsibility } from "./orgDirectory.js";
 
 const PURGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -411,6 +412,18 @@ export async function getAgendaEvent(ctx: McpContext, eventId: string) {
   return { event: serializeAgenda(event) };
 }
 
+async function initializeResponsibilityAssignees(
+  responsibilities: OrgResponsibility[],
+  ctx: McpContext,
+): Promise<OrgResponsibility[]> {
+  return Promise.all(
+    responsibilities.map(async (responsibility) => ({
+      ...responsibility,
+      assignees: await initializeAssignees(responsibility.assignees, ctx.orgId, ctx.user.id),
+    })),
+  );
+}
+
 export async function createAgendaEvent(
   ctx: McpContext,
   args: {
@@ -427,7 +440,10 @@ export async function createAgendaEvent(
 ) {
   requirePermission(ctx, "agenda.create");
   requireWriteEntitlement(ctx);
-  const responsibilities = normalizeResponsibilities(args.responsibilities ?? []);
+  const responsibilities = await initializeResponsibilityAssignees(
+    normalizeResponsibilities(args.responsibilities ?? []),
+    ctx,
+  );
   const durationProvided = args.durationMinutes != null;
   const durationMinutes = args.durationMinutes ?? 60;
   const created = await ctx.db.agendaEvent.create({
@@ -488,6 +504,13 @@ export async function updateAgendaEvent(
   if (current.updatedAt.getTime() !== new Date(args.updatedAt).getTime()) {
     throw new Error("Event was modified elsewhere; refresh and retry with current updatedAt");
   }
+  const nextResponsibilities =
+    args.responsibilities !== undefined
+      ? await initializeResponsibilityAssignees(
+          normalizeResponsibilities(args.responsibilities),
+          ctx,
+        )
+      : undefined;
   const updated = await ctx.db.agendaEvent.update({
     where: { id: args.eventId },
     data: {
@@ -499,11 +522,7 @@ export async function updateAgendaEvent(
       ...(args.location !== undefined ? { location: args.location } : {}),
       ...(args.notes !== undefined ? { notes: args.notes } : {}),
       ...(args.linkedServiceId !== undefined ? { linkedServiceId: args.linkedServiceId } : {}),
-      ...(args.responsibilities !== undefined
-        ? {
-            responsibilities: normalizeResponsibilities(args.responsibilities),
-          }
-        : {}),
+      ...(nextResponsibilities !== undefined ? { responsibilities: nextResponsibilities } : {}),
     } as never,
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
