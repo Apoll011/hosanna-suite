@@ -1209,6 +1209,14 @@ export const en: typeof pt = {
         noResponsibilities: "No responsibilities assigned.",
       },
     },
+    assignmentPreference: {
+      title: "Automatically accept responsibility assignments",
+      description:
+        "When enabled, new assignments are accepted automatically. Otherwise, each assignment requires your response.",
+      ariaLabel: "Automatically accept responsibility assignments",
+      saved: "Assignment preference saved.",
+      error: "Could not save your assignment preference. Please try again.",
+    },
     tabs: {
       ariaLabel: "Account sections",
       profile: "Profile",

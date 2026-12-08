@@ -1113,6 +1113,14 @@ export const pt = {
   },
   account: {
     title: "Conta",
+    assignmentPreference: {
+      title: "Aceitar automaticamente atribuições de responsabilidade",
+      description:
+        "Quando ativado, as novas atribuições são aceites automaticamente. Caso contrário, cada atribuição exige a sua resposta.",
+      ariaLabel: "Aceitar automaticamente atribuições de responsabilidade",
+      saved: "Preferência de atribuições guardada.",
+      error: "Não foi possível guardar a sua preferência de atribuições. Tente novamente.",
+    },
     tabs: {
       ariaLabel: "Secções da conta",
       profile: "Perfil",

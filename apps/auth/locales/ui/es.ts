@@ -1119,6 +1119,14 @@ export const es: typeof pt = {
   },
   account: {
     title: "Cuenta",
+    assignmentPreference: {
+      title: "Aceptar automáticamente las asignaciones de responsabilidad",
+      description:
+        "Cuando está activado, las nuevas asignaciones se aceptan automáticamente. De lo contrario, cada asignación requiere tu respuesta.",
+      ariaLabel: "Aceptar automáticamente las asignaciones de responsabilidad",
+      saved: "Preferencia de asignaciones guardada.",
+      error: "No se pudo guardar tu preferencia de asignaciones. Inténtalo de nuevo.",
+    },
     tabs: {
       ariaLabel: "Secciones de la cuenta",
       profile: "Perfil",

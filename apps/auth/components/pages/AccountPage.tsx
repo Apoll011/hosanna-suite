@@ -669,7 +669,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
               user={user}
               onSaved={(metadata) => {
                 setUser((previous) => previous ? { ...previous, metadata } : previous);
-                showToast("Assignment preference saved.", "success");
+                showToast(t("account.assignmentPreference.saved"), "success");
               }}
               onError={(message) => showToast(message, "error")}
             />

@@ -3,6 +3,7 @@
 
 import { authClient } from "@/lib/auth/client";
 import type { CachedAuthUser } from "@/lib/session/cache";
+import { useI18n } from "@/lib/ui/i18n";
 import { Surface } from "@hosanna/ui";
 import { useState } from "react";
 
@@ -12,9 +13,9 @@ function readSetting(metadata: string | null | undefined): boolean {
     const value: unknown = JSON.parse(metadata);
     return Boolean(
       value &&
-        typeof value === "object" &&
-        "automaticallyAcceptResponsibilityAssignments" in value &&
-        value.automaticallyAcceptResponsibilityAssignments === true,
+      typeof value === "object" &&
+      "automaticallyAcceptResponsibilityAssignments" in value &&
+      value.automaticallyAcceptResponsibilityAssignments === true,
     );
   } catch {
     return false;
@@ -30,6 +31,7 @@ export function AssignmentAcceptanceSetting({
   onSaved: (metadata: string) => void;
   onError: (message: string) => void;
 }) {
+  const { t } = useI18n();
   const [saving, setSaving] = useState(false);
   const enabled = readSetting(user?.metadata);
 
@@ -50,12 +52,14 @@ export function AssignmentAcceptanceSetting({
       }
       metadata.automaticallyAcceptResponsibilityAssignments = value;
       const json = JSON.stringify(metadata);
-      await (authClient.updateUser as unknown as (input: { metadata: string }) => Promise<unknown>)({
-        metadata: json,
-      });
+      await (authClient.updateUser as unknown as (input: { metadata: string }) => Promise<unknown>)(
+        {
+          metadata: json,
+        },
+      );
       onSaved(json);
     } catch {
-      onError("Could not save your assignment preference. Please try again.");
+      onError(t("account.assignmentPreference.error"));
     } finally {
       setSaving(false);
     }
@@ -65,17 +69,14 @@ export function AssignmentAcceptanceSetting({
     <Surface>
       <div className="flex items-start justify-between gap-5">
         <div className="max-w-2xl">
-          <h3 className="text-title text-m3-text">Automatically accept responsibility assignments</h3>
-          <p className="mt-1 text-muted">
-            When enabled, new assignments are accepted automatically. Otherwise, each assignment
-            requires your response.
-          </p>
+          <h3 className="text-title text-m3-text">{t("account.assignmentPreference.title")}</h3>
+          <p className="mt-1 text-muted">{t("account.assignmentPreference.description")}</p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={enabled}
-          aria-label="Automatically accept responsibility assignments"
+          aria-label={t("account.assignmentPreference.ariaLabel")}
           disabled={!user || saving}
           onClick={() => void change(!enabled)}
           className={`relative mt-1 inline-flex h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
