@@ -1,16 +1,15 @@
 import cors from "cors";
-import express from "express";
 import type { RequestHandler } from "express";
+import express from "express";
 import { rateLimit } from "express-rate-limit";
 import helmetImport from "helmet";
 import { env } from "./config/env.js";
 import { DEFAULT_LOCALE, t } from "./lib/i18n.js";
-import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { requestMetricsMiddleware } from "./lib/requestMetrics.js";
 import { mcpRouter } from "./mcp/http.js";
 import { sendOauthProtectedResourceMetadata } from "./mcp/oauthProtectedResource.js";
-import { envRouter } from "./routes/env.routes.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { apiRouter } from "./routes/index.js";
-import { requestMetricsMiddleware } from "./lib/requestMetrics.js";
 
 /**
  * Vercel's Node builder typechecks Helmet's CommonJS file. That file's
@@ -166,8 +165,6 @@ app.get(
   ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"],
   sendOauthProtectedResourceMetadata,
 );
-
-app.use("/env", envRouter);
 
 // Mounted outside /api so MCP clients can use a stable /mcp path.
 // Auth is optional; org-scoped tools enforce Better Auth + permissions.
