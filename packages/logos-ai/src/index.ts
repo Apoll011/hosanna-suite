@@ -11,7 +11,7 @@ export {
   type PaletteTranslate,
 } from "./chat/useCommandPaletteActions";
 export { LogosMascot } from "./mascot";
-export { AiProposalBanner } from "./proposals/components/Banner";
+export { AiServiceProposalPanel } from "./proposals/components/ServicePanel";
 
 export {
   AUTH_HOST_PROFILE,
