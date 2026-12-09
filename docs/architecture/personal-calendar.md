@@ -91,8 +91,10 @@ never accepted from a query parameter.
 - `SUMMARY`, `DESCRIPTION`, and `LOCATION` are set. Events are left with the
   default public class so calendar clients show the title and details instead of
   rendering the feed as private busy blocks.
-- `DESCRIPTION` contains the organization name, the event type, the event notes,
-  and the member's responsibility labels.
+- `DESCRIPTION` contains the organization name and event type on the first line,
+  then the member's responsibility labels, then the event notes.
+- `CATEGORIES` carries the event type and the member's responsibility labels for
+  clients that group events by category.
 - `ical-generator` handles escaping, CRLF output, and line folding.
 
 ### Responses

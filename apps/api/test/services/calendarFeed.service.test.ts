@@ -140,8 +140,9 @@ describe("CalendarFeedService", () => {
     assert.match(feed.body, /\r\nUID:event-1@calendar\.hosanna\.live\r\n/);
     assert.match(feed.body, /\r\nSUMMARY:Sunday service\r\n/);
     assert.match(feed.body, /\r\nLOCATION:Main hall\r\n/);
-    assert.match(feed.body, /\r\nDESCRIPTION:Grace Church\\nservice\\n\\nArrive early\.\r\n/);
-    assert.doesNotMatch(feed.body, /CLASS:PRIVATE/);
+    assert.match(unfolded(feed.body), /DESCRIPTION:Grace Church · service\\n\\nArrive early\./);
+    assert.match(feed.body, /\r\nCATEGORIES:service\r\n/);
+    assert.doesNotMatch(feed.body, /\r\nCLASS:/);
     assert.match(feed.body, /\r\nSTATUS:CONFIRMED\r\n/);
     assert.match(feed.body, /\r\nDTSTART:20261209T090000Z\r\n/);
     assert.match(feed.body, /\r\nDTEND:20261209T103000Z\r\n/);
@@ -278,7 +279,7 @@ describe("CalendarFeedService", () => {
 
     assert.match(
       unfolded(feed.body),
-      /DESCRIPTION:Grace Church\\nservice\\n\\nArrive early\.\\n\\nYour responsibilities: Vocals/,
+      /DESCRIPTION:Grace Church · service\\n\\nYour responsibilities: Vocals\\n\\nArrive early\./,
     );
   });
 

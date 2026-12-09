@@ -86,10 +86,10 @@ function descriptionFor(input: {
   const parts: string[] = [];
   const header = [input.organizationName, input.eventType.trim()]
     .filter((value) => value.length > 0)
-    .join("\n");
+    .join(" · ");
   if (header) parts.push(header);
-  if (input.notes?.trim()) parts.push(input.notes.trim());
   if (input.labels.length > 0) parts.push(`Your responsibilities: ${input.labels.join(", ")}`);
+  if (input.notes?.trim()) parts.push(input.notes.trim());
   return parts.length > 0 ? parts.join("\n\n") : undefined;
 }
 
@@ -242,6 +242,10 @@ export class CalendarFeedService {
       const start = localDateTime(event.date, event.time, timezone);
       if (!start) continue;
       const end = start.plus({ minutes: Math.max(1, event.durationMinutes) });
+      const categories = [...new Set([event.type, ...labels])]
+        .map((name) => name.trim())
+        .filter((name) => name.length > 0)
+        .map((name) => ({ name }));
 
       if (event.updatedAt > lastModified) lastModified = event.updatedAt;
 
@@ -257,6 +261,7 @@ export class CalendarFeedService {
           organizationName: membership.organization.name,
         }),
         location: event.location || undefined,
+        categories,
         status: event.deleted ? ICalEventStatus.CANCELLED : ICalEventStatus.CONFIRMED,
         stamp: event.updatedAt,
         created: event.createdAt,
