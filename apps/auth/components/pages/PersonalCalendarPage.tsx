@@ -5,6 +5,10 @@ import { AccountCenter } from "@/components/account/AccountCenter";
 import { AvailabilitySection } from "@/components/account/AvailabilitySection";
 import { CalendarSubscriptionSection } from "@/components/account/CalendarSubscriptionSection";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
+import {
+  readCachedPersonalCalendar,
+  writeCachedPersonalCalendar,
+} from "@/lib/account/calendar-cache";
 import { readOrgGeneral } from "@/lib/organization/ui";
 import {
   personalAgendaApi,
@@ -35,7 +39,7 @@ import {
   Tag,
   Users,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 type CalendarTab = "schedule" | "availability" | "subscription";
 
@@ -139,8 +143,10 @@ function EventDetail({
 
 export function PersonalCalendarPage() {
   const { t, locale } = useI18n();
-  const { organization } = useActiveOrganization();
+  const { organization, user } = useActiveOrganization();
   const organizationId = organization?.id ?? null;
+  const userId = user?.id ?? null;
+  const cacheScope = userId && organizationId ? `${userId}:${organizationId}` : null;
 
   const general = useMemo(
     () => readOrgGeneral((organization?.metadata as Record<string, unknown> | undefined) ?? {}),
@@ -160,6 +166,7 @@ export function PersonalCalendarPage() {
   const [selectedEvent, setSelectedEvent] = useState<AgendaEvent | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const hydratedScopeRef = useRef<string | null>(null);
 
   const showToast = useCallback((message: string, type: "success" | "error") => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
@@ -179,10 +186,25 @@ export function PersonalCalendarPage() {
     [selectedDate, weekStartsOn],
   );
 
+  useLayoutEffect(() => {
+    if (!cacheScope || !userId || !organizationId) return;
+    if (hydratedScopeRef.current === cacheScope) return;
+    hydratedScopeRef.current = cacheScope;
+    const cached = readCachedPersonalCalendar(userId, organizationId);
+    setEvents(cached?.events ?? []);
+    setDefinitions(cached?.definitions ?? []);
+    setHasLoaded(Boolean(cached));
+    setLoadError(false);
+  }, [cacheScope, organizationId, userId]);
+
   useEffect(() => {
-    setEvents([]);
-    setHasLoaded(false);
-  }, [organizationId]);
+    if (!cacheScope) {
+      hydratedScopeRef.current = null;
+      setEvents([]);
+      setDefinitions([]);
+      setHasLoaded(false);
+    }
+  }, [cacheScope]);
 
   useEffect(() => {
     if (!organizationId) {
@@ -203,6 +225,13 @@ export function PersonalCalendarPage() {
         if (cancelled) return;
         setEvents(rows);
         setHasLoaded(true);
+        if (userId && organizationId) {
+          const cached = readCachedPersonalCalendar(userId, organizationId);
+          writeCachedPersonalCalendar(userId, organizationId, {
+            events: rows,
+            definitions: cached?.definitions ?? [],
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) setLoadError(true);
@@ -214,7 +243,7 @@ export function PersonalCalendarPage() {
     return () => {
       cancelled = true;
     };
-  }, [organizationId, range.from, range.to, reloadToken]);
+  }, [organizationId, range.from, range.to, reloadToken, userId]);
 
   useEffect(() => {
     if (!organizationId) {
@@ -225,7 +254,17 @@ export function PersonalCalendarPage() {
     responsibilityApi
       .list(organizationId)
       .then((rows) => {
-        if (!cancelled) setDefinitions(rows);
+        if (cancelled) return;
+        setDefinitions(rows);
+        if (userId) {
+          const cached = readCachedPersonalCalendar(userId, organizationId);
+          if (cached) {
+            writeCachedPersonalCalendar(userId, organizationId, {
+              events: cached.events,
+              definitions: rows,
+            });
+          }
+        }
       })
       .catch(() => {
         if (!cancelled) setDefinitions([]);
@@ -233,7 +272,7 @@ export function PersonalCalendarPage() {
     return () => {
       cancelled = true;
     };
-  }, [organizationId]);
+  }, [organizationId, userId]);
 
   const calendarEvents = useMemo(() => events.map(toCalendarEvent), [events]);
   const definitionsById = useMemo(

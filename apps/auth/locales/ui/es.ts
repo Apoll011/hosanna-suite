@@ -54,14 +54,16 @@ export const es: typeof pt = {
         "Elige una vista para tu función. Puedes personalizarla y añadir widgets más adelante.",
       usePreset: "Usar este panel",
       presetWidgetCount: "{count} widgets",
+      emptyTitle: "Su panel está vacío",
+      emptyDescription: "Añada widgets para crear la vista general que necesita.",
       presets: {
         ownerOverview: {
           title: "Resumen de la organización",
           description: "Miembros, plan, invitaciones y uso del espacio.",
         },
         ownerWorship: {
-          title: "Análisis de culto",
-          description: "Actividad de servicios, próximos planes y estado de la biblioteca.",
+          title: "Vista de planificación",
+          description: "Próximos eventos, funciones abiertas y agenda de un vistazo.",
         },
         ownerPersonal: {
           title: "Espacio personal",
@@ -72,8 +74,8 @@ export const es: typeof pt = {
           description: "Controla miembros, invitaciones, equipos y uso.",
         },
         adminWorship: {
-          title: "Planificación de cultos",
-          description: "Sigue los próximos servicios y las tendencias de la biblioteca.",
+          title: "Vista de planificación",
+          description: "Sigue eventos, asignaciones y carga de la agenda.",
         },
         adminPersonal: {
           title: "Espacio de administración",
@@ -84,8 +86,8 @@ export const es: typeof pt = {
           description: "Aplicaciones, favoritos, mensajes y perfil.",
         },
         memberWorship: {
-          title: "Servicios y canciones",
-          description: "Consulta los próximos servicios y la música reciente.",
+          title: "Planificación y eventos",
+          description: "Consulta los próximos eventos y dónde aún hace falta ayuda.",
         },
         memberLibrary: {
           title: "Biblioteca musical",
@@ -95,11 +97,66 @@ export const es: typeof pt = {
       sections: {
         apps: "Aplicaciones",
         worship: "Alabanza y música",
+        planning: "Planificación",
         organization: "Organización",
         personal: "Personal",
       },
     },
     widgets: {
+      nextEvent: {
+        title: "Próximo evento",
+        description: "El próximo evento programado.",
+        keywords: "próximo evento agenda planificación calendario",
+        assignments: "{count} asignaciones",
+        empty: "Sin eventos próximos.",
+      },
+      upcomingActivity: {
+        title: "Actividad próxima",
+        description: "Eventos de las próximas semanas.",
+        keywords: "actividad próxima eventos calendario planificación",
+        empty: "Sin actividad próxima.",
+      },
+      scheduleChart: {
+        title: "Gráfico de agenda",
+        description: "Cómo se presentan las próximas seis semanas.",
+        keywords: "gráfico agenda eventos semanas planificación",
+        series: "Eventos",
+        empty: "Sin eventos programados.",
+      },
+      monthOverview: {
+        title: "Vista del mes",
+        description: "Eventos y asignaciones de los próximos 30 días.",
+        keywords: "mes vista métricas eventos asignaciones planificación",
+        events: "Eventos",
+        openRoles: "Funciones abiertas",
+        today: "Hoy",
+        range: "Próximos 30 días",
+        hint: "Las funciones abiertas todavía necesitan a alguien.",
+      },
+      openRoles: {
+        title: "Funciones abiertas",
+        description: "Asignaciones que todavía necesitan a alguien.",
+        keywords: "funciones abiertas asignaciones planificación personas",
+        count: "{count} abiertas",
+        empty: "Sin funciones abiertas.",
+      },
+      todo: {
+        title: "Tareas",
+        description: "Una lista simple de tareas personales.",
+        keywords: "tareas lista personal",
+        defaultTitle: "Tareas",
+        rename: "Renombrar",
+        taskProgress: "{completed} de {total} hechas",
+        titleLabel: "Título de las tareas",
+        saveTitle: "Guardar título",
+        taskPlaceholder: "Añadir tarea…",
+        addTask: "Añadir tarea",
+        markDone: "Marcar como hecha",
+        markUndone: "Marcar como no hecha",
+        deleteTask: "Eliminar",
+        noTasks: "Aún no hay tareas",
+        emptyHint: "Añada una tarea para seguir lo que falta.",
+      },
       error: "No se pudo cargar este widget.",
       appUnavailable: "Aplicación no disponible.",
       launcher: {
@@ -927,6 +984,7 @@ export const es: typeof pt = {
       selectedRoles: "Acceso seleccionado",
       selectedRolesCount: "{count} seleccionados",
       baselineIncluded: "Incluido con todos los roles",
+      inheritedRole: "Incluido en un rol superior que ha seleccionado",
       noGrantableRoles: "No tienes permiso para conceder otros roles.",
       cannotGrant: "No puedes conceder este rol.",
       ownerExclusive: "La propiedad es exclusiva y se transfiere por separado.",
@@ -1165,6 +1223,7 @@ export const es: typeof pt = {
       conflictBehaviorDesc:
         "¿Qué debe pasar cuando te asignan un servicio en un día no disponible?",
       conflictWarn: "Avisar y permitir la programación",
+      conflictBlock: "Bloquear asignaciones en días no disponibles",
       conflictNotifications: "Notificaciones de conflictos",
       conflictNotificationsDesc:
         "Recibe un aviso cuando te programen un servicio en un día que marcaste como no disponible.",

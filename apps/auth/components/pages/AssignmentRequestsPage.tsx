@@ -4,6 +4,10 @@
 import { AccountCenter } from "@/components/account/AccountCenter";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import {
+  readCachedAssignmentRequests,
+  writeCachedAssignmentRequests,
+} from "@/lib/account/calendar-cache";
+import {
   assignmentRequestsApi,
   type AssignmentRequest,
   type AssignmentRequestStatus,
@@ -15,12 +19,13 @@ import {
   Check,
   Church,
   ClipboardCheck,
+  Pencil,
   RefreshCw,
   ShieldAlert,
   UserRound,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 type Toast = { msg: string; type: "success" | "error" };
 
@@ -47,8 +52,10 @@ function statusVariant(status: AssignmentRequestStatus): "warning" | "success" |
 
 export function AssignmentRequestsPage() {
   const { t, locale } = useI18n();
-  const { organization } = useActiveOrganization();
+  const { organization, user } = useActiveOrganization();
   const organizationId = organization?.id ?? null;
+  const userId = user?.id ?? null;
+  const cacheScope = userId && organizationId ? `${userId}:${organizationId}` : null;
 
   const [requests, setRequests] = useState<AssignmentRequest[]>([]);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -56,8 +63,10 @@ export function AssignmentRequestsPage() {
   const [loadError, setLoadError] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [respondingKey, setRespondingKey] = useState<string | null>(null);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<number | null>(null);
+  const hydratedScopeRef = useRef<string | null>(null);
 
   const showToast = useCallback((message: string, type: Toast["type"]) => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
@@ -72,10 +81,23 @@ export function AssignmentRequestsPage() {
     [],
   );
 
+  useLayoutEffect(() => {
+    if (!cacheScope || !userId || !organizationId) return;
+    if (hydratedScopeRef.current === cacheScope) return;
+    hydratedScopeRef.current = cacheScope;
+    const cached = readCachedAssignmentRequests(userId, organizationId);
+    setRequests(cached?.requests ?? []);
+    setHasLoaded(Boolean(cached));
+    setLoadError(false);
+  }, [cacheScope, organizationId, userId]);
+
   useEffect(() => {
-    setRequests([]);
-    setHasLoaded(false);
-  }, [organizationId]);
+    if (!cacheScope) {
+      hydratedScopeRef.current = null;
+      setRequests([]);
+      setHasLoaded(false);
+    }
+  }, [cacheScope]);
 
   useEffect(() => {
     if (!organizationId) {
@@ -96,6 +118,7 @@ export function AssignmentRequestsPage() {
         if (cancelled) return;
         setRequests(rows);
         setHasLoaded(true);
+        if (userId) writeCachedAssignmentRequests(userId, organizationId, { requests: rows });
       })
       .catch(() => {
         if (!cancelled) setLoadError(true);
@@ -107,7 +130,7 @@ export function AssignmentRequestsPage() {
     return () => {
       cancelled = true;
     };
-  }, [organizationId, reloadToken]);
+  }, [organizationId, reloadToken, userId]);
 
   const pending = useMemo(
     () =>
@@ -131,13 +154,15 @@ export function AssignmentRequestsPage() {
     if (!organizationId || respondingKey) return;
     const key = requestKey(request);
     setRespondingKey(key);
-    setRequests((current) =>
-      current.map((entry) =>
-        requestKey(entry) === key
-          ? { ...entry, responseStatus: status, responseAt: new Date().toISOString() }
-          : entry,
-      ),
-    );
+    const patch = (entry: AssignmentRequest) =>
+      requestKey(entry) === key
+        ? { ...entry, responseStatus: status, responseAt: new Date().toISOString() }
+        : entry;
+    setRequests((current) => {
+      const next = current.map(patch);
+      if (userId) writeCachedAssignmentRequests(userId, organizationId, { requests: next });
+      return next;
+    });
     try {
       await assignmentRequestsApi.respond(
         organizationId,
@@ -145,6 +170,7 @@ export function AssignmentRequestsPage() {
         request.responsibilityId,
         status,
       );
+      setEditingKey(null);
       showToast(
         status === "accepted"
           ? t("assignmentRequests.acceptedToast")
@@ -152,9 +178,11 @@ export function AssignmentRequestsPage() {
         "success",
       );
     } catch {
-      setRequests((current) =>
-        current.map((entry) => (requestKey(entry) === key ? request : entry)),
-      );
+      setRequests((current) => {
+        const next = current.map((entry) => (requestKey(entry) === key ? request : entry));
+        if (userId) writeCachedAssignmentRequests(userId, organizationId, { requests: next });
+        return next;
+      });
       showToast(t("assignmentRequests.respondError"), "error");
     } finally {
       setRespondingKey(null);
@@ -200,7 +228,7 @@ export function AssignmentRequestsPage() {
             </div>
           </div>
 
-          {isPending ? (
+          {isPending || editingKey === key ? (
             <div className="flex shrink-0 gap-2">
               <Button
                 variant="primary"
@@ -223,11 +251,21 @@ export function AssignmentRequestsPage() {
               </Button>
             </div>
           ) : (
-            <p className="shrink-0 text-caption">
-              {request.responseAt
-                ? formatRequestDate(request.responseAt.slice(0, 10), locale)
-                : null}
-            </p>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <p className="text-caption">
+                {request.responseAt
+                  ? formatRequestDate(request.responseAt.slice(0, 10), locale)
+                  : null}
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Pencil className="h-3.5 w-3.5" />}
+                onClick={() => setEditingKey(key)}
+              >
+                {t("assignmentRequests.editResponse")}
+              </Button>
+            </div>
           )}
         </div>
       </Surface>

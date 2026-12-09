@@ -28,6 +28,7 @@ import type {
   ResponsibilitySource,
   ResponsibilityStatus,
 } from "../../types";
+import { availabilityApi } from "../../api";
 import { useWorkspaceDataBindings } from "../context";
 
 const DEFAULT_REMINDER: ReminderSettings = {
@@ -42,6 +43,10 @@ const byDateThenTime = (a: AgendaEvent, b: AgendaEvent) =>
 
 let cachedEvents: AgendaEvent[] | null = null;
 let cachedDefinitions: ResponsibilityDefinition[] | null = null;
+const conflictBehaviorCache = new Map<string, "warn" | "block">();
+
+const assigneeKey = (assignee: ResponsibilityAssignee) =>
+  assignee.type === "member" ? `member:${assignee.memberId}` : `external:${assignee.name}`;
 
 const bySortOrder = (a: ResponsibilityDefinition, b: ResponsibilityDefinition) =>
   a.sortOrder === b.sortOrder ? a.label.localeCompare(b.label) : a.sortOrder - b.sortOrder;
@@ -300,6 +305,36 @@ export function useAgenda() {
     [blockouts],
   );
 
+  const assertAssignmentsAllowed = useCallback(
+    async (date: string, assignees: ResponsibilityAssignee[] | undefined) => {
+      const unavailable = new Set(unavailableMemberIdsForDate(blockouts, date));
+      const memberIds = [
+        ...new Set(
+          (assignees ?? []).flatMap((assignee) =>
+            assignee.type === "member" && unavailable.has(assignee.memberId)
+              ? [assignee.memberId]
+              : [],
+          ),
+        ),
+      ];
+      for (const memberId of memberIds) {
+        let behavior = conflictBehaviorCache.get(memberId);
+        if (!behavior) {
+          try {
+            behavior = (await availabilityApi.getSettings(memberId)).conflictBehavior;
+            conflictBehaviorCache.set(memberId, behavior);
+          } catch {
+            behavior = "warn";
+          }
+        }
+        if (behavior === "block") {
+          throw new Error(t("hooks.agenda.assignmentBlocked"));
+        }
+      }
+    },
+    [blockouts, t],
+  );
+
   const getAssignmentConflicts = useCallback(
     (eventId: string, definitionId: string, memberIds: string[]) =>
       findAssignmentConflicts(events, eventId, memberIds, definitionId, {
@@ -481,6 +516,17 @@ export function useAgenda() {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();
         if (!doc) return;
+        const previous = new Map(
+          doc.responsibilities.map((entry) => [
+            entry.id,
+            new Set(entry.assignees.map(assigneeKey)),
+          ]),
+        );
+        const newlyAssigned = responsibilities.flatMap((entry) => {
+          const known = previous.get(entry.id) ?? new Set<string>();
+          return entry.assignees.filter((assignee) => !known.has(assigneeKey(assignee)));
+        });
+        if (newlyAssigned.length > 0) await assertAssignmentsAllowed(doc.date, newlyAssigned);
         await doc.patch({
           responsibilities,
           updatedAt: new Date().toISOString(),
@@ -493,7 +539,7 @@ export function useAgenda() {
         throw err;
       }
     },
-    [showToast, t],
+    [assertAssignmentsAllowed, showToast, t],
   );
 
   const addResponsibility = useCallback(
@@ -523,6 +569,7 @@ export function useAgenda() {
         const db = await getDatabase();
         const doc = await db.agendaEvents.findOne(eventId).exec();
         if (!doc) throw new Error("Event not found");
+        if (nextAssignees.length > 0) await assertAssignmentsAllowed(doc.date, nextAssignees);
         const existing = doc.responsibilities.find((entry) => entry.definitionId === definitionId);
         const existingDeclined =
           existing?.status === "declined" ||
@@ -562,7 +609,7 @@ export function useAgenda() {
         throw err;
       }
     },
-    [showToast, t, track],
+    [assertAssignmentsAllowed, showToast, t, track],
   );
 
   const updateResponsibilityAssignees = useCallback(
@@ -572,6 +619,9 @@ export function useAgenda() {
         const doc = await db.agendaEvents.findOne(eventId).exec();
         if (!doc) return;
         const previous = doc.responsibilities.find((r) => r.id === respId)?.assignees ?? [];
+        const known = new Set(previous.map(assigneeKey));
+        const newlyAssigned = assignees.filter((assignee) => !known.has(assigneeKey(assignee)));
+        if (newlyAssigned.length > 0) await assertAssignmentsAllowed(doc.date, newlyAssigned);
         await doc.patch({
           responsibilities: doc.responsibilities.map((r) => {
             if (r.id !== respId) return r;
@@ -598,7 +648,7 @@ export function useAgenda() {
         throw err;
       }
     },
-    [showToast, t, track],
+    [assertAssignmentsAllowed, showToast, t, track],
   );
 
   const setResponsibilityStatus = useCallback(

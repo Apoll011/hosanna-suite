@@ -18,8 +18,8 @@ across time zones.
 - `reason` is an optional short note.
 
 `AvailabilitySettings` is keyed by `[orgId, memberId]` and stores the member's
-`conflictBehavior` (`warn` default, `block` reserved) and
-`conflictNotifications` toggle.
+`conflictBehavior` (`warn` default, or `block`) and `conflictNotifications`
+toggle.
 
 Recurrence math is duplicated intentionally: `apps/api/src/lib/availability.ts`
 resolves conflicts on the server, and `@hosanna/workspace-data/availability`
@@ -51,8 +51,11 @@ working offline. Planner edits made online are overlaid locally until the next
 replication pull.
 
 `useAgenda` exposes `getUnavailableMemberIds(date)`. Responsibility pickers and
-drawers use it to warn before assigning a blocked member. Planning never hard
-blocks the assignment.
+drawers use it to warn before assigning a blocked member. When the member's
+`conflictBehavior` is `block`, `useAgenda` rejects newly added assignments on a
+blocked day in `setResponsibilities`, `addResponsibility`, and
+`updateResponsibilityAssignees`. Existing assignments keep working, so notifying
+or re-saving an unchanged assignment is never rejected.
 
 ## Notifications
 

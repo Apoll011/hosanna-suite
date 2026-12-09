@@ -24,6 +24,7 @@ import {
   WidgetEmptyBox,
   WidgetErrorBox,
   WidgetHeader,
+  TodoWidget,
   type WidgetRendererProps,
   type WidgetRenderers,
 } from "@hosanna/dashboard/react";
@@ -56,7 +57,6 @@ import { buildEventListEntries, type EventListEntry } from "../utils/eventListMo
 import { buildServiceListEntries, toDateKey } from "../utils/serviceListModel";
 import {
   buildPlanningDashboardPreset,
-  readTodoItems,
   type PlanningDashboardPreset,
 } from "../utils/dashboardModel";
 
@@ -1057,146 +1057,27 @@ function PreparationWidget() {
   );
 }
 
-function TodoWidget({ instance, onUpdate }: WidgetRendererProps) {
+function PlanningTodoWidget(props: WidgetRendererProps) {
   const { t } = useI18n();
-  const items = readTodoItems(instance.data);
-  const [draft, setDraft] = useState("");
-  const [titleDraft, setTitleDraft] = useState("");
-  const [renaming, setRenaming] = useState(false);
-  const title =
-    typeof instance.config?.title === "string" && instance.config.title.trim()
-      ? instance.config.title
-      : t("planningDashboard.todoDefaultTitle");
-  const completedCount = items.filter((item) => item.done).length;
-  const saveItems = (next: typeof items) =>
-    onUpdate?.({ data: { ...(instance.data ?? {}), items: next } });
-
   return (
-    <div className="flex h-full flex-col">
-      <WidgetHeader
-        title={title}
-        action={
-          <button
-            type="button"
-            className="min-h-9 rounded-md px-2 text-xs text-m3-primary hover:bg-m3-primary/10 focus-visible:outline-2 focus-visible:outline-m3-primary"
-            onClick={() => {
-              setTitleDraft(title);
-              setRenaming(true);
-            }}
-          >
-            {t("planningDashboard.rename")}
-          </button>
-        }
-      />
-      {items.length > 0 ? (
-        <div className="mb-2 flex items-center justify-between gap-3 text-xs text-m3-secondary">
-          <span>
-            {t("planningDashboard.taskProgress", {
-              completed: completedCount,
-              total: items.length,
-            })}
-          </span>
-          <span className="h-1.5 w-20 overflow-hidden rounded-full bg-m3-hover" aria-hidden="true">
-            <span
-              className="block h-full rounded-full bg-m3-primary transition-[width] duration-300 motion-reduce:transition-none"
-              style={{ width: `${(completedCount / items.length) * 100}%` }}
-            />
-          </span>
-        </div>
-      ) : null}
-      {renaming ? (
-        <form
-          className="mb-3 flex gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const nextTitle = titleDraft.trim();
-            if (nextTitle) onUpdate?.({ config: { ...(instance.config ?? {}), title: nextTitle } });
-            setRenaming(false);
-          }}
-        >
-          <input
-            aria-label={t("planningDashboard.todoTitleLabel")}
-            className="min-h-10 min-w-0 flex-1 rounded-md border border-m3-border bg-m3-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-m3-primary"
-            maxLength={80}
-            value={titleDraft}
-            onChange={(event) => setTitleDraft(event.target.value)}
-          />
-          <Button type="submit" size="sm">
-            {t("planningDashboard.saveTitle")}
-          </Button>
-        </form>
-      ) : null}
-      <form
-        className="mb-2 flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const taskTitle = draft.trim();
-          if (!taskTitle) return;
-          saveItems([...items, { id: crypto.randomUUID(), title: taskTitle, done: false }]);
-          setDraft("");
-        }}
-      >
-        <input
-          aria-label={t("planningDashboard.taskPlaceholder")}
-          className="min-h-10 min-w-0 flex-1 rounded-md border border-m3-border bg-m3-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-m3-primary"
-          maxLength={300}
-          placeholder={t("planningDashboard.taskPlaceholder")}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <Button type="submit" size="icon" aria-label={t("planningDashboard.addTask")}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-        </Button>
-      </form>
-      {items.length > 0 ? (
-        <ul className="min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto">
-          {items.map((item) => (
-            <li key={item.id} className="flex min-h-12 items-center gap-3 py-1.5">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={item.done}
-                aria-label={`${t(item.done ? "planningDashboard.markUndone" : "planningDashboard.markDone")}: ${item.title}`}
-                className="planning-todo-checkbox group/check flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-m3-hover text-white transition-[background-color,transform] duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary active:scale-95 motion-reduce:transition-none"
-                data-checked={item.done || undefined}
-                onClick={() =>
-                  saveItems(
-                    items.map((entry) =>
-                      entry.id === item.id ? { ...entry, done: !entry.done } : entry,
-                    ),
-                  )
-                }
-              >
-                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="m6 12.5 4 4L18 8" />
-                </svg>
-              </button>
-              <span
-                className={`planning-todo-label relative min-w-0 flex-1 break-words text-sm ${item.done ? "text-m3-secondary" : "text-m3-text"}`}
-                data-checked={item.done || undefined}
-              >
-                {item.title}
-              </span>
-              <button
-                type="button"
-                className="min-h-9 rounded-md px-2 text-xs text-m3-secondary hover:bg-m3-hover hover:text-m3-danger focus-visible:outline-2 focus-visible:outline-m3-primary"
-                aria-label={`${t("planningDashboard.deleteTask")}: ${item.title}`}
-                onClick={() => saveItems(items.filter((entry) => entry.id !== item.id))}
-              >
-                {t("planningDashboard.deleteTask")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div className="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-m3-border bg-m3-sidebar/40 px-4 py-6 text-center">
-          <p className="text-sm font-medium text-m3-text">{t("planningDashboard.noTasks")}</p>
-          <p className="mt-1 max-w-xs text-xs text-m3-secondary">
-            {t("planningDashboard.todoEmptyHint")}
-          </p>
-        </div>
-      )}
-    </div>
+    <TodoWidget
+      {...props}
+      labels={{
+        defaultTitle: t("planningDashboard.todoDefaultTitle"),
+        rename: t("planningDashboard.rename"),
+        taskProgress: (completed, total) =>
+          t("planningDashboard.taskProgress", { completed, total }),
+        titleLabel: t("planningDashboard.todoTitleLabel"),
+        saveTitle: t("planningDashboard.saveTitle"),
+        taskPlaceholder: t("planningDashboard.taskPlaceholder"),
+        addTask: t("planningDashboard.addTask"),
+        markDone: t("planningDashboard.markDone"),
+        markUndone: t("planningDashboard.markUndone"),
+        deleteTask: t("planningDashboard.deleteTask"),
+        noTasks: t("planningDashboard.noTasks"),
+        emptyHint: t("planningDashboard.todoEmptyHint"),
+      }}
+    />
   );
 }
 
@@ -1210,7 +1091,7 @@ const planningRenderers: WidgetRenderers = {
   "planning.open-roles": OpenRolesWidget,
   "planning.month-overview": PlanningMetricsWidget,
   "planning.preparation": PreparationWidget,
-  "planning.todo": TodoWidget,
+  "planning.todo": PlanningTodoWidget,
 };
 
 function PresetPreview({ preset }: { preset: PlanningDashboardPreset }) {
@@ -1561,6 +1442,7 @@ function DashboardDataContent({
         renderers={renderers}
         onChange={onChange}
         onRemove={onRemove}
+        onUpdate={onUpdate}
         removeLabel={t("planningDashboard.removeWidget")}
         getTitle={(definition) => t(definition.title as Parameters<typeof t>[0])}
       />

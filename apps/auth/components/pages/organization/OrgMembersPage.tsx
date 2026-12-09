@@ -24,7 +24,6 @@ import {
   Modal,
   PageHeader,
   Spinner,
-  SpringInput,
   Surface,
   Tabs,
   useCan,
@@ -1021,25 +1020,35 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
           <form id="invite-member-form" onSubmit={(event) => void handleInvite(event)}>
             <div className="space-y-5">
               <p className="text-sm text-m3-secondary">{t("settings.members.inviteModalDesc")}</p>
-              <SpringInput
-                id="invite-email"
-                type="email"
-                label={t("settings.members.emailLabel")}
-                placeholder={t("settings.members.emailPlaceholder")}
-                value={inviteEmail}
-                onChange={(event) => {
-                  setInviteEmail(event.target.value);
-                  if (inviteEmailError) setInviteEmailError(null);
-                }}
-                error={inviteEmailError ?? undefined}
-                valid={inviteEmail.length > 0 && emailIsValid}
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
-                autoFocus
-                required
-                disabled={isInviting}
-                autoComplete="off"
-                spellCheck={false}
-              />
+              <label className="block">
+                <span className="mb-1.5 block text-label">
+                  {t("settings.members.emailLabel")}
+                </span>
+                <input
+                  id="invite-email"
+                  type="email"
+                  value={inviteEmail}
+                  onChange={(event) => {
+                    setInviteEmail(event.target.value);
+                    if (inviteEmailError) setInviteEmailError(null);
+                  }}
+                  placeholder={t("settings.members.emailPlaceholder")}
+                  aria-invalid={Boolean(inviteEmailError)}
+                  aria-describedby={inviteEmailError ? "invite-email-error" : undefined}
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
+                  autoFocus
+                  required
+                  disabled={isInviting}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="min-h-10 w-full rounded-md border border-m3-border bg-m3-card px-3.5 py-2.5 text-sm text-m3-text placeholder:text-m3-secondary/70 focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
+                />
+                {inviteEmailError ? (
+                  <span id="invite-email-error" className="mt-1 block text-xs text-m3-danger">
+                    {inviteEmailError}
+                  </span>
+                ) : null}
+              </label>
               <div className="space-y-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-label">{t("settings.members.roleLabel")}</span>

@@ -9,8 +9,9 @@ import {
   writeCachedTeams,
   type TeamCacheItem,
 } from "@/lib/organization/teams-cache";
+import { roleLabel } from "@/lib/organization/ui";
 import { useI18n } from "@/lib/ui/i18n";
-import { canManageTeam } from "@hosanna/auth";
+import { canManageTeam, primaryRole } from "@hosanna/auth";
 import { Button, ConfirmDialog, Input, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
 import {
   Check,
@@ -584,6 +585,10 @@ export function OrgTeamsPage() {
                       const orgMember = candidateMembers.find(
                         (item) => item.userId === member.userId,
                       );
+                      const memberRole = roleLabel(
+                        primaryRole(orgMember?.role ?? "org.member"),
+                        t,
+                      );
                       const canRemove = canManage(selected, "update") && member.userId !== user?.id;
                       return (
                         <li key={member.id} className="flex items-center gap-3 py-3">
@@ -608,12 +613,11 @@ export function OrgTeamsPage() {
                               ) : null}
                             </p>
                             <p className="truncate text-xs text-m3-secondary">
-                              {member.email ||
-                                t("teams.roleLabel", { role: orgMember?.role ?? "org.member" })}
+                              {member.email || memberRole}
                             </p>
                           </div>
                           <span className="hidden rounded-full bg-m3-sidebar px-2.5 py-1 text-xs text-m3-secondary sm:inline-flex">
-                            {t("teams.roleLabel", { role: orgMember?.role ?? "org.member" })}
+                            {memberRole}
                           </span>
                           {canRemove ? (
                             <details className="relative">

@@ -43,6 +43,7 @@ export const workspacePt = {
     respondError: "Não foi possível guardar a sua resposta. Tente novamente.",
     acceptedToast: "Atribuição aceite.",
     declinedToast: "Atribuição recusada.",
+    editResponse: "Alterar resposta",
     assignedBy: "Atribuído por {name}",
     assignedByPlanner: "Atribuído por um planeador",
     service: "Culto: {name}",
@@ -617,6 +618,8 @@ export const workspacePt = {
       restored: "Evento restaurado com sucesso!",
       deleteError: "Erro ao apagar evento: {error}",
       saveError: "Erro ao guardar evento: {error}",
+      assignmentBlocked:
+        "Esta atribuição não é permitida: um dos membros marcou estes dias como indisponíveis e bloqueia atribuições.",
     },
   },
   ai: {
@@ -665,6 +668,7 @@ export const workspaceEn: typeof workspacePt = {
     respondError: "Sorry, we couldn't save your response. Please try again.",
     acceptedToast: "Assignment accepted.",
     declinedToast: "Assignment declined.",
+    editResponse: "Change response",
     assignedBy: "Assigned by {name}",
     assignedByPlanner: "Assigned by a planner",
     service: "Service: {name}",
@@ -1240,6 +1244,8 @@ export const workspaceEn: typeof workspacePt = {
       restored: "Event restored successfully!",
       deleteError: "Error deleting event: {error}",
       saveError: "Error saving event: {error}",
+      assignmentBlocked:
+        "This assignment is not allowed: a member marked these days unavailable and blocks assignments.",
     },
   },
   ai: {
@@ -1288,6 +1294,7 @@ export const workspaceEs: typeof workspacePt = {
     respondError: "No se pudo guardar su respuesta. Inténtelo de nuevo.",
     acceptedToast: "Asignación aceptada.",
     declinedToast: "Asignación rechazada.",
+    editResponse: "Cambiar respuesta",
     assignedBy: "Asignado por {name}",
     assignedByPlanner: "Asignado por un planificador",
     service: "Culto: {name}",
@@ -1864,6 +1871,8 @@ export const workspaceEs: typeof workspacePt = {
       restored: "¡Evento restaurado con éxito!",
       deleteError: "Error al eliminar evento: {error}",
       saveError: "Error al guardar evento: {error}",
+      assignmentBlocked:
+        "Esta asignación no está permitida: un miembro marcó estos días como no disponibles y bloquea asignaciones.",
     },
   },
   ai: {

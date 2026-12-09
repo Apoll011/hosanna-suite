@@ -54,14 +54,16 @@ export const en: typeof pt = {
         "Pick a layout for your role. You can customize it or add more widgets later.",
       usePreset: "Use this dashboard",
       presetWidgetCount: "{count} widgets",
+      emptyTitle: "Your dashboard is empty",
+      emptyDescription: "Add widgets to build the overview you need.",
       presets: {
         ownerOverview: {
           title: "Organization overview",
           description: "Membership, plan, invitations, and workspace usage.",
         },
         ownerWorship: {
-          title: "Worship insights",
-          description: "Service activity, upcoming plans, and library health.",
+          title: "Planning overview",
+          description: "Upcoming events, open roles, and the schedule at a glance.",
         },
         ownerPersonal: {
           title: "Personal workspace",
@@ -72,8 +74,8 @@ export const en: typeof pt = {
           description: "Keep membership, invitations, teams, and usage in view.",
         },
         adminWorship: {
-          title: "Worship planning",
-          description: "Track upcoming services and music library trends.",
+          title: "Planning overview",
+          description: "Track upcoming events, assignments, and schedule load.",
         },
         adminPersonal: {
           title: "Admin workspace",
@@ -84,8 +86,8 @@ export const en: typeof pt = {
           description: "Your apps, favorites, inbox, and profile.",
         },
         memberWorship: {
-          title: "Services and songs",
-          description: "See upcoming services and recently used music.",
+          title: "Planning and events",
+          description: "See upcoming events and where help is still needed.",
         },
         memberLibrary: {
           title: "Music library",
@@ -95,11 +97,66 @@ export const en: typeof pt = {
       sections: {
         apps: "Applications",
         worship: "Worship & music",
+        planning: "Planning",
         organization: "Organization",
         personal: "Personal",
       },
     },
     widgets: {
+      nextEvent: {
+        title: "Next event",
+        description: "The next scheduled event.",
+        keywords: "next event agenda planning calendar",
+        assignments: "{count} assignments",
+        empty: "No upcoming events.",
+      },
+      upcomingActivity: {
+        title: "Upcoming activity",
+        description: "Events coming up in the next weeks.",
+        keywords: "upcoming activity events calendar planning",
+        empty: "No upcoming activity.",
+      },
+      scheduleChart: {
+        title: "Schedule chart",
+        description: "How busy the next six weeks look.",
+        keywords: "schedule chart events weeks planning",
+        series: "Events",
+        empty: "No scheduled events.",
+      },
+      monthOverview: {
+        title: "Month overview",
+        description: "Events and assignments for the next 30 days.",
+        keywords: "month overview metrics events assignments planning",
+        events: "Events",
+        openRoles: "Open roles",
+        today: "Today",
+        range: "Next 30 days",
+        hint: "Open roles still need someone assigned.",
+      },
+      openRoles: {
+        title: "Open roles",
+        description: "Assignments that still need someone.",
+        keywords: "open roles assignments planning people",
+        count: "{count} open",
+        empty: "No open roles.",
+      },
+      todo: {
+        title: "To-do",
+        description: "Keep a simple personal task list.",
+        keywords: "todo tasks checklist personal",
+        defaultTitle: "To-do",
+        rename: "Rename",
+        taskProgress: "{completed} of {total} done",
+        titleLabel: "To-do title",
+        saveTitle: "Save title",
+        taskPlaceholder: "Add a task…",
+        addTask: "Add task",
+        markDone: "Mark done",
+        markUndone: "Mark not done",
+        deleteTask: "Delete",
+        noTasks: "No tasks yet",
+        emptyHint: "Add a task to keep track of what is left.",
+      },
       error: "This widget could not be loaded.",
       appUnavailable: "Application unavailable.",
       launcher: {
@@ -924,6 +981,7 @@ export const en: typeof pt = {
       selectedRoles: "Selected access",
       selectedRolesCount: "{count} selected",
       baselineIncluded: "Included with every role",
+      inheritedRole: "Included in a higher-level role you selected",
       noGrantableRoles: "You don't have permission to grant any other roles.",
       cannotGrant: "You cannot grant this role.",
       ownerExclusive: "Ownership is exclusive and transfers separately.",
@@ -1141,6 +1199,7 @@ export const en: typeof pt = {
       conflictBehavior: "Conflict behavior",
       conflictBehaviorDesc: "What should happen when you are assigned on an unavailable day?",
       conflictWarn: "Warn and allow scheduling",
+      conflictBlock: "Block assignments on unavailable days",
       conflictNotifications: "Conflict notifications",
       conflictNotificationsDesc:
         "Get a notification when you are scheduled on a day you marked unavailable.",

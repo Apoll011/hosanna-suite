@@ -138,8 +138,8 @@ function SettingsToggle({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-        checked ? "bg-m3-primary" : "bg-m3-border"
+      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full ring-1 ring-inset ring-black/10 transition-colors ${
+        checked ? "bg-m3-primary" : "bg-m3-secondary/60"
       }`}
     >
       <span
@@ -333,11 +333,16 @@ export function AvailabilitySection({
     [t],
   );
 
-  const conflictOptions = useMemo<SpringDropdownOption<"warn">[]>(
+  const conflictOptions = useMemo<SpringDropdownOption<AvailabilitySettings["conflictBehavior"]>[]>(
     () => [
       {
         id: "warn",
         label: t("account.availability.conflictWarn"),
+        icon: <ShieldAlert className="h-3.5 w-3.5" />,
+      },
+      {
+        id: "block",
+        label: t("account.availability.conflictBlock"),
         icon: <ShieldAlert className="h-3.5 w-3.5" />,
       },
     ],
@@ -678,12 +683,12 @@ export function AvailabilitySection({
                     {t("account.availability.conflictBehaviorDesc")}
                   </p>
                 </div>
-                <SpringDropdown<"warn">
+                <SpringDropdown<AvailabilitySettings["conflictBehavior"]>
                   mode="single"
                   ariaLabel={t("account.availability.conflictBehavior")}
                   options={conflictOptions}
-                  selected="warn"
-                  onChange={() => undefined}
+                  selected={settings?.conflictBehavior ?? "warn"}
+                  onChange={(conflictBehavior) => void updateSettings({ conflictBehavior })}
                   className="sm:min-w-44"
                 />
               </div>

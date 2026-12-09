@@ -9,6 +9,7 @@ import {
   canRemoveRole,
   canSaveAccess,
   grantableRoles,
+  inheritedRoles,
   isGrantable,
   isLastMemberManager,
   isOnlyOrganizationOwner,
@@ -48,6 +49,26 @@ describe("role catalog", () => {
   it("includes the governance admin alias only through org.admin", () => {
     assert.equal(INVITE_ROLE_IDS.includes("org.admin"), true);
     assert.equal(INVITE_ROLE_IDS.includes("admin"), false);
+  });
+});
+
+describe("inherited roles", () => {
+  it("marks every non-owner role as inherited for an owner", () => {
+    const inherited = inheritedRoles("owner");
+    assert.equal(inherited.has("owner"), false);
+    assert.equal(inherited.has("org.admin"), true);
+    assert.equal(inherited.has("music.editor"), true);
+  });
+
+  it("inherits roles whose permissions the selected role fully covers", () => {
+    const inherited = inheritedRoles("org.member,music.editor");
+    assert.equal(inherited.has("music.contributor"), true);
+    assert.equal(inherited.has("music.editor"), false);
+    assert.equal(inherited.has("org.admin"), false);
+  });
+
+  it("does not inherit anything from the baseline member role", () => {
+    assert.deepEqual(inheritedRoles("org.member"), new Set());
   });
 });
 

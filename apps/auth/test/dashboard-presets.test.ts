@@ -14,36 +14,42 @@ test("owner, admin, and member each have three starting dashboards", () => {
   }
 });
 
-test("role dashboard presets build non-overlapping layouts from eligible widgets", () => {
-  const context = {
-    permissions: [
-      "service.access",
-      "song.access",
-      "collection.access",
-      "folder.access",
-      "agenda.access",
-      "billing.access",
-      "library.health",
-      "notification.sent",
-    ],
-    orgRole: "owner",
-    roles: ["owner"],
-    apps: [
-      { id: "auth", status: "live" as const, accessible: true },
-      { id: "music", status: "live" as const, accessible: true },
-    ],
-  };
-  for (const preset of dashboardPresetsForRoles(["owner"])) {
-    const layout = buildAuthDashboardPreset(preset, context);
-    assert.ok(layout.items.length > 0);
-    for (const [index, item] of layout.items.entries()) {
-      for (const other of layout.items.slice(index + 1)) {
-        const overlaps =
-          item.x < other.x + other.w &&
-          item.x + item.w > other.x &&
-          item.y < other.y + other.h &&
-          item.y + item.h > other.y;
-        assert.equal(overlaps, false, `${item.widget} overlaps ${other.widget}`);
+const allPermissions = [
+  "service.access",
+  "song.access",
+  "collection.access",
+  "folder.access",
+  "agenda.access",
+  "billing.access",
+  "library.health",
+  "notification.sent",
+];
+
+const apps = [
+  { id: "auth", status: "live" as const, accessible: true },
+  { id: "music", status: "live" as const, accessible: true },
+];
+
+test("every role dashboard preset builds a valid non-overlapping layout", () => {
+  for (const roles of [["owner"], ["org.admin"], ["org.member"]] as const) {
+    const context = {
+      permissions: allPermissions,
+      orgRole: roles[0],
+      roles,
+      apps,
+    };
+    for (const preset of dashboardPresetsForRoles(roles)) {
+      const layout = buildAuthDashboardPreset(preset, context);
+      assert.equal(layout.items.length, preset.widgets.length, preset.id);
+      for (const [index, item] of layout.items.entries()) {
+        for (const other of layout.items.slice(index + 1)) {
+          const overlaps =
+            item.x < other.x + other.w &&
+            item.x + item.w > other.x &&
+            item.y < other.y + other.h &&
+            item.y + item.h > other.y;
+          assert.equal(overlaps, false, `${item.widget} overlaps ${other.widget}`);
+        }
       }
     }
   }

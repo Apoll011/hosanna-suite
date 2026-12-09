@@ -156,7 +156,7 @@ export function LoginHistorySection() {
           </Button>
         </div>
       ) : events && events.length > 0 ? (
-        <div className="space-y-3">
+        <div className="max-h-[26rem] space-y-3 overflow-y-auto pr-1">
           {events.map((log, idx) => {
             const ua =
               (typeof log.eventData?.userAgent === "string" && log.eventData.userAgent) ||

@@ -3,6 +3,7 @@
 import { parseRoles } from "@hosanna/auth";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { authClient } from "@/lib/auth/client";
+import { roleLabel } from "@/lib/organization/ui";
 import { ensureActiveOrganizationSession } from "@/lib/services/api";
 import { useI18n } from "@/lib/ui/i18n";
 import { resolveEffectivePermissions } from "@hosanna/auth";
@@ -541,7 +542,7 @@ export function MembersWidget({ instance }: WidgetRendererProps) {
         <div className="flex flex-wrap gap-1.5">
           {roleCounts.slice(0, roleLimit).map(([role, count]) => (
             <Badge key={role} variant="neutral" size="sm" className="tabular-nums">
-              {role} · {count}
+              {roleLabel(role, t)} · {count}
             </Badge>
           ))}
         </div>
@@ -663,7 +664,7 @@ export function InvitationsWidget({ instance }: WidgetRendererProps) {
               <span className="truncate text-sm text-m3-text">{inv.email}</span>
               {inv.role ? (
                 <Badge variant="neutral" size="sm">
-                  {inv.role}
+                  {roleLabel(inv.role, t)}
                 </Badge>
               ) : null}
             </li>
