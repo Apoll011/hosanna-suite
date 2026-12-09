@@ -302,6 +302,7 @@ model User {
   serviceSongAnnotations  ServiceSongAnnotation[]
   serviceNotes            ServiceNote[]
   reminderDispatches      AgendaReminderDispatch[]
+  calendarSubscription    CalendarSubscription?
   availabilityBlockoutsCreated AvailabilityBlockout[]
   aiMemory                UserAiMemory[]
   organizationAgreements  OrganizationAgreement[]
@@ -675,6 +676,22 @@ model AvailabilitySettings {
 
   @@id([orgId, memberId])
   @@map("availability_settings")
+}
+
+
+model CalendarSubscription {
+  id String @id @default(uuid())
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tokenHash    String @unique
+  tokenVersion Int    @default(1)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("calendar_subscriptions")
 }
 
 model Invitation {
