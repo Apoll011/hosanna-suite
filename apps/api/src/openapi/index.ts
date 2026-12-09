@@ -10,6 +10,7 @@ import { getFolderPaths } from "./domains/folders.js";
 import { getHealthPaths } from "./domains/health.js";
 import { getMediaPaths } from "./domains/media.js";
 import { getReplicationPaths } from "./domains/replication.js";
+import { getReportingPaths } from "./domains/reporting.js";
 import { getServicePaths } from "./domains/services.js";
 import { getSongPaths } from "./domains/songs.js";
 import { getTrashPaths } from "./domains/trash.js";
@@ -28,6 +29,7 @@ export function getApiPaths(): Record<string, any> {
     ...getAssignmentRequestPaths(),
     ...getResponsibilityPaths(),
     ...getAvailabilityPaths(),
+    ...getReportingPaths(),
     ...getCalendarPaths(),
     ...getMediaPaths(),
     ...getReplicationPaths(),
@@ -66,6 +68,7 @@ export function buildApiOpenApiDoc() {
       { name: "Agenda" },
       { name: "Calendar" },
       { name: "Responsibilities" },
+      { name: "Reporting" },
       { name: "ServiceNotes" },
       { name: "Annotations" },
       { name: "Replication" },

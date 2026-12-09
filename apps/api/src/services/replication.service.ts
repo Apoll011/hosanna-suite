@@ -154,6 +154,7 @@ function toWireSong(doc: any): any {
     path: doc.path,
     tags: doc.tags ?? [],
     song_number: doc.song_number ?? null,
+    ccliSongNumber: doc.ccliSongNumber ?? null,
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
     updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
     purgeAt: doc.purgeAt instanceof Date ? doc.purgeAt.toISOString() : (doc.purgeAt ?? null),
@@ -743,6 +744,7 @@ async function pushSongs(
         if (doc.path !== undefined) songData.path = doc.path;
         if (doc.tags !== undefined) songData.tags = Array.isArray(doc.tags) ? doc.tags : [];
         if (doc.song_number !== undefined) songData.song_number = doc.song_number;
+        if (doc.ccliSongNumber !== undefined) songData.ccliSongNumber = doc.ccliSongNumber;
         applyTrashFields(songData, doc);
         assignClientTimestamps(songData, doc);
 
@@ -780,6 +782,7 @@ async function pushSongs(
         path: doc.path ?? `${doc.title}.pro`,
         tags: Array.isArray(doc.tags) ? doc.tags : [],
         song_number: doc.song_number ?? null,
+        ccliSongNumber: doc.ccliSongNumber ?? null,
         deleted: Boolean(doc.isDeleted),
         purgeAt: doc.isDeleted
           ? (parseDate(doc.purgeAt) ?? defaultPurgeAt())

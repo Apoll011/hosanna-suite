@@ -30,6 +30,7 @@ tags:
   - name: Calendar
   - name: Assignment Requests
   - name: Annotations
+  - name: Reporting
   - name: Replication
   - name: Trash
   - name: Backup
@@ -80,7 +81,7 @@ paths:
         - Billing
       summary: Org subscription entitlement
       operationId: getBillingEntitlement
-      security: &a18
+      security: &a21
         - cookieAuth: []
         - bearerAuth: []
       description: Check active subscription entitlements and feature gates for the authenticated organization.
@@ -418,6 +419,11 @@ paths:
                     - type: number
                       exclusiveMinimum: 0
                     - type: "null"
+                ccliSongNumber:
+                  anyOf:
+                    - type: string
+                      pattern: ^\d{1,10}$
+                    - type: "null"
                 path:
                   type: string
                 tags:
@@ -576,6 +582,11 @@ paths:
                   anyOf:
                     - type: number
                       exclusiveMinimum: 0
+                    - type: "null"
+                ccliSongNumber:
+                  anyOf:
+                    - type: string
+                      pattern: ^\d{1,10}$
                     - type: "null"
                 path:
                   type: string
@@ -2231,6 +2242,479 @@ paths:
               properties:
                 canvasDataBase64:
                   type: string
+  /reporting/settings:
+    get:
+      summary: Get CCLI reporting settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: &a17
+                $ref: "#/components/schemas/ReportingSettings"
+      tags:
+        - Reporting
+      description: Returns the organization territory, timezone, enabled CCLI usage categories, and the categories that can be confirmed from a setlist.
+      operationId: getReportingSettings
+      security: *a4
+    put:
+      summary: Update CCLI reporting settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a17
+      tags:
+        - Reporting
+      description: Requires reporting.manage.
+      operationId: updateReportingSettings
+      security: *a4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                territory:
+                  type: string
+                  pattern: ^[A-Z]{2}$
+                  description: ISO 3166-1 alpha-2 territory
+                timezone:
+                  type: string
+                  minLength: 1
+                enabledCategories:
+                  minItems: 1
+                  maxItems: 5
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - church_copyright
+                      - streaming
+                      - streaming_plus
+                      - rehearsal
+                      - music_reproduction
+                ccliAccountReference:
+                  anyOf:
+                    - type: string
+                      maxLength: 120
+                    - type: "null"
+              required:
+                - territory
+                - timezone
+                - enabledCategories
+              additionalProperties: false
+  /reporting/report:
+    get:
+      summary: Review CCLI reportable usage
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - report
+                  - generatedAt
+                  - currentMonth
+                properties:
+                  report:
+                    $ref: "#/components/schemas/CcliReport"
+                  generatedAt:
+                    type: string
+                    format: date-time
+                  currentMonth:
+                    type: string
+      tags:
+        - Reporting
+      description: Groups confirmed usage by song and category with totals, traceable occurrences, planned services, and warnings. Draft, archived, and deleted services are excluded from planned usage.
+      operationId: getCcliReport
+      security: *a4
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        - name: month
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^\d{4}-\d{2}$
+        - name: categories
+          in: query
+          required: false
+          schema:
+            type: string
+  /reporting/usage:
+    get:
+      summary: List usage records
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - records
+                properties:
+                  records:
+                    type: array
+                    items: &a18
+                      $ref: "#/components/schemas/SongUsageRecord"
+      tags:
+        - Reporting
+      description: "Optional status filter: all (default), manual, or confirmed."
+      operationId: listSongUsage
+      security: *a4
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - manual
+              - confirmed
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+    post:
+      summary: Add manual usage
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: *a18
+      tags:
+        - Reporting
+      description: Records reportable activity that cannot be inferred from a service plan, such as a distributed rehearsal copy or a Streaming Plus use. Requires reporting.manage.
+      operationId: createManualUsage
+      security: *a4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                songId:
+                  anyOf:
+                    - type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    - type: "null"
+                usageCategory:
+                  type: string
+                  enum:
+                    - church_copyright
+                    - streaming
+                    - streaming_plus
+                    - rehearsal
+                    - music_reproduction
+                occurredOn:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                quantity:
+                  default: 1
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                songTitle:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                songAuthors:
+                  anyOf:
+                    - type: string
+                      maxLength: 300
+                    - type: "null"
+                ccliSongNumber:
+                  anyOf:
+                    - type: string
+                      pattern: ^\d{1,10}$
+                    - type: "null"
+                reference:
+                  anyOf:
+                    - type: string
+                      maxLength: 500
+                    - type: "null"
+                notes:
+                  anyOf:
+                    - type: string
+                      maxLength: 2000
+                    - type: "null"
+              required:
+                - usageCategory
+                - occurredOn
+              additionalProperties: false
+  /reporting/usage/{id}:
+    put:
+      summary: Correct manual usage
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a18
+      tags:
+        - Reporting
+      description: Only manual records can be edited. Confirmed service usage must be corrected by editing the plan and confirming again. Requires reporting.manage.
+      operationId: updateManualUsage
+      security: *a4
+      parameters: &a19
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                usageCategory:
+                  type: string
+                  enum:
+                    - church_copyright
+                    - streaming
+                    - streaming_plus
+                    - rehearsal
+                    - music_reproduction
+                occurredOn:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                quantity:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000
+                songTitle:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+                songAuthors:
+                  anyOf:
+                    - type: string
+                      maxLength: 300
+                    - type: "null"
+                ccliSongNumber:
+                  anyOf:
+                    - type: string
+                      pattern: ^\d{1,10}$
+                    - type: "null"
+                reference:
+                  anyOf:
+                    - type: string
+                      maxLength: 500
+                    - type: "null"
+                notes:
+                  anyOf:
+                    - type: string
+                      maxLength: 2000
+                    - type: "null"
+              additionalProperties: false
+    delete:
+      summary: Delete manual usage
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - id
+                  - deleted
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  deleted:
+                    type: boolean
+      tags:
+        - Reporting
+      description: Only manual records can be deleted. Requires reporting.manage.
+      operationId: deleteManualUsage
+      security: *a4
+      parameters: *a19
+  /reporting/services/{id}/confirm:
+    post:
+      summary: Confirm service usage
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - serviceId
+                  - categories
+                  - confirmedRecords
+                  - removedRecords
+                properties:
+                  serviceId:
+                    type: string
+                    format: uuid
+                  categories:
+                    type: array
+                    items:
+                      type: string
+                  confirmedRecords:
+                    type: integer
+                  removedRecords:
+                    type: integer
+      tags:
+        - Reporting
+      description: Creates idempotent usage records for every song element in a published service. Church Copyright and Streaming are allowed; Streaming Plus, Rehearsal, and Music Reproduction require manual detail. Requires reporting.manage.
+      operationId: confirmServiceUsage
+      security: *a4
+      parameters: *a19
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                categories:
+                  default:
+                    - church_copyright
+                  description: "Service-confirmable categories: church_copyright and/or streaming"
+                  minItems: 1
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - church_copyright
+                      - streaming
+                      - streaming_plus
+                      - rehearsal
+                      - music_reproduction
+              additionalProperties: false
+    delete:
+      summary: Remove service confirmation
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - serviceId
+                  - deleted
+                properties:
+                  serviceId:
+                    type: string
+                    format: uuid
+                  deleted:
+                    type: integer
+      tags:
+        - Reporting
+      description: Deletes usage records previously derived from this service. Requires reporting.manage.
+      operationId: unconfirmServiceUsage
+      security: *a4
+      parameters: *a19
+  /reporting/exports:
+    get:
+      summary: List report exports
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - exports
+                properties:
+                  exports:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CcliReportExport"
+      tags:
+        - Reporting
+      description: Export history with immutable content hashes and snapshots retained server-side.
+      operationId: listCcliReportExports
+      security: *a4
+    post:
+      summary: Export CCLI report as CSV
+      responses:
+        "200":
+          description: CSV prepared for manual CCLI submission (not submitted)
+          content:
+            text/csv:
+              schema:
+                type: string
+      tags:
+        - Reporting
+      description: Returns a CSV preparation aid for manual submission and records an immutable export batch. Hosanna does not submit the report to CCLI. Requires reporting.export.
+      operationId: exportCcliReport
+      security: *a4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                to:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                categories:
+                  minItems: 1
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - church_copyright
+                      - streaming
+                      - streaming_plus
+                      - rehearsal
+                      - music_reproduction
+                format:
+                  default: csv
+                  type: string
+                  enum:
+                    - csv
+              required:
+                - from
+                - to
+              additionalProperties: false
   /replication/{collection}/pull:
     post:
       summary: Pull one collection
@@ -2374,7 +2858,7 @@ paths:
       description: Restore a soft-deleted song back to the active library.
       operationId: restoreTrashSong
       security: *a4
-      parameters: &a17
+      parameters: &a20
         - name: id
           in: path
           required: true
@@ -2398,7 +2882,7 @@ paths:
       description: Restore a soft-deleted folder back to the active folder tree.
       operationId: restoreTrashFolder
       security: *a4
-      parameters: *a17
+      parameters: *a20
   /trash/services/{id}/restore:
     post:
       summary: Restore trashed service
@@ -2415,14 +2899,14 @@ paths:
       description: Restore a soft-deleted service back to scheduled services.
       operationId: restoreTrashService
       security: *a4
-      parameters: *a17
+      parameters: *a20
   /backup:
     get:
       tags:
         - Backup
       summary: Export backup
       operationId: exportBackup
-      security: *a18
+      security: *a21
       description: Export organization content, settings, members, invitations, and non-private service notes as JSON. Available in read-only billing mode.
       responses:
         "200":
@@ -2437,7 +2921,7 @@ paths:
         - Backup
       summary: Restore backup
       operationId: restoreBackup
-      security: *a18
+      security: *a21
       description: Restore organization library from an uploaded backup JSON file.
       requestBody:
         required: true
@@ -2912,7 +3396,7 @@ paths:
         - Notifications
       summary: Send notification (hosted on auth.hosanna.live)
       operationId: sendNotification
-      security: *a18
+      security: *a21
       description: Unified multi-channel dispatch (inbox, push, email) with user/org/team targeting.
       requestBody:
         required: true
@@ -2990,7 +3474,7 @@ paths:
         - Notifications
       summary: Register a push device
       operationId: registerNotificationDevice
-      security: *a18
+      security: *a21
       description: Register a Firebase Installation ID (FID). The legacy token field remains accepted during client migration.
       requestBody:
         required: true
@@ -3047,7 +3531,7 @@ paths:
         - Notifications
       summary: Disable a push device
       operationId: disableNotificationDevice
-      security: *a18
+      security: *a21
       requestBody:
         required: true
         content:
@@ -3182,12 +3666,17 @@ components:
           items:
             type: string
         song_number:
-          description: Catalog or hymnal number
+          description: Catalog or hymnal number (not the CCLI number)
           anyOf:
             - type: integer
               exclusiveMinimum: 0
               maximum: 9007199254740991
             - type: "null"
+        ccliSongNumber:
+          description: Canonical CCLI song number, when known
+          type:
+            - string
+            - "null"
         createdAt:
           type: string
           format: date-time
@@ -4532,3 +5021,486 @@ components:
         - steps
       additionalProperties: false
       description: Asynchronous AI-powered song sheet/PDF import job
+    ReportingSettings:
+      type: object
+      properties:
+        territory:
+          type: string
+          description: ISO 3166-1 alpha-2 territory
+        timezone:
+          type: string
+          description: IANA timezone
+        enabledCategories:
+          type: array
+          items:
+            type: string
+          description: CCLI usage categories to review
+        ccliAccountReference:
+          description: Optional CCLI profile reference
+          type:
+            - string
+            - "null"
+        persisted:
+          type: boolean
+          description: Whether the settings have been saved
+        serviceConfirmableCategories:
+          type: array
+          items:
+            type: string
+          description: Categories that can be confirmed from a published setlist
+      required:
+        - territory
+        - timezone
+        - enabledCategories
+        - ccliAccountReference
+        - persisted
+        - serviceConfirmableCategories
+      additionalProperties: false
+      description: Organization CCLI reporting settings
+    SongUsageRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        orgId:
+          type: string
+        serviceId:
+          type:
+            - string
+            - "null"
+        serviceElementId:
+          type:
+            - string
+            - "null"
+        songId:
+          type:
+            - string
+            - "null"
+        usageCategory:
+          type: string
+        occurredOn:
+          type: string
+          description: Calendar date (yyyy-mm-dd)
+        quantity:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        songTitle:
+          type: string
+        songAuthors:
+          type:
+            - string
+            - "null"
+        ccliSongNumber:
+          type:
+            - string
+            - "null"
+        source:
+          type: string
+          enum:
+            - confirmed_service
+            - manual
+        reference:
+          type:
+            - string
+            - "null"
+        notes:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - id
+        - orgId
+        - serviceId
+        - serviceElementId
+        - songId
+        - usageCategory
+        - occurredOn
+        - quantity
+        - songTitle
+        - songAuthors
+        - ccliSongNumber
+        - source
+        - reference
+        - notes
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      description: One reportable use of one song
+    CcliReportRow:
+      type: object
+      properties:
+        usageCategory:
+          type: string
+        ccliSongNumber:
+          type:
+            - string
+            - "null"
+        ccliNumberStatus:
+          type: string
+          enum:
+            - present
+            - missing
+            - partial
+            - conflict
+        songTitle:
+          type: string
+        songAuthors:
+          type:
+            - string
+            - "null"
+        quantity:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        occurrences:
+          type: array
+          items:
+            type: object
+            properties:
+              recordId:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              date:
+                type: string
+              serviceId:
+                type:
+                  - string
+                  - "null"
+              serviceName:
+                type:
+                  - string
+                  - "null"
+              source:
+                type: string
+              quantity:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              reference:
+                type:
+                  - string
+                  - "null"
+            required:
+              - recordId
+              - date
+              - serviceId
+              - serviceName
+              - source
+              - quantity
+              - reference
+            additionalProperties: false
+        notes:
+          type: array
+          items:
+            type: string
+      required:
+        - usageCategory
+        - ccliSongNumber
+        - ccliNumberStatus
+        - songTitle
+        - songAuthors
+        - quantity
+        - occurrences
+        - notes
+      additionalProperties: false
+      description: Grouped report row with traceable occurrences
+    CcliReport:
+      type: object
+      properties:
+        period:
+          type: object
+          properties:
+            from:
+              type: string
+            to:
+              type: string
+          required:
+            - from
+            - to
+          additionalProperties: false
+        timezone:
+          type: string
+        territory:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              usageCategory:
+                type: string
+              ccliSongNumber:
+                type:
+                  - string
+                  - "null"
+              ccliNumberStatus:
+                type: string
+                enum:
+                  - present
+                  - missing
+                  - partial
+                  - conflict
+              songTitle:
+                type: string
+              songAuthors:
+                type:
+                  - string
+                  - "null"
+              quantity:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              occurrences:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    recordId:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    date:
+                      type: string
+                    serviceId:
+                      type:
+                        - string
+                        - "null"
+                    serviceName:
+                      type:
+                        - string
+                        - "null"
+                    source:
+                      type: string
+                    quantity:
+                      type: integer
+                      minimum: -9007199254740991
+                      maximum: 9007199254740991
+                    reference:
+                      type:
+                        - string
+                        - "null"
+                  required:
+                    - recordId
+                    - date
+                    - serviceId
+                    - serviceName
+                    - source
+                    - quantity
+                    - reference
+                  additionalProperties: false
+              notes:
+                type: array
+                items:
+                  type: string
+            required:
+              - usageCategory
+              - ccliSongNumber
+              - ccliNumberStatus
+              - songTitle
+              - songAuthors
+              - quantity
+              - occurrences
+              - notes
+            additionalProperties: false
+            description: Grouped report row with traceable occurrences
+        plannedServices:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+                pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+              name:
+                type: string
+              date:
+                type: string
+              songs:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    elementId:
+                      type:
+                        - string
+                        - "null"
+                    songId:
+                      type:
+                        - string
+                        - "null"
+                    title:
+                      type: string
+                    ccliSongNumber:
+                      type:
+                        - string
+                        - "null"
+                    songFound:
+                      type: boolean
+                  required:
+                    - elementId
+                    - songId
+                    - title
+                    - ccliSongNumber
+                    - songFound
+                  additionalProperties: false
+              confirmedCategories:
+                type: array
+                items:
+                  type: string
+              confirmable:
+                type: boolean
+            required:
+              - id
+              - name
+              - date
+              - songs
+              - confirmedCategories
+              - confirmable
+            additionalProperties: false
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+              severity:
+                type: string
+                enum:
+                  - warning
+                  - info
+              message:
+                type: string
+              serviceId:
+                type: string
+              songId:
+                type: string
+              title:
+                type: string
+            required:
+              - code
+              - severity
+              - message
+            additionalProperties: false
+        totals:
+          type: object
+          properties:
+            rowCount:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            totalQuantity:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            songCount:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            byCategory:
+              type: array
+              items:
+                type: object
+                properties:
+                  usageCategory:
+                    type: string
+                  quantity:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                  rows:
+                    type: integer
+                    minimum: -9007199254740991
+                    maximum: 9007199254740991
+                required:
+                  - usageCategory
+                  - quantity
+                  - rows
+                additionalProperties: false
+          required:
+            - rowCount
+            - totalQuantity
+            - songCount
+            - byCategory
+          additionalProperties: false
+      required:
+        - period
+        - timezone
+        - territory
+        - categories
+        - rows
+        - plannedServices
+        - issues
+        - totals
+      additionalProperties: false
+      description: Traceable CCLI reporting review for one period
+    CcliReportExport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        periodStart:
+          type: string
+        periodEnd:
+          type: string
+        timezone:
+          type: string
+        territory:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        format:
+          type: string
+        rowCount:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        totalQuantity:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        contentHash:
+          type: string
+        status:
+          type: string
+          description: Always exported; Hosanna does not submit to CCLI
+        generatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - id
+        - periodStart
+        - periodEnd
+        - timezone
+        - territory
+        - categories
+        - format
+        - rowCount
+        - totalQuantity
+        - contentHash
+        - status
+        - generatedAt
+      additionalProperties: false
+      description: Exported report metadata

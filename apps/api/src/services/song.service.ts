@@ -205,6 +205,7 @@ export class SongService {
       content: input.content || defaultContent(input.title, input.artist),
       folderId: input.folderId,
       song_number: input.song_number,
+      ccliSongNumber: input.ccliSongNumber ?? null,
       path,
       tags: input.tags ?? [],
     });
@@ -221,6 +222,7 @@ export class SongService {
         content: item.content || `{title: ${item.title}}\n{artist: ${item.artist || varios}}\n\n`,
         folderId: item.folderId ?? null,
         song_number: item.song_number ?? null,
+        ccliSongNumber: item.ccliSongNumber ?? null,
         path: await this.computePath(item.title, item.folderId, item.path),
         tags: item.tags ?? [],
       })),
@@ -268,6 +270,7 @@ export class SongService {
     if (patch.path !== undefined) data.path = patch.path;
     if (patch.tags !== undefined) data.tags = patch.tags;
     if (patch.song_number !== undefined) data.song_number = patch.song_number;
+    if (patch.ccliSongNumber !== undefined) data.ccliSongNumber = patch.ccliSongNumber;
     if (patch.folderId !== undefined) {
       data.folder = patch.folderId ? { connect: { id: patch.folderId } } : { disconnect: true };
       this.folderRepo.touch(patch.folderId!);
