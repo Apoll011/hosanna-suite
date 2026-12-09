@@ -21,6 +21,7 @@ export interface SongDocType {
   tags: string[];
   score?: SongScore;
   song_number?: number | null;
+  ccliSongNumber?: string | null;
   createdAt: string;
   updatedAt: string;
   _deleted?: boolean;

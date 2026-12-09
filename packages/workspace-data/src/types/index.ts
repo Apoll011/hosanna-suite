@@ -11,6 +11,7 @@ export interface Song {
   title: string;
   artist: string;
   song_number?: number | null;
+  ccliSongNumber?: string | null;
   content: string; // ChordPro text format
   folderId?: string | null;
   collectionIds?: string[];

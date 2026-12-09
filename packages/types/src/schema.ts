@@ -842,6 +842,146 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/reporting/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get CCLI reporting settings
+     * @description Returns the organization territory, timezone, enabled CCLI usage categories, and the categories that can be confirmed from a setlist.
+     */
+    get: operations["getReportingSettings"];
+    /**
+     * Update CCLI reporting settings
+     * @description Requires reporting.manage.
+     */
+    put: operations["updateReportingSettings"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reporting/report": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Review CCLI reportable usage
+     * @description Groups confirmed usage by song and category with totals, traceable occurrences, planned services, and warnings. Draft, archived, and deleted services are excluded from planned usage.
+     */
+    get: operations["getCcliReport"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reporting/usage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List usage records
+     * @description Optional status filter: all (default), manual, or confirmed.
+     */
+    get: operations["listSongUsage"];
+    put?: never;
+    /**
+     * Add manual usage
+     * @description Records reportable activity that cannot be inferred from a service plan, such as a distributed rehearsal copy or a Streaming Plus use. Requires reporting.manage.
+     */
+    post: operations["createManualUsage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reporting/usage/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Correct manual usage
+     * @description Only manual records can be edited. Confirmed service usage must be corrected by editing the plan and confirming again. Requires reporting.manage.
+     */
+    put: operations["updateManualUsage"];
+    post?: never;
+    /**
+     * Delete manual usage
+     * @description Only manual records can be deleted. Requires reporting.manage.
+     */
+    delete: operations["deleteManualUsage"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reporting/services/{id}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm service usage
+     * @description Creates idempotent usage records for every song element in a published service. Church Copyright and Streaming are allowed; Streaming Plus, Rehearsal, and Music Reproduction require manual detail. Requires reporting.manage.
+     */
+    post: operations["confirmServiceUsage"];
+    /**
+     * Remove service confirmation
+     * @description Deletes usage records previously derived from this service. Requires reporting.manage.
+     */
+    delete: operations["unconfirmServiceUsage"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/reporting/exports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List report exports
+     * @description Export history with immutable content hashes and snapshots retained server-side.
+     */
+    get: operations["listCcliReportExports"];
+    put?: never;
+    /**
+     * Export CCLI report as CSV
+     * @description Returns a CSV preparation aid for manual submission and records an immutable export batch. Hosanna does not submit the report to CCLI. Requires reporting.export.
+     */
+    post: operations["exportCcliReport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/replication/{collection}/pull": {
     parameters: {
       query?: never;
@@ -1350,8 +1490,10 @@ export interface components {
        * @default []
        */
       tags: string[];
-      /** @description Catalog or hymnal number */
+      /** @description Catalog or hymnal number (not the CCLI number) */
       song_number?: number | null;
+      /** @description Canonical CCLI song number, when known */
+      ccliSongNumber?: string | null;
       /**
        * Format: date-time
        * @description Creation timestamp (ISO 8601)
@@ -2132,6 +2274,148 @@ export interface components {
        */
       cancelledBy?: "ai" | "user";
     };
+    /** @description Organization CCLI reporting settings */
+    ReportingSettings: {
+      /** @description ISO 3166-1 alpha-2 territory */
+      territory: string;
+      /** @description IANA timezone */
+      timezone: string;
+      /** @description CCLI usage categories to review */
+      enabledCategories: string[];
+      /** @description Optional CCLI profile reference */
+      ccliAccountReference: string | null;
+      /** @description Whether the settings have been saved */
+      persisted: boolean;
+      /** @description Categories that can be confirmed from a published setlist */
+      serviceConfirmableCategories: string[];
+    };
+    /** @description One reportable use of one song */
+    SongUsageRecord: {
+      /** Format: uuid */
+      id: string;
+      orgId: string;
+      serviceId: string | null;
+      serviceElementId: string | null;
+      songId: string | null;
+      usageCategory: string;
+      /** @description Calendar date (yyyy-mm-dd) */
+      occurredOn: string;
+      quantity: number;
+      songTitle: string;
+      songAuthors: string | null;
+      ccliSongNumber: string | null;
+      /** @enum {string} */
+      source: "confirmed_service" | "manual";
+      reference: string | null;
+      notes: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /** @description Grouped report row with traceable occurrences */
+    CcliReportRow: {
+      usageCategory: string;
+      ccliSongNumber: string | null;
+      /** @enum {string} */
+      ccliNumberStatus: "present" | "missing" | "partial" | "conflict";
+      songTitle: string;
+      songAuthors: string | null;
+      quantity: number;
+      occurrences: {
+        /** Format: uuid */
+        recordId: string;
+        date: string;
+        serviceId: string | null;
+        serviceName: string | null;
+        source: string;
+        quantity: number;
+        reference: string | null;
+      }[];
+      notes: string[];
+    };
+    /** @description Traceable CCLI reporting review for one period */
+    CcliReport: {
+      period: {
+        from: string;
+        to: string;
+      };
+      timezone: string;
+      territory: string;
+      categories: string[];
+      rows: {
+        usageCategory: string;
+        ccliSongNumber: string | null;
+        /** @enum {string} */
+        ccliNumberStatus: "present" | "missing" | "partial" | "conflict";
+        songTitle: string;
+        songAuthors: string | null;
+        quantity: number;
+        occurrences: {
+          /** Format: uuid */
+          recordId: string;
+          date: string;
+          serviceId: string | null;
+          serviceName: string | null;
+          source: string;
+          quantity: number;
+          reference: string | null;
+        }[];
+        notes: string[];
+      }[];
+      plannedServices: {
+        /** Format: uuid */
+        id: string;
+        name: string;
+        date: string;
+        songs: {
+          elementId: string | null;
+          songId: string | null;
+          title: string;
+          ccliSongNumber: string | null;
+          songFound: boolean;
+        }[];
+        confirmedCategories: string[];
+        confirmable: boolean;
+      }[];
+      issues: {
+        code: string;
+        /** @enum {string} */
+        severity: "warning" | "info";
+        message: string;
+        serviceId?: string;
+        songId?: string;
+        title?: string;
+      }[];
+      totals: {
+        rowCount: number;
+        totalQuantity: number;
+        songCount: number;
+        byCategory: {
+          usageCategory: string;
+          quantity: number;
+          rows: number;
+        }[];
+      };
+    };
+    /** @description Exported report metadata */
+    CcliReportExport: {
+      /** Format: uuid */
+      id: string;
+      periodStart: string;
+      periodEnd: string;
+      timezone: string;
+      territory: string;
+      categories: string[];
+      format: string;
+      rowCount: number;
+      totalQuantity: number;
+      contentHash: string;
+      /** @description Always exported; Hosanna does not submit to CCLI */
+      status: string;
+      /** Format: date-time */
+      generatedAt: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -2448,6 +2732,7 @@ export interface operations {
           content?: string;
           folderId?: string | null;
           song_number?: number | null;
+          ccliSongNumber?: string | null;
           path?: string;
           tags?: string[];
         };
@@ -2576,6 +2861,7 @@ export interface operations {
           content?: string;
           folderId?: string | null;
           song_number?: number | null;
+          ccliSongNumber?: string | null;
           path?: string;
           tags?: string[];
         };
@@ -3858,6 +4144,351 @@ export interface operations {
             updatedById?: string | null;
             revision?: number;
           };
+        };
+      };
+    };
+  };
+  getReportingSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReportingSettings"];
+        };
+      };
+    };
+  };
+  updateReportingSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description ISO 3166-1 alpha-2 territory */
+          territory: string;
+          timezone: string;
+          enabledCategories: (
+            "church_copyright" | "streaming" | "streaming_plus" | "rehearsal" | "music_reproduction"
+          )[];
+          ccliAccountReference?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReportingSettings"];
+        };
+      };
+    };
+  };
+  getCcliReport: {
+    parameters: {
+      query?: {
+        from?: string;
+        to?: string;
+        month?: string;
+        categories?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            report: components["schemas"]["CcliReport"];
+            /** Format: date-time */
+            generatedAt: string;
+            currentMonth: string;
+          };
+        };
+      };
+    };
+  };
+  listSongUsage: {
+    parameters: {
+      query?: {
+        status?: "all" | "manual" | "confirmed";
+        from?: string;
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            records: components["schemas"]["SongUsageRecord"][];
+          };
+        };
+      };
+    };
+  };
+  createManualUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          songId?: string | null;
+          /** @enum {string} */
+          usageCategory:
+            | "church_copyright"
+            | "streaming"
+            | "streaming_plus"
+            | "rehearsal"
+            | "music_reproduction";
+          /** Format: date */
+          occurredOn: string;
+          /** @default 1 */
+          quantity?: number;
+          songTitle?: string;
+          songAuthors?: string | null;
+          ccliSongNumber?: string | null;
+          reference?: string | null;
+          notes?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SongUsageRecord"];
+        };
+      };
+    };
+  };
+  updateManualUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          usageCategory?:
+            | "church_copyright"
+            | "streaming"
+            | "streaming_plus"
+            | "rehearsal"
+            | "music_reproduction";
+          /** Format: date */
+          occurredOn?: string;
+          quantity?: number;
+          songTitle?: string;
+          songAuthors?: string | null;
+          ccliSongNumber?: string | null;
+          reference?: string | null;
+          notes?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SongUsageRecord"];
+        };
+      };
+    };
+  };
+  deleteManualUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            deleted: boolean;
+          };
+        };
+      };
+    };
+  };
+  confirmServiceUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /**
+           * @description Service-confirmable categories: church_copyright and/or streaming
+           * @default [
+           *       "church_copyright"
+           *     ]
+           */
+          categories?: (
+            "church_copyright" | "streaming" | "streaming_plus" | "rehearsal" | "music_reproduction"
+          )[];
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            serviceId: string;
+            categories: string[];
+            confirmedRecords: number;
+            removedRecords: number;
+          };
+        };
+      };
+    };
+  };
+  unconfirmServiceUsage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            serviceId: string;
+            deleted: number;
+          };
+        };
+      };
+    };
+  };
+  listCcliReportExports: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            exports: components["schemas"]["CcliReportExport"][];
+          };
+        };
+      };
+    };
+  };
+  exportCcliReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: date */
+          from: string;
+          /** Format: date */
+          to: string;
+          categories?: (
+            "church_copyright" | "streaming" | "streaming_plus" | "rehearsal" | "music_reproduction"
+          )[];
+          /**
+           * @default csv
+           * @enum {string}
+           */
+          format?: "csv";
+        };
+      };
+    };
+    responses: {
+      /** @description CSV prepared for manual CCLI submission (not submitted) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": string;
         };
       };
     };

@@ -16,6 +16,7 @@ import {
   ClipboardCheck,
   CreditCard,
   Database,
+  FileSpreadsheet,
   MapPin,
   Printer,
   User,
@@ -87,6 +88,12 @@ const ORG_ITEMS: OrgNavItem[] = [
     labelKey: "account.nav.printing",
     icon: Printer,
     permission: "organization.update",
+  },
+  {
+    href: "/account/organization/reports",
+    labelKey: "account.nav.reports",
+    icon: FileSpreadsheet,
+    permission: "reporting.access",
   },
   {
     href: "/account/organization/activity",

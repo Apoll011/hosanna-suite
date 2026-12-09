@@ -38,7 +38,12 @@ export const SongSchema = z
       .positive()
       .nullable()
       .optional()
-      .describe("Catalog or hymnal number"),
+      .describe("Catalog or hymnal number (not the CCLI number)"),
+    ccliSongNumber: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Canonical CCLI song number, when known"),
     createdAt: z.string().datetime().describe("Creation timestamp (ISO 8601)"),
     updatedAt: z.string().datetime().describe("Last updated timestamp (ISO 8601)"),
     deleted: z.boolean().default(false).describe("Soft-deleted flag"),
@@ -378,6 +383,130 @@ export const CalendarSubscriptionSchema = z
   })
   .describe("Private personal calendar subscription");
 
+export const ReportingSettingsSchema = z
+  .object({
+    territory: z.string().describe("ISO 3166-1 alpha-2 territory"),
+    timezone: z.string().describe("IANA timezone"),
+    enabledCategories: z.array(z.string()).describe("CCLI usage categories to review"),
+    ccliAccountReference: z.string().nullable().describe("Optional CCLI profile reference"),
+    persisted: z.boolean().describe("Whether the settings have been saved"),
+    serviceConfirmableCategories: z
+      .array(z.string())
+      .describe("Categories that can be confirmed from a published setlist"),
+  })
+  .describe("Organization CCLI reporting settings");
+
+export const SongUsageRecordSchema = z
+  .object({
+    id: z.string().uuid(),
+    orgId: z.string(),
+    serviceId: z.string().nullable(),
+    serviceElementId: z.string().nullable(),
+    songId: z.string().nullable(),
+    usageCategory: z.string(),
+    occurredOn: z.string().describe("Calendar date (yyyy-mm-dd)"),
+    quantity: z.number().int(),
+    songTitle: z.string(),
+    songAuthors: z.string().nullable(),
+    ccliSongNumber: z.string().nullable(),
+    source: z.enum(["confirmed_service", "manual"]),
+    reference: z.string().nullable(),
+    notes: z.string().nullable(),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+  })
+  .describe("One reportable use of one song");
+
+export const CcliReportRowSchema = z
+  .object({
+    usageCategory: z.string(),
+    ccliSongNumber: z.string().nullable(),
+    ccliNumberStatus: z.enum(["present", "missing", "partial", "conflict"]),
+    songTitle: z.string(),
+    songAuthors: z.string().nullable(),
+    quantity: z.number().int(),
+    occurrences: z.array(
+      z.object({
+        recordId: z.string().uuid(),
+        date: z.string(),
+        serviceId: z.string().nullable(),
+        serviceName: z.string().nullable(),
+        source: z.string(),
+        quantity: z.number().int(),
+        reference: z.string().nullable(),
+      }),
+    ),
+    notes: z.array(z.string()),
+  })
+  .describe("Grouped report row with traceable occurrences");
+
+export const CcliReportSchema = z
+  .object({
+    period: z.object({ from: z.string(), to: z.string() }),
+    timezone: z.string(),
+    territory: z.string(),
+    categories: z.array(z.string()),
+    rows: z.array(CcliReportRowSchema),
+    plannedServices: z.array(
+      z.object({
+        id: z.string().uuid(),
+        name: z.string(),
+        date: z.string(),
+        songs: z.array(
+          z.object({
+            elementId: z.string().nullable(),
+            songId: z.string().nullable(),
+            title: z.string(),
+            ccliSongNumber: z.string().nullable(),
+            songFound: z.boolean(),
+          }),
+        ),
+        confirmedCategories: z.array(z.string()),
+        confirmable: z.boolean(),
+      }),
+    ),
+    issues: z.array(
+      z.object({
+        code: z.string(),
+        severity: z.enum(["warning", "info"]),
+        message: z.string(),
+        serviceId: z.string().optional(),
+        songId: z.string().optional(),
+        title: z.string().optional(),
+      }),
+    ),
+    totals: z.object({
+      rowCount: z.number().int(),
+      totalQuantity: z.number().int(),
+      songCount: z.number().int(),
+      byCategory: z.array(
+        z.object({
+          usageCategory: z.string(),
+          quantity: z.number().int(),
+          rows: z.number().int(),
+        }),
+      ),
+    }),
+  })
+  .describe("Traceable CCLI reporting review for one period");
+
+export const CcliReportExportSchema = z
+  .object({
+    id: z.string().uuid(),
+    periodStart: z.string(),
+    periodEnd: z.string(),
+    timezone: z.string(),
+    territory: z.string(),
+    categories: z.array(z.string()),
+    format: z.string(),
+    rowCount: z.number().int(),
+    totalQuantity: z.number().int(),
+    contentHash: z.string(),
+    status: z.string().describe("Always exported; Hosanna does not submit to CCLI"),
+    generatedAt: z.string().datetime(),
+  })
+  .describe("Exported report metadata");
+
 export function getApiComponentSchemas(): Record<string, Record<string, unknown>> {
   return {
     Error: cleanJsonSchema(z.toJSONSchema(ErrorSchema)),
@@ -401,5 +530,10 @@ export function getApiComponentSchemas(): Record<string, Record<string, unknown>
     ChangeRow: cleanJsonSchema(z.toJSONSchema(ChangeRowSchema)),
     AnnotationGetResponse: cleanJsonSchema(z.toJSONSchema(AnnotationGetResponseSchema)),
     SongImportJob: cleanJsonSchema(z.toJSONSchema(SongImportJobSchema)),
+    ReportingSettings: cleanJsonSchema(z.toJSONSchema(ReportingSettingsSchema)),
+    SongUsageRecord: cleanJsonSchema(z.toJSONSchema(SongUsageRecordSchema)),
+    CcliReportRow: cleanJsonSchema(z.toJSONSchema(CcliReportRowSchema)),
+    CcliReport: cleanJsonSchema(z.toJSONSchema(CcliReportSchema)),
+    CcliReportExport: cleanJsonSchema(z.toJSONSchema(CcliReportExportSchema)),
   };
 }

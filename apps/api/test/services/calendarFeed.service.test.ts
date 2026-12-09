@@ -113,6 +113,10 @@ function physicalLines(body: string): string[] {
   return body.split("\r\n");
 }
 
+function unfolded(body: string): string {
+  return body.replace(/\r\n /g, "");
+}
+
 describe("CalendarFeedService", () => {
   it("rejects unknown, malformed, and banned subscriptions", async () => {
     const unknown = harness({ tokenHash: "does-not-match" });
@@ -136,6 +140,9 @@ describe("CalendarFeedService", () => {
     assert.match(feed.body, /\r\nUID:event-1@calendar\.hosanna\.live\r\n/);
     assert.match(feed.body, /\r\nSUMMARY:Sunday service\r\n/);
     assert.match(feed.body, /\r\nLOCATION:Main hall\r\n/);
+    assert.match(unfolded(feed.body), /DESCRIPTION:Grace Church · service\\n\\nArrive early\./);
+    assert.match(feed.body, /\r\nCATEGORIES:service\r\n/);
+    assert.doesNotMatch(feed.body, /\r\nCLASS:/);
     assert.match(feed.body, /\r\nSTATUS:CONFIRMED\r\n/);
     assert.match(feed.body, /\r\nDTSTART:20261209T090000Z\r\n/);
     assert.match(feed.body, /\r\nDTEND:20261209T103000Z\r\n/);
@@ -270,7 +277,10 @@ describe("CalendarFeedService", () => {
     const feed = await service.generate(TOKEN, NOW);
     assert.ok(feed);
 
-    assert.match(feed.body, /DESCRIPTION:U?Grace Church\\n\\nArrive early\.\\n\\nVocals/);
+    assert.match(
+      unfolded(feed.body),
+      /DESCRIPTION:Grace Church · service\\n\\nYour responsibilities: Vocals\\n\\nArrive early\./,
+    );
   });
 
   it("returns an empty calendar when the user has no calendar-access membership", async () => {

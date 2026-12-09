@@ -88,17 +88,20 @@ never accepted from a query parameter.
 - Deleted events are emitted as `STATUS:CANCELLED` tombstones for 30 days when
   the member is still in the event's responsibilities. Removed assignments and
   lost organization access simply disappear from the feed.
-- `SUMMARY`, `DESCRIPTION`, `LOCATION`, and `CLASS:PRIVATE` are set.
-  `DESCRIPTION` contains the organization name when the member belongs to more
-  than one organization, plus the event notes and the member's responsibility
-  labels.
+- `SUMMARY`, `DESCRIPTION`, and `LOCATION` are set. Events are left with the
+  default public class so calendar clients show the title and details instead of
+  rendering the feed as private busy blocks.
+- `DESCRIPTION` contains the organization name and event type on the first line,
+  then the member's responsibility labels, then the event notes.
+- `CATEGORIES` carries the event type and the member's responsibility labels for
+  clients that group events by category.
 - `ical-generator` handles escaping, CRLF output, and line folding.
 
 ### Responses
 
 - `200` returns `text/calendar; charset=utf-8` with an inline filename.
 - The response uses `Cache-Control: private, no-cache, max-age=0,
-  must-revalidate`, `Pragma: no-cache`, and `X-Robots-Tag: noindex`, so shared
+must-revalidate`, `Pragma: no-cache`, and `X-Robots-Tag: noindex`, so shared
   caches and search engines do not retain a personal feed.
 - `ETag` is the SHA-256 of the generated body. `If-None-Match` returns `304`
   without a body. `Last-Modified` is the newest event update, or the

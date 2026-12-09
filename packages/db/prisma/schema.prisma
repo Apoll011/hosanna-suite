@@ -74,13 +74,17 @@ model Song {
   createdAt              DateTime                @default(now())
   updatedAt              DateTime                @updatedAt
   song_number            Int?
+  /// Canonical CCLI song number. Distinct from the Hosanna `song_number`.
+  ccliSongNumber         String?                 @map("ccli_song_number")
   deleted                Boolean                 @default(false) @map("_deleted")
   purgeAt                DateTime?               @map("purge_at")
   serviceSongAnnotations ServiceSongAnnotation[]
+  usageRecords           SongUsageRecord[]
 
   @@unique([orgId, path])
   @@index([orgId])
   @@index([folderId])
+  @@index([orgId, ccliSongNumber], map: "songs_org_ccli_idx")
   @@index([orgId, updatedAt, id], map: "songs_replication_idx")
   @@index([deleted, purgeAt])
   @@map("songs")
@@ -273,11 +277,121 @@ model Service {
   serviceSongAnnotations ServiceSongAnnotation[]
   serviceNotes           ServiceNote[]
   agendaEvents           AgendaEvent[]
+  usageRecords           SongUsageRecord[]
 
   @@index([orgId])
   @@index([orgId, updatedAt, id], map: "services_replication_idx")
   @@index([deleted, purgeAt])
   @@map("services")
+}
+
+/// Organization-scoped CCLI reporting configuration.
+///
+/// CCLI rules vary by territory and licence, so these are user-confirmed
+/// settings rather than hard-coded defaults.
+model OrganizationReportingSettings {
+  orgId String       @id
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  /// ISO 3166-1 alpha-2 territory used for the report header and warnings.
+  territory String @default("PT")
+  timezone  String @default("Europe/Lisbon")
+  /// CCLI usage categories the organization wants to review/export.
+  enabledCategories String[] @default(["church_copyright"])
+  /// Optional CCLI profile/customer reference. Never a password.
+  ccliAccountReference String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("organization_reporting_settings")
+}
+
+/// One reportable use of one song under one CCLI usage category.
+///
+/// Song title/author/CCLI number are snapshotted at capture time so reports
+/// remain reproducible after the library changes. `idempotencyKey` makes
+/// service confirmation safe to repeat when a plan is edited or replayed.
+model SongUsageRecord {
+  id String @id @default(uuid())
+
+  orgId String
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  serviceId String?
+  service   Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  /// Id of the song element inside Service.elements.
+  serviceElementId String?
+
+  songId String?
+  song   Song?   @relation(fields: [songId], references: [id], onDelete: SetNull)
+
+  /// church_copyright | streaming | streaming_plus | rehearsal | music_reproduction
+  usageCategory String
+
+  /// Calendar date (UTC midnight) of the reportable use.
+  occurredOn DateTime @db.Date
+  quantity   Int      @default(1)
+
+  songTitle       String
+  songAuthors     String?
+  ccliSongNumber  String? @map("ccli_song_number")
+
+  /// confirmed_service | manual
+  source String
+
+  /// Service name, recording/stream details, or other supporting reference.
+  reference String?
+  notes     String? @db.Text
+
+  /// Stable dedupe key, e.g. service:<serviceId>:<elementId>:<category>.
+  idempotencyKey String @unique
+
+  createdById String?
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([orgId, occurredOn])
+  @@index([orgId, usageCategory, occurredOn])
+  @@index([orgId, serviceId])
+  @@index([orgId, songId])
+  @@map("song_usage_records")
+}
+
+/// Immutable snapshot of an exported report. Exporting never implies CCLI
+/// submission; `status` stays "exported" until a supported submission flow
+/// exists.
+model CcliReportBatch {
+  id String @id @default(uuid())
+
+  orgId String
+  org   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  timezone    String
+  territory   String
+  categories  String[]
+  format      String @default("csv")
+
+  rowCount      Int
+  totalQuantity Int
+  contentHash   String
+
+  /// Canonical rows and issues at export time.
+  snapshot Json
+
+  status String @default("exported")
+
+  generatedById String?
+  generatedBy   User?   @relation(fields: [generatedById], references: [id], onDelete: SetNull)
+  generatedAt   DateTime @default(now())
+
+  @@index([orgId, generatedAt])
+  @@map("ccli_report_batches")
 }
 
 model User {
@@ -301,6 +415,8 @@ model User {
   invitations             Invitation[]
   serviceSongAnnotations  ServiceSongAnnotation[]
   serviceNotes            ServiceNote[]
+  songUsageRecords        SongUsageRecord[]
+  ccliReportBatches       CcliReportBatch[]
   reminderDispatches      AgendaReminderDispatch[]
   calendarSubscription    CalendarSubscription?
   availabilityBlockoutsCreated AvailabilityBlockout[]
@@ -499,6 +615,9 @@ model Organization {
   availabilitySettings   AvailabilitySettings[]
   serviceSongAnnotations ServiceSongAnnotation[]
   serviceNotes           ServiceNote[]
+  songUsageRecords       SongUsageRecord[]
+  ccliReportBatches      CcliReportBatch[]
+  reportingSettings      OrganizationReportingSettings?
   aiConfig               OrgAiConfig?
   aiMemory               OrgAiMemory[]
   agreements             OrganizationAgreement[]

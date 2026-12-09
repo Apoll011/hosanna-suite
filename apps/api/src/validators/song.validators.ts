@@ -2,6 +2,13 @@
 import { z } from "zod";
 import { concurrencySchema, paginationQuerySchema } from "./common.validators.js";
 
+const ccliSongNumberSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{1,10}$/, "ccliSongNumber must contain 1 to 10 digits")
+  .nullable()
+  .optional();
+
 export const listSongsQuerySchema = paginationQuerySchema.extend({
   search: z.string().optional(),
   folder: z.string().optional(), // folder UUID, or the literal "root"
@@ -18,6 +25,7 @@ export const createSongSchema = z.object({
   content: z.string().optional(),
   folderId: z.string().uuid().nullable().optional(),
   song_number: z.number().positive().nullable().optional(),
+  ccliSongNumber: ccliSongNumberSchema,
   path: z.string().optional(),
   tags: z.array(z.string()).optional(),
 });
@@ -38,6 +46,7 @@ export const updateSongSchema = concurrencySchema.extend({
   content: z.string().optional(),
   folderId: z.string().uuid().nullable().optional(),
   song_number: z.number().positive().nullable().optional(),
+  ccliSongNumber: ccliSongNumberSchema,
   path: z.string().optional(),
   tags: z.array(z.string()).optional(),
 });

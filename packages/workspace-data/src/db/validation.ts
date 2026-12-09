@@ -491,6 +491,7 @@ export async function validateBatchSongs(
       path: computedPath,
       tags: Array.isArray(item.tags) ? item.tags : [],
       song_number: item.song_number ?? null,
+      ccliSongNumber: item.ccliSongNumber ?? null,
       createdAt: item.createdAt || now,
       updatedAt: now,
       _deleted: false,

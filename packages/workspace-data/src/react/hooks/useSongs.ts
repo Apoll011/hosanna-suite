@@ -67,6 +67,7 @@ export function useSongMutations() {
           path,
           tags: Array.isArray(data.tags) ? data.tags : [],
           song_number: data.song_number ?? null,
+          ccliSongNumber: data.ccliSongNumber ?? null,
           createdAt: data.createdAt || now,
           updatedAt: now,
           _deleted: false,

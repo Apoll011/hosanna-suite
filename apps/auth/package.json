@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/auth-app",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Hosanna authentication app (auth.hosanna.live) \u2014 Better Auth UI + handlers",

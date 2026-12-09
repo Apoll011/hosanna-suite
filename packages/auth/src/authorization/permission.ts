@@ -12,6 +12,7 @@ export const statement = {
   agenda: ["create", "access", "update", "delete"],
   responsibility: ["create", "access", "update", "delete"],
   availability: ["self", "view", "manage"],
+  reporting: ["access", "manage", "export"],
   settings: ["manage"],
   ai: ["manage", "use"],
   library: ["health"],
