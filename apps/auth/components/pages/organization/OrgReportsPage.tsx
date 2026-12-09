@@ -472,7 +472,7 @@ export function OrgReportsPage() {
               </div>
 
               <fieldset className="space-y-2">
-                <legend className="text-label">{t("accountOrg.reports.categories")}</legend>
+                <legend className="text-label">{t("accountOrg.reports.categoriesLabel")}</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {CATEGORY_OPTIONS.map((category) => {
                     const checked = settingsDraft.enabledCategories.includes(category);

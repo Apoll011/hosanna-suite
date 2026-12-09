@@ -1491,7 +1491,7 @@ export const es: typeof pt = {
       timezone: "Zona horaria",
       ccliReference: "Referencia del perfil CCLI (opcional)",
       ccliReferenceHint: "Solo para tu referencia. Nunca introduzcas una contraseña de CCLI.",
-      categories: "Categorías de licencia a revisar",
+      categoriesLabel: "Categorías de licencia a revisar",
       saveSettings: "Guardar ajustes",
       savingSettings: "Guardando…",
       settingsSaved: "Ajustes de informe guardados.",

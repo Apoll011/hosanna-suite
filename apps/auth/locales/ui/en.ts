@@ -1477,7 +1477,7 @@ export const en: typeof pt = {
       timezone: "Timezone",
       ccliReference: "CCLI profile reference (optional)",
       ccliReferenceHint: "For your own reference. Never enter a CCLI password.",
-      categories: "Licence categories to review",
+      categoriesLabel: "Licence categories to review",
       saveSettings: "Save settings",
       savingSettings: "Saving…",
       settingsSaved: "Reporting settings saved.",

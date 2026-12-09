@@ -1483,7 +1483,7 @@ export const pt = {
       timezone: "Fuso horário",
       ccliReference: "Referência do perfil CCLI (opcional)",
       ccliReferenceHint: "Apenas para a sua referência. Nunca introduza uma palavra-passe CCLI.",
-      categories: "Categorias de licença a rever",
+      categoriesLabel: "Categorias de licença a rever",
       saveSettings: "Guardar definições",
       savingSettings: "A guardar…",
       settingsSaved: "Definições de reporte guardadas.",

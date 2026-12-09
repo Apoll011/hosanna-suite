@@ -101,7 +101,7 @@ never accepted from a query parameter.
 
 - `200` returns `text/calendar; charset=utf-8` with an inline filename.
 - The response uses `Cache-Control: private, no-cache, max-age=0,
-  must-revalidate`, `Pragma: no-cache`, and `X-Robots-Tag: noindex`, so shared
+must-revalidate`, `Pragma: no-cache`, and `X-Robots-Tag: noindex`, so shared
   caches and search engines do not retain a personal feed.
 - `ETag` is the SHA-256 of the generated body. `If-None-Match` returns `304`
   without a body. `Last-Modified` is the newest event update, or the
