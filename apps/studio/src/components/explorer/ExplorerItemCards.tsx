@@ -83,8 +83,12 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
               : "border-m3-border/50 bg-m3-card hover:bg-m3-hover hover:border-m3-primary/40"
         } ${showDisabledDuringDrag ? "opacity-40 cursor-not-allowed" : ""}`}
       >
-        <div className="absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-1 pointer-events-none">
-          <div className="pointer-events-auto">
+        <div
+          className={`absolute inset-x-1.5 z-10 flex items-center justify-between gap-1 pointer-events-none ${
+            isCompact ? "top-2 h-9" : "top-2.5 h-11"
+          }`}
+        >
+          <div className="flex items-center gap-1.5 min-w-0 pointer-events-auto">
             {showSelectionCheckbox && (
               <SelectionCheckbox
                 checked={isSelected}
@@ -124,9 +128,7 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
               onOpen();
             }
           }}
-          className={`w-full flex flex-col items-center text-center cursor-pointer rounded-md ${
-            isCompact ? "pt-7" : "pt-8"
-          } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary`}
+          className="w-full flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         >
           {(() => {
             const IconComponent = getFolderIconComponent(folder.icon);
@@ -229,8 +231,12 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             : "border-m3-border/50 bg-m3-card hover:bg-m3-hover hover:border-m3-primary/40"
         }`}
       >
-        <div className="absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-1 pointer-events-none">
-          <div className="flex items-center gap-1.5 min-w-0">
+        <div
+          className={`absolute inset-x-1.5 z-10 flex items-center justify-between gap-1 pointer-events-none ${
+            isCompact ? "top-2 h-9" : "top-2.5 h-11"
+          }`}
+        >
+          <div className="pointer-events-auto">
             {showSelectionCheckbox && (
               <SelectionCheckbox
                 checked={isSelected}
@@ -239,21 +245,9 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
                 compact={isCompact}
                 label={t("explorer.selectItem", { name: song.title })}
                 onToggle={onToggleSelect}
-                className="pointer-events-auto"
               />
             )}
-            {song.song_number && !hasScore && (
-              <span className="text-[10px] px-1.5 py-0.5 font-medium bg-m3-hover text-m3-secondary rounded-sm border border-m3-border tabular-nums shrink-0">
-                {t("explorer.songNumber", { number: song.song_number })}
-              </span>
-            )}
-            {scoreCorner && (
-              <div className="relative flex items-center justify-center shrink-0">
-                <SongScoreVisualizer score={scoreValue!} layout={songScoreLayout} compact />
-              </div>
-            )}
           </div>
-
           <Button
             type="button"
             variant="ghost"
@@ -282,9 +276,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
               onOpen();
             }
           }}
-          className={`w-full flex flex-col items-center text-center cursor-pointer rounded-md ${
-            isCompact ? "pt-7" : "pt-8"
-          } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary`}
+          className="w-full flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         >
           <div
             className={`${isCompact ? "w-9 h-9 mb-2" : "w-11 h-11 mb-2.5"} rounded-md bg-m3-primary/10 border border-m3-primary/20 flex items-center justify-center text-m3-primary`}
@@ -298,12 +290,19 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             {song.title}
           </span>
 
-          <span className="text-caption truncate w-full px-1 mt-0.5 opacity-70">
-            {song.artist || t("explorer.cifra")}
-            {hasScore && song.song_number
-              ? ` · ${t("explorer.songNumber", { number: song.song_number })}`
-              : ""}
-          </span>
+          <div className="w-full flex items-center justify-center gap-1.5 px-1 mt-0.5 min-w-0">
+            <span className="text-caption truncate opacity-70">
+              {song.artist || t("explorer.cifra")}
+              {song.song_number
+                ? ` · ${t("explorer.songNumber", { number: song.song_number })}`
+                : ""}
+            </span>
+            {scoreCorner && (
+              <span className="shrink-0">
+                <SongScoreVisualizer score={scoreValue!} layout={songScoreLayout} compact />
+              </span>
+            )}
+          </div>
 
           {hasScore && (songScoreLayout === "bar" || songScoreLayout === "dots") && (
             <div className="w-full px-1">
