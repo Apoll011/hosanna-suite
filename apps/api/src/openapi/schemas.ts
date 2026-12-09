@@ -369,6 +369,15 @@ export const AvailabilitySettingsSchema = z
   })
   .describe("Per-member availability preferences");
 
+export const CalendarSubscriptionSchema = z
+  .object({
+    id: z.string().uuid().describe("Subscription UUID"),
+    url: z.string().url().describe("Private iCalendar subscription URL"),
+    createdAt: z.string().datetime().describe("Creation timestamp (ISO 8601)"),
+    updatedAt: z.string().datetime().describe("Last rotation timestamp (ISO 8601)"),
+  })
+  .describe("Private personal calendar subscription");
+
 export function getApiComponentSchemas(): Record<string, Record<string, unknown>> {
   return {
     Error: cleanJsonSchema(z.toJSONSchema(ErrorSchema)),
@@ -385,6 +394,7 @@ export function getApiComponentSchemas(): Record<string, Record<string, unknown>
     AgendaEvent: cleanJsonSchema(z.toJSONSchema(AgendaEventSchema)),
     AvailabilityBlockout: cleanJsonSchema(z.toJSONSchema(AvailabilityBlockoutSchema)),
     AvailabilitySettings: cleanJsonSchema(z.toJSONSchema(AvailabilitySettingsSchema)),
+    CalendarSubscription: cleanJsonSchema(z.toJSONSchema(CalendarSubscriptionSchema)),
     ReplicationCollection: cleanJsonSchema(z.toJSONSchema(ReplicationCollectionSchema)),
     PullRequest: cleanJsonSchema(z.toJSONSchema(PullRequestSchema)),
     PullResponse: cleanJsonSchema(z.toJSONSchema(PullResponseSchema)),

@@ -67,6 +67,10 @@ const ptPT = {
     invalid_range: "A data de fim tem de ser igual ou posterior à data de início.",
   },
 
+  calendar: {
+    subscription_not_found: "Não tem uma subscrição de calendário ativa.",
+  },
+
   // ── service notes ───────────────────────────────────────────────────────
   note: {
     not_found: "A nota não existe.",

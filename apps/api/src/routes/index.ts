@@ -3,6 +3,8 @@ import { Router } from "express";
 
 import { agendaEventRouter } from "./agendaEvent.routes.js";
 import { availabilityRouter } from "./availability.routes.js";
+import { calendarFeedRouter } from "./calendarFeed.routes.js";
+import { calendarSubscriptionRouter } from "./calendarSubscription.routes.js";
 import { collectionRouter } from "./collection.routes.js";
 import { cronRouter } from "./cron.routes.js";
 import { folderRouter } from "./folder.routes.js";
@@ -37,6 +39,7 @@ const aiChatLimiter = rateLimit({
 apiRouter.use("/health", healthLimiter, healthRouter);
 apiRouter.use("/cron", cronRouter);
 apiRouter.use(openapiRouter);
+apiRouter.use("/calendar", calendarFeedRouter);
 
 apiRouter.use(authenticate);
 apiRouter.use("/replication", syncLimiter, replicationRouter);
@@ -47,6 +50,7 @@ apiRouter.use("/folders", requireSubscription, apiLimiter, folderRouter);
 apiRouter.use("/collections", requireSubscription, apiLimiter, collectionRouter);
 apiRouter.use("/services", requireSubscription, apiLimiter, serviceRouter);
 apiRouter.use("/agenda-events", requireSubscription, apiLimiter, agendaEventRouter);
+apiRouter.use("/calendar", apiLimiter, calendarSubscriptionRouter);
 apiRouter.use("/responsibilities", requireSubscription, apiLimiter, responsibilityRouter);
 apiRouter.use("/assignment-requests", apiLimiter, assignmentRequestRouter);
 apiRouter.use("/availability", requireSubscription, apiLimiter, availabilityRouter);

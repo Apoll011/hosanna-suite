@@ -576,6 +576,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/calendar/subscription": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get personal calendar subscription
+     * @description Return the caller's private calendar subscription URL, or null when none exists.
+     */
+    get: operations["getCalendarSubscription"];
+    put?: never;
+    /**
+     * Create personal calendar subscription
+     * @description Create the caller's private subscription if needed and return its URL. Creates at most one subscription per user.
+     */
+    post: operations["createCalendarSubscription"];
+    /**
+     * Revoke personal calendar subscription
+     * @description Delete the caller's subscription. The previous URL stops working immediately.
+     */
+    delete: operations["revokeCalendarSubscription"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/calendar/subscription/rotate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Rotate personal calendar subscription
+     * @description Replace the caller's subscription token. The previous URL stops working immediately.
+     */
+    post: operations["rotateCalendarSubscription"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/calendar/subscriptions/{token}.ics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Fetch personal iCalendar feed
+     * @description Public, token-authenticated iCalendar (RFC 5545) feed for one member. The token is a bearer credential and is never accepted from a query parameter.
+     */
+    get: operations["getCalendarSubscriptionFeed"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/assignment-requests": {
     parameters: {
       query?: never;
@@ -1793,6 +1861,29 @@ export interface components {
       conflictNotifications: boolean;
       /** @description Last update timestamp */
       updatedAt?: string | null;
+    };
+    /** @description Private personal calendar subscription */
+    CalendarSubscription: {
+      /**
+       * Format: uuid
+       * @description Subscription UUID
+       */
+      id: string;
+      /**
+       * Format: uri
+       * @description Private iCalendar subscription URL
+       */
+      url: string;
+      /**
+       * Format: date-time
+       * @description Creation timestamp (ISO 8601)
+       */
+      createdAt: string;
+      /**
+       * Format: date-time
+       * @description Last rotation timestamp (ISO 8601)
+       */
+      updatedAt: string;
     };
     /** @description Public subscription plan pricing tiers */
     PlanPricing: {
@@ -3109,6 +3200,132 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AgendaEvent"];
+        };
+      };
+    };
+  };
+  getCalendarSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subscription: components["schemas"]["CalendarSubscription"] | null;
+          };
+        };
+      };
+    };
+  };
+  createCalendarSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subscription: components["schemas"]["CalendarSubscription"] | null;
+          };
+        };
+      };
+    };
+  };
+  revokeCalendarSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            revoked: boolean;
+          };
+        };
+      };
+    };
+  };
+  rotateCalendarSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            subscription: components["schemas"]["CalendarSubscription"] | null;
+          };
+        };
+      };
+    };
+  };
+  getCalendarSubscriptionFeed: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description RFC 5545 iCalendar document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/calendar": string;
+        };
+      };
+      /** @description Not modified */
+      304: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unknown or revoked subscription token */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Error"];
         };
       };
     };

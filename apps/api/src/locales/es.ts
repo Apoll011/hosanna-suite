@@ -68,6 +68,10 @@ const es = {
     invalid_range: "La fecha de fin debe ser igual o posterior a la fecha de inicio.",
   },
 
+  calendar: {
+    subscription_not_found: "No tienes una suscripción de calendario activa.",
+  },
+
   // ── service notes ───────────────────────────────────────────────────────
   note: {
     not_found: "La nota no existe.",

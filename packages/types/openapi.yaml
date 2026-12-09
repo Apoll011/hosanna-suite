@@ -27,6 +27,7 @@ tags:
   - name: Folders
   - name: Services
   - name: ServiceNotes
+  - name: Calendar
   - name: Assignment Requests
   - name: Annotations
   - name: Replication
@@ -79,7 +80,7 @@ paths:
         - Billing
       summary: Org subscription entitlement
       operationId: getBillingEntitlement
-      security: &a17
+      security: &a18
         - cookieAuth: []
         - bearerAuth: []
       description: Check active subscription entitlements and feature gates for the authenticated organization.
@@ -1282,6 +1283,104 @@ paths:
             type: string
             format: uuid
             pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+  /calendar/subscription:
+    get:
+      summary: Get personal calendar subscription
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: &a10
+                type: object
+                required:
+                  - subscription
+                properties:
+                  subscription:
+                    anyOf:
+                      - $ref: "#/components/schemas/CalendarSubscription"
+                      - type: "null"
+      tags:
+        - Calendar
+      description: Return the caller's private calendar subscription URL, or null when none exists.
+      operationId: getCalendarSubscription
+      security: *a4
+    post:
+      summary: Create personal calendar subscription
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a10
+      tags:
+        - Calendar
+      description: Create the caller's private subscription if needed and return its URL. Creates at most one subscription per user.
+      operationId: createCalendarSubscription
+      security: *a4
+    delete:
+      summary: Revoke personal calendar subscription
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - revoked
+                properties:
+                  revoked:
+                    type: boolean
+      tags:
+        - Calendar
+      description: Delete the caller's subscription. The previous URL stops working immediately.
+      operationId: revokeCalendarSubscription
+      security: *a4
+  /calendar/subscription/rotate:
+    post:
+      summary: Rotate personal calendar subscription
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: *a10
+      tags:
+        - Calendar
+      description: Replace the caller's subscription token. The previous URL stops working immediately.
+      operationId: rotateCalendarSubscription
+      security: *a4
+  /calendar/subscriptions/{token}.ics:
+    get:
+      summary: Fetch personal iCalendar feed
+      responses:
+        "200":
+          description: RFC 5545 iCalendar document
+          content:
+            text/calendar:
+              schema:
+                type: string
+        "304":
+          description: Not modified
+        "404":
+          description: Unknown or revoked subscription token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      tags:
+        - Calendar
+      description: Public, token-authenticated iCalendar (RFC 5545) feed for one member. The token is a bearer credential and is never accepted from a query parameter.
+      operationId: getCalendarSubscriptionFeed
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{20,128}$
   /assignment-requests:
     get:
       summary: List assignment requests
@@ -1347,14 +1446,14 @@ paths:
           description: OK
           content:
             application/json:
-              schema: &a11
+              schema: &a12
                 type: object
                 required:
                   - responsibilities
                 properties:
                   responsibilities:
                     type: array
-                    items: &a10
+                    items: &a11
                       $ref: "#/components/schemas/ResponsibilityDefinition"
       tags:
         - Responsibilities
@@ -1375,7 +1474,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a10
+              schema: *a11
       tags:
         - Responsibilities
       description: Create a responsibility definition with an optional pool and strategy.
@@ -1559,7 +1658,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a11
+              schema: *a12
       tags:
         - Responsibilities
       description: Replace the active definition order with the supplied id sequence.
@@ -1591,13 +1690,13 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a10
+              schema: *a11
       tags:
         - Responsibilities
       description: Update fields, archive with archived=true, or restore with archived=false. Requires updatedAt.
       operationId: updateResponsibility
       security: *a4
-      parameters: &a12
+      parameters: &a13
         - name: id
           in: path
           required: true
@@ -1780,13 +1879,13 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a10
+              schema: *a11
       tags:
         - Responsibilities
       description: Soft-archive a responsibility. Events keep their existing assignments.
       operationId: archiveResponsibility
       security: *a4
-      parameters: *a12
+      parameters: *a13
   /availability:
     get:
       summary: List availability blockouts
@@ -1802,7 +1901,7 @@ paths:
                 properties:
                   blockouts:
                     type: array
-                    items: &a13
+                    items: &a14
                       $ref: "#/components/schemas/AvailabilityBlockout"
       tags:
         - Availability
@@ -1838,7 +1937,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a13
+              schema: *a14
       tags:
         - Availability
       description: Create a one-off or recurring blockout. Set memberId to manage another member's availability.
@@ -1911,7 +2010,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: &a14
+              schema: &a15
                 $ref: "#/components/schemas/AvailabilitySettings"
       tags:
         - Availability
@@ -1933,7 +2032,7 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a14
+              schema: *a15
       tags:
         - Availability
       description: Update conflict handling preferences for the caller or another member.
@@ -1966,13 +2065,13 @@ paths:
           description: OK
           content:
             application/json:
-              schema: *a13
+              schema: *a14
       tags:
         - Availability
       description: Update a blockout. Requires updatedAt for optimistic concurrency.
       operationId: updateAvailabilityBlockout
       security: *a4
-      parameters: &a15
+      parameters: &a16
         - name: id
           in: path
           required: true
@@ -2058,7 +2157,7 @@ paths:
       description: Delete a blockout.
       operationId: deleteAvailabilityBlockout
       security: *a4
-      parameters: *a15
+      parameters: *a16
   /annotation/services/{serviceId}/songs/{songId}/annotation:
     get:
       summary: Get song annotation
@@ -2275,7 +2374,7 @@ paths:
       description: Restore a soft-deleted song back to the active library.
       operationId: restoreTrashSong
       security: *a4
-      parameters: &a16
+      parameters: &a17
         - name: id
           in: path
           required: true
@@ -2299,7 +2398,7 @@ paths:
       description: Restore a soft-deleted folder back to the active folder tree.
       operationId: restoreTrashFolder
       security: *a4
-      parameters: *a16
+      parameters: *a17
   /trash/services/{id}/restore:
     post:
       summary: Restore trashed service
@@ -2316,14 +2415,14 @@ paths:
       description: Restore a soft-deleted service back to scheduled services.
       operationId: restoreTrashService
       security: *a4
-      parameters: *a16
+      parameters: *a17
   /backup:
     get:
       tags:
         - Backup
       summary: Export backup
       operationId: exportBackup
-      security: *a17
+      security: *a18
       description: Export organization content, settings, members, invitations, and non-private service notes as JSON. Available in read-only billing mode.
       responses:
         "200":
@@ -2338,7 +2437,7 @@ paths:
         - Backup
       summary: Restore backup
       operationId: restoreBackup
-      security: *a17
+      security: *a18
       description: Restore organization library from an uploaded backup JSON file.
       requestBody:
         required: true
@@ -2813,7 +2912,7 @@ paths:
         - Notifications
       summary: Send notification (hosted on auth.hosanna.live)
       operationId: sendNotification
-      security: *a17
+      security: *a18
       description: Unified multi-channel dispatch (inbox, push, email) with user/org/team targeting.
       requestBody:
         required: true
@@ -2891,7 +2990,7 @@ paths:
         - Notifications
       summary: Register a push device
       operationId: registerNotificationDevice
-      security: *a17
+      security: *a18
       description: Register a Firebase Installation ID (FID). The legacy token field remains accepted during client migration.
       requestBody:
         required: true
@@ -2948,7 +3047,7 @@ paths:
         - Notifications
       summary: Disable a push device
       operationId: disableNotificationDevice
-      security: *a17
+      security: *a18
       requestBody:
         required: true
         content:
@@ -3945,6 +4044,35 @@ components:
         - conflictNotifications
       additionalProperties: false
       description: Per-member availability preferences
+    CalendarSubscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          description: Subscription UUID
+        url:
+          type: string
+          format: uri
+          description: Private iCalendar subscription URL
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Creation timestamp (ISO 8601)
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+          description: Last rotation timestamp (ISO 8601)
+      required:
+        - id
+        - url
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      description: Private personal calendar subscription
     PlanPricing:
       type: object
       properties:

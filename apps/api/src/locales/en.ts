@@ -66,6 +66,10 @@ const en = {
     invalid_range: "The end date must be on or after the start date.",
   },
 
+  calendar: {
+    subscription_not_found: "You do not have an active calendar subscription.",
+  },
+
   // ── service notes ───────────────────────────────────────────────────────
   note: {
     not_found: "The note does not exist.",

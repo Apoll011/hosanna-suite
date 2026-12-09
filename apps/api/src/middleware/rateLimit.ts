@@ -44,3 +44,12 @@ export const backupLimiter = rateLimit({
   legacyHeaders: false,
   skip: skipInDev,
 });
+
+/** Public calendar feeds are bearer-token URLs; cap fetches by caller IP. */
+export const calendarFeedLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: 120,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  skip: skipInDev,
+});
