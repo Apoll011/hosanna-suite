@@ -88,10 +88,11 @@ never accepted from a query parameter.
 - Deleted events are emitted as `STATUS:CANCELLED` tombstones for 30 days when
   the member is still in the event's responsibilities. Removed assignments and
   lost organization access simply disappear from the feed.
-- `SUMMARY`, `DESCRIPTION`, `LOCATION`, and `CLASS:PRIVATE` are set.
-  `DESCRIPTION` contains the organization name when the member belongs to more
-  than one organization, plus the event notes and the member's responsibility
-  labels.
+- `SUMMARY`, `DESCRIPTION`, and `LOCATION` are set. Events are left with the
+  default public class so calendar clients show the title and details instead of
+  rendering the feed as private busy blocks.
+- `DESCRIPTION` contains the organization name, the event type, the event notes,
+  and the member's responsibility labels.
 - `ical-generator` handles escaping, CRLF output, and line folding.
 
 ### Responses
