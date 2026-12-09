@@ -2,7 +2,7 @@
 import { cimd } from "@better-auth/cimd";
 import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { i18n, locales } from "@better-auth/i18n";
-import { dash, sentinel } from "@better-auth/infra";
+import { dash, sentinel, type SecurityOptions } from "@better-auth/infra";
 import { mcp } from "@better-auth/mcp";
 import { stripe } from "@better-auth/stripe";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -620,47 +620,10 @@ function createFullAuth(options: CreateAuthFullOptions): any {
         metadataProfile: "mcp-2026-07-28",
       }),
       haveIBeenPwned(),
-      ...(config.authSentinel
-        ? [
-            sentinel({
-              apiKey: config.betterAuthApiKey,
-              security: {
-                botBlocking: {
-                  action: "challenge",
-                },
-                credentialStuffing: {
-                  enabled: true,
-                  action: "challenge",
-                  thresholds: {
-                    challenge: 3,
-                  },
-                  windowSeconds: 3600,
-                  cooldownSeconds: 900,
-                },
-                freeTrialAbuse: {
-                  enabled: true,
-                  thresholds: {
-                    challenge: 2,
-                    block: 3,
-                  },
-                  maxAccountsPerVisitor: 3,
-                  action: "challenge",
-                },
-                suspiciousIpBlocking: {
-                  action: "challenge",
-                },
-                emailValidation: {
-                  enabled: true,
-                  strictness: "medium", // "low", "medium", or "high"
-                  action: "challenge",
-                },
-                emailNormalization: {
-                  enabled: true,
-                },
-              },
-            }),
-          ]
-        : []),
+      sentinel({
+        apiKey: config.betterAuthApiKey,
+        security: resolveSentinelSecurity(config.authSentinel),
+      }),
       withFirebaseAppCheckBypass(
         captcha({
           provider: "cloudflare-turnstile",
@@ -1366,6 +1329,56 @@ function createFullAuth(options: CreateAuthFullOptions): any {
       },
     },
   });
+}
+
+export function resolveSentinelSecurity(authSentinel?: boolean): SecurityOptions {
+  return {
+    ...(authSentinel
+      ? {
+          botBlocking: {
+            action: "challenge",
+          },
+          credentialStuffing: {
+            enabled: true,
+            action: "challenge",
+            thresholds: {
+              challenge: 3,
+            },
+            windowSeconds: 3600,
+            cooldownSeconds: 900,
+          },
+          freeTrialAbuse: {
+            enabled: true,
+            thresholds: {
+              challenge: 2,
+              block: 3,
+            },
+            maxAccountsPerVisitor: 3,
+            action: "challenge",
+          },
+          suspiciousIpBlocking: {
+            action: "challenge",
+          },
+        }
+      : {
+          botBlocking: false,
+          credentialStuffing: {
+            enabled: false,
+          },
+          freeTrialAbuse: {
+            enabled: false,
+          },
+          suspiciousIpBlocking: false,
+        }),
+    emailValidation: {
+      enabled: true,
+      strictness: "medium",
+      action: "challenge",
+    },
+    emailNormalization: {
+      enabled: true,
+    },
+  };
 }
 
 /**
