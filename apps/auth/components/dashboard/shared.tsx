@@ -343,6 +343,7 @@ export type SongRow = {
   tags?: string[] | null;
   content?: string | null;
   song_number?: number | null;
+  ccliSongNumber?: string | null;
   updatedAt?: string | null;
 };
 
