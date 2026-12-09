@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { cn } from "../utils/cn";
 import { sharedUiT } from "../utils/i18n";
 import { SuiteAppIcon } from "./SuiteAppIcon";
+import { resolveSuiteAppHref } from "./suiteAppHref";
 import { loadSuiteApps, peekSuiteAppsCache, type SuiteCatalogApp } from "./suiteAppsCache";
 import { localizeSuiteApps } from "./suiteLabels";
 import { useFocusTrap } from "../hooks/useFocusTrap";
@@ -68,8 +69,13 @@ export function isAppSwitcherOpenable(app: AppSwitcherApp, demoMode = false): bo
   return Boolean(resolveAppSwitcherTarget(app, demoMode));
 }
 
-export function resolveAppSwitcherTarget(app: AppSwitcherApp, demoMode = false): string | null {
-  return demoMode ? (app.demoUrl ?? null) : app.homeUrl;
+export function resolveAppSwitcherTarget(
+  app: AppSwitcherApp,
+  demoMode = false,
+  currentHost?: string,
+): string | null {
+  const target = demoMode ? (app.demoUrl ?? null) : app.homeUrl;
+  return target ? resolveSuiteAppHref(target, currentHost) : null;
 }
 
 export const AppSwitcher: React.FC<AppSwitcherProps> = ({
@@ -188,7 +194,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
   const goHome = () => {
     if (!homeHubUrl || demoMode) return;
     setOpen(false);
-    const url = new URL(homeHubUrl, window.location.href);
+    const url = new URL(resolveSuiteAppHref(homeHubUrl), window.location.href);
     if (currentAppId && currentAppId !== "auth") {
       url.searchParams.set("returnUrl", window.location.href);
     }

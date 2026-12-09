@@ -28,6 +28,26 @@ describe("AppSwitcher target resolution", () => {
     assert.equal(resolveAppSwitcherTarget(music, true), "https://studio.example/demo?keep=1");
   });
 
+  it("keeps catalog links on the current dev stage", () => {
+    const music = app({ homeUrl: "https://studio.hosanna.live/grace" });
+    assert.equal(
+      resolveAppSwitcherTarget(music, false, "dev.planning.hosanna.live"),
+      "https://dev.studio.hosanna.live/grace",
+    );
+    assert.equal(
+      resolveAppSwitcherTarget(music, false, "planning.hosanna.live"),
+      "https://studio.hosanna.live/grace",
+    );
+  });
+
+  it("rewrites demo targets to the current dev stage", () => {
+    const music = app({ demoUrl: "https://studio.hosanna.live/demo?keep=1" });
+    assert.equal(
+      resolveAppSwitcherTarget(music, true, "dev.planning.hosanna.live"),
+      "https://dev.studio.hosanna.live/demo?keep=1",
+    );
+  });
+
   it("treats apps without the target URL as unavailable", () => {
     const noDemo = app({ demoUrl: null });
     assert.equal(resolveAppSwitcherTarget(noDemo, true), null);

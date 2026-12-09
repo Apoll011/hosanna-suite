@@ -32,6 +32,7 @@ export {
 export { MenuThemeToggle, type MenuThemeToggleProps, type MenuThemeValue } from "./MenuThemeToggle";
 export { NotificationChatBox, type NotificationChatBoxProps } from "./NotificationChatBox";
 export { SuiteAppIcon, type SuiteAppIconProps } from "./SuiteAppIcon";
+export { resolveSuiteAppHref } from "./suiteAppHref";
 export {
   loadSuiteApps,
   peekSuiteAppsCache,
