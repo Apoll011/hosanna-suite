@@ -158,6 +158,17 @@ export const es: typeof pt = {
       showFolderTree: "Mostrar Árbol Jerárquico de Carpetas",
       showFolderTreeDesc:
         "Muestra la estructura completa de carpetas y subcarpetas en la barra lateral izquierda.",
+      openBehaviorTitle: "Apertura de Elementos de la Biblioteca",
+      openBehaviorDesc:
+        "Elige cómo abrir canciones, carpetas y colecciones en Drive, Biblioteca y Colecciones.",
+      openBehaviorOptions: {
+        single: "Clic único",
+        singleDesc:
+          "Haz clic en un elemento para abrirlo al instante. Selecciona elementos con las casillas, Ctrl/Shift+clic o el menú contextual.",
+        double: "Doble clic",
+        doubleDesc:
+          "Haz un clic para seleccionar elementos y doble clic (o usa el botón Abrir) para abrirlos.",
+      },
       studioTitle: "Preferencias del Studio Musical",
       studioDesc:
         "Opciones predeterminadas de visualización de acordes y letras para este navegador.",
@@ -186,6 +197,8 @@ export const es: typeof pt = {
     toast: {
       folderTreeVisible: "Árbol de carpetas visible en la barra lateral.",
       folderTreeHidden: "Árbol de carpetas oculto.",
+      openBehaviorSingle: "Los elementos de la biblioteca ahora se abren con un solo clic.",
+      openBehaviorDouble: "Los elementos de la biblioteca ahora se abren con doble clic.",
       chordsVisible: "Acordes activos por defecto en las canciones.",
       chordsHidden: "Solo letra visible por defecto.",
       orgSaved: "¡Configuración de la organización guardada con éxito!",
@@ -309,7 +322,7 @@ export const es: typeof pt = {
         open: {
           title: "Abrir una canción",
           description:
-            "Ve a Biblioteca y abre la canción que creaste (doble clic en una fila). También puedes hacerlo con doble clic en Drive.",
+            "Ve a Biblioteca y abre la canción que creaste. También puedes abrirla en Drive.",
         },
       },
       chordpro: {
@@ -355,13 +368,13 @@ export const es: typeof pt = {
             "Ahora vuelve a Drive: usaremos los mismos atajos que un explorador de archivos.",
         },
         selection: {
-          title: "Seleccionar como en el explorador",
+          title: "Seleccionar elementos",
           description:
-            "Haz clic en un elemento para seleccionarlo. Ctrl+clic (⌘ en Mac) añade más; Shift+clic selecciona un rango. También puedes arrastrar en el espacio vacío de Drive para dibujar una selección (marquee) sobre varios elementos. Prueba a seleccionar algo.",
+            "Usa las casillas, Ctrl+clic (⌘ en Mac) o Shift+clic para seleccionar elementos. También puedes arrastrar en el espacio vacío de Drive para dibujar una selección sobre varios elementos. Prueba a seleccionar algo.",
         },
         openFolder: {
           title: "Abrir una carpeta",
-          description: "Haz doble clic en una carpeta (o selecciónala y pulsa Enter) para entrar.",
+          description: "Abre una carpeta (clic, doble clic o pulsa Enter) para entrar.",
         },
         selectAll: {
           title: "Seleccionar todo",
@@ -679,6 +692,7 @@ export const es: typeof pt = {
     },
   },
   explorer: {
+    selectItem: "Seleccionar {name}",
     contextMenu: {
       rootDirectory: "Directorio Raíz",
       options: "Opciones",

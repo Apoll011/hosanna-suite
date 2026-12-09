@@ -5,9 +5,15 @@ import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FolderOpen, Upload } from "lucide-react";
 import React from "react";
 import { useOutletContext } from "react-router-dom";
-import { FolderGridCard, FolderTableRow, SongGridCard, SongTableRow } from "../components/explorer";
+import type { ExplorerOpenBehavior } from "../lib/studioSettings";
+import {
+  FolderGridCard,
+  FolderTableRow,
+  SelectionCheckbox,
+  SongGridCard,
+  SongTableRow,
+} from "../components/explorer";
 import { useAuth } from "../contexts/AuthContext";
-import { useAppNavigate } from "../hooks/useAppNavigate";
 import { useStudioSettings } from "../hooks/usePersonalSettings";
 
 interface FolderExplorerContext {
@@ -15,11 +21,16 @@ interface FolderExplorerContext {
   filteredFiles: Song[];
   viewMode: "grid" | "list";
   density?: "comfortable" | "compact";
+  openBehavior?: ExplorerOpenBehavior;
   isSearchingOrFiltering: boolean;
   currentFolder: Folder | undefined;
   searchQuery: string;
   handleItemClick: (e: React.MouseEvent, id: string, type: "folder" | "song") => void;
+  handleItemCheckboxToggle: (e: React.MouseEvent<HTMLButtonElement>, id: string) => void;
   handleSelectFolder: (id: string | null) => void;
+  openSong: (songId: string, source?: "folders" | "context_menu" | "keyboard") => void;
+  selectAllInCurrentView: () => void;
+  clearSelection: () => void;
   handleContextMenu: (e: React.MouseEvent, type: "folder" | "song", item: Folder | Song) => void;
   getFolderPathString: (folderId: string | null | undefined) => string;
   selectedFolderIds: Set<string>;
@@ -58,11 +69,16 @@ const DEFAULT_CONTEXT: FolderExplorerContext = {
   filteredFiles: [],
   viewMode: "grid",
   density: "comfortable",
+  openBehavior: "single",
   isSearchingOrFiltering: false,
   currentFolder: undefined,
   searchQuery: "",
   handleItemClick: () => {},
+  handleItemCheckboxToggle: () => {},
   handleSelectFolder: () => {},
+  openSong: () => {},
+  selectAllInCurrentView: () => {},
+  clearSelection: () => {},
   handleContextMenu: () => {},
   getFolderPathString: () => "",
   selectedFolderIds: new Set(),
@@ -93,14 +109,11 @@ const DEFAULT_CONTEXT: FolderExplorerContext = {
 };
 
 export const FoldersPage: React.FC = () => {
-  const { navigate } = useAppNavigate();
   const { t } = useI18n();
   const context = useOutletContext<FolderExplorerContext>() ?? DEFAULT_CONTEXT;
-  const { organization } = useAuth();
-  const { settings: studioSettings } = useStudioSettings();
   const { granted: canViewLibraryHealth } = useCan("library.health");
   const { granted: canCreateSong } = useCan("song.create");
-  const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
+  const { settings: studioSettings } = useStudioSettings();
   const showSongScore = canViewLibraryHealth && studioSettings.showSongScore;
 
   const {
@@ -108,11 +121,16 @@ export const FoldersPage: React.FC = () => {
     filteredFiles,
     viewMode,
     density = "comfortable",
+    openBehavior = studioSettings.explorerOpenBehavior,
     isSearchingOrFiltering,
     currentFolder,
     searchQuery,
     handleItemClick,
+    handleItemCheckboxToggle,
     handleSelectFolder,
+    openSong,
+    selectAllInCurrentView,
+    clearSelection,
     handleContextMenu,
     getFolderPathString,
     selectedFolderIds,
@@ -158,6 +176,11 @@ export const FoldersPage: React.FC = () => {
   }, [songsQuery.data?.songs]);
 
   const isCompact = density === "compact";
+  const hasAnySelection = selectedFolderIds.size + selectedSongIds.size > 0;
+  const allVisibleSelected =
+    totalItemsCount > 0 &&
+    filteredSubfolders.every((f) => selectedFolderIds.has(f.id)) &&
+    filteredFiles.every((s) => selectedSongIds.has(s.id));
 
   return (
     <div
@@ -249,6 +272,8 @@ export const FoldersPage: React.FC = () => {
               key={folder.id}
               folder={folder}
               isSelected={selectedFolderIds.has(folder.id)}
+              hasAnySelection={hasAnySelection}
+              openBehavior={openBehavior}
               isSearchingOrFiltering={isSearchingOrFiltering}
               isDropTarget={dropTargetFolderId === folder.id}
               isDropDisabled={dragDisabledFolderIds.has(folder.id)}
@@ -256,7 +281,8 @@ export const FoldersPage: React.FC = () => {
               getFolderPathString={getFolderPathString}
               density={density}
               onClick={(e) => handleItemClick(e, folder.id, "folder")}
-              onDoubleClick={() => handleSelectFolder(folder.id)}
+              onOpen={() => handleSelectFolder(folder.id)}
+              onToggleSelect={(e) => handleItemCheckboxToggle(e, folder.id)}
               onContextMenu={(e) => handleContextMenu(e, "folder", folder)}
               onDragStart={(e) => handleItemDragStart(e, folder.id, "folder")}
               onDragEnd={handleItemDragEnd}
@@ -271,13 +297,16 @@ export const FoldersPage: React.FC = () => {
               key={song.id}
               song={song}
               isSelected={selectedSongIds.has(song.id)}
+              hasAnySelection={hasAnySelection}
+              openBehavior={openBehavior}
               isSearchingOrFiltering={isSearchingOrFiltering}
               getFolderPathString={getFolderPathString}
               density={density}
               showSongScore={showSongScore}
               songScoreLayout={studioSettings.songScoreLayout}
               onClick={(e) => handleItemClick(e, song.id, "song")}
-              onDoubleClick={() => navigate(`${slugPrefix}/songs/${song.id}`)}
+              onOpen={() => openSong(song.id, "folders")}
+              onToggleSelect={(e) => handleItemCheckboxToggle(e, song.id)}
               onContextMenu={(e) => handleContextMenu(e, "song", song)}
               onDragStart={(e) => handleItemDragStart(e, song.id, "song")}
               onDragEnd={handleItemDragEnd}
@@ -290,6 +319,23 @@ export const FoldersPage: React.FC = () => {
             <table className="w-full text-left border-collapse select-none">
               <thead>
                 <tr className="bg-m3-sidebar/40 border-b border-m3-border">
+                  <th className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-3 pl-4 pr-1 w-11"}>
+                    <SelectionCheckbox
+                      checked={allVisibleSelected}
+                      hasAnySelection={hasAnySelection || allVisibleSelected}
+                      openBehavior={openBehavior}
+                      compact={isCompact}
+                      label={
+                        allVisibleSelected
+                          ? t("explorer.contextMenu.deselect")
+                          : t("explorer.contextMenu.selectAll")
+                      }
+                      onToggle={() => {
+                        if (allVisibleSelected) clearSelection();
+                        else selectAllInCurrentView();
+                      }}
+                    />
+                  </th>
                   <th className={`text-label ${isCompact ? "py-2.5 px-4" : "py-3.5 px-6"}`}>
                     {t("common.name")}
                   </th>
@@ -324,6 +370,8 @@ export const FoldersPage: React.FC = () => {
                     key={folder.id}
                     folder={folder}
                     isSelected={selectedFolderIds.has(folder.id)}
+                    hasAnySelection={hasAnySelection}
+                    openBehavior={openBehavior}
                     isSearchingOrFiltering={isSearchingOrFiltering}
                     isDropTarget={dropTargetFolderId === folder.id}
                     isDropDisabled={dragDisabledFolderIds.has(folder.id)}
@@ -331,7 +379,8 @@ export const FoldersPage: React.FC = () => {
                     getFolderPathString={getFolderPathString}
                     density={density}
                     onClick={(e) => handleItemClick(e, folder.id, "folder")}
-                    onDoubleClick={() => handleSelectFolder(folder.id)}
+                    onOpen={() => handleSelectFolder(folder.id)}
+                    onToggleSelect={(e) => handleItemCheckboxToggle(e, folder.id)}
                     onContextMenu={(e) => handleContextMenu(e, "folder", folder)}
                     onDragStart={(e) => handleItemDragStart(e, folder.id, "folder")}
                     onDragEnd={handleItemDragEnd}
@@ -349,13 +398,16 @@ export const FoldersPage: React.FC = () => {
                     key={song.id}
                     song={song}
                     isSelected={selectedSongIds.has(song.id)}
+                    hasAnySelection={hasAnySelection}
+                    openBehavior={openBehavior}
                     isSearchingOrFiltering={isSearchingOrFiltering}
                     getFolderPathString={getFolderPathString}
                     density={density}
                     showSongScore={showSongScore}
                     songScoreLayout={studioSettings.songScoreLayout}
                     onClick={(e) => handleItemClick(e, song.id, "song")}
-                    onDoubleClick={() => navigate(`${slugPrefix}/songs/${song.id}`)}
+                    onOpen={() => openSong(song.id, "folders")}
+                    onToggleSelect={(e) => handleItemCheckboxToggle(e, song.id)}
                     onContextMenu={(e) => handleContextMenu(e, "song", song)}
                     onDragStart={(e) => handleItemDragStart(e, song.id, "song")}
                     onDragEnd={handleItemDragEnd}

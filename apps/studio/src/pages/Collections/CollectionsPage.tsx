@@ -5,24 +5,29 @@
 
 import {
   BatchActionFloatingBar,
+  Button,
   ConfirmDialog,
   Spinner,
   Badge,
   EmptyState,
   MarqueeSelectionBox,
-  activateOnKey,
   useCan,
   useMarqueeSelection,
   Can,
 } from "@hosanna/ui";
+import { SelectionCheckbox } from "@/src/components/explorer";
 import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
 import { getDatabase } from "@hosanna/workspace-data/db";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollections } from "@/src/hooks/useCollections";
+import { useStudioSettings } from "@/src/hooks/usePersonalSettings";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "@/src/lib/export/hosannaExport";
+import { resolveExplorerCheckboxToggle, resolveExplorerItemClick } from "@/src/lib/explorerSelection";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
+import type { ExplorerOpenBehavior } from "@/src/lib/studioSettings";
 
 import { Collection } from "@hosanna/workspace-data/types";
 import { getFolderColorStyle, getFolderIconComponent } from "@/src/utils/folderCustomization";
@@ -80,6 +85,8 @@ export const CollectionsPage: React.FC = () => {
     printCollection,
     printCollections,
   } = useCollections();
+  const { settings: studioSettings } = useStudioSettings();
+  const openBehavior = studioSettings.explorerOpenBehavior;
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
@@ -158,41 +165,59 @@ export const CollectionsPage: React.FC = () => {
   }, [collections, searchQuery, sortBy, order]);
 
   const openCollection = useCallback(
-    (id: string) => {
+    (
+      id: string,
+      source: "collections" | "context_menu" | "keyboard" | "action" = "collections",
+    ) => {
+      track("collection_opened", { source, open_mode: openBehavior });
       navigate(`${slugPrefix}/collections/${id}`);
     },
-    [navigate, slugPrefix],
+    [navigate, openBehavior, slugPrefix],
   );
 
-  const handleItemClick = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (e.ctrlKey || e.metaKey) {
-      setSelectedIds((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
+  const orderedCollectionIds = useMemo(
+    () => filteredCollections.map((c) => c.id),
+    [filteredCollections],
+  );
+
+  const handleItemClick = useCallback(
+    (e: React.MouseEvent, id: string) => {
+      e.stopPropagation();
+      const outcome = resolveExplorerItemClick({
+        id,
+        orderedIds: orderedCollectionIds,
+        selectedIds,
+        lastClickedId,
+        openBehavior,
+        ctrlOrMeta: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
       });
-      setLastClickedId(id);
-      return;
-    }
-    if (e.shiftKey && lastClickedId) {
-      const ids = filteredCollections.map((c) => c.id);
-      const a = ids.indexOf(lastClickedId);
-      const b = ids.indexOf(id);
-      if (a !== -1 && b !== -1) {
-        const start = Math.min(a, b);
-        const end = Math.max(a, b);
-        setSelectedIds(new Set(ids.slice(start, end + 1)));
-      } else {
-        setSelectedIds(new Set([id]));
+
+      if (outcome.type === "open") {
+        openCollection(id, "collections");
+        return;
       }
-      setLastClickedId(id);
-      return;
-    }
-    setSelectedIds(new Set([id]));
-    setLastClickedId(id);
-  };
+
+      setSelectedIds(outcome.selectedIds);
+      setLastClickedId(outcome.lastClickedId);
+    },
+    [orderedCollectionIds, selectedIds, lastClickedId, openBehavior, openCollection],
+  );
+
+  const handleCheckboxToggle = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>, id: string) => {
+      const result = resolveExplorerCheckboxToggle({
+        id,
+        orderedIds: orderedCollectionIds,
+        selectedIds,
+        lastClickedId,
+        shiftKey: e.shiftKey,
+      });
+      setSelectedIds(result.selectedIds);
+      setLastClickedId(result.lastClickedId);
+    },
+    [orderedCollectionIds, selectedIds, lastClickedId],
+  );
 
   const openContextMenu = (e: React.MouseEvent, collection?: Collection) => {
     e.preventDefault();
@@ -261,7 +286,10 @@ export const CollectionsPage: React.FC = () => {
         return;
       }
       if (e.key === "Enter" && selectedIds.size === 1) {
-        openCollection(Array.from(selectedIds)[0]);
+        if (target.closest("button, a, [role='button'], [role='checkbox'], [role='menuitem']")) {
+          return;
+        }
+        openCollection(Array.from(selectedIds)[0], "keyboard");
       }
     };
     window.addEventListener("keydown", onKey);
@@ -324,9 +352,12 @@ export const CollectionsPage: React.FC = () => {
                 key={collection.id}
                 collection={collection}
                 isSelected={selectedIds.has(collection.id)}
+                hasAnySelection={selectedIds.size > 0}
+                openBehavior={openBehavior}
                 isCompact={isCompact}
                 onClick={(e) => handleItemClick(e, collection.id)}
-                onDoubleClick={() => openCollection(collection.id)}
+                onOpen={(source) => openCollection(collection.id, source)}
+                onToggleSelect={(e) => handleCheckboxToggle(e, collection.id)}
                 onContextMenu={(e) => openContextMenu(e, collection)}
               />
             ))}
@@ -344,9 +375,12 @@ export const CollectionsPage: React.FC = () => {
                 key={collection.id}
                 collection={collection}
                 isSelected={selectedIds.has(collection.id)}
+                hasAnySelection={selectedIds.size > 0}
+                openBehavior={openBehavior}
                 isCompact={isCompact}
                 onClick={(e) => handleItemClick(e, collection.id)}
-                onDoubleClick={() => openCollection(collection.id)}
+                onOpen={(source) => openCollection(collection.id, source)}
+                onToggleSelect={(e) => handleCheckboxToggle(e, collection.id)}
                 onContextMenu={(e) => openContextMenu(e, collection)}
               />
             ))}
@@ -453,7 +487,7 @@ export const CollectionsPage: React.FC = () => {
                 className={MENU_ITEM}
                 onClick={() => {
                   setContextMenu(null);
-                  openCollection(menuCollection.id);
+                  openCollection(menuCollection.id, "context_menu");
                 }}
               >
                 <FolderOpen className={MENU_ICON} />
@@ -571,18 +605,24 @@ export const CollectionsPage: React.FC = () => {
 interface CollectionItemProps {
   collection: Collection;
   isSelected: boolean;
+  hasAnySelection: boolean;
+  openBehavior: ExplorerOpenBehavior;
   isCompact: boolean;
   onClick: (e: React.MouseEvent) => void;
-  onDoubleClick: () => void;
+  onOpen: (source?: "collections" | "keyboard" | "action") => void;
+  onToggleSelect: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onContextMenu: (e: React.MouseEvent) => void;
 }
 
 const CollectionCard: React.FC<CollectionItemProps> = ({
   collection,
   isSelected,
+  hasAnySelection,
+  openBehavior,
   isCompact,
   onClick,
-  onDoubleClick,
+  onOpen,
+  onToggleSelect,
   onContextMenu,
 }) => {
   const { t } = useI18n();
@@ -592,14 +632,11 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onKeyDown={activateOnKey}
       data-item-id={collection.id}
       onClick={onClick}
       onDoubleClick={(e) => {
         e.stopPropagation();
-        onDoubleClick();
+        if (openBehavior === "double") onOpen("collections");
       }}
       onContextMenu={onContextMenu}
       className={`group relative rounded-lg border bg-m3-card overflow-hidden transition-colors duration-200 cursor-pointer flex flex-col ${
@@ -620,11 +657,167 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
               e.currentTarget.parentElement?.classList.add("hidden");
             }}
           />
+          <SelectionCheckbox
+            checked={isSelected}
+            hasAnySelection={hasAnySelection}
+            openBehavior={openBehavior}
+            compact={isCompact}
+            label={t("explorer.selectItem", { name: collection.name })}
+            onToggle={onToggleSelect}
+            className="absolute top-2 left-2 z-10"
+          />
         </div>
       )}
 
       <div className={`relative flex-1 flex flex-col ${isCompact ? "px-3 py-2.5" : "px-4 py-3.5"}`}>
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-2.5">
+          {!collection.image && (
+            <SelectionCheckbox
+              checked={isSelected}
+              hasAnySelection={hasAnySelection}
+              openBehavior={openBehavior}
+              compact={isCompact}
+              label={t("explorer.selectItem", { name: collection.name })}
+              onToggle={onToggleSelect}
+              className="mt-0.5"
+            />
+          )}
+          <button
+            type="button"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                onOpen("keyboard");
+              }
+            }}
+            className="flex-1 min-w-0 text-left cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          >
+            <div className="flex items-start gap-3">
+              <div
+                className={`${isCompact ? "w-8 h-8" : "w-10 h-10"} rounded-md flex items-center justify-center shrink-0 border`}
+                style={{
+                  backgroundColor: `${colorStyle.colorHex}18`,
+                  color: colorStyle.colorHex,
+                  borderColor: `${colorStyle.colorHex}33`,
+                }}
+              >
+                {React.createElement(IconComp, { className: isCompact ? "w-4 h-4" : "w-5 h-5" })}
+              </div>
+              <div className="min-w-0 flex-1 pt-0.5">
+                <h4
+                  className={`${isCompact ? "text-xs" : "text-sm"} font-semibold text-m3-text line-clamp-1 group-hover:text-m3-primary transition-colors`}
+                >
+                  {collection.name}
+                </h4>
+                <span className="text-caption mt-0.5 block">
+                  {t(`collectionsPage.songCount.${songCount === 1 ? "one" : "other"}`, {
+                    count: songCount,
+                  })}
+                </span>
+              </div>
+            </div>
+            {collection.description && !isCompact && (
+              <p className="text-caption line-clamp-2 mt-2.5 leading-relaxed">
+                {collection.description}
+              </p>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onContextMenu(e);
+            }}
+            onDoubleClick={(e) => e.stopPropagation()}
+            className={`min-h-10 min-w-10 shrink-0 inline-flex items-center justify-center rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover transition-colors cursor-pointer ${
+              isSelected ? "" : "hover-reveal"
+            }`}
+            aria-label={t("explorer.moreOptions")}
+            title={t("explorer.moreOptions")}
+          >
+            <MoreHorizontal className="w-4 h-4" />
+          </button>
+        </div>
+
+        {openBehavior === "double" && (
+          <div className="mt-2.5 flex justify-end">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen("action");
+              }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-md text-xs font-medium text-m3-primary bg-m3-primary/10 hover:bg-m3-primary/15 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary ${
+                isSelected ? "opacity-100" : "hover-reveal"
+              }`}
+            >
+              <FolderOpen className="w-3 h-3" />
+              <span>{t("explorer.open")}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const CollectionRow: React.FC<CollectionItemProps> = ({
+  collection,
+  isSelected,
+  hasAnySelection,
+  openBehavior,
+  isCompact,
+  onClick,
+  onOpen,
+  onToggleSelect,
+  onContextMenu,
+}) => {
+  const { t } = useI18n();
+  const IconComp = getFolderIconComponent(collection.icon);
+  const colorStyle = getFolderColorStyle(collection.color);
+  const songCount = collection.songCount ?? collection.songIds?.length ?? 0;
+
+  return (
+    <div
+      data-item-id={collection.id}
+      onClick={onClick}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        if (openBehavior === "double") onOpen("collections");
+      }}
+      onContextMenu={onContextMenu}
+      className={`group flex items-center gap-3 cursor-pointer transition-colors ${
+        isCompact ? "px-3 py-2" : "px-4 py-3.5"
+      } ${isSelected ? "bg-m3-primary/5 text-m3-primary" : "hover:bg-m3-hover/50 text-m3-text"}`}
+    >
+      <SelectionCheckbox
+        checked={isSelected}
+        hasAnySelection={hasAnySelection}
+        openBehavior={openBehavior}
+        compact={isCompact}
+        label={t("explorer.selectItem", { name: collection.name })}
+        onToggle={onToggleSelect}
+      />
+      <button
+        type="button"
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            onOpen("keyboard");
+          }
+        }}
+        className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+      >
+        {collection.image ? (
+          <img
+            src={collection.image}
+            alt=""
+            className={`${isCompact ? "w-8 h-8" : "w-10 h-10"} rounded-md object-cover shrink-0 bg-m3-sidebar`}
+          />
+        ) : (
           <div
             className={`${isCompact ? "w-8 h-8" : "w-10 h-10"} rounded-md flex items-center justify-center shrink-0 border`}
             style={{
@@ -635,111 +828,42 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
           >
             {React.createElement(IconComp, { className: isCompact ? "w-4 h-4" : "w-5 h-5" })}
           </div>
-          <div className="min-w-0 flex-1 pt-0.5">
-            <h4
-              className={`${isCompact ? "text-xs" : "text-sm"} font-semibold text-m3-text line-clamp-1 group-hover:text-m3-primary transition-colors`}
-            >
-              {collection.name}
-            </h4>
-            <span className="text-caption mt-0.5 block">
-              {t(`collectionsPage.songCount.${songCount === 1 ? "one" : "other"}`, {
-                count: songCount,
-              })}
-            </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className={`${isCompact ? "text-xs" : "text-sm"} font-medium truncate`}>
+            {collection.name}
           </div>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onContextMenu(e);
-            }}
-            onDoubleClick={(e) => e.stopPropagation()}
-            className={`min-h-10 min-w-10 inline-flex items-center justify-center rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover transition-colors cursor-pointer ${
-              isSelected ? "" : "hover-reveal"
-            }`}
-            aria-label={t("explorer.moreOptions")}
-            title={t("explorer.moreOptions")}
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
+          {!isCompact && collection.description && (
+            <div className="text-caption truncate">{collection.description}</div>
+          )}
         </div>
-        {collection.description && !isCompact && (
-          <p className="text-caption line-clamp-2 mt-2.5 leading-relaxed">
-            {collection.description}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const CollectionRow: React.FC<CollectionItemProps> = ({
-  collection,
-  isSelected,
-  isCompact,
-  onClick,
-  onDoubleClick,
-  onContextMenu,
-}) => {
-  const { t } = useI18n();
-  const IconComp = getFolderIconComponent(collection.icon);
-  const colorStyle = getFolderColorStyle(collection.color);
-  const songCount = collection.songCount ?? collection.songIds?.length ?? 0;
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onKeyDown={activateOnKey}
-      data-item-id={collection.id}
-      onClick={onClick}
-      onDoubleClick={(e) => {
-        e.stopPropagation();
-        onDoubleClick();
-      }}
-      onContextMenu={onContextMenu}
-      className={`group flex items-center gap-3 cursor-pointer transition-colors ${
-        isCompact ? "px-3 py-2" : "px-4 py-3.5"
-      } ${isSelected ? "bg-m3-primary/5 text-m3-primary" : "hover:bg-m3-hover/50 text-m3-text"}`}
-    >
-      {collection.image ? (
-        <img
-          src={collection.image}
-          alt=""
-          className={`${isCompact ? "w-8 h-8" : "w-10 h-10"} rounded-md object-cover shrink-0 bg-m3-sidebar`}
-        />
-      ) : (
-        <div
-          className={`${isCompact ? "w-8 h-8" : "w-10 h-10"} rounded-md flex items-center justify-center shrink-0 border`}
-          style={{
-            backgroundColor: `${colorStyle.colorHex}18`,
-            color: colorStyle.colorHex,
-            borderColor: `${colorStyle.colorHex}33`,
+        <span className="text-caption shrink-0">
+          {t(`collectionsPage.songCount.${songCount === 1 ? "one" : "other"}`, {
+            count: songCount,
+          })}
+        </span>
+      </button>
+      {openBehavior === "double" && (
+        <Button
+          size={isCompact ? "sm" : "md"}
+          variant="ghost"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpen("action");
           }}
+          onDoubleClick={(e) => e.stopPropagation()}
         >
-          {React.createElement(IconComp, { className: isCompact ? "w-4 h-4" : "w-5 h-5" })}
-        </div>
+          {t("explorer.open")}
+        </Button>
       )}
-      <div className="min-w-0 flex-1">
-        <div className={`${isCompact ? "text-xs" : "text-sm"} font-medium truncate`}>
-          {collection.name}
-        </div>
-        {!isCompact && collection.description && (
-          <div className="text-caption truncate">{collection.description}</div>
-        )}
-      </div>
-      <span className="text-caption shrink-0">
-        {t(`collectionsPage.songCount.${songCount === 1 ? "one" : "other"}`, {
-          count: songCount,
-        })}
-      </span>
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           onContextMenu(e);
         }}
-        className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer"
+        onDoubleClick={(e) => e.stopPropagation()}
+        className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-md text-m3-secondary hover:text-m3-text hover:bg-m3-hover cursor-pointer shrink-0"
         aria-label={t("explorer.moreOptions")}
       >
         <MoreHorizontal className="w-4 h-4" />

@@ -14,15 +14,19 @@ import { useAllSongs } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import {
   BatchActionFloatingBar,
+  Button,
   Can,
   ConfirmDialog,
   EmptyState,
   MarqueeSelectionBox,
   Spinner,
-  activateOnKey,
   useCan,
   useMarqueeSelection,
 } from "@hosanna/ui";
+import { SelectionCheckbox } from "@/src/components/explorer";
+import { useStudioSettings } from "@/src/hooks/usePersonalSettings";
+import { resolveExplorerCheckboxToggle, resolveExplorerItemClick } from "@/src/lib/explorerSelection";
+import { track } from "@/src/lib/posthog";
 
 import { Song } from "@hosanna/workspace-data/types";
 import { CheckSquare, ExternalLink, FolderKanban, Music2, Trash2, X } from "lucide-react";
@@ -75,6 +79,8 @@ export const CollectionDetailPage: React.FC = () => {
   } = useCollections();
 
   const { granted: canUpdateCollection } = useCan("collection.update");
+  const { settings: studioSettings } = useStudioSettings();
+  const openBehavior = studioSettings.explorerOpenBehavior;
 
   const { songsQuery } = useAllSongs();
   const allSongs = useMemo(
@@ -271,35 +277,56 @@ export const CollectionDetailPage: React.FC = () => {
     setContextMenu(null);
   };
 
+  const openSong = useCallback(
+    (
+      songId: string,
+      source: "collection" | "context_menu" | "keyboard" | "action" = "collection",
+    ) => {
+      track("song_opened", { source, open_mode: openBehavior });
+      navigate(`${slugPrefix}/songs/${songId}`);
+    },
+    [navigate, openBehavior, slugPrefix],
+  );
+
+  const orderedSongIds = useMemo(() => filteredSongs.map((s) => s.id), [filteredSongs]);
+
   const handleSongClick = useCallback(
     (e: React.MouseEvent, song: Song) => {
       e.stopPropagation();
-      if (e.ctrlKey || e.metaKey) {
-        setSelectedSongIds((prev) => {
-          const next = new Set(prev);
-          if (next.has(song.id)) next.delete(song.id);
-          else next.add(song.id);
-          return next;
-        });
-        setLastClickedId(song.id);
+      const outcome = resolveExplorerItemClick({
+        id: song.id,
+        orderedIds: orderedSongIds,
+        selectedIds: selectedSongIds,
+        lastClickedId,
+        openBehavior,
+        ctrlOrMeta: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
+      });
+
+      if (outcome.type === "open") {
+        openSong(song.id, "collection");
         return;
       }
-      if (e.shiftKey && lastClickedId) {
-        const ids = filteredSongs.map((s) => s.id);
-        const a = ids.indexOf(lastClickedId);
-        const b = ids.indexOf(song.id);
-        if (a !== -1 && b !== -1) {
-          setSelectedSongIds(new Set(ids.slice(Math.min(a, b), Math.max(a, b) + 1)));
-        } else {
-          setSelectedSongIds(new Set([song.id]));
-        }
-        setLastClickedId(song.id);
-        return;
-      }
-      setSelectedSongIds(new Set([song.id]));
-      setLastClickedId(song.id);
+
+      setSelectedSongIds(outcome.selectedIds);
+      setLastClickedId(outcome.lastClickedId);
     },
-    [filteredSongs, lastClickedId],
+    [orderedSongIds, selectedSongIds, lastClickedId, openBehavior, openSong],
+  );
+
+  const handleCheckboxToggle = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>, songId: string) => {
+      const result = resolveExplorerCheckboxToggle({
+        id: songId,
+        orderedIds: orderedSongIds,
+        selectedIds: selectedSongIds,
+        lastClickedId,
+        shiftKey: e.shiftKey,
+      });
+      setSelectedSongIds(result.selectedIds);
+      setLastClickedId(result.lastClickedId);
+    },
+    [orderedSongIds, selectedSongIds, lastClickedId],
   );
 
   const openContextMenu = useCallback((e: React.MouseEvent, song?: Song) => {
@@ -346,12 +373,15 @@ export const CollectionDetailPage: React.FC = () => {
         return;
       }
       if (e.key === "Enter" && selectedSongIds.size === 1) {
-        navigate(`${slugPrefix}/songs/${Array.from(selectedSongIds)[0]}`);
+        if (target.closest("button, a, [role='button'], [role='checkbox'], [role='menuitem']")) {
+          return;
+        }
+        openSong(Array.from(selectedSongIds)[0], "keyboard");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [filteredSongs, selectedSongIds, canUpdateCollection, navigate, slugPrefix]);
+  }, [filteredSongs, selectedSongIds, canUpdateCollection, openSong]);
 
   if (isCollectionLoading) {
     return (
@@ -415,8 +445,34 @@ export const CollectionDetailPage: React.FC = () => {
           }
           header={
             <div
-              className={`grid grid-cols-[2rem_1fr_auto] sm:grid-cols-[2rem_1fr_auto_6.5rem] gap-3 items-center border-b border-m3-border bg-m3-sidebar/40 shrink-0 ${rowPad}`}
+              className={`grid grid-cols-[2rem_2rem_1fr_auto] sm:grid-cols-[2rem_2rem_1fr_auto_auto] gap-3 items-center border-b border-m3-border bg-m3-sidebar/40 shrink-0 ${rowPad}`}
             >
+              <div className="flex items-center justify-center">
+                <SelectionCheckbox
+                  checked={
+                    filteredSongs.length > 0 &&
+                    filteredSongs.every((s) => selectedSongIds.has(s.id))
+                  }
+                  hasAnySelection={selectedSongIds.size > 0}
+                  openBehavior={openBehavior}
+                  compact={isCompact}
+                  label={
+                    filteredSongs.length > 0 &&
+                    filteredSongs.every((s) => selectedSongIds.has(s.id))
+                      ? t("songsPage.deselect")
+                      : t("explorer.contextMenu.selectAll")
+                  }
+                  onToggle={() => {
+                    const allSelected =
+                      filteredSongs.length > 0 &&
+                      filteredSongs.every((s) => selectedSongIds.has(s.id));
+                    setSelectedSongIds(
+                      allSelected ? new Set() : new Set(filteredSongs.map((s) => s.id)),
+                    );
+                    setLastClickedId(null);
+                  }}
+                />
+              </div>
               <span className="text-label text-center">#</span>
               <span className="text-label">{t("songsPage.titlePath")}</span>
               <span className="hidden sm:block text-label text-right">{t("songsPage.tags")}</span>
@@ -442,25 +498,46 @@ export const CollectionDetailPage: React.FC = () => {
               return (
                 <div
                   key={song.id}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={activateOnKey}
                   data-item-id={song.id}
+                  data-item-type="song"
                   onClick={(e) => handleSongClick(e, song)}
-                  onDoubleClick={() => navigate(`${slugPrefix}/songs/${song.id}`)}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    if (openBehavior === "double") openSong(song.id, "collection");
+                  }}
                   onContextMenu={(e) => openContextMenu(e, song)}
-                  className={`grid grid-cols-[2rem_1fr_auto] sm:grid-cols-[2rem_1fr_auto_6.5rem] gap-3 items-center transition-colors select-none cursor-pointer ${rowPad} ${
+                  className={`group grid grid-cols-[2rem_2rem_1fr_auto] sm:grid-cols-[2rem_2rem_1fr_auto_auto] gap-3 items-center transition-colors select-none cursor-pointer ${rowPad} ${
                     isSelected
                       ? "bg-m3-primary/5 ring-2 ring-inset ring-m3-primary/30 text-m3-primary"
                       : "text-m3-text hover:bg-m3-hover/50"
                   }`}
                 >
+                  <div className="flex items-center justify-center">
+                    <SelectionCheckbox
+                      checked={isSelected}
+                      hasAnySelection={selectedSongIds.size > 0}
+                      openBehavior={openBehavior}
+                      compact={isCompact}
+                      label={t("explorer.selectItem", { name: song.title })}
+                      onToggle={(e) => handleCheckboxToggle(e, song.id)}
+                    />
+                  </div>
                   <span className="text-center text-caption tabular-nums">{globalIndex}</span>
 
-                  <div className="flex flex-col min-w-0">
+                  <button
+                    type="button"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openSong(song.id, "keyboard");
+                      }
+                    }}
+                    className="flex flex-col min-w-0 text-left cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+                  >
                     <span className="truncate font-semibold">{song.title}</span>
                     <span className="text-caption mt-0.5 truncate">{song.artist || "—"}</span>
-                  </div>
+                  </button>
 
                   <div className="hidden sm:flex items-center gap-1.5 flex-wrap justify-end">
                     {song.tags?.slice(0, 4).map((tag) => (
@@ -487,16 +564,31 @@ export const CollectionDetailPage: React.FC = () => {
                     role="presentation"
                     className="flex items-center justify-end gap-1"
                     onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
                     onMouseDown={(e) => e.stopPropagation()}
                   >
-                    <button
-                      type="button"
-                      onClick={() => navigate(`${slugPrefix}/songs/${song.id}`)}
-                      className="p-1.5 text-m3-secondary hover:text-m3-text hover:bg-m3-hover rounded-md cursor-pointer transition-colors"
-                      title={t("collectionsPage.viewSong")}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </button>
+                    {openBehavior === "double" ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => openSong(song.id, "action")}
+                        title={t("collectionsPage.viewSong")}
+                        aria-label={t("collectionsPage.viewSong")}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">{t("explorer.open")}</span>
+                      </Button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openSong(song.id, "action")}
+                        className="p-1.5 text-m3-secondary hover:text-m3-text hover:bg-m3-hover rounded-md cursor-pointer transition-colors"
+                        title={t("collectionsPage.viewSong")}
+                        aria-label={t("collectionsPage.viewSong")}
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <Can permission="collection.update">
                       <button
                         type="button"
@@ -655,7 +747,7 @@ export const CollectionDetailPage: React.FC = () => {
                   type="button"
                   className={MENU_ITEM}
                   onClick={() => {
-                    navigate(`${slugPrefix}/songs/${contextMenu.songId}`);
+                    if (contextMenu.songId) openSong(contextMenu.songId, "context_menu");
                     setContextMenu(null);
                   }}
                 >

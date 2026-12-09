@@ -40,6 +40,7 @@ export {
   shouldOfferMissedProductTour,
   useStudioSettings,
   type ExplorerDensity,
+  type ExplorerOpenBehavior,
   type SongScoreLayout,
   type StudioSettings,
   type ViewMode,

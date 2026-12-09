@@ -8,7 +8,7 @@ test("Studio opens the shared print preview for a song", async ({ page }) => {
 
   const songCards = page.locator('[data-item-type="song"]');
   await expect(songCards.first()).toBeVisible({ timeout: 30_000 });
-  await songCards.first().dblclick();
+  await songCards.first().click();
   await page.waitForURL(/\/hosanna-demo\/songs\/[^/]+$/);
 
   await page
