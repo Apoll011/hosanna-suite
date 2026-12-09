@@ -11,6 +11,8 @@ describe("isTrustedCorsOrigin", () => {
     assert.equal(isTrustedCorsOrigin("https://dev.planning.hosanna.live"), true);
     assert.equal(isTrustedCorsOrigin("https://auth.hosanna.live"), true);
     assert.equal(isTrustedCorsOrigin("http://localhost:5173"), true);
+    assert.equal(isTrustedCorsOrigin("http://127.0.0.1:5175"), true);
+    assert.equal(isTrustedCorsOrigin("http://127.0.0.1:5176"), true);
   });
 
   it("rejects unrelated origins", () => {
