@@ -161,6 +161,7 @@ export const songsApi = {
           content?: string;
           folderId?: string | null;
           song_number?: number | null;
+          ccliSongNumber?: string | null;
           path?: string;
           tags?: string[];
         },
@@ -200,6 +201,7 @@ export const songsApi = {
           content?: string;
           folderId?: string | null;
           song_number?: number | null;
+          ccliSongNumber?: string | null;
           path?: string;
           tags?: string[];
         },

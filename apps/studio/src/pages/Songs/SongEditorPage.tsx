@@ -317,6 +317,9 @@ export const SongEditorPage: React.FC = () => {
 
         updates.song_number =
           meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null;
+        if (meta.ccli && /^\d{1,10}$/.test(meta.ccli.trim())) {
+          updates.ccliSongNumber = meta.ccli.trim();
+        }
 
         updates.tags = meta.tags;
 
@@ -360,6 +363,9 @@ export const SongEditorPage: React.FC = () => {
             artist: meta.artist || songConflict.local.artist,
             song_number:
               meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null,
+            ...(meta.ccli && /^\d{1,10}$/.test(meta.ccli.trim())
+              ? { ccliSongNumber: meta.ccli.trim() }
+              : {}),
             tags: meta.tags,
           };
           const updated = await updateSong({ id: songConflict.server.id, data });

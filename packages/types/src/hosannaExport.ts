@@ -26,6 +26,7 @@ export const HosannaExportSongSchema = z.object({
   tags: z.array(z.string()).optional().default([]),
   content: z.string(),
   song_number: z.number().int().nullable().optional(),
+  ccliSongNumber: z.string().nullable().optional(),
   updatedAt: z.string().optional(),
 });
 

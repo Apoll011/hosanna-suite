@@ -16,6 +16,7 @@ Hosanna is a **local-first worship planning platform**: churches organize songs 
 | [suite-hub-and-preferences.md](./suite-hub-and-preferences.md) | Auth home, App Switcher, catalog API, personal settings + app scopes           |
 | [notifications.md](./notifications.md)                         | Unified inbox / push / email dispatcher (auth-hosted)                          |
 | [availability.md](./availability.md)                           | Member blockouts, planner warnings, and conflict notifications                 |
+| [ccli-reporting.md](./ccli-reporting.md)                       | CCLI usage capture, monthly review, and CSV preparation export                 |
 | [personal-calendar.md](./personal-calendar.md)                 | Member-facing schedule in Auth and its scoped agenda endpoint                  |
 | [metrics.md](./metrics.md)                                     | Monorepo LOC, testing evidence, coverage reports, and CLI workflow             |
 | [external-integrations.md](./external-integrations.md)         | Supabase, Firebase, AI, YouTube, email, …                                      |

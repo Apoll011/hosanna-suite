@@ -28,6 +28,7 @@ export interface ExportableSong {
   tags?: string[];
   content: string;
   song_number?: number | null;
+  ccliSongNumber?: string | null;
   updatedAt?: string;
   deleted?: boolean;
   isDeleted?: boolean;
@@ -175,6 +176,7 @@ export function buildHosannaExportDocument(input: BuildHosannaExportInput): Hosa
     tags: Array.isArray(song.tags) ? [...song.tags] : [],
     content: song.content ?? "",
     ...(song.song_number != null ? { song_number: song.song_number } : {}),
+    ...(song.ccliSongNumber ? { ccliSongNumber: song.ccliSongNumber } : {}),
     ...(song.updatedAt ? { updatedAt: song.updatedAt } : {}),
   }));
 
