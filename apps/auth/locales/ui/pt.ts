@@ -1213,6 +1213,7 @@ export const pt = {
         ariaLabel: "Secções do calendário",
         schedule: "Agenda",
         availability: "Disponibilidade",
+        subscription: "Subscrever",
       },
       detail: {
         title: "Detalhes do evento",
@@ -1224,6 +1225,72 @@ export const pt = {
         responsibilities: "As suas responsabilidades",
         roleFallback: "Responsabilidade atribuída",
         noResponsibilities: "Sem responsabilidades atribuídas.",
+      },
+      subscription: {
+        loading: "A carregar a sua subscrição…",
+        loadError: "Não foi possível carregar a sua subscrição de calendário.",
+        retry: "Tentar novamente",
+        emptyTitle: "Tenha a sua agenda no seu calendário",
+        emptyBody:
+          "Crie uma ligação privada e adicione a sua agenda Hosanna ao Google Calendar, Apple Calendar, Outlook ou a qualquer aplicação compatível com subscrições de calendário.",
+        emptyHint:
+          "A ligação é pessoal e secreta. Qualquer pessoa que a tenha pode ler a sua agenda Hosanna.",
+        generate: "Gerar ligação de subscrição",
+        generated: "Ligação de subscrição criada.",
+        generateError: "Não foi possível criar a sua ligação de subscrição. Tente novamente.",
+        yourLink: "A sua ligação de subscrição",
+        yourLinkHint:
+          "Adicione esta ligação à sua aplicação de calendário uma vez. Continua a funcionar enquanto a subscrição estiver ativa.",
+        active: "Ativa",
+        maskedHint:
+          "A ligação está oculta para que o token não fique exposto no ecrã por predefinição.",
+        reveal: "Mostrar ligação",
+        hide: "Ocultar ligação",
+        copy: "Copiar ligação",
+        copiedAction: "Copiada",
+        copied: "Ligação copiada.",
+        copyError: "Não foi possível copiar a ligação. Selecione-a e copie manualmente.",
+        rotate: "Gerar nova ligação",
+        rotateTitle: "Gerar uma nova ligação de subscrição?",
+        rotateBody:
+          "A ligação atual deixa de funcionar imediatamente. As aplicações de calendário que ainda a usem deixam de atualizar até adicionar a nova ligação.",
+        rotateConfirm: "Gerar nova ligação",
+        rotateError: "Não foi possível gerar uma nova ligação. Tente novamente.",
+        rotated: "Nova ligação gerada. A ligação anterior já não funciona.",
+        revoke: "Desativar subscrição",
+        revokeTitle: "Desativar a subscrição de calendário?",
+        revokeBody:
+          "A ligação atual deixa de funcionar imediatamente. Pode criar uma nova ligação mais tarde, mas esta não pode ser restaurada.",
+        revokeConfirm: "Desativar",
+        revokeError: "Não foi possível desativar a subscrição. Tente novamente.",
+        revoked: "Subscrição de calendário desativada.",
+        secretWarning:
+          "Trate esta ligação como uma palavra-passe. Não a partilhe, não a publique e não a adicione a calendários de equipa partilhados.",
+        cancel: "Cancelar",
+        instructionsTitle: "Como subscrever",
+        instructionsIntro:
+          "Subscreva a partir da sua aplicação de calendário em vez de importar um ficheiro. A aplicação passa a verificar alterações na Hosanna segundo o seu próprio horário.",
+        step1: "Copie a sua ligação de subscrição acima.",
+        step2:
+          "Abra a sua aplicação de calendário e encontre a opção para adicionar um calendário por URL.",
+        step3: "Cole a ligação Hosanna e confirme. A Hosanna aparece como um calendário separado.",
+        step4:
+          "Deixe a aplicação atualizar automaticamente. Normalmente pode escolher a frequência de atualização.",
+        googleTitle: "Google Calendar",
+        googleSteps:
+          "Abra Outros calendários, escolha A partir do URL, cole a ligação e selecione Adicionar calendário. O Google atualiza os calendários subscritos segundo o seu próprio horário.",
+        appleTitle: "Apple Calendar",
+        appleSteps:
+          "No Mac, escolha Ficheiro > Nova subscrição de calendário. No iPhone ou iPad, abra Definições > Apps > Calendário > Contas > Adicionar conta > Outro > Adicionar calendário subscrito.",
+        outlookTitle: "Outlook",
+        outlookSteps:
+          "No Outlook na Web, escolha Adicionar calendário > Subscrever a partir da Web, cole a ligação e selecione Importar.",
+        differenceTitle: "Subscrição ou importação?",
+        differenceBody:
+          "Uma subscrição mantém-se ligada e pode receber alterações. Importar um ficheiro .ics cria uma cópia única que não atualiza automaticamente.",
+        refreshNote:
+          "A Hosanna não pode forçar uma atualização. As aplicações de calendário externas decidem quando atualizar, muitas vezes a cada poucas horas.",
+        multiOrgNote: "Esta ligação inclui os eventos de todos os espaços Hosanna onde é membro.",
       },
     },
     signOut: "Terminar sessão",
