@@ -51,7 +51,10 @@ function literalTranslationKeysInSource(sourceText: string, fileName: string) {
       if (node.expression.text === "t") {
         const argument = node.arguments[0];
         const literal = argument && ts.isAsExpression(argument) ? argument.expression : argument;
-        if (literal && (ts.isStringLiteral(literal) || ts.isNoSubstitutionTemplateLiteral(literal))) {
+        if (
+          literal &&
+          (ts.isStringLiteral(literal) || ts.isNoSubstitutionTemplateLiteral(literal))
+        ) {
           keys.push(literal.text);
         }
       }
@@ -164,7 +167,10 @@ describe("auth locale integrity", () => {
       const legend = messages[language].get("accountOrg.reports.categoriesLabel");
       assert.ok(typeof legend === "string" && legend.length > 0);
       for (const category of categories) {
-        assert.notEqual(legend, messages[language].get(`accountOrg.reports.categories.${category}`));
+        assert.notEqual(
+          legend,
+          messages[language].get(`accountOrg.reports.categories.${category}`),
+        );
       }
     }
   });
