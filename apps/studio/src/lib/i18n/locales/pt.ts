@@ -164,9 +164,11 @@ export const pt = {
         singleDesc:
           "Clique num item para o abrir de imediato. Selecione itens através das caixas de seleção, Ctrl/Shift+clique ou menu de contexto.",
         double: "Duplo clique",
-        doubleDesc:
-          "Clique uma vez para selecionar itens e faça duplo clique (ou use o botão Abrir) para abrir.",
+        doubleDesc: "Clique uma vez para selecionar itens e faça duplo clique para abrir.",
       },
+      showCardCheckbox: "Mostrar caixas de seleção nos cartões",
+      showCardCheckboxDesc:
+        "Adiciona caixas de seleção aos cartões de itens enquanto o duplo clique for a ação de abertura. Ocultas por predefinição.",
       studioTitle: "Preferências do Studio Musical",
       studioDesc: "Opções padrão de visualização de cifras e letra para este navegador.",
       onDevice: "Neste Dispositivo",
@@ -196,6 +198,8 @@ export const pt = {
       folderTreeHidden: "Árvore de pastas oculta.",
       openBehaviorSingle: "Os itens da biblioteca abrem agora com um clique único.",
       openBehaviorDouble: "Os itens da biblioteca abrem agora com duplo clique.",
+      checkboxVisible: "Caixas de seleção visíveis nos cartões.",
+      checkboxHidden: "Caixas de seleção ocultas nos cartões.",
       chordsVisible: "Acordes ativos por predefinição nos cânticos.",
       chordsHidden: "Apenas letra visível por predefinição.",
       orgSaved: "Definições da organização guardadas com sucesso!",

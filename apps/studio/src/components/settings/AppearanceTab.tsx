@@ -13,6 +13,7 @@ import { track } from "@/src/lib/posthog";
 import {
   BarChart2,
   Check,
+  CheckSquare,
   FolderTree,
   Layout,
   MousePointerClick,
@@ -59,6 +60,14 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
       mode === "single"
         ? t("settings.toast.openBehaviorSingle")
         : t("settings.toast.openBehaviorDouble"),
+      "success",
+    );
+  };
+
+  const handleCheckboxVisibilityChange = (checked: boolean) => {
+    updateSetting("showCheckboxInDoubleClickMode", checked);
+    showToast?.(
+      checked ? t("settings.toast.checkboxVisible") : t("settings.toast.checkboxHidden"),
       "success",
     );
   };
@@ -165,6 +174,28 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
                   );
                 })}
               </div>
+
+              {settings.explorerOpenBehavior === "double" && (
+                <label className="mt-3 flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
+                  <div className="flex items-center h-5 mt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={settings.showCheckboxInDoubleClickMode}
+                      onChange={(e) => handleCheckboxVisibilityChange(e.target.checked)}
+                      className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-semibold text-m3-text flex items-center gap-2">
+                      <CheckSquare className="w-4 h-4 text-m3-secondary" />
+                      {t("settings.appearance.showCardCheckbox")}
+                    </span>
+                    <p className="text-caption mt-1 leading-relaxed">
+                      {t("settings.appearance.showCardCheckboxDesc")}
+                    </p>
+                  </div>
+                </label>
+              )}
             </div>
           </div>
         </Surface>

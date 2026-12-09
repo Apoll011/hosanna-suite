@@ -3,7 +3,7 @@ import { Button } from "@hosanna/ui";
 import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
 import { Folder, Song } from "@hosanna/workspace-data/types";
-import { ExternalLink, FileMusicIcon, FolderOpen, MoreVertical } from "lucide-react";
+import { FileMusicIcon, MoreVertical } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
 import { SelectionCheckbox } from "./SelectionCheckbox";
@@ -14,6 +14,7 @@ export interface FolderGridCardProps {
   isSelected: boolean;
   hasAnySelection?: boolean;
   openBehavior?: ExplorerOpenBehavior;
+  showSelectionCheckbox?: boolean;
   isSearchingOrFiltering?: boolean;
   isDropTarget?: boolean;
   isDropDisabled?: boolean;
@@ -37,6 +38,7 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
     isSelected,
     hasAnySelection = false,
     openBehavior = "single",
+    showSelectionCheckbox = true,
     isSearchingOrFiltering,
     isDropTarget,
     isDropDisabled,
@@ -81,19 +83,19 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
               : "border-m3-border/50 bg-m3-card hover:bg-m3-hover hover:border-m3-primary/40"
         } ${showDisabledDuringDrag ? "opacity-40 cursor-not-allowed" : ""}`}
       >
-        <div
-          className={`w-full flex items-center justify-between gap-1 ${
-            isCompact ? "mb-1 min-h-7" : "mb-1.5 min-h-8"
-          }`}
-        >
-          <SelectionCheckbox
-            checked={isSelected}
-            hasAnySelection={hasAnySelection}
-            openBehavior={openBehavior}
-            compact={isCompact}
-            label={t("explorer.selectItem", { name: folder.name })}
-            onToggle={onToggleSelect}
-          />
+        <div className="absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-1 pointer-events-none">
+          <div className="pointer-events-auto">
+            {showSelectionCheckbox && (
+              <SelectionCheckbox
+                checked={isSelected}
+                hasAnySelection={hasAnySelection}
+                openBehavior={openBehavior}
+                compact={isCompact}
+                label={t("explorer.selectItem", { name: folder.name })}
+                onToggle={onToggleSelect}
+              />
+            )}
+          </div>
           <Button
             type="button"
             variant="ghost"
@@ -103,7 +105,7 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
               onContextMenu(e);
             }}
             onDoubleClick={(e) => e.stopPropagation()}
-            className={`${isCompact ? "h-8 w-8 min-h-8 min-w-8" : ""} ${
+            className={`pointer-events-auto ${isCompact ? "h-8 w-8 min-h-8 min-w-8" : ""} ${
               isSelected ? "" : "hover-reveal"
             }`}
             title={t("explorer.moreOptions")}
@@ -122,7 +124,9 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
               onOpen();
             }
           }}
-          className="w-full flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          className={`w-full flex flex-col items-center text-center cursor-pointer rounded-md ${
+            isCompact ? "pt-7" : "pt-8"
+          } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary`}
         >
           {(() => {
             const IconComponent = getFolderIconComponent(folder.icon);
@@ -154,23 +158,6 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
             </span>
           )}
         </button>
-
-        {openBehavior === "double" && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen();
-            }}
-            onDoubleClick={(e) => e.stopPropagation()}
-            className={`mt-2 inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-md text-xs font-medium text-m3-primary bg-m3-primary/10 hover:bg-m3-primary/15 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary ${
-              isSelected ? "opacity-100" : "hover-reveal"
-            }`}
-          >
-            <FolderOpen className="w-3 h-3" />
-            <span>{t("explorer.open")}</span>
-          </button>
-        )}
       </div>
     );
   },
@@ -182,6 +169,7 @@ export interface SongGridCardProps {
   isSelected: boolean;
   hasAnySelection?: boolean;
   openBehavior?: ExplorerOpenBehavior;
+  showSelectionCheckbox?: boolean;
   isSearchingOrFiltering?: boolean;
   getFolderPathString?: (folderId: string | null | undefined) => string;
   density?: "comfortable" | "compact";
@@ -203,6 +191,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
     isSelected,
     hasAnySelection = false,
     openBehavior = "single",
+    showSelectionCheckbox = true,
     isSearchingOrFiltering,
     getFolderPathString,
     density = "comfortable",
@@ -240,20 +229,19 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             : "border-m3-border/50 bg-m3-card hover:bg-m3-hover hover:border-m3-primary/40"
         }`}
       >
-        <div
-          className={`w-full flex items-center justify-between gap-1 ${
-            isCompact ? "mb-1 min-h-7" : "mb-1.5 min-h-8"
-          }`}
-        >
+        <div className="absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-1 pointer-events-none">
           <div className="flex items-center gap-1.5 min-w-0">
-            <SelectionCheckbox
-              checked={isSelected}
-              hasAnySelection={hasAnySelection}
-              openBehavior={openBehavior}
-              compact={isCompact}
-              label={t("explorer.selectItem", { name: song.title })}
-              onToggle={onToggleSelect}
-            />
+            {showSelectionCheckbox && (
+              <SelectionCheckbox
+                checked={isSelected}
+                hasAnySelection={hasAnySelection}
+                openBehavior={openBehavior}
+                compact={isCompact}
+                label={t("explorer.selectItem", { name: song.title })}
+                onToggle={onToggleSelect}
+                className="pointer-events-auto"
+              />
+            )}
             {song.song_number && !hasScore && (
               <span className="text-[10px] px-1.5 py-0.5 font-medium bg-m3-hover text-m3-secondary rounded-sm border border-m3-border tabular-nums shrink-0">
                 {t("explorer.songNumber", { number: song.song_number })}
@@ -275,7 +263,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
               onContextMenu(e);
             }}
             onDoubleClick={(e) => e.stopPropagation()}
-            className={`${isCompact ? "h-8 w-8 min-h-8 min-w-8" : ""} ${
+            className={`pointer-events-auto ${isCompact ? "h-8 w-8 min-h-8 min-w-8" : ""} ${
               isSelected ? "" : "hover-reveal"
             }`}
             title={t("explorer.moreOptions")}
@@ -294,7 +282,9 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
               onOpen();
             }
           }}
-          className="w-full flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          className={`w-full flex flex-col items-center text-center cursor-pointer rounded-md ${
+            isCompact ? "pt-7" : "pt-8"
+          } focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary`}
         >
           <div
             className={`${isCompact ? "w-9 h-9 mb-2" : "w-11 h-11 mb-2.5"} rounded-md bg-m3-primary/10 border border-m3-primary/20 flex items-center justify-center text-m3-primary`}
@@ -331,23 +321,6 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             </span>
           )}
         </button>
-
-        {openBehavior === "double" && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpen();
-            }}
-            onDoubleClick={(e) => e.stopPropagation()}
-            className={`mt-2 inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-md text-xs font-medium text-m3-primary bg-m3-primary/10 hover:bg-m3-primary/15 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary ${
-              isSelected ? "opacity-100" : "hover-reveal"
-            }`}
-          >
-            <ExternalLink className="w-3 h-3" />
-            <span>{t("explorer.open")}</span>
-          </button>
-        )}
       </div>
     );
   },

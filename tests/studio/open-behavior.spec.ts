@@ -66,7 +66,7 @@ test.describe("Studio library item open behavior", () => {
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/songs/[^/]+$`));
   });
 
-  test("double-click mode persists across reload and exposes discoverable Open actions", async ({
+  test("double-click mode persists, hides card checkboxes by default, and can restore them", async ({
     page,
   }) => {
     // Open Studio settings and switch to Double click.
@@ -84,7 +84,12 @@ test.describe("Studio library item open behavior", () => {
       page.getByRole("radio", { name: /Double click|Duplo clique|Doble clic/i }),
     ).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
 
-    // Folders: single-click selects, double-click or Open button opens.
+    const checkboxToggle = page.getByRole("checkbox", {
+      name: /Show selection checkboxes|Mostrar caixas de seleção|Mostrar casillas de selección/i,
+    });
+    await expect(checkboxToggle).not.toBeChecked();
+
+    // Folders: single-click selects, double-click opens. Cards hide the checkbox and the Open button.
     await page.locator('[data-tour="nav-drive"]').click();
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/folders$`));
     const songCards = page.locator('[data-item-type="song"]');
@@ -92,11 +97,8 @@ test.describe("Studio library item open behavior", () => {
 
     await songCards.first().click();
     await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/folders$`));
-    await expect(songCards.first().getByRole("checkbox")).toHaveAttribute("aria-checked", "true");
-
-    // Selected card exposes visible Open cue.
-    const cardOpenButton = songCards.first().getByRole("button", { name: /^Open$|^Abrir$/i });
-    await expect(cardOpenButton).toBeVisible();
+    await expect(songCards.first().getByRole("checkbox")).toHaveCount(0);
+    await expect(songCards.first().getByRole("button", { name: /^Open$|^Abrir$/i })).toHaveCount(0);
 
     // Keyboard Enter on the focused song button opens it.
     await songCards
@@ -107,7 +109,24 @@ test.describe("Studio library item open behavior", () => {
     await page.keyboard.press("Enter");
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/songs/[^/]+$`));
 
-    // Collections: single-click selects, Open cue is visible, double-click opens.
+    // Enabling the setting brings card checkboxes back.
+    await page.goto(`/${DEMO_ORG_SLUG}/settings`);
+    const enabledCheckboxToggle = page.getByRole("checkbox", {
+      name: /Show selection checkboxes|Mostrar caixas de seleção|Mostrar casillas de selección/i,
+    });
+    await expect(enabledCheckboxToggle).toBeVisible({ timeout: 30_000 });
+    await enabledCheckboxToggle.check();
+    await expect(enabledCheckboxToggle).toBeChecked();
+
+    await page.locator('[data-tour="nav-drive"]').click();
+    await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/folders$`));
+    await expect(songCards.first()).toBeVisible({ timeout: 30_000 });
+    const songCheckbox = songCards.first().getByRole("checkbox");
+    await songCheckbox.click();
+    await expect(songCheckbox).toHaveAttribute("aria-checked", "true");
+    await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/folders$`));
+
+    // Collections: single-click selects, double-click opens, no Open button on cards.
     await page.locator('[data-tour="nav-collections"]').click();
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/collections$`));
     const collectionCards = page.locator("[data-item-id]");
@@ -117,7 +136,7 @@ test.describe("Studio library item open behavior", () => {
     await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/collections$`));
     await expect(
       collectionCards.first().getByRole("button", { name: /^Open$|^Abrir$/i }),
-    ).toBeVisible();
+    ).toHaveCount(0);
 
     await collectionCards.first().dblclick();
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/collections/[^/]+$`));
@@ -135,7 +154,7 @@ test.describe("Studio library item open behavior", () => {
 
     const rowOpenBtn = collectionSongs
       .first()
-      .getByRole("button", { name: /View Song|Open|Abrir/i });
+      .getByRole("button", { name: /View Song|Ver Música|Open|Abrir/i });
     await expect(rowOpenBtn).toBeVisible();
     await rowOpenBtn.click();
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/songs/[^/]+$`));

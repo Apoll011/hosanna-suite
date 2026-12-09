@@ -166,9 +166,11 @@ export const es: typeof pt = {
         singleDesc:
           "Haz clic en un elemento para abrirlo al instante. Selecciona elementos con las casillas, Ctrl/Shift+clic o el menú contextual.",
         double: "Doble clic",
-        doubleDesc:
-          "Haz un clic para seleccionar elementos y doble clic (o usa el botón Abrir) para abrirlos.",
+        doubleDesc: "Haz un clic para seleccionar elementos y doble clic para abrirlos.",
       },
+      showCardCheckbox: "Mostrar casillas de selección en las tarjetas",
+      showCardCheckboxDesc:
+        "Añade casillas de selección a las tarjetas de elementos cuando la acción de apertura es el doble clic. Ocultas por defecto.",
       studioTitle: "Preferencias del Studio Musical",
       studioDesc:
         "Opciones predeterminadas de visualización de acordes y letras para este navegador.",
@@ -199,6 +201,8 @@ export const es: typeof pt = {
       folderTreeHidden: "Árbol de carpetas oculto.",
       openBehaviorSingle: "Los elementos de la biblioteca ahora se abren con un solo clic.",
       openBehaviorDouble: "Los elementos de la biblioteca ahora se abren con doble clic.",
+      checkboxVisible: "Casillas de selección visibles en las tarjetas.",
+      checkboxHidden: "Casillas de selección ocultas en las tarjetas.",
       chordsVisible: "Acordes activos por defecto en las canciones.",
       chordsHidden: "Solo letra visible por defecto.",
       orgSaved: "¡Configuración de la organización guardada con éxito!",

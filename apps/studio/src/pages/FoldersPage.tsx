@@ -6,6 +6,7 @@ import { FolderOpen, Upload } from "lucide-react";
 import React from "react";
 import { useOutletContext } from "react-router-dom";
 import type { ExplorerOpenBehavior } from "../lib/studioSettings";
+import { shouldShowCardCheckbox } from "../lib/studioSettings";
 import {
   FolderGridCard,
   FolderTableRow,
@@ -115,6 +116,7 @@ export const FoldersPage: React.FC = () => {
   const { granted: canCreateSong } = useCan("song.create");
   const { settings: studioSettings } = useStudioSettings();
   const showSongScore = canViewLibraryHealth && studioSettings.showSongScore;
+  const showSelectionCheckbox = shouldShowCardCheckbox(studioSettings);
 
   const {
     filteredSubfolders,
@@ -274,6 +276,7 @@ export const FoldersPage: React.FC = () => {
               isSelected={selectedFolderIds.has(folder.id)}
               hasAnySelection={hasAnySelection}
               openBehavior={openBehavior}
+              showSelectionCheckbox={showSelectionCheckbox}
               isSearchingOrFiltering={isSearchingOrFiltering}
               isDropTarget={dropTargetFolderId === folder.id}
               isDropDisabled={dragDisabledFolderIds.has(folder.id)}
@@ -299,6 +302,7 @@ export const FoldersPage: React.FC = () => {
               isSelected={selectedSongIds.has(song.id)}
               hasAnySelection={hasAnySelection}
               openBehavior={openBehavior}
+              showSelectionCheckbox={showSelectionCheckbox}
               isSearchingOrFiltering={isSearchingOrFiltering}
               getFolderPathString={getFolderPathString}
               density={density}

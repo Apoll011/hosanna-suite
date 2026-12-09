@@ -25,6 +25,8 @@ export type StudioSettings = {
   viewMode: ViewMode;
   explorerDensity: ExplorerDensity;
   explorerOpenBehavior: ExplorerOpenBehavior;
+  /** Selection checkboxes on item cards when items open on double click. */
+  showCheckboxInDoubleClickMode: boolean;
   showSongScore: boolean;
   songScoreLayout: SongScoreLayout;
   /**
@@ -47,6 +49,7 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   viewMode: "grid",
   explorerDensity: "comfortable",
   explorerOpenBehavior: "single",
+  showCheckboxInDoubleClickMode: false,
   showSongScore: true,
   songScoreLayout: "ring",
   productTourCompleted: null,
@@ -149,6 +152,12 @@ export function shouldAutoStartProductTour(settings: StudioSettings): boolean {
 
 export function shouldOfferMissedProductTour(settings: StudioSettings): boolean {
   return settings.productTourCompleted === null;
+}
+
+export function shouldShowCardCheckbox(
+  settings: Pick<StudioSettings, "explorerOpenBehavior" | "showCheckboxInDoubleClickMode">,
+): boolean {
+  return settings.explorerOpenBehavior !== "double" || settings.showCheckboxInDoubleClickMode;
 }
 
 export function useStudioSettings() {

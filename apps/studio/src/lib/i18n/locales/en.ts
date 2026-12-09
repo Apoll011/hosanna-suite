@@ -166,9 +166,11 @@ export const en: typeof pt = {
         singleDesc:
           "Click an item to open it immediately. Select items using checkboxes, Ctrl/Shift-click, or the context menu.",
         double: "Double click",
-        doubleDesc:
-          "Click once to select items and double-click (or use the Open button) to open them.",
+        doubleDesc: "Click once to select items and double-click to open them.",
       },
+      showCardCheckbox: "Show selection checkboxes on cards",
+      showCardCheckboxDesc:
+        "Adds checkboxes to item cards while double-click is your open action. Hidden by default.",
       studioTitle: "Music Studio Preferences",
       studioDesc: "Default chord and lyrics display settings for this browser.",
       onDevice: "On This Device",
@@ -197,6 +199,8 @@ export const en: typeof pt = {
       folderTreeHidden: "Folder tree hidden.",
       openBehaviorSingle: "Library items now open with a single click.",
       openBehaviorDouble: "Library items now open with a double click.",
+      checkboxVisible: "Selection checkboxes visible on cards.",
+      checkboxHidden: "Selection checkboxes hidden on cards.",
       chordsVisible: "Chords enabled by default in songs.",
       chordsHidden: "Lyrics only visible by default.",
       orgSaved: "Organization settings saved successfully!",

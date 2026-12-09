@@ -31,6 +31,7 @@ import {
 import { useI18n } from "@/src/lib/i18n";
 import { track } from "@/src/lib/posthog";
 import type { ExplorerOpenBehavior } from "@/src/lib/studioSettings";
+import { shouldShowCardCheckbox } from "@/src/lib/studioSettings";
 
 import { Collection } from "@hosanna/workspace-data/types";
 import { getFolderColorStyle, getFolderIconComponent } from "@/src/utils/folderCustomization";
@@ -90,6 +91,7 @@ export const CollectionsPage: React.FC = () => {
   } = useCollections();
   const { settings: studioSettings } = useStudioSettings();
   const openBehavior = studioSettings.explorerOpenBehavior;
+  const showSelectionCheckbox = shouldShowCardCheckbox(studioSettings);
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null);
@@ -380,6 +382,7 @@ export const CollectionsPage: React.FC = () => {
                 isSelected={selectedIds.has(collection.id)}
                 hasAnySelection={selectedIds.size > 0}
                 openBehavior={openBehavior}
+                showSelectionCheckbox={showSelectionCheckbox}
                 isCompact={isCompact}
                 onClick={(e) => handleItemClick(e, collection.id)}
                 onOpen={(source) => openCollection(collection.id, source)}
@@ -610,6 +613,7 @@ interface CollectionItemProps {
   isSelected: boolean;
   hasAnySelection: boolean;
   openBehavior: ExplorerOpenBehavior;
+  showSelectionCheckbox?: boolean;
   isCompact: boolean;
   onClick: (e: React.MouseEvent) => void;
   onOpen: (source?: "collections" | "keyboard" | "action") => void;
@@ -622,6 +626,7 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
   isSelected,
   hasAnySelection,
   openBehavior,
+  showSelectionCheckbox = true,
   isCompact,
   onClick,
   onOpen,
@@ -660,21 +665,23 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
               e.currentTarget.parentElement?.classList.add("hidden");
             }}
           />
-          <SelectionCheckbox
-            checked={isSelected}
-            hasAnySelection={hasAnySelection}
-            openBehavior={openBehavior}
-            compact={isCompact}
-            label={t("explorer.selectItem", { name: collection.name })}
-            onToggle={onToggleSelect}
-            className="absolute top-2 left-2 z-10"
-          />
+          {showSelectionCheckbox && (
+            <SelectionCheckbox
+              checked={isSelected}
+              hasAnySelection={hasAnySelection}
+              openBehavior={openBehavior}
+              compact={isCompact}
+              label={t("explorer.selectItem", { name: collection.name })}
+              onToggle={onToggleSelect}
+              className="absolute top-2 left-2 z-10"
+            />
+          )}
         </div>
       )}
 
       <div className={`relative flex-1 flex flex-col ${isCompact ? "px-3 py-2.5" : "px-4 py-3.5"}`}>
         <div className="flex items-start gap-2.5">
-          {!collection.image && (
+          {!collection.image && showSelectionCheckbox && (
             <SelectionCheckbox
               checked={isSelected}
               hasAnySelection={hasAnySelection}
@@ -742,25 +749,6 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
             <MoreHorizontal className="w-4 h-4" />
           </button>
         </div>
-
-        {openBehavior === "double" && (
-          <div className="mt-2.5 flex justify-end">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpen("action");
-              }}
-              onDoubleClick={(e) => e.stopPropagation()}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-7 rounded-md text-xs font-medium text-m3-primary bg-m3-primary/10 hover:bg-m3-primary/15 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary ${
-                isSelected ? "opacity-100" : "hover-reveal"
-              }`}
-            >
-              <FolderOpen className="w-3 h-3" />
-              <span>{t("explorer.open")}</span>
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );
