@@ -535,10 +535,7 @@ export const MainLayout: React.FC = () => {
   }
 
   const orderedViewIds = useMemo(() => viewItems.map((v) => v.id), [viewItems]);
-  const itemTypeById = useMemo(
-    () => new Map(viewItems.map((v) => [v.id, v.type])),
-    [viewItems],
-  );
+  const itemTypeById = useMemo(() => new Map(viewItems.map((v) => [v.id, v.type])), [viewItems]);
   const combinedSelectedIds = useMemo(() => {
     const next = new Set<string>(selectedFolderIds);
     selectedSongIds.forEach((id) => next.add(id));
@@ -1544,7 +1541,7 @@ export const MainLayout: React.FC = () => {
           showFolderTree={settings.showFolderTree}
           user={user}
           onSelectFolder={handleSelectFolder}
-        onOpenSong={(songId) => openSong(songId, "context_menu")}
+          onOpenSong={(songId) => openSong(songId, "context_menu")}
           onContextMenu={handleContextMenu}
           toggleExpand={toggleExpand}
           navigate={navigate}
@@ -1577,7 +1574,7 @@ export const MainLayout: React.FC = () => {
               searchQuery={searchQuery}
               onSearchChange={handleSearchChange}
               onSelectFolder={handleSelectFolder}
-        onOpenSong={(songId) => openSong(songId, "context_menu")}
+              onOpenSong={(songId) => openSong(songId, "context_menu")}
               onNavigateBack={() => {
                 if (view === "explorer") {
                   handleSelectFolder(currentFolder?.parentId || null);

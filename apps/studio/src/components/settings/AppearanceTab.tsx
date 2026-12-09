@@ -95,7 +95,10 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
             </label>
 
             <div>
-              <div id="open-behavior-label" className="text-sm font-semibold text-m3-text flex items-center gap-2">
+              <div
+                id="open-behavior-label"
+                className="text-sm font-semibold text-m3-text flex items-center gap-2"
+              >
                 <MousePointerClick className="w-4 h-4 text-m3-secondary" />
                 {t("settings.appearance.openBehaviorTitle")}
               </div>
@@ -139,9 +142,9 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
                           const nextMode: ExplorerOpenBehavior =
                             opt.id === "single" ? "double" : "single";
                           handleOpenBehaviorChange(nextMode);
-                          const sibling = (
-                            e.currentTarget.parentElement?.querySelectorAll('[role="radio"]') ?? []
-                          )[nextMode === "single" ? 0 : 1] as HTMLElement | undefined;
+                          const sibling = (e.currentTarget.parentElement?.querySelectorAll(
+                            '[role="radio"]',
+                          ) ?? [])[nextMode === "single" ? 0 : 1] as HTMLElement | undefined;
                           sibling?.focus();
                         }
                       }}

@@ -7,7 +7,10 @@ import { SelectionCheckbox } from "@/src/components/explorer";
 import { Table } from "@/src/components/common";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { resolveExplorerCheckboxToggle, resolveExplorerItemClick } from "@/src/lib/explorerSelection";
+import {
+  resolveExplorerCheckboxToggle,
+  resolveExplorerItemClick,
+} from "@/src/lib/explorerSelection";
 import { useI18n } from "@/src/lib/i18n";
 import { track } from "@/src/lib/posthog";
 import {

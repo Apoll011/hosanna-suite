@@ -25,7 +25,10 @@ import {
 } from "@hosanna/ui";
 import { SelectionCheckbox } from "@/src/components/explorer";
 import { useStudioSettings } from "@/src/hooks/usePersonalSettings";
-import { resolveExplorerCheckboxToggle, resolveExplorerItemClick } from "@/src/lib/explorerSelection";
+import {
+  resolveExplorerCheckboxToggle,
+  resolveExplorerItemClick,
+} from "@/src/lib/explorerSelection";
 import { track } from "@/src/lib/posthog";
 
 import { Song } from "@hosanna/workspace-data/types";

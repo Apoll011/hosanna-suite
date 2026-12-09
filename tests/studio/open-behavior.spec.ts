@@ -71,7 +71,9 @@ test.describe("Studio library item open behavior", () => {
   }) => {
     // Open Studio settings and switch to Double click.
     await page.goto(`/${DEMO_ORG_SLUG}/settings`);
-    const doubleClickRadio = page.getByRole("radio", { name: /Double click|Duplo clique|Doble clic/i });
+    const doubleClickRadio = page.getByRole("radio", {
+      name: /Double click|Duplo clique|Doble clic/i,
+    });
     await expect(doubleClickRadio).toBeVisible({ timeout: 30_000 });
     await doubleClickRadio.click();
     await expect(doubleClickRadio).toHaveAttribute("aria-checked", "true");
@@ -131,7 +133,9 @@ test.describe("Studio library item open behavior", () => {
       "true",
     );
 
-    const rowOpenBtn = collectionSongs.first().getByRole("button", { name: /View Song|Open|Abrir/i });
+    const rowOpenBtn = collectionSongs
+      .first()
+      .getByRole("button", { name: /View Song|Open|Abrir/i });
     await expect(rowOpenBtn).toBeVisible();
     await rowOpenBtn.click();
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/songs/[^/]+$`));

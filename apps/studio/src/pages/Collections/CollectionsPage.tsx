@@ -24,7 +24,10 @@ import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollections } from "@/src/hooks/useCollections";
 import { useStudioSettings } from "@/src/hooks/usePersonalSettings";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "@/src/lib/export/hosannaExport";
-import { resolveExplorerCheckboxToggle, resolveExplorerItemClick } from "@/src/lib/explorerSelection";
+import {
+  resolveExplorerCheckboxToggle,
+  resolveExplorerItemClick,
+} from "@/src/lib/explorerSelection";
 import { useI18n } from "@/src/lib/i18n";
 import { track } from "@/src/lib/posthog";
 import type { ExplorerOpenBehavior } from "@/src/lib/studioSettings";
