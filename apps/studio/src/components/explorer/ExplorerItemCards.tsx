@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Button } from "@hosanna/ui";
-import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
+import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
+import { Button } from "@hosanna/ui";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusicIcon, MoreVertical } from "lucide-react";
 import React from "react";
@@ -85,7 +85,7 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
       >
         <div
           className={`absolute inset-x-1.5 z-10 flex items-center justify-between gap-1 pointer-events-none ${
-            isCompact ? "top-2 h-9" : "top-2.5 h-11"
+            isCompact ? "top-0.5 h-9" : "top-0.5 h-11"
           }`}
         >
           <div className="flex items-center gap-1.5 min-w-0 pointer-events-auto">
