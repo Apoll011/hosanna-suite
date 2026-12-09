@@ -109,6 +109,9 @@ export const ORG_SCOPED_MODELS = new Set([
   "ResponsibilityDefinition",
   "AvailabilityBlockout",
   "AvailabilitySettings",
+  "OrganizationReportingSettings",
+  "SongUsageRecord",
+  "CcliReportBatch",
   "OrgAiConfig",
   "OrgAiMemory",
 ]);
