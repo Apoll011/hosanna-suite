@@ -20,6 +20,7 @@ import {
   EmptyState,
   MarqueeSelectionBox,
   Spinner,
+  activateOnKey,
   useCan,
   useMarqueeSelection,
 } from "@hosanna/ui";
@@ -503,7 +504,10 @@ export const CollectionDetailPage: React.FC = () => {
                   key={song.id}
                   data-item-id={song.id}
                   data-item-type="song"
+                  role="button"
+                  tabIndex={0}
                   onClick={(e) => handleSongClick(e, song)}
+                  onKeyDown={activateOnKey}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
                     if (openBehavior === "double") openSong(song.id, "collection");

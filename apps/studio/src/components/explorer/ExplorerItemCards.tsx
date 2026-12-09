@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
 import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
-import { Button } from "@hosanna/ui";
+import { Button, activateOnKey } from "@hosanna/ui";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusicIcon, MoreVertical } from "lucide-react";
 import React from "react";
@@ -63,8 +63,11 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
       <div
         data-item-id={folder.id}
         data-item-type="folder"
+        role="button"
+        tabIndex={0}
         draggable={Boolean(onDragStart)}
         onClick={onClick}
+        onKeyDown={activateOnKey}
         onDoubleClick={(e) => {
           e.stopPropagation();
           if (openBehavior === "double") onOpen();
@@ -216,8 +219,11 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
       <div
         data-item-id={song.id}
         data-item-type="song"
+        role="button"
+        tabIndex={0}
         draggable={Boolean(onDragStart)}
         onClick={onClick}
+        onKeyDown={activateOnKey}
         onDoubleClick={(e) => {
           e.stopPropagation();
           if (openBehavior === "double") onOpen();

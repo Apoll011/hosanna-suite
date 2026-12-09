@@ -11,6 +11,7 @@ import {
   Badge,
   EmptyState,
   MarqueeSelectionBox,
+  activateOnKey,
   useCan,
   useMarqueeSelection,
   Can,
@@ -641,7 +642,10 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
   return (
     <div
       data-item-id={collection.id}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={activateOnKey}
       onDoubleClick={(e) => {
         e.stopPropagation();
         if (openBehavior === "double") onOpen("collections");
@@ -773,7 +777,10 @@ const CollectionRow: React.FC<CollectionItemProps> = ({
   return (
     <div
       data-item-id={collection.id}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={activateOnKey}
       onDoubleClick={(e) => {
         e.stopPropagation();
         if (openBehavior === "double") onOpen("collections");
