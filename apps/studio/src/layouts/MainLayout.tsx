@@ -67,7 +67,8 @@ import { resolveExplorerCheckboxToggle, resolveExplorerItemClick } from "../lib/
 import { track } from "../lib/posthog";
 import { emitOnboardingEvent, getActiveOnboardingWaitFor } from "../lib/tour";
 import { StudioLogosProvider } from "../logos/StudioLogosProvider";
-import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
+import { countMatchingSongs, searchSearchableSongs } from "@hosanna/workspace-data/search";
+import { sortSongs, type SongSearchRank, type SongSortBy } from "../lib/songSort";
 import { deriveView } from "./view";
 
 export const MainLayout: React.FC = () => {
@@ -227,7 +228,7 @@ export const MainLayout: React.FC = () => {
   const [selectedKey, setSelectedKey] = useState<string>("");
   const [selectedTag, setSelectedTag] = useState<string>("");
 
-  const [sortBy, setSortBy] = useState<"title" | "artist" | "updatedAt" | "number">("number");
+  const [sortBy, setSortBy] = useState<SongSortBy>("relevance");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
@@ -245,7 +246,7 @@ export const MainLayout: React.FC = () => {
   );
 
   const handleSortChange = useCallback(
-    (sb: "title" | "artist" | "updatedAt" | "number", so: "asc" | "desc") => {
+    (sb: SongSortBy, so: "asc" | "desc") => {
       setSortBy(sb);
       setSortOrder(so);
       track("explorer_sort_changed", { sort_by: sb, order: so });
@@ -293,6 +294,28 @@ export const MainLayout: React.FC = () => {
   const allFolders = useMemo(() => foldersQuery.data?.folders || [], [foldersQuery.data?.folders]);
   const allSongs = useMemo(() => songsQuery.data?.songs || [], [songsQuery.data?.songs]);
   const { searchableSongs } = useSearchableSongs(allFolders);
+
+  const searchResult = useMemo(
+    () => (searchQuery.trim() ? searchSearchableSongs(searchableSongs, searchQuery) : null),
+    [searchableSongs, searchQuery],
+  );
+
+  const searchRanks = useMemo(() => {
+    if (!searchResult?.hasFreeText) return undefined;
+    return new Map<string, SongSearchRank>(
+      searchResult.matches.map((match, index) => [match.song.id, { score: match.score, index }]),
+    );
+  }, [searchResult]);
+
+  const searchMatchesBySongId = useMemo(
+    () => new Map(searchResult?.matches.map((match) => [match.song.id, match]) ?? []),
+    [searchResult],
+  );
+
+  const getFilterMatchCount = useCallback(
+    (query: string) => countMatchingSongs(searchableSongs, query),
+    [searchableSongs],
+  );
 
   const totalSongs = songsQuery.data?.total || 0;
   const rootSongsCount = foldersQuery.data?.rootSongsCount || 0;
@@ -422,11 +445,7 @@ export const MainLayout: React.FC = () => {
         return s.folderId === currentFolderId;
       });
     } else {
-      let matchedSongIds: Set<string> | null = null;
-      if (searchQuery.trim()) {
-        const liqeMatches = filterSearchableSongsWithLiqe(searchableSongs, searchQuery);
-        matchedSongIds = new Set(liqeMatches.map((s) => s.id));
-      }
+      const matchedSongIds = new Set(searchResult?.matches.map((match) => match.song.id) ?? []);
 
       list = allSongs.filter((s) => {
         if (currentFolderId !== null) {
@@ -437,7 +456,7 @@ export const MainLayout: React.FC = () => {
 
         if (selectedTag && (!s.tags || !s.tags.includes(selectedTag))) return false;
 
-        if (matchedSongIds !== null && !matchedSongIds.has(s.id)) {
+        if (searchQuery.trim() && !matchedSongIds.has(s.id)) {
           return false;
         }
 
@@ -445,32 +464,15 @@ export const MainLayout: React.FC = () => {
       });
     }
 
-    return [...list].sort((a, b) => {
-      let valA: string | number = (a.title || "").toLowerCase();
-      let valB: string | number = (b.title || "").toLowerCase();
-
-      if (sortBy === "artist") {
-        valA = (a.artist || "").toLowerCase();
-        valB = (b.artist || "").toLowerCase();
-      } else if (sortBy === "updatedAt") {
-        valA = a.updatedAt || "";
-        valB = b.updatedAt || "";
-      } else if (sortBy === "number") {
-        valA = a.song_number || Infinity;
-        valB = b.song_number || Infinity;
-      }
-
-      if (valA < valB) return sortOrder === "asc" ? -1 : 1;
-      if (valA > valB) return sortOrder === "asc" ? 1 : -1;
-      return 0;
-    });
+    return sortSongs(list, sortBy, sortOrder, searchRanks);
   }, [
     allSongs,
-    searchableSongs,
     currentFolderId,
     descendantFolderIds,
     isSearchingOrFiltering,
     searchQuery,
+    searchResult,
+    searchRanks,
     selectedTag,
     sortBy,
     sortOrder,
@@ -1674,6 +1676,7 @@ export const MainLayout: React.FC = () => {
                   hideHeader: true,
                   selectedKey,
                   selectedTag,
+                  searchMatchesBySongId,
                   setCollectionToolbarActions,
                   containerRef,
                   handleWorkspaceMouseDown,
@@ -1909,6 +1912,7 @@ export const MainLayout: React.FC = () => {
         currentQuery={searchQuery}
         onApplyQuery={handleSearchChange}
         availableTags={availableTags}
+        getFilterMatchCount={view === "collection-detail" ? undefined : getFilterMatchCount}
         onCreateCollectionSubmit={handleCreateCollectionSubmit}
         addToCollectionTarget={addToCollectionTarget}
         setAddToCollectionTarget={setAddToCollectionTarget}
@@ -1940,20 +1944,11 @@ export const MainLayout: React.FC = () => {
         isDataLoading={songsQuery.isLoading || foldersQuery.isLoading}
         searchSongsDb={async (query) => {
           if (songsQuery.isLoading || !songsQuery.data?.songs) return [];
-          const lowerQuery = query.toLowerCase().trim();
-          const allSongsList = songsQuery.data.songs;
-          const matches: Song[] = [];
-          for (const song of allSongsList) {
-            const matchTitle = song.title?.toLowerCase().includes(lowerQuery);
-            const matchArtist = song.artist?.toLowerCase().includes(lowerQuery);
-            const matchTags = song.tags?.some((t: string) => t.toLowerCase().includes(lowerQuery));
-
-            if (matchTitle || matchArtist || matchTags) {
-              matches.push(song);
-              if (matches.length >= 8) break;
-            }
-          }
-          return matches;
+          const songsById = new Map(allSongs.map((song) => [song.id, song]));
+          return searchSearchableSongs(searchableSongs, query)
+            .matches.slice(0, 8)
+            .map((match) => songsById.get(match.song.id))
+            .filter((song): song is Song => Boolean(song));
         }}
         searchFoldersDb={async (query) => {
           if (foldersQuery.isLoading || !foldersQuery.data?.folders) return [];

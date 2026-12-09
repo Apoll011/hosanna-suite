@@ -10,7 +10,9 @@ import { CreateCollectionModal } from "@/src/components/modals/CreateCollectionM
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useCollection, useCollections } from "@/src/hooks/useCollections";
-import { useAllSongs } from "@hosanna/workspace-data/react";
+import { sortSongs, type SongSearchRank, type SongSortBy } from "@/src/lib/songSort";
+import { useAllSongs, useSearchableSongs } from "@hosanna/workspace-data/react";
+import { searchSearchableSongs } from "@hosanna/workspace-data/search";
 import { useI18n } from "@/src/lib/i18n";
 import {
   BatchActionFloatingBar,
@@ -55,7 +57,7 @@ export const CollectionDetailPage: React.FC = () => {
 
   const {
     searchQuery = "",
-    sortBy = "title",
+    sortBy = "relevance",
     sortOrder = "asc",
     selectedKey = "",
     selectedTag = "",
@@ -63,7 +65,7 @@ export const CollectionDetailPage: React.FC = () => {
     setCollectionToolbarActions,
   } = useOutletContext<{
     searchQuery?: string;
-    sortBy?: "title" | "artist" | "updatedAt" | "number";
+    sortBy?: SongSortBy;
     sortOrder?: "asc" | "desc";
     selectedKey?: string | null;
     selectedTag?: string | null;
@@ -91,6 +93,7 @@ export const CollectionDetailPage: React.FC = () => {
     () => (Array.isArray(songsQuery.data?.songs) ? songsQuery.data.songs : []),
     [songsQuery.data],
   );
+  const { searchableSongs } = useSearchableSongs();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(50);
@@ -173,16 +176,24 @@ export const CollectionDetailPage: React.FC = () => {
     return () => setCollectionToolbarActions(null);
   }, [collection, songsInCollection, printCollection, setCollectionToolbarActions]);
 
+  const searchResult = useMemo(
+    () => (searchQuery.trim() ? searchSearchableSongs(searchableSongs, searchQuery) : null),
+    [searchableSongs, searchQuery],
+  );
+
+  const searchRanks = useMemo(() => {
+    if (!searchResult?.hasFreeText) return undefined;
+    return new Map<string, SongSearchRank>(
+      searchResult.matches.map((match, index) => [match.song.id, { score: match.score, index }]),
+    );
+  }, [searchResult]);
+
   const filteredSongs = useMemo(() => {
     let result = songsInCollection;
-    const gq = searchQuery.trim().toLowerCase();
-    if (gq) {
-      result = result.filter(
-        (s) =>
-          s.title.toLowerCase().includes(gq) ||
-          s.artist.toLowerCase().includes(gq) ||
-          s.tags?.some((tag) => tag.toLowerCase().includes(gq)),
-      );
+
+    if (searchResult) {
+      const matchedIds = new Set(searchResult.matches.map((match) => match.song.id));
+      result = result.filter((song) => matchedIds.has(song.id));
     }
     if (selectedKey) {
       result = result.filter((s) => {
@@ -194,31 +205,8 @@ export const CollectionDetailPage: React.FC = () => {
       result = result.filter((s) => s.tags?.includes(selectedTag));
     }
 
-    if (result.length > 1) {
-      result = [...result].sort((a, b) => {
-        let valA: string | number = "";
-        let valB: string | number = "";
-        if (sortBy === "artist") {
-          valA = a.artist?.toLowerCase() ?? "";
-          valB = b.artist?.toLowerCase() ?? "";
-        } else if (sortBy === "updatedAt") {
-          valA = new Date(a.updatedAt).getTime();
-          valB = new Date(b.updatedAt).getTime();
-        } else if (sortBy === "number") {
-          valA = a.song_number ?? Infinity;
-          valB = b.song_number ?? Infinity;
-        } else {
-          valA = a.title?.toLowerCase() ?? "";
-          valB = b.title?.toLowerCase() ?? "";
-        }
-        if (valA < valB) return sortOrder === "asc" ? -1 : 1;
-        if (valA > valB) return sortOrder === "asc" ? 1 : -1;
-        return 0;
-      });
-    }
-
-    return result;
-  }, [songsInCollection, searchQuery, selectedKey, selectedTag, sortBy, sortOrder]);
+    return sortSongs(result, sortBy, sortOrder, searchRanks);
+  }, [songsInCollection, searchResult, searchRanks, selectedKey, selectedTag, sortBy, sortOrder]);
 
   const totalSongs = filteredSongs.length;
   const effectivePerPage = itemsPerPage === 0 ? Math.max(1, totalSongs) : itemsPerPage;

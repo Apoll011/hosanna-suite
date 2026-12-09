@@ -2,10 +2,12 @@
 import { useI18n } from "@/src/lib/i18n";
 import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
 import { Button, activateOnKey } from "@hosanna/ui";
+import type { SongSearchMatch } from "@hosanna/workspace-data/search";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusicIcon, MoreVertical } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
+import { SearchMatchHint } from "./SearchMatchHint";
 import { SelectionCheckbox } from "./SelectionCheckbox";
 import { SongScoreVisualizer } from "./SongScoreVisualizer";
 
@@ -182,6 +184,7 @@ export interface SongGridCardProps {
   showSongScore?: boolean;
   /** Which layout to use for the score visualizer */
   songScoreLayout?: SongScoreLayout;
+  searchMatch?: SongSearchMatch;
   onClick: (e: React.MouseEvent) => void;
   onOpen: () => void;
   onToggleSelect: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -202,6 +205,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
     density = "comfortable",
     showSongScore = false,
     songScoreLayout = "ring",
+    searchMatch,
     onClick,
     onOpen,
     onToggleSelect,
@@ -318,6 +322,12 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
                 compact={isCompact}
               />
             </div>
+          )}
+
+          {isSearchingOrFiltering && searchMatch && (
+            <span className="w-full px-1 text-left">
+              <SearchMatchHint match={searchMatch} />
+            </span>
           )}
 
           {isSearchingOrFiltering && getFolderPathString && (

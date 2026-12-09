@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { SelectionCheckbox } from "@/src/components/explorer";
+import { SearchMatchHint, SelectionCheckbox } from "@/src/components/explorer";
 import { Table } from "@/src/components/common";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
@@ -13,6 +13,7 @@ import {
 } from "@/src/lib/explorerSelection";
 import { useI18n } from "@/src/lib/i18n";
 import { track } from "@/src/lib/posthog";
+import { sortSongs, type SongSearchRank, type SongSortBy } from "@/src/lib/songSort";
 import {
   Badge,
   Button,
@@ -31,11 +32,11 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useFolders } from "@hosanna/workspace-data/react";
 import { useStudioSettings } from "../../hooks/usePersonalSettings";
 import { useAllSongs, useSearchableSongs } from "@hosanna/workspace-data/react";
-import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
+import { searchSearchableSongs, type SongSearchMatch } from "@hosanna/workspace-data/search";
 
 interface SongsPageProps {
   searchQuery?: string;
-  sortBy?: "title" | "artist" | "updatedAt";
+  sortBy?: SongSortBy;
   sortOrder?: "asc" | "desc";
   selectedKey?: string;
   selectedTag?: string;
@@ -69,7 +70,9 @@ export const SongsPage: React.FC<SongsPageProps> = ({
   );
 
   const contextSearchQuery = context.searchQuery as string | undefined;
-  const contextSortBy = context.sortBy as "title" | "artist" | "updatedAt" | "number" | undefined;
+  const contextSortBy = context.sortBy as SongSortBy | undefined;
+  const contextSearchMatchesBySongId = context.searchMatchesBySongId as
+    Map<string, SongSearchMatch> | undefined;
   const contextSortOrder = context.sortOrder as "asc" | "desc" | undefined;
   const actualSelectedKey = selectedKey ?? (context.selectedKey as string | null) ?? "";
   const actualSelectedTag = selectedTag ?? (context.selectedTag as string | null) ?? "";
@@ -83,12 +86,12 @@ export const SongsPage: React.FC<SongsPageProps> = ({
         ? contextSearchQuery
         : "";
 
-  const finalSortBy =
+  const finalSortBy: SongSortBy =
     externalSortBy !== undefined
       ? externalSortBy
       : contextSortBy !== undefined
         ? contextSortBy
-        : "title";
+        : "relevance";
 
   const finalSortOrder =
     externalSortOrder !== undefined
@@ -157,12 +160,29 @@ export const SongsPage: React.FC<SongsPageProps> = ({
     return map;
   }, [folders]);
 
+  const searchResult = useMemo(
+    () =>
+      finalSearchQuery.trim() ? searchSearchableSongs(searchableSongs, finalSearchQuery) : null,
+    [searchableSongs, finalSearchQuery],
+  );
+
+  const searchRanks = useMemo(() => {
+    if (!searchResult?.hasFreeText) return undefined;
+    return new Map<string, SongSearchRank>(
+      searchResult.matches.map((match, index) => [match.song.id, { score: match.score, index }]),
+    );
+  }, [searchResult]);
+
+  const searchMatchesBySongId = useMemo(
+    () => new Map((searchResult?.matches ?? []).map((match) => [match.song.id, match] as const)),
+    [searchResult],
+  );
+
   const filteredSongs = useMemo(() => {
     let result = allSongs;
 
-    if (finalSearchQuery.trim()) {
-      const liqeMatches = filterSearchableSongsWithLiqe(searchableSongs, finalSearchQuery);
-      const matchedIds = new Set(liqeMatches.map((s) => s.id));
+    if (searchResult) {
+      const matchedIds = new Set(searchResult.matches.map((match) => match.song.id));
       result = result.filter((song) => matchedIds.has(song.id));
     }
 
@@ -177,36 +197,11 @@ export const SongsPage: React.FC<SongsPageProps> = ({
       result = result.filter((song) => song.tags?.includes(actualSelectedTag));
     }
 
-    if (result.length > 1) {
-      result = [...result].sort((a, b) => {
-        let valA: string | number = "";
-        let valB: string | number = "";
-
-        if (finalSortBy === "title") {
-          valA = a.title?.toLowerCase() ?? "";
-          valB = b.title?.toLowerCase() ?? "";
-        } else if (finalSortBy === "artist") {
-          valA = a.artist?.toLowerCase() ?? "";
-          valB = b.artist?.toLowerCase() ?? "";
-        } else if (finalSortBy === "number") {
-          valA = a.song_number ?? Infinity;
-          valB = b.song_number ?? Infinity;
-        } else if (finalSortBy === "updatedAt") {
-          valA = new Date(a.updatedAt).getTime();
-          valB = new Date(b.updatedAt).getTime();
-        }
-
-        if (valA < valB) return finalSortOrder === "asc" ? -1 : 1;
-        if (valA > valB) return finalSortOrder === "asc" ? 1 : -1;
-        return 0;
-      });
-    }
-
-    return result;
+    return sortSongs(result, finalSortBy, finalSortOrder, searchRanks);
   }, [
     allSongs,
-    searchableSongs,
-    finalSearchQuery,
+    searchResult,
+    searchRanks,
     actualSelectedKey,
     actualSelectedTag,
     finalSortBy,
@@ -548,6 +543,14 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           {song.path.split("/")[0]}/
                         </span>
                       )}
+                      {searchResult ? (
+                        <SearchMatchHint
+                          match={
+                            searchMatchesBySongId.get(song.id) ??
+                            contextSearchMatchesBySongId?.get(song.id)
+                          }
+                        />
+                      ) : null}
                     </button>
                   </td>
 

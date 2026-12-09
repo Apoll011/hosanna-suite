@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Spinner, EmptyState, Can, CanAll, FileDrop, useCan } from "@hosanna/ui";
 import { useI18n } from "@/src/lib/i18n";
+import type { SongSearchMatch } from "@hosanna/workspace-data/search";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FolderOpen, Upload } from "lucide-react";
 import React from "react";
@@ -26,6 +27,7 @@ interface FolderExplorerContext {
   isSearchingOrFiltering: boolean;
   currentFolder: Folder | undefined;
   searchQuery: string;
+  searchMatchesBySongId?: Map<string, SongSearchMatch>;
   handleItemClick: (e: React.MouseEvent, id: string, type: "folder" | "song") => void;
   handleItemCheckboxToggle: (e: React.MouseEvent<HTMLButtonElement>, id: string) => void;
   handleSelectFolder: (id: string | null) => void;
@@ -74,6 +76,7 @@ const DEFAULT_CONTEXT: FolderExplorerContext = {
   isSearchingOrFiltering: false,
   currentFolder: undefined,
   searchQuery: "",
+  searchMatchesBySongId: undefined,
   handleItemClick: () => {},
   handleItemCheckboxToggle: () => {},
   handleSelectFolder: () => {},
@@ -127,6 +130,7 @@ export const FoldersPage: React.FC = () => {
     isSearchingOrFiltering,
     currentFolder,
     searchQuery,
+    searchMatchesBySongId,
     handleItemClick,
     handleItemCheckboxToggle,
     handleSelectFolder,
@@ -306,6 +310,7 @@ export const FoldersPage: React.FC = () => {
               isSearchingOrFiltering={isSearchingOrFiltering}
               getFolderPathString={getFolderPathString}
               density={density}
+              searchMatch={searchMatchesBySongId?.get(song.id)}
               showSongScore={showSongScore}
               songScoreLayout={studioSettings.songScoreLayout}
               onClick={(e) => handleItemClick(e, song.id, "song")}
@@ -407,6 +412,7 @@ export const FoldersPage: React.FC = () => {
                     isSearchingOrFiltering={isSearchingOrFiltering}
                     getFolderPathString={getFolderPathString}
                     density={density}
+                    searchMatch={searchMatchesBySongId?.get(song.id)}
                     showSongScore={showSongScore}
                     songScoreLayout={studioSettings.songScoreLayout}
                     onClick={(e) => handleItemClick(e, song.id, "song")}
