@@ -6,7 +6,7 @@
  * page load, share one in-flight fetch across AppSwitcher + home.
  */
 
-const STORAGE_KEY = "hosanna.suite.apps.v1";
+const STORAGE_KEY = "hosanna.suite.apps.v2";
 
 /** Minimal catalog shape shared by AppSwitcher + home. */
 export type SuiteCatalogApp = {
@@ -19,6 +19,8 @@ export type SuiteCatalogApp = {
   descriptionKey?: string | null;
   logoUrl?: string | null;
   homeUrl: string | null;
+  /** Demo entry point, when the app ships a demo workspace. */
+  demoUrl?: string | null;
   status: "live" | "coming_soon" | string;
   accessible?: boolean;
   accent?: string;

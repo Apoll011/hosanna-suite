@@ -147,6 +147,7 @@ export function ResetPasswordPage() {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
           autoFocus
         />
 

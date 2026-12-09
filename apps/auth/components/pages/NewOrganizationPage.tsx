@@ -170,6 +170,7 @@ export function NewOrganizationPage() {
                   label={t("onboarding.orgNameLabel")}
                   value={orgName}
                   onChange={(e) => setOrgName(e.target.value)}
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                   autoFocus
                 />
                 <GoogleTextField
@@ -204,6 +205,7 @@ export function NewOrganizationPage() {
                   value={adminName}
                   onChange={(e) => setAdminName(e.target.value)}
                   autoComplete="name"
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                   autoFocus
                 />
                 <GoogleTextField
@@ -224,6 +226,7 @@ export function NewOrganizationPage() {
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}
                   autoComplete="new-password"
+                  // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                   autoFocus
                 />
 

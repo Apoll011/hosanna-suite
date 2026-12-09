@@ -57,6 +57,8 @@ const isVercel = Boolean(process.env.VERCEL);
 /** Auth app origin — Better Auth issuer / deep links. */
 const authUrl = resolveAuthUrl();
 
+const betterAuthSecret = required("BETTER_AUTH_SECRET");
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port: parseInt(process.env.PORT ?? "3000", 10),
@@ -94,7 +96,13 @@ export const env = {
   redisUrl: optional("REDIS_URL"),
 
   /** Shared with the auth app — cookie/JWE session validation. */
-  betterAuthSecret: required("BETTER_AUTH_SECRET"),
+  betterAuthSecret,
+  /**
+   * HMAC key for personal calendar subscription tokens. Defaults to the Better
+   * Auth secret so local setups need no extra variable. Rotating it invalidates
+   * every existing calendar URL; the subscription service reissues them lazily.
+   */
+  calendarTokenSecret: optional("CALENDAR_TOKEN_SECRET") ?? betterAuthSecret,
 
   publicAuthUrl: authUrl,
   /**

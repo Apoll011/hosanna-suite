@@ -57,7 +57,6 @@ type FormState = {
   reason: string;
 };
 
-const RECURRENCE_OPTIONS: AvailabilityRecurrence[] = ["none", "weekly", "monthlyNthWeekday"];
 const NTH_OPTIONS = [1, 2, 3, 4, 5, -1];
 
 function emptyForm(date = todayKey()): FormState {

@@ -133,6 +133,7 @@ export function RegisterPage() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
           autoFocus
         />
 

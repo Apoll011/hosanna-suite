@@ -5,15 +5,18 @@
 
 import { Surface, useCan } from "@hosanna/ui";
 import { SongScoreVisualizer } from "@/src/components/explorer/SongScoreVisualizer";
-import type { SongScoreLayout } from "@/src/hooks/usePersonalSettings";
+import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/hooks/usePersonalSettings";
 import { useStudioSettings } from "@/src/hooks/usePersonalSettings";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 
 import {
   BarChart2,
   Check,
+  CheckSquare,
   FolderTree,
   Layout,
+  MousePointerClick,
   Music2,
   Sliders,
   Smartphone,
@@ -49,6 +52,26 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
     );
   };
 
+  const handleOpenBehaviorChange = (mode: ExplorerOpenBehavior) => {
+    if (settings.explorerOpenBehavior === mode) return;
+    updateSetting("explorerOpenBehavior", mode);
+    track("explorer_open_mode_changed", { mode });
+    showToast?.(
+      mode === "single"
+        ? t("settings.toast.openBehaviorSingle")
+        : t("settings.toast.openBehaviorDouble"),
+      "success",
+    );
+  };
+
+  const handleCheckboxVisibilityChange = (checked: boolean) => {
+    updateSetting("showCheckboxInDoubleClickMode", checked);
+    showToast?.(
+      checked ? t("settings.toast.checkboxVisible") : t("settings.toast.checkboxHidden"),
+      "success",
+    );
+  };
+
   return (
     <div className="space-y-6 w-full animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -61,23 +84,120 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
             <p className="text-muted mt-1">{t("settings.appearance.navigationDesc")}</p>
           </div>
 
-          <label className="flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
-            <div className="flex items-center h-5 mt-0.5">
-              <input
-                type="checkbox"
-                checked={settings.showFolderTree}
-                onChange={(e) => handleFolderTreeToggle(e.target.checked)}
-                className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
-              />
+          <div className="space-y-5">
+            <label className="flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
+              <div className="flex items-center h-5 mt-0.5">
+                <input
+                  type="checkbox"
+                  checked={settings.showFolderTree}
+                  onChange={(e) => handleFolderTreeToggle(e.target.checked)}
+                  className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-m3-text flex items-center gap-2">
+                  <FolderTree className="w-4 h-4 text-m3-secondary" />
+                  {t("settings.appearance.showFolderTree")}
+                </span>
+                <p className="text-caption mt-1">{t("settings.appearance.showFolderTreeDesc")}</p>
+              </div>
+            </label>
+
+            <div>
+              <div
+                id="open-behavior-label"
+                className="text-sm font-semibold text-m3-text flex items-center gap-2"
+              >
+                <MousePointerClick className="w-4 h-4 text-m3-secondary" />
+                {t("settings.appearance.openBehaviorTitle")}
+              </div>
+              <p className="text-caption mt-1 mb-3">{t("settings.appearance.openBehaviorDesc")}</p>
+              <div
+                role="radiogroup"
+                aria-labelledby="open-behavior-label"
+                className="grid gap-3 sm:grid-cols-2"
+              >
+                {(
+                  [
+                    {
+                      id: "single" as ExplorerOpenBehavior,
+                      label: t("settings.appearance.openBehaviorOptions.single"),
+                      desc: t("settings.appearance.openBehaviorOptions.singleDesc"),
+                    },
+                    {
+                      id: "double" as ExplorerOpenBehavior,
+                      label: t("settings.appearance.openBehaviorOptions.double"),
+                      desc: t("settings.appearance.openBehaviorOptions.doubleDesc"),
+                    },
+                  ] as const
+                ).map((opt) => {
+                  const selected = settings.explorerOpenBehavior === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => handleOpenBehaviorChange(opt.id)}
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === "ArrowRight" ||
+                          e.key === "ArrowDown" ||
+                          e.key === "ArrowLeft" ||
+                          e.key === "ArrowUp"
+                        ) {
+                          e.preventDefault();
+                          const nextMode: ExplorerOpenBehavior =
+                            opt.id === "single" ? "double" : "single";
+                          handleOpenBehaviorChange(nextMode);
+                          const sibling = (e.currentTarget.parentElement?.querySelectorAll(
+                            '[role="radio"]',
+                          ) ?? [])[nextMode === "single" ? 0 : 1] as HTMLElement | undefined;
+                          sibling?.focus();
+                        }
+                      }}
+                      className={`group relative rounded-lg border p-4 pr-10 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary ${
+                        selected
+                          ? "border-m3-primary bg-m3-primary/5 ring-2 ring-m3-primary/25 shadow-sm"
+                          : "border-m3-border hover:border-m3-primary/40 bg-m3-sidebar/40"
+                      }`}
+                    >
+                      {selected && (
+                        <div className="absolute top-3 right-3 h-5 w-5 rounded-full bg-m3-primary flex items-center justify-center shadow-sm">
+                          <Check className="h-3.5 w-3.5 text-m3-on-primary stroke-[2.5]" />
+                        </div>
+                      )}
+                      <span className="block font-semibold text-sm text-m3-text">{opt.label}</span>
+                      <span className="block mt-1 text-caption leading-relaxed">{opt.desc}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {settings.explorerOpenBehavior === "double" && (
+                <label className="mt-3 flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
+                  <div className="flex items-center h-5 mt-0.5">
+                    <input
+                      type="checkbox"
+                      checked={settings.showCheckboxInDoubleClickMode}
+                      onChange={(e) => handleCheckboxVisibilityChange(e.target.checked)}
+                      className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
+                    />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-sm font-semibold text-m3-text flex items-center gap-2">
+                      <CheckSquare className="w-4 h-4 text-m3-secondary" />
+                      {t("settings.appearance.showCardCheckbox")}
+                    </span>
+                    <p className="text-caption mt-1 leading-relaxed">
+                      {t("settings.appearance.showCardCheckboxDesc")}
+                    </p>
+                  </div>
+                </label>
+              )}
             </div>
-            <div className="flex flex-col">
-              <span className="text-sm font-semibold text-m3-text flex items-center gap-2">
-                <FolderTree className="w-4 h-4 text-m3-secondary" />
-                {t("settings.appearance.showFolderTree")}
-              </span>
-              <p className="text-caption mt-1">{t("settings.appearance.showFolderTreeDesc")}</p>
-            </div>
-          </label>
+          </div>
         </Surface>
 
         <Surface className="h-full">

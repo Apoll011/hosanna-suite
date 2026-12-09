@@ -15,9 +15,10 @@ import {
 import { parseRoles } from "@hosanna/auth";
 import { parseChordPro } from "@hosanna/chordpro";
 import {
-  AiProposalBanner,
+  AiServiceProposalPanel,
   aiContextBridge,
   aiProposals,
+  useLogosI18n,
   useServiceProposal,
 } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
@@ -30,7 +31,6 @@ import {
   EmptyState,
   Input,
   SegmentedControl,
-  SpringDropdown,
   Spinner,
   Tabs,
   useCan,
@@ -946,6 +946,7 @@ export const ServiceDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { navigate } = useAppNavigate();
   const { t } = useI18n();
+  const { t: logosT } = useLogosI18n();
   const { user, organization, teams } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -1195,7 +1196,7 @@ export const ServiceDetailPage: React.FC = () => {
     elementsRef.current = next;
     if (stagedProposal.notes != null) setGeneralNotes(stagedProposal.notes);
     aiProposals.resolve(stagedProposal.key, "accepted");
-    showToast(t("ai.chat.appliedToEditor"), "success");
+    showToast(logosT("ai.chat.appliedToEditor"), "success");
   };
 
   const declineStagedProposal = () => {
@@ -1789,8 +1790,12 @@ export const ServiceDetailPage: React.FC = () => {
       className="relative flex h-full flex-1 flex-col overflow-hidden bg-m3-bg"
     >
       {!readingMode && stagedProposal && (
-        <AiProposalBanner
-          title={stagedProposal.name || service.name}
+        <AiServiceProposalPanel
+          proposal={stagedProposal}
+          current={elements}
+          currentNotes={generalNotes}
+          songTitleForId={(songId) => songById.get(songId)?.title}
+          canAccept={canUpdateService}
           onAccept={acceptStagedProposal}
           onDecline={declineStagedProposal}
         />

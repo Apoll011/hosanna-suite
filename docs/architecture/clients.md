@@ -55,7 +55,10 @@ components and locale overlays; common shell components and tokens stay in
 
 Studio and Planning use `@hosanna/demo` for the same local demo organization,
 deterministic fixtures, storage flags, and seeding flow. Browser storage is
-origin-scoped, so edits remain local to each app's demo database.
+origin-scoped, so edits remain local to each app's demo database. The suite App
+Switcher links to each app's `/demo?keep=1` entry, which reuses an existing
+seeded demo in that origin instead of reseeding, so switching apps keeps the
+session's edits.
 
 Shared personal settings and marquee selection hooks live in `@hosanna/ui`;
 ChordPro preview settings and pitch overlays live in `@hosanna/print`. Planning

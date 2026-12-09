@@ -165,12 +165,15 @@ describe("createAnalyticsClient", () => {
 });
 
 describe("Event Catalogs", () => {
-  it("contains the full Studio 49-event catalog", () => {
-    assert.equal(STUDIO_EVENT_NAMES.length, 49);
+  it("contains the full Studio 52-event catalog", () => {
+    assert.equal(STUDIO_EVENT_NAMES.length, 52);
     assert.deepEqual(POSTHOG_EVENT_NAMES, STUDIO_EVENT_NAMES);
 
     const set = new Set(STUDIO_EVENT_NAMES);
-    assert.equal(set.size, 49);
+    assert.equal(set.size, 52);
+    assert.ok(set.has("explorer_open_mode_changed"));
+    assert.ok(set.has("song_opened"));
+    assert.ok(set.has("collection_opened"));
     for (const name of STUDIO_EVENT_NAMES) {
       assert.match(name, /^[a-z0-9]+(_[a-z0-9]+)*$/);
     }

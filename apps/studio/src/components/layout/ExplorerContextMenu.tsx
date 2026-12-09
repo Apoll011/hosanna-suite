@@ -49,6 +49,7 @@ export interface ExplorerContextMenuProps {
   onRefreshView: () => void;
   onClearSelection: () => void;
   onSelectFolder: (id: string) => void;
+  onOpenSong?: (id: string) => void;
   onCustomizeFolder?: (folder: Folder) => void;
   onRenameFolder: (folder: Folder) => void;
   onMoveFolder: (folder: Folder) => void;
@@ -88,6 +89,7 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
   onRefreshView,
   onClearSelection,
   onSelectFolder,
+  onOpenSong,
   onCustomizeFolder,
   onRenameFolder,
   onMoveFolder,
@@ -415,7 +417,12 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             <>
               <button
                 onClick={() => {
-                  navigate(`${slugPrefix}/songs/${(contextMenu.item as Song).id}`);
+                  const songId = (contextMenu.item as Song).id;
+                  if (onOpenSong) {
+                    onOpenSong(songId);
+                  } else {
+                    navigate(`${slugPrefix}/songs/${songId}`);
+                  }
                   onClose();
                 }}
                 className={MENU_ITEM}

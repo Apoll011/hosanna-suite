@@ -687,6 +687,7 @@ export function OnboardingPage() {
             value={orgName}
             onChange={(e) => setOrgName(e.target.value)}
             required
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
             autoFocus
           />
           <GoogleTextField

@@ -38,6 +38,7 @@ test("Planning route preloader recognizes its main page destinations", () => {
   assert.equal(planningPreloadRoute("/org/analytics?tab=setlist"), "analytics");
   assert.equal(planningPreloadRoute("/org/trash?from=services"), "trash");
   assert.equal(planningPreloadRoute("/org/settings"), "settings");
+  assert.equal(planningPreloadRoute("/org/assignments"), null);
   assert.equal(planningPreloadRoute("/org/folders"), null);
 });
 
@@ -151,8 +152,7 @@ test("Planning event detail breadcrumbs retain Events as the parent", () => {
 });
 
 test("Planning route preloader registers all routes for idle prefetch", () => {
-  assert.equal(prefetchQueue.length, 11);
-  assert.equal(isRoutePreloaded("/org/assignments"), false);
+  assert.equal(prefetchQueue.length, 10);
   assert.equal(isRoutePreloaded("/org/calendar"), false);
   assert.equal(isRoutePreloaded("/org/unknown"), false);
 });

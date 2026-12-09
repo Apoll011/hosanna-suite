@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Button } from "@hosanna/ui";
-import type { SongScoreLayout } from "@/src/lib/studioSettings";
+import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusic, MoreVertical } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
+import { SelectionCheckbox } from "./SelectionCheckbox";
 import { SongScoreVisualizer } from "./SongScoreVisualizer";
 
 export interface FolderTableRowProps {
   folder: Folder;
   isSelected: boolean;
+  hasAnySelection?: boolean;
+  openBehavior?: ExplorerOpenBehavior;
   isSearchingOrFiltering?: boolean;
   isDropTarget?: boolean;
   isDropDisabled?: boolean;
@@ -21,7 +24,8 @@ export interface FolderTableRowProps {
   averageScore?: number | null;
   songScoreLayout?: SongScoreLayout;
   onClick: (e: React.MouseEvent) => void;
-  onDoubleClick: (e: React.MouseEvent) => void;
+  onOpen: () => void;
+  onToggleSelect: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onContextMenu: (e: React.MouseEvent) => void;
   onDragStart?: (e: React.DragEvent) => void;
   onDragEnd?: () => void;
@@ -34,6 +38,8 @@ export const FolderTableRow: React.FC<FolderTableRowProps> = React.memo(
   ({
     folder,
     isSelected,
+    hasAnySelection = false,
+    openBehavior = "single",
     isSearchingOrFiltering,
     isDropTarget,
     isDropDisabled,
@@ -44,7 +50,8 @@ export const FolderTableRow: React.FC<FolderTableRowProps> = React.memo(
     averageScore = null,
     songScoreLayout = "ring",
     onClick,
-    onDoubleClick,
+    onOpen,
+    onToggleSelect,
     onContextMenu,
     onDragStart,
     onDragEnd,
@@ -65,7 +72,7 @@ export const FolderTableRow: React.FC<FolderTableRowProps> = React.memo(
         onClick={onClick}
         onDoubleClick={(e) => {
           e.stopPropagation();
-          onDoubleClick(e);
+          if (openBehavior === "double") onOpen();
         }}
         onContextMenu={onContextMenu}
         onDragStart={onDragStart}
@@ -81,17 +88,37 @@ export const FolderTableRow: React.FC<FolderTableRowProps> = React.memo(
               : "hover:bg-m3-hover/50 text-m3-text"
         } ${showDisabledDuringDrag ? "opacity-40 cursor-not-allowed" : ""}`}
       >
+        <td className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-3 pl-4 pr-1 w-11"}>
+          <SelectionCheckbox
+            checked={isSelected}
+            hasAnySelection={hasAnySelection}
+            openBehavior={openBehavior}
+            compact={isCompact}
+            label={t("explorer.selectItem", { name: folder.name })}
+            onToggle={onToggleSelect}
+          />
+        </td>
         <td className={`${cellPadding} max-w-xs sm:max-w-md`}>
           {(() => {
             const IconComponent = getFolderIconComponent(folder.icon);
             const colorStyle = getFolderColorStyle(folder.color);
             return (
-              <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onOpen();
+                  }
+                }}
+                className="flex items-center gap-3 min-w-0 w-full text-left cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+              >
                 <IconComponent
                   className={`${isCompact ? "w-4 h-4" : "w-5 h-5"} ${colorStyle.textClass} opacity-90 shrink-0`}
                 />
                 <span className="truncate font-medium">{folder.name}</span>
-              </div>
+              </button>
             );
           })()}
         </td>
@@ -134,8 +161,9 @@ export const FolderTableRow: React.FC<FolderTableRowProps> = React.memo(
               variant="ghost"
               onClick={(e) => {
                 e.stopPropagation();
-                onDoubleClick(e);
+                onOpen();
               }}
+              onDoubleClick={(e) => e.stopPropagation()}
             >
               {t("explorer.open")}
             </Button>
@@ -147,6 +175,7 @@ export const FolderTableRow: React.FC<FolderTableRowProps> = React.memo(
                 e.stopPropagation();
                 onContextMenu(e);
               }}
+              onDoubleClick={(e) => e.stopPropagation()}
               title={t("explorer.moreOptions")}
               aria-label={t("explorer.moreOptions")}
             >
@@ -163,6 +192,8 @@ FolderTableRow.displayName = "FolderTableRow";
 export interface SongTableRowProps {
   song: Song;
   isSelected: boolean;
+  hasAnySelection?: boolean;
+  openBehavior?: ExplorerOpenBehavior;
   isSearchingOrFiltering?: boolean;
   getFolderPathString?: (folderId: string | null | undefined) => string;
   density?: "comfortable" | "compact";
@@ -171,7 +202,8 @@ export interface SongTableRowProps {
   /** Which layout to use for the score visualizer */
   songScoreLayout?: SongScoreLayout;
   onClick: (e: React.MouseEvent) => void;
-  onDoubleClick: (e: React.MouseEvent) => void;
+  onOpen: () => void;
+  onToggleSelect: (e: React.MouseEvent<HTMLButtonElement>) => void;
   onContextMenu: (e: React.MouseEvent) => void;
   onDragStart?: (e: React.DragEvent) => void;
   onDragEnd?: () => void;
@@ -181,13 +213,16 @@ export const SongTableRow: React.FC<SongTableRowProps> = React.memo(
   ({
     song,
     isSelected,
+    hasAnySelection = false,
+    openBehavior = "single",
     isSearchingOrFiltering,
     getFolderPathString,
     density = "comfortable",
     showSongScore = false,
     songScoreLayout = "ring",
     onClick,
-    onDoubleClick,
+    onOpen,
+    onToggleSelect,
     onContextMenu,
     onDragStart,
     onDragEnd,
@@ -206,7 +241,7 @@ export const SongTableRow: React.FC<SongTableRowProps> = React.memo(
         onClick={onClick}
         onDoubleClick={(e) => {
           e.stopPropagation();
-          onDoubleClick(e);
+          if (openBehavior === "double") onOpen();
         }}
         onContextMenu={onContextMenu}
         onDragStart={onDragStart}
@@ -217,13 +252,33 @@ export const SongTableRow: React.FC<SongTableRowProps> = React.memo(
             : "hover:bg-m3-hover/50 text-m3-text"
         }`}
       >
+        <td className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-3 pl-4 pr-1 w-11"}>
+          <SelectionCheckbox
+            checked={isSelected}
+            hasAnySelection={hasAnySelection}
+            openBehavior={openBehavior}
+            compact={isCompact}
+            label={t("explorer.selectItem", { name: song.title })}
+            onToggle={onToggleSelect}
+          />
+        </td>
         <td className={`${cellPadding} max-w-xs sm:max-w-md`}>
-          <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                e.preventDefault();
+                e.stopPropagation();
+                onOpen();
+              }
+            }}
+            className="flex items-center gap-3 min-w-0 w-full text-left cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          >
             <FileMusic
               className={`${isCompact ? "w-4 h-4" : "w-5 h-5"} text-m3-primary opacity-80 shrink-0`}
             />
             <span className="truncate font-medium">{song.title}</span>
-          </div>
+          </button>
         </td>
         <td className={`${cellPadding} text-m3-secondary opacity-70`}>{t("explorer.cifra")}</td>
         {isSearchingOrFiltering && getFolderPathString && (
@@ -264,10 +319,11 @@ export const SongTableRow: React.FC<SongTableRowProps> = React.memo(
               variant="ghost"
               onClick={(e) => {
                 e.stopPropagation();
-                onDoubleClick(e);
+                onOpen();
               }}
+              onDoubleClick={(e) => e.stopPropagation()}
             >
-              {t("explorer.edit")}
+              {openBehavior === "double" ? t("explorer.open") : t("explorer.edit")}
             </Button>
             <Button
               type="button"
@@ -277,6 +333,7 @@ export const SongTableRow: React.FC<SongTableRowProps> = React.memo(
                 e.stopPropagation();
                 onContextMenu(e);
               }}
+              onDoubleClick={(e) => e.stopPropagation()}
               title={t("explorer.moreOptions")}
               aria-label={t("explorer.moreOptions")}
             >

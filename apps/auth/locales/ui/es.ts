@@ -1219,6 +1219,7 @@ export const es: typeof pt = {
         ariaLabel: "Secciones del calendario",
         schedule: "Agenda",
         availability: "Disponibilidad",
+        subscription: "Suscribirse",
       },
       detail: {
         title: "Detalles del evento",
@@ -1230,6 +1231,74 @@ export const es: typeof pt = {
         responsibilities: "Tus responsabilidades",
         roleFallback: "Responsabilidad asignada",
         noResponsibilities: "Sin responsabilidades asignadas.",
+      },
+      subscription: {
+        loading: "Cargando tu suscripción…",
+        loadError: "No se pudo cargar tu suscripción de calendario.",
+        retry: "Intentar de nuevo",
+        emptyTitle: "Ten tu agenda en tu propio calendario",
+        emptyBody:
+          "Crea un enlace privado y añade tu agenda de Hosanna a Google Calendar, Apple Calendar, Outlook o cualquier aplicación compatible con suscripciones de calendario.",
+        emptyHint:
+          "El enlace es personal y secreto. Cualquier persona que lo tenga puede leer tu agenda de Hosanna.",
+        generate: "Generar enlace de suscripción",
+        generated: "Enlace de suscripción creado.",
+        generateError: "No se pudo crear tu enlace de suscripción. Inténtalo de nuevo.",
+        yourLink: "Tu enlace de suscripción",
+        yourLinkHint:
+          "Añade este enlace a tu aplicación de calendario una vez. Sigue funcionando mientras la suscripción esté activa.",
+        active: "Activa",
+        maskedHint:
+          "El enlace está oculto para que el token no quede expuesto en pantalla de forma predeterminada.",
+        reveal: "Mostrar enlace",
+        hide: "Ocultar enlace",
+        copy: "Copiar enlace",
+        copiedAction: "Copiado",
+        copied: "Enlace copiado.",
+        copyError: "No se pudo copiar el enlace. Selecciónalo y cópialo manualmente.",
+        rotate: "Generar enlace nuevo",
+        rotateTitle: "¿Generar un enlace de suscripción nuevo?",
+        rotateBody:
+          "El enlace actual deja de funcionar inmediatamente. Las aplicaciones de calendario que aún lo usen dejarán de actualizarse hasta que añadas el nuevo enlace.",
+        rotateConfirm: "Generar enlace nuevo",
+        rotateError: "No se pudo generar un enlace nuevo. Inténtalo de nuevo.",
+        rotated: "Enlace nuevo generado. El enlace anterior ya no funciona.",
+        revoke: "Desactivar suscripción",
+        revokeTitle: "¿Desactivar la suscripción de calendario?",
+        revokeBody:
+          "El enlace actual deja de funcionar inmediatamente. Puedes crear un enlace nuevo más adelante, pero este no se puede restaurar.",
+        revokeConfirm: "Desactivar",
+        revokeError: "No se pudo desactivar la suscripción. Inténtalo de nuevo.",
+        revoked: "Suscripción de calendario desactivada.",
+        secretWarning:
+          "Trata este enlace como una contraseña. No lo compartas, no lo publiques y no lo añadas a calendarios de equipo compartidos.",
+        cancel: "Cancelar",
+        instructionsTitle: "Cómo suscribirse",
+        instructionsIntro:
+          "Suscríbete desde tu aplicación de calendario en lugar de importar un archivo. La aplicación consultará los cambios de Hosanna según su propio horario.",
+        step1: "Copia tu enlace de suscripción de arriba.",
+        step2:
+          "Abre tu aplicación de calendario y busca la opción para añadir un calendario por URL.",
+        step3:
+          "Pega el enlace de Hosanna y confirma. Hosanna aparecerá como un calendario separado.",
+        step4:
+          "Deja que la aplicación se actualice automáticamente. Normalmente puedes elegir la frecuencia.",
+        googleTitle: "Google Calendar",
+        googleSteps:
+          "Abre Otros calendarios, elige Desde URL, pega el enlace y selecciona Añadir calendario. Google actualiza los calendarios suscritos según su propio horario.",
+        appleTitle: "Apple Calendar",
+        appleSteps:
+          "En Mac, elige Archivo > Nueva suscripción de calendario. En iPhone o iPad, abre Ajustes > Apps > Calendario > Cuentas > Añadir cuenta > Otra > Añadir calendario suscrito.",
+        outlookTitle: "Outlook",
+        outlookSteps:
+          "En Outlook en la web, elige Añadir calendario > Suscribirse desde la web, pega el enlace y selecciona Importar.",
+        differenceTitle: "¿Suscripción o importación?",
+        differenceBody:
+          "Una suscripción permanece conectada y puede recibir cambios. Importar un archivo .ics crea una copia única que no se actualiza automáticamente.",
+        refreshNote:
+          "Hosanna no puede forzar una actualización. Las aplicaciones de calendario externas deciden cuándo actualizar, a menudo cada pocas horas.",
+        multiOrgNote:
+          "Este enlace incluye los eventos de todos los espacios de Hosanna a los que perteneces.",
       },
     },
     signOut: "Cerrar sesión",

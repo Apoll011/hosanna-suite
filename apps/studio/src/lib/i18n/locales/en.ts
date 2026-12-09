@@ -158,6 +158,19 @@ export const en: typeof pt = {
       showFolderTree: "Show Hierarchical Folder Tree",
       showFolderTreeDesc:
         "Displays the complete structure of folders and subfolders in the left sidebar.",
+      openBehaviorTitle: "Opening Library Items",
+      openBehaviorDesc:
+        "Choose how clicks open songs, folders, and collections across Drive, Library, and Collections.",
+      openBehaviorOptions: {
+        single: "Single click",
+        singleDesc:
+          "Click an item to open it immediately. Select items using checkboxes, Ctrl/Shift-click, or the context menu.",
+        double: "Double click",
+        doubleDesc: "Click once to select items and double-click to open them.",
+      },
+      showCardCheckbox: "Show selection checkboxes on cards",
+      showCardCheckboxDesc:
+        "Adds checkboxes to item cards while double-click is your open action. Hidden by default.",
       studioTitle: "Music Studio Preferences",
       studioDesc: "Default chord and lyrics display settings for this browser.",
       onDevice: "On This Device",
@@ -184,6 +197,10 @@ export const en: typeof pt = {
     toast: {
       folderTreeVisible: "Folder tree visible in sidebar.",
       folderTreeHidden: "Folder tree hidden.",
+      openBehaviorSingle: "Library items now open with a single click.",
+      openBehaviorDouble: "Library items now open with a double click.",
+      checkboxVisible: "Selection checkboxes visible on cards.",
+      checkboxHidden: "Selection checkboxes hidden on cards.",
       chordsVisible: "Chords enabled by default in songs.",
       chordsHidden: "Lyrics only visible by default.",
       orgSaved: "Organization settings saved successfully!",
@@ -306,7 +323,7 @@ export const en: typeof pt = {
         open: {
           title: "Open a song",
           description:
-            "Go to Library, then open the song you created (double-click a row). You can also double-click it in Drive.",
+            "Go to Library, then open the song you created from a row. You can also open it in Drive.",
         },
       },
       chordpro: {
@@ -349,13 +366,13 @@ export const en: typeof pt = {
           description: "Now go back to Drive, we’ll use the same shortcuts as a file explorer.",
         },
         selection: {
-          title: "Select like a file explorer",
+          title: "Select items",
           description:
-            "Click an item to select it. Ctrl+click (⌘ on Mac) adds more; Shift+click selects a range. You can also drag on empty space in Drive to draw a marquee over multiple items. Try selecting something.",
+            "Use checkboxes, Ctrl+click (⌘ on Mac), or Shift+click to select items. You can also drag on empty space in Drive to draw a marquee over multiple items. Try selecting something.",
         },
         openFolder: {
           title: "Open a folder",
-          description: "Double-click a folder (or select it and press Enter) to open it.",
+          description: "Open a folder (click, double-click, or press Enter) to enter it.",
         },
         selectAll: {
           title: "Select all",
@@ -668,6 +685,7 @@ export const en: typeof pt = {
     },
   },
   explorer: {
+    selectItem: "Select {name}",
     contextMenu: {
       rootDirectory: "Root Directory",
       options: "Options",

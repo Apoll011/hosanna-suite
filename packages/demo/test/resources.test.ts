@@ -11,12 +11,15 @@ import {
 
 test("planning seeds only the resources it reads", () => {
   assert.deepEqual(resolveDemoResources("planning"), [
+    "folders",
     "songs",
     "services",
     "agendaEvents",
     "responsibilityDefinitions",
+    "availabilityBlockouts",
   ]);
-  assert.ok(!resolveDemoResources("planning").includes("folders"));
+  assert.ok(resolveDemoResources("planning").includes("folders"));
+  assert.ok(resolveDemoResources("planning").includes("availabilityBlockouts"));
   assert.ok(!resolveDemoResources("planning").includes("collections"));
 });
 
@@ -29,11 +32,12 @@ test("studio seeds only the library resources it reads", () => {
 test("resource resolution deduplicates extras and exposes landing paths", () => {
   const extra: DemoResource[] = ["songs", "folders"];
   assert.deepEqual(resolveDemoResources("planning", extra), [
+    "folders",
     "songs",
     "services",
     "agendaEvents",
     "responsibilityDefinitions",
-    "folders",
+    "availabilityBlockouts",
   ]);
   assert.equal(getDemoAppConfig("planning").landingPath, "calendar");
   assert.equal(getDemoAppConfig("studio").landingPath, "folders");

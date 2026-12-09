@@ -3,6 +3,7 @@
 
 import { AccountCenter } from "@/components/account/AccountCenter";
 import { AvailabilitySection } from "@/components/account/AvailabilitySection";
+import { CalendarSubscriptionSection } from "@/components/account/CalendarSubscriptionSection";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { readOrgGeneral } from "@/lib/organization/ui";
 import {
@@ -27,6 +28,7 @@ import {
   CalendarOff,
   CalendarX2,
   Clock,
+  Link2,
   MapPin,
   RefreshCw,
   ShieldAlert,
@@ -35,7 +37,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-type CalendarTab = "schedule" | "availability";
+type CalendarTab = "schedule" | "availability" | "subscription";
 
 const CALENDAR_VIEWS: TCalendarView[] = ["month", "week", "agenda"];
 
@@ -276,6 +278,11 @@ export function PersonalCalendarPage() {
             label: t("account.calendar.tabs.availability"),
             icon: <CalendarOff className="h-4 w-4" />,
           },
+          {
+            id: "subscription",
+            label: t("account.calendar.tabs.subscription"),
+            icon: <Link2 className="h-4 w-4" />,
+          },
         ]}
         className="mb-6"
       />
@@ -284,6 +291,8 @@ export function PersonalCalendarPage() {
         <div className="pb-8">
           <AvailabilitySection onToast={showToast} />
         </div>
+      ) : tab === "subscription" ? (
+        <CalendarSubscriptionSection onToast={showToast} />
       ) : (
         <div className="space-y-3 pb-8">
           <p className="text-caption">

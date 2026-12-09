@@ -1196,6 +1196,7 @@ export const en: typeof pt = {
         ariaLabel: "Calendar sections",
         schedule: "Schedule",
         availability: "Availability",
+        subscription: "Subscribe",
       },
       detail: {
         title: "Event details",
@@ -1207,6 +1208,71 @@ export const en: typeof pt = {
         responsibilities: "Your responsibilities",
         roleFallback: "Assigned responsibility",
         noResponsibilities: "No responsibilities assigned.",
+      },
+      subscription: {
+        loading: "Loading your subscription…",
+        loadError: "Could not load your calendar subscription.",
+        retry: "Try again",
+        emptyTitle: "Keep your schedule in your own calendar",
+        emptyBody:
+          "Create a private link and add your Hosanna schedule to Google Calendar, Apple Calendar, Outlook, or any app that supports calendar subscriptions.",
+        emptyHint:
+          "The link is personal and secret. Anyone who has it can read your Hosanna schedule.",
+        generate: "Generate subscription link",
+        generated: "Subscription link created.",
+        generateError: "Could not create your subscription link. Please try again.",
+        yourLink: "Your subscription link",
+        yourLinkHint:
+          "Add this link to your calendar app once. It keeps working while the subscription is active.",
+        active: "Active",
+        maskedHint: "The link is hidden so the token is not exposed on screen by default.",
+        reveal: "Reveal link",
+        hide: "Hide link",
+        copy: "Copy link",
+        copiedAction: "Copied",
+        copied: "Link copied.",
+        copyError: "Could not copy the link. Select it and copy it manually.",
+        rotate: "Generate new link",
+        rotateTitle: "Generate a new subscription link?",
+        rotateBody:
+          "The current link stops working immediately. Calendar apps that still use it will stop updating until you add the new link there.",
+        rotateConfirm: "Generate new link",
+        rotateError: "Could not generate a new link. Please try again.",
+        rotated: "New link generated. The previous link no longer works.",
+        revoke: "Disable subscription",
+        revokeTitle: "Disable calendar subscription?",
+        revokeBody:
+          "The current link stops working immediately. You can create a new link later, but this one cannot be restored.",
+        revokeConfirm: "Disable",
+        revokeError: "Could not disable the subscription. Please try again.",
+        revoked: "Calendar subscription disabled.",
+        secretWarning:
+          "Treat this link like a password. Do not share it, post it, or add it to shared team calendars.",
+        cancel: "Cancel",
+        instructionsTitle: "How to subscribe",
+        instructionsIntro:
+          "Subscribe from your calendar app instead of importing a file. The app then checks Hosanna for changes on its own schedule.",
+        step1: "Copy your subscription link above.",
+        step2: "Open your calendar app and find the option to add a calendar by URL.",
+        step3: "Paste the Hosanna link and confirm. Hosanna appears as a separate calendar.",
+        step4:
+          "Leave the app to refresh automatically. You can usually choose the refresh frequency.",
+        googleTitle: "Google Calendar",
+        googleSteps:
+          "Open Other calendars, choose From URL, paste the link, then select Add calendar. Google refreshes subscribed calendars on its own schedule.",
+        appleTitle: "Apple Calendar",
+        appleSteps:
+          "On Mac, choose File > New Calendar Subscription. On iPhone or iPad, open Settings > Apps > Calendar > Accounts > Add Account > Other > Add Subscribed Calendar.",
+        outlookTitle: "Outlook",
+        outlookSteps:
+          "In Outlook on the web, choose Add calendar > Subscribe from web, paste the link, then select Import.",
+        differenceTitle: "Subscription or import?",
+        differenceBody:
+          "A subscription stays connected and can receive changes. Importing an .ics file creates a one-time copy that does not update automatically.",
+        refreshNote:
+          "Hosanna cannot force an update. External calendar apps choose when to refresh, often every few hours.",
+        multiOrgNote:
+          "This link includes the events from every Hosanna workspace where you are a member.",
       },
     },
     assignmentPreference: {

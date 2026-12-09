@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { beforeEach, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import { prisma } from "../../src/database/prisma.js";
 import { FolderService } from "../../src/services/folder.service.js";
 import { ServiceService } from "../../src/services/service.service.js";

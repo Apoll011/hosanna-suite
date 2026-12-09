@@ -48,7 +48,7 @@ describe("workspace health", () => {
     }
   });
 
-  it("packages with a test script ship at least one *.test.ts", () => {
+  it("packages with a test script ship at least one test file", () => {
     const workspaces = ["apps", "packages"];
     const missing = [];
 
@@ -61,9 +61,10 @@ describe("workspace health", () => {
         const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
         if (!pkg.scripts?.test) continue;
         const testDir = join(groupDir, name, "test");
+        const testFilePattern = /\.test\.(?:[cm]?[jt]s)$/;
         const hasTests =
           existsSync(testDir) &&
-          readdirSync(testDir, { recursive: true }).some((f) => String(f).endsWith(".test.ts"));
+          readdirSync(testDir, { recursive: true }).some((f) => testFilePattern.test(String(f)));
         if (!hasTests) missing.push(pkg.name ?? `${group}/${name}`);
       }
     }

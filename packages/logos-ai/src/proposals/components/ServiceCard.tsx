@@ -7,15 +7,18 @@
  */
 
 import { Button } from "@hosanna/ui";
-import { CalendarDays, Check, CircleSlash, ExternalLink, X } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, CircleSlash, ExternalLink, X } from "lucide-react";
 import React, { memo, useMemo, useState } from "react";
 import { useLogosHost, useLogosI18n } from "../../host";
 import { useCatalogService } from "../../host/catalog";
 import { hasCapability, planningAppId } from "../../host/capabilities";
 import { useProposalActions } from "../actions";
+import { computeServiceProposalDiff } from "../serviceDiff";
 import { useServiceProposal, useServiceProposalStatus, type ServiceProposal } from "../store";
 import { useOpenEditorKey } from "../hooks/useOpenEditorKey";
 import type { LogosServiceElement } from "../../host/types";
+import { AiServiceProposalReview } from "./ServiceReview";
+import { ServiceProposalCounts, ServiceProposalDiffList } from "./ServiceProposalDiffList";
 
 export type AiServiceProposalPayload = {
   id: string;
@@ -41,6 +44,7 @@ export const AiServiceProposalCard: React.FC<{ proposal: AiServiceProposalPayloa
     const { applyService, decline, openInEditor } = useProposalActions();
     const [busy, setBusy] = useState(false);
     const [applyError, setApplyError] = useState<string | null>(null);
+    const [review, setReview] = useState<ServiceProposal | null>(null);
 
     const inEditor = openKey === `service:${proposal.id}`;
     const title = proposal.name || service?.name || t("ai.chat.proposals.untitled");
@@ -57,6 +61,19 @@ export const AiServiceProposalCard: React.FC<{ proposal: AiServiceProposalPayloa
       const songs = proposal.elements.filter((el) => el.type === "song").length;
       return { count, songs };
     }, [proposal.elements]);
+
+    const diff = useMemo(
+      () =>
+        computeServiceProposalDiff({
+          current: service?.elements ?? [],
+          proposed: proposal.elements,
+          currentName: service?.name,
+          proposedName: proposal.name,
+          currentNotes: service?.notes,
+          proposedNotes: proposal.notes,
+        }),
+      [service, proposal.elements, proposal.name, proposal.notes],
+    );
 
     const accept = async () => {
       if (!live) return;
@@ -90,21 +107,21 @@ export const AiServiceProposalCard: React.FC<{ proposal: AiServiceProposalPayloa
             };
 
     return (
-      <div className="logos-msg-in mt-1.5 rounded-lg border border-m3-primary/30 bg-m3-card overflow-hidden">
-        <div className="flex items-center gap-2 px-2.5 py-1.5 border-b border-m3-border/70">
-          <CalendarDays className="w-3.5 h-3.5 text-m3-primary shrink-0" />
+      <div className="logos-msg-in mt-1.5 overflow-hidden rounded-lg border border-m3-primary/30 bg-m3-card">
+        <div className="flex items-center gap-2 border-b border-m3-border/70 px-2.5 py-1.5">
+          <CalendarDays className="h-3.5 w-3.5 shrink-0 text-m3-primary" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="m-0 text-xs font-semibold text-m3-text truncate">{title}</p>
-            <p className="m-0 text-[10.5px] text-m3-secondary truncate">
+            <p className="m-0 truncate text-xs font-semibold text-m3-text">{title}</p>
+            <p className="m-0 truncate text-[10.5px] text-m3-secondary">
               {tc("ai.chat.proposals.serviceElements", summary.count)}
               {summary.songs > 0 ? ` · ${tc("ai.chat.proposals.serviceSongs", summary.songs)}` : ""}
             </p>
           </div>
           {status !== "pending" && (
             <span
-              className={`inline-flex items-center gap-1 text-[11px] font-medium shrink-0 ${statusLine.tone}`}
+              className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-medium ${statusLine.tone}`}
             >
-              <statusLine.icon className="w-3.5 h-3.5" />
+              <statusLine.icon className="h-3.5 w-3.5" aria-hidden="true" />
               {statusLine.text}
             </span>
           )}
@@ -125,40 +142,47 @@ export const AiServiceProposalCard: React.FC<{ proposal: AiServiceProposalPayloa
                 {t("ai.chat.proposals.serviceGone")}
               </p>
             ) : (
-              <ul className="m-0 px-3 py-2 list-none space-y-0.5 max-h-36 overflow-y-auto">
-                {proposal.elements.slice(0, 12).map((el, i) => (
-                  <li
-                    key={el.id || `${el.type}-${i}`}
-                    className="text-[11px] text-m3-text truncate"
-                  >
-                    <span className="text-m3-secondary">{el.type}</span>
-                    {" · "}
-                    {el.title || t("ai.chat.proposals.untitled")}
-                  </li>
-                ))}
-                {proposal.elements.length > 12 ? (
-                  <li className="text-[10.5px] text-m3-secondary">
-                    {t("ai.chat.proposals.moreItems", {
-                      count: proposal.elements.length - 12,
-                    })}
-                  </li>
-                ) : null}
-              </ul>
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-m3-border/60 px-3 py-1.5">
+                  <ServiceProposalCounts diff={diff} />
+                  {live && (
+                    <button
+                      type="button"
+                      onClick={() => setReview(live)}
+                      className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-[10.5px] font-medium text-m3-primary hover:bg-m3-primary/10"
+                    >
+                      {t("ai.chat.proposals.serviceCardReview")}
+                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <div className="custom-scrollbar max-h-56 overflow-y-auto overscroll-contain">
+                  <ServiceProposalDiffList
+                    diff={diff}
+                    songTitleForId={(id) =>
+                      [...(service.elements ?? []), ...proposal.elements].find(
+                        (element) => element.songId === id,
+                      )?.title
+                    }
+                    showUnchanged={false}
+                  />
+                </div>
+              </>
             )}
 
             {applyError ? (
               <p className="m-0 px-3 pb-1 text-[11px] text-m3-danger">{applyError}</p>
             ) : null}
 
-            <div className="flex items-center gap-1.5 px-2 py-1.5 border-t border-m3-border/70 bg-m3-sidebar/40">
+            <div className="flex items-center gap-1.5 border-t border-m3-border/70 bg-m3-sidebar/40 px-2 py-1.5">
               {live && !inEditor && (
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1 text-[11px] text-m3-secondary hover:text-m3-text px-1.5 py-1 rounded-sm hover:bg-m3-hover"
+                  className="inline-flex items-center gap-1 rounded-sm px-1.5 py-1 text-[11px] text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
                   onClick={() => openInEditor(live)}
                   title={openLabel}
                 >
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   {openLabel}
                 </button>
               )}
@@ -167,7 +191,7 @@ export const AiServiceProposalCard: React.FC<{ proposal: AiServiceProposalPayloa
                 <Button
                   variant="outline"
                   size="sm"
-                  icon={<X className="w-3.5 h-3.5" />}
+                  icon={<X className="h-3.5 w-3.5" />}
                   disabled={busy}
                   onClick={() => decline(live)}
                 >
@@ -178,7 +202,7 @@ export const AiServiceProposalCard: React.FC<{ proposal: AiServiceProposalPayloa
                 <Button
                   variant="primary"
                   size="sm"
-                  icon={<Check className="w-3.5 h-3.5" />}
+                  icon={<Check className="h-3.5 w-3.5" />}
                   disabled={busy || !service}
                   onClick={() => void accept()}
                 >
@@ -188,6 +212,8 @@ export const AiServiceProposalCard: React.FC<{ proposal: AiServiceProposalPayloa
             </div>
           </>
         )}
+
+        {review && <AiServiceProposalReview proposal={review} onClose={() => setReview(null)} />}
       </div>
     );
   },

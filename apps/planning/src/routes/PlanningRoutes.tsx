@@ -9,7 +9,6 @@ import { PlanningLayout } from "../layouts/PlanningLayout";
 import { planningHomePath } from "./routePaths";
 import {
   AnalyticsPage,
-  AssignmentRequestsPage,
   AvailabilityPage,
   CalendarPage,
   EventDetailPage,
@@ -161,6 +160,10 @@ export function PlanningRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/:slug" element={<OrganizationGuard />}>
+              <Route
+                path="assignments"
+                element={<ExternalAuthRedirect path="/account/assignment-requests" />}
+              />
               <Route element={<PlanningLayout />}>
                 <Route index element={<Navigate to="home" replace />} />
                 <Route
@@ -209,14 +212,6 @@ export function PlanningRoutes() {
                   element={
                     <ErrorBoundary FallbackComponent={RouteErrorFallback}>
                       <ServiceDetailPage />
-                    </ErrorBoundary>
-                  }
-                />
-                <Route
-                  path="assignments"
-                  element={
-                    <ErrorBoundary FallbackComponent={RouteErrorFallback}>
-                      <AssignmentRequestsPage />
                     </ErrorBoundary>
                   }
                 />

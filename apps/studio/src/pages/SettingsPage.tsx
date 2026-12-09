@@ -4,6 +4,7 @@
  */
 
 import { navigateToAuthAccount } from "@/src/lib/authAccountHandoff";
+import { useSync } from "@/src/contexts/SyncContext";
 import { useI18n } from "@/src/lib/i18n";
 import { PageHeader, Tabs, useOnline } from "@hosanna/ui";
 
@@ -41,6 +42,7 @@ const MOVED_TO_AUTH: Record<string, string> = {
 
 export const SettingsPage: React.FC = () => {
   const { t } = useI18n();
+  const { showToast } = useSync();
   const isOnline = useOnline();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -153,7 +155,7 @@ export const SettingsPage: React.FC = () => {
         />
 
         <div className="pt-2 pb-12">
-          <AppearanceTab active={activeTab === "app"} />
+          <AppearanceTab active={activeTab === "app"} showToast={showToast} />
           <FeaturesTab active={activeTab === "features"} />
           <AboutTab active={activeTab === "about"} />
         </div>

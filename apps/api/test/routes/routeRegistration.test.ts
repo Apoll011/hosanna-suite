@@ -4,10 +4,6 @@ import { describe, it } from "node:test";
 import type { Router } from "express";
 import { apiRouter } from "../../src/routes/index.js";
 
-const routers: Record<string, Router> = {
-  index: apiRouter,
-};
-
 describe("route registration", () => {
   it("mounts every router with at least one handler", async () => {
     const modules = await Promise.all([

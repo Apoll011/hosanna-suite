@@ -708,13 +708,12 @@ the operation idempotent across repeated pushes and retries.
 - Aggregate status: any declined member makes the responsibility `declined`;
   every member accepted makes it `accepted`; otherwise `pending`.
 
-Both apps render the same requests:
+Assignment requests are only rendered in the auth app:
 
 - **Auth** `/account/assignment-requests` (personal account nav) uses
   `apiFetch` with the active organization.
-- **Planning** `/:slug/assignments` (sidebar) uses the shared
-  `assignmentRequestsApi` client and triggers a replication sync after a
-  response so the local event document updates.
+- **Planning** has no assignment requests page. Legacy
+  `/:slug/assignments` links redirect to the auth app's personal page.
 
 ### Notifications
 

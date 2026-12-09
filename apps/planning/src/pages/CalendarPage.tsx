@@ -54,6 +54,8 @@ export function CalendarPage() {
     typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
   );
   const [calendarView, setCalendarView] = useState(planningSettings.calendarView);
+  const effectiveCalendarView =
+    isPhone && ["day", "week", "year"].includes(calendarView) ? "agenda" : calendarView;
   useEffect(() => {
     const media = window.matchMedia("(max-width: 639px)");
     const update = () => setIsPhone(media.matches);
@@ -61,9 +63,6 @@ export function CalendarPage() {
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  useEffect(() => {
-    if (isPhone && ["day", "week", "year"].includes(calendarView)) setCalendarView("agenda");
-  }, [calendarView, isPhone]);
   const defaultEventTypes = getDefaultEventTypes(t);
   const store = useAgenda();
   const eventTypes = resolveEventTypes(organizationSettings.agenda.eventTypes, defaultEventTypes, [
@@ -288,7 +287,7 @@ export function CalendarPage() {
           categories={store.categories}
           users={memberUsers}
           services={servicesQuery.data ?? []}
-          view={calendarView}
+          view={effectiveCalendarView}
           onViewChange={setCalendarView}
           views={isPhone ? ["month", "agenda"] : undefined}
           eventSelectionView={isPhone ? "agenda" : "day"}

@@ -3,7 +3,6 @@ export const PLANNING_PAGE_PATHS = {
   calendar: "calendar",
   events: "events",
   services: "services",
-  assignments: "assignments",
   availability: "availability",
   analytics: "analytics",
   trash: "trash",

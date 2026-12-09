@@ -4,6 +4,7 @@
  */
 
 import { getAuthAppUrl } from "@hosanna/auth/client";
+import { isDemoMode } from "@hosanna/demo";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n } from "@/src/lib/i18n";
 import { AppSwitcher } from "@hosanna/ui";
@@ -23,6 +24,7 @@ export const StudioAppSwitcher: React.FC = () => {
       appsUrl={appsUrl}
       homeHubUrl={`${authOrigin}/home`}
       currentAppId="music"
+      demoMode={isDemoMode()}
     />
   );
 };

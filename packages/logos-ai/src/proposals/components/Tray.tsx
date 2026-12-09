@@ -19,6 +19,7 @@ import {
 import React, { useCallback, useState } from "react";
 import { useOpenEditorKey } from "../hooks/useOpenEditorKey";
 import { AiProposalReview } from "./Review";
+import { AiServiceProposalReview } from "./ServiceReview";
 import { useProposalActions } from "../actions";
 import {
   aiProposals,
@@ -44,6 +45,7 @@ export const AiProposalTray: React.FC = () => {
   const { applySong, applyService, decline, openInEditor } = useProposalActions();
   const [expanded, setExpanded] = useState(true);
   const [reviewing, setReviewing] = useState<SongProposal | null>(null);
+  const [reviewingService, setReviewingService] = useState<ServiceProposal | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const openSongLabel = hasCapability(host.profile, "editor.songs")
@@ -195,16 +197,27 @@ export const AiProposalTray: React.FC = () => {
                   </>
                 )}
                 {p.kind === "service" && !inEditor && canUpdateService && (
-                  <button
-                    type="button"
-                    className={`${iconBtn} text-m3-success! hover:bg-m3-success/10!`}
-                    title={t("ai.chat.accept")}
-                    aria-label={t("ai.chat.accept")}
-                    disabled={busy !== null}
-                    onClick={() => void acceptService(p)}
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className={iconBtn}
+                      title={t("ai.chat.proposals.review")}
+                      aria-label={t("ai.chat.proposals.review")}
+                      onClick={() => setReviewingService(p)}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      className={`${iconBtn} text-m3-success! hover:bg-m3-success/10!`}
+                      title={t("ai.chat.accept")}
+                      aria-label={t("ai.chat.accept")}
+                      disabled={busy !== null}
+                      onClick={() => void acceptService(p)}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                    </button>
+                  </>
                 )}
                 {!inEditor && (
                   <button
@@ -234,6 +247,12 @@ export const AiProposalTray: React.FC = () => {
       )}
 
       {reviewing && <AiProposalReview proposal={reviewing} onClose={() => setReviewing(null)} />}
+      {reviewingService && (
+        <AiServiceProposalReview
+          proposal={reviewingService}
+          onClose={() => setReviewingService(null)}
+        />
+      )}
     </section>
   );
 };

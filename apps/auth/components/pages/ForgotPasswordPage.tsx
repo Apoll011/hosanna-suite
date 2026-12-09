@@ -127,6 +127,7 @@ export function ForgotPasswordPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
           autoFocus
         />
 

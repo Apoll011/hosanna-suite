@@ -329,6 +329,7 @@ export function OtpCodeInput({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           disabled={disabled}
+          // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
           autoFocus={autoFocus}
           aria-label={ariaLabel}
           className="absolute inset-0 z-10 w-full h-full opacity-0 border-0 cursor-text caret-transparent text-base disabled:cursor-not-allowed"

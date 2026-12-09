@@ -172,6 +172,29 @@ test.describe("Personal calendar", () => {
       }),
     );
 
+    let subscription: {
+      id: string;
+      url: string;
+      createdAt: string;
+      updatedAt: string;
+    } | null = null;
+
+    await page.route(/\/api\/calendar\/subscription(\?|$)/, (route) => {
+      if (route.request().method() === "POST") {
+        subscription = {
+          id: "sub-1",
+          url: "https://api.example.test/api/calendar/subscriptions/token-value.ics",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ subscription }),
+      });
+    });
+
     await page.goto("/account/calendar");
 
     await expect(page.getByRole("heading", { name: "My calendar" })).toBeVisible();
@@ -199,5 +222,17 @@ test.describe("Personal calendar", () => {
     await page.getByRole("tab", { name: "Availability" }).click();
     await expect(page.getByRole("heading", { name: "Availability", exact: true })).toBeVisible();
     await expect(page.getByText("No unavailable periods yet.")).toBeVisible();
+
+    await page.getByRole("tab", { name: "Subscribe" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Keep your schedule in your own calendar" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Generate subscription link" }).click();
+    await expect(
+      page.getByText("https://api.example.test/api/calendar/subscriptions/token-value.ics"),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Generate new link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Disable subscription" })).toBeVisible();
   });
 });

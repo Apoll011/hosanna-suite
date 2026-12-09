@@ -66,15 +66,17 @@ function render(node: ReactNode): string {
   return renderToStaticMarkup(node as never);
 }
 
-type TestProps<T extends ElementType> = Omit<ComponentProps<T>, "children" | "key"> & {
-  children?: ReactNode;
-  key?: Key;
-};
+type TestProps<T extends ElementType> =
+  ComponentProps<T> extends infer P
+    ? P extends unknown
+      ? Omit<P, "children" | "key"> & { children?: ReactNode; key?: Key }
+      : never
+    : never;
 
 function el<T extends ElementType>(
   type: T,
   props: TestProps<T>,
-  children?: ReactNode,
+  children?: ComponentProps<T>["children"],
 ): ReactElement {
   return createElement(type, {
     ...props,
@@ -840,7 +842,7 @@ describe("service text item modals", () => {
       [WelcomeModal, "serviceModals.welcome.modalTitle"],
     ] as const;
     for (const [component, key] of cases) {
-      const html = render(el(component as never, props));
+      const html = render(el(component, props));
       assert.match(html, /role="dialog"/, String(key));
       assert.ok(html.includes(en(key).replace(/&/g, "&amp;")), String(key));
       assert.match(html, /Existing/);

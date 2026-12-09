@@ -193,7 +193,7 @@ export const planningSettings = createAppSettingsAccessor(myScope);
 
 [`apps/studio/src/lib/studioSettings.ts`](../../apps/studio/src/lib/studioSettings.ts) registers `id: "studio"` with:
 
-- Explorer: `viewMode`, `explorerDensity`, `showSongScore`, `songScoreLayout`
+- Explorer: `viewMode`, `explorerDensity`, `explorerOpenBehavior`, `showSongScore`, `songScoreLayout`
 - Chrome: `showFolderTree`, `showChordsDefault`, `sidebarCollapsed`
 - Tours: `productTourCompleted`, `productTourDismissedAt`, `interactiveOnboardingCompleted`
 
@@ -210,6 +210,7 @@ Example stored blob after Studio has run:
     "studio": {
       "viewMode": "list",
       "explorerDensity": "compact",
+      "explorerOpenBehavior": "single",
       "showSongScore": true,
       "songScoreLayout": "ring",
       "showFolderTree": true,

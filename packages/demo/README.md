@@ -30,13 +30,24 @@ initialisation failure never presents as an empty but successful demo.
 
 `generateDemoData` returns documents typed with the real workspace schemas:
 
-- `folders`, `songs`, `collections` — Studio's music library. Songs carry
-  ChordPro content, metadata, folder membership and collection membership.
+- `folders`, `songs`, `collections` — Studio's music library. Folders nest one
+  level deep, songs carry ChordPro content (including `{start_of_version}`
+  variants), metadata, folder and collection membership.
 - `services` — past, current and upcoming services with ordered elements
   (`welcome`, `song`, `scripture`, `announcement`, `message`, `custom`), notes,
-  durations and dates relative to the current week.
+  durations and dates relative to the current week. Mix includes drafts,
+  published services, archived history, one trashed service and song elements
+  pinned to a non-default variant.
 - `agendaEvents` — past and upcoming events, reminders, colours, linked
-  services and responsibility assignments to canonical members.
+  services and responsibility assignments. Assignees carry
+  `responseStatus` / `responseAt` / `assignedByUserId`, so the aggregate
+  assignment status covers accepted, pending and declined cases. One event sits
+  in the trash.
+- `responsibilityDefinitions` — active definitions with team/member pools,
+  rotation strategies, a conditional assignment rule, incompatible partners and
+  archived definitions.
+- `availabilityBlockouts` — weekly, monthly `nth` weekday and one-off blockouts
+  for demo members, plus one soft-deleted entry.
 
 All dates are relative to `now`, and every id is index-based (`demo-song-1`,
 `demo-service-3`, …), so ids stay stable across locales, reloads and apps.
@@ -46,10 +57,10 @@ All dates are relative to `now`, and every id is index-based (`demo-song-1`,
 
 Apps seed only what they read:
 
-| App      | Resources                                     | Landing     |
-| -------- | --------------------------------------------- | ----------- |
-| Studio   | folders, songs, collections, services, events | `/folders`  |
-| Planning | songs, services, events                       | `/calendar` |
+| App      | Resources                                                                                | Landing     |
+| -------- | ---------------------------------------------------------------------------------------- | ----------- |
+| Studio   | folders, songs, collections                                                              | `/folders`  |
+| Planning | folders, songs, services, agendaEvents, responsibilityDefinitions, availabilityBlockouts | `/calendar` |
 
 Add a new app by extending `DEMO_APP_CONFIGS` in `src/resources.ts`:
 
@@ -71,7 +82,11 @@ before demo mode is enabled.
 
 ## Reset and recovery
 
-- Entering `/demo` always starts from a clean demo workspace.
+- Entering `/demo` starts from a clean demo workspace.
+- The suite App Switcher hands off with `/demo?keep=1`. When the destination
+  origin already has a seeded demo in this tab, that flag reuses it instead of
+  reseeding, so switching Studio ↔ Planning keeps edits made in each app. The
+  same origin's demo survives because browser storage is origin-scoped.
 - `resetDemoSession` is available for an in-app "reset demo" action.
 - `clearDemoData` closes the open IndexedDB before deleting it; without closing,
   browsers keep the delete request blocked and stale data survives.

@@ -72,10 +72,10 @@ describe("permission cache helpers", () => {
     assert.equal(lookupCachedAny(["song.access"], "scope-b"), null);
 
     assert.equal(checkPermissionsLocally(["song.access"], "owner"), true);
-    assert.equal(checkPermissionsLocally(["team.manage"], []), null);
+    assert.equal(checkPermissionsLocally(["settings.manage"], []), null);
     assert.equal(checkPermissionsLocally(["song.access"], "  "), null);
     assert.equal(checkPermissionsLocally(["song.access"], "org.member"), true);
-    assert.equal(checkPermissionAnyLocally(["team.manage", "song.access"], "org.member"), true);
+    assert.equal(checkPermissionAnyLocally(["settings.manage", "song.access"], "org.member"), true);
     assert.equal(checkPermissionAnyLocally(["song.access"], null), null);
   });
 
@@ -105,7 +105,7 @@ describe("permission gates", () => {
     assert.match(
       render(
         createElement(CanAny, {
-          permissions: ["team.manage", "song.access"],
+          permissions: ["settings.manage", "song.access"],
           children: "any",
         }),
       ),

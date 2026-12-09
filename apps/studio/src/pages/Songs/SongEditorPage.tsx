@@ -69,6 +69,14 @@ import { getDatabase } from "@hosanna/workspace-data/db";
 
 type LayoutMode = "editor" | "split" | "preview";
 
+function defaultLayoutMode(canUpdate: boolean): LayoutMode {
+  if (!canUpdate) return "preview";
+  if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+    return "editor";
+  }
+  return "split";
+}
+
 export const SongEditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { navigate } = useAppNavigate();
@@ -91,23 +99,17 @@ export const SongEditorPage: React.FC = () => {
 
   const deferredContent = useDeferredValue(content);
 
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>(canUpdateSong ? "split" : "preview");
-  const layoutModeChosenRef = useRef(false);
+  const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => defaultLayoutMode(canUpdateSong));
+  const [layoutModeChosen, setLayoutModeChosen] = useState(false);
   const setUserLayoutMode = useCallback((mode: LayoutMode) => {
-    layoutModeChosenRef.current = true;
+    setLayoutModeChosen(true);
     setLayoutMode(mode);
   }, []);
-
-  useEffect(() => {
-    if (!canUpdateSong || layoutModeChosenRef.current) return;
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(max-width: 767px)").matches) setLayoutMode("editor");
-  }, [canUpdateSong]);
 
   const [prevCanUpdate, setPrevCanUpdate] = useState(canUpdateSong);
   if (canUpdateSong !== prevCanUpdate) {
     setPrevCanUpdate(canUpdateSong);
-    if (!layoutModeChosenRef.current) setLayoutMode(canUpdateSong ? "split" : "preview");
+    if (!layoutModeChosen) setLayoutMode(defaultLayoutMode(canUpdateSong));
   }
 
   const [showEditorSettings, setShowEditorSettings] = useState(false);

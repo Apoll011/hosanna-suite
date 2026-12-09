@@ -4,7 +4,7 @@
  */
 
 import { Spinner } from "@hosanna/ui";
-import { DEMO_ORG_SLUG, startDemoSession } from "@hosanna/demo";
+import { DEMO_ORG_SLUG, isDemoMode, isDemoSeeded, startDemoSession } from "@hosanna/demo";
 import React, { useEffect, useRef, useState } from "react";
 
 export const DemoPage: React.FC = () => {
@@ -14,6 +14,13 @@ export const DemoPage: React.FC = () => {
   useEffect(() => {
     if (hasStarted.current) return;
     hasStarted.current = true;
+
+    const params = new URLSearchParams(window.location.search);
+    const keepExisting = params.get("keep") === "1" && isDemoMode() && isDemoSeeded();
+    if (keepExisting) {
+      window.location.replace(`/${DEMO_ORG_SLUG}/folders`);
+      return;
+    }
 
     const locale = (typeof navigator !== "undefined" && navigator.language) || "pt";
     void startDemoSession(locale, window.location.search, { app: "studio" })

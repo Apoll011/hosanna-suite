@@ -72,7 +72,7 @@ describe("POSTHOG_INIT_OPTIONS", () => {
 });
 
 describe("POSTHOG_EVENT_NAMES", () => {
-  it("contains exactly the 49-event catalog", () => {
+  it("contains the Studio event catalog", () => {
     const expected = [
       "logout",
       "org_switched",
@@ -84,6 +84,9 @@ describe("POSTHOG_EVENT_NAMES", () => {
       "explorer_view_changed",
       "explorer_density_changed",
       "explorer_sort_changed",
+      "explorer_open_mode_changed",
+      "song_opened",
+      "collection_opened",
       "folder_created",
       "folder_renamed",
       "folder_customized",

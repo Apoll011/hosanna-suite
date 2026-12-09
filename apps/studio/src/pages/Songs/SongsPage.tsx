@@ -3,12 +3,19 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { SelectionCheckbox } from "@/src/components/explorer";
 import { Table } from "@/src/components/common";
 import { OverflowTagList } from "@/src/components/OverflowTagList";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import {
+  resolveExplorerCheckboxToggle,
+  resolveExplorerItemClick,
+} from "@/src/lib/explorerSelection";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import {
   Badge,
+  Button,
   Can,
   EmptyState,
   MarqueeSelectionBox,
@@ -52,6 +59,14 @@ export const SongsPage: React.FC<SongsPageProps> = ({
 
   const density = contextDensity ?? settings.explorerDensity;
   const isCompact = density === "compact";
+  const openBehavior = settings.explorerOpenBehavior;
+  const openSong = useCallback(
+    (songId: string, source: "songs" | "context_menu" | "keyboard" | "action" = "songs") => {
+      track("song_opened", { source, open_mode: openBehavior });
+      navigate(`${slugPrefix}/songs/${songId}`);
+    },
+    [navigate, openBehavior, slugPrefix],
+  );
 
   const contextSearchQuery = context.searchQuery as string | undefined;
   const contextSortBy = context.sortBy as "title" | "artist" | "updatedAt" | "number" | undefined;
@@ -277,12 +292,28 @@ export const SongsPage: React.FC<SongsPageProps> = ({
         } else {
           openModal?.("batch-delete");
         }
+        return;
+      }
+
+      if (e.key === "Enter" && selectedSongIds.size === 1) {
+        if (target.closest("button, a, [role='button'], [role='checkbox'], [role='menuitem']")) {
+          return;
+        }
+        openSong(Array.from(selectedSongIds)[0], "keyboard");
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [songsData, selectedSongIds, allSongs, setSelectedSongIds, setDeleteSongTarget, openModal]);
+  }, [
+    songsData,
+    selectedSongIds,
+    allSongs,
+    setSelectedSongIds,
+    setDeleteSongTarget,
+    openModal,
+    openSong,
+  ]);
 
   useEffect(() => {
     const handleClickOutside = () => setContextMenu(null);
@@ -290,41 +321,45 @@ export const SongsPage: React.FC<SongsPageProps> = ({
     return () => window.removeEventListener("click", handleClickOutside);
   }, []);
 
+  const orderedSongIds = useMemo(() => songsData.map((s) => s.id), [songsData]);
+
   const handleSongClick = useCallback(
     (e: React.MouseEvent, song: Song) => {
       e.stopPropagation();
+      const outcome = resolveExplorerItemClick({
+        id: song.id,
+        orderedIds: orderedSongIds,
+        selectedIds: selectedSongIds,
+        lastClickedId,
+        openBehavior,
+        ctrlOrMeta: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
+      });
 
-      if (e.ctrlKey || e.metaKey) {
-        setSelectedSongIds((prev) => {
-          const next = new Set(prev);
-          if (next.has(song.id)) next.delete(song.id);
-          else next.add(song.id);
-          return next;
-        });
-        setLastClickedId(song.id);
-      } else if (e.shiftKey && lastClickedId) {
-        const allIds = songsData.map((s) => s.id);
-        const idx1 = allIds.indexOf(lastClickedId);
-        const idx2 = allIds.indexOf(song.id);
-        if (idx1 !== -1 && idx2 !== -1) {
-          const start = Math.min(idx1, idx2);
-          const end = Math.max(idx1, idx2);
-          const rangeIds = allIds.slice(start, end + 1);
-          setSelectedSongIds(new Set(rangeIds));
-        } else {
-          setSelectedSongIds(new Set([song.id]));
-        }
-        setLastClickedId(song.id);
-      } else {
-        if (selectedSongIds.size === 1 && selectedSongIds.has(song.id)) {
-          navigate(`${slugPrefix}/songs/${song.id}`);
-          return;
-        }
-        setSelectedSongIds(new Set([song.id]));
-        setLastClickedId(song.id);
+      if (outcome.type === "open") {
+        openSong(song.id, "songs");
+        return;
       }
+
+      setSelectedSongIds(outcome.selectedIds);
+      setLastClickedId(outcome.lastClickedId);
     },
-    [navigate, slugPrefix, lastClickedId, selectedSongIds, songsData, setSelectedSongIds],
+    [orderedSongIds, selectedSongIds, lastClickedId, openBehavior, openSong, setSelectedSongIds],
+  );
+
+  const handleCheckboxToggle = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>, songId: string) => {
+      const result = resolveExplorerCheckboxToggle({
+        id: songId,
+        orderedIds: orderedSongIds,
+        selectedIds: selectedSongIds,
+        lastClickedId,
+        shiftKey: e.shiftKey,
+      });
+      setSelectedSongIds(result.selectedIds);
+      setLastClickedId(result.lastClickedId);
+    },
+    [orderedSongIds, selectedSongIds, lastClickedId, setSelectedSongIds],
   );
 
   const openContextMenuAt = useCallback(
@@ -383,6 +418,29 @@ export const SongsPage: React.FC<SongsPageProps> = ({
           <table className="w-full text-left border-collapse select-none">
             <thead>
               <tr className="bg-m3-sidebar/40 border-b border-m3-border text-label">
+                <th className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-2.5 pl-4 pr-1 w-11"}>
+                  <SelectionCheckbox
+                    checked={
+                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
+                    }
+                    hasAnySelection={selectedSongIds.size > 0}
+                    openBehavior={openBehavior}
+                    compact={isCompact}
+                    label={
+                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
+                        ? t("songsPage.deselect")
+                        : t("explorer.contextMenu.selectAll")
+                    }
+                    onToggle={() => {
+                      const allSelected =
+                        songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id));
+                      setSelectedSongIds(
+                        allSelected ? new Set() : new Set(songsData.map((s) => s.id)),
+                      );
+                      setLastClickedId(null);
+                    }}
+                  />
+                </th>
                 <th
                   className={
                     isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"
@@ -453,11 +511,34 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                       : "hover:bg-m3-hover/50 text-m3-text"
                   }`}
                   onClick={(e) => handleSongClick(e, song)}
-                  onDoubleClick={() => navigate(`${slugPrefix}/songs/${song.id}`)}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    if (openBehavior === "double") openSong(song.id, "songs");
+                  }}
                   onContextMenu={(e) => openContextMenu(e, song)}
                 >
+                  <td className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-2.5 pl-4 pr-1 w-11"}>
+                    <SelectionCheckbox
+                      checked={isSelected}
+                      hasAnySelection={selectedSongIds.size > 0}
+                      openBehavior={openBehavior}
+                      compact={isCompact}
+                      label={t("explorer.selectItem", { name: song.title })}
+                      onToggle={(e) => handleCheckboxToggle(e, song.id)}
+                    />
+                  </td>
                   <td className={`${isCompact ? "py-2.5 px-4" : "py-3 px-5"} max-w-xs sm:max-w-md`}>
-                    <div className="flex flex-col min-w-0">
+                    <button
+                      type="button"
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          openSong(song.id, "keyboard");
+                        }
+                      }}
+                      className="flex flex-col min-w-0 w-full text-left cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+                    >
                       <span className="truncate font-semibold text-m3-text">{song.title}</span>
                       <span className="sm:hidden text-caption truncate mt-0.5">
                         {song.artist || "—"}
@@ -467,7 +548,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           {song.path.split("/")[0]}/
                         </span>
                       )}
-                    </div>
+                    </button>
                   </td>
 
                   <td
@@ -499,17 +580,31 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   <td
                     className={`${isCompact ? "py-2.5 px-3" : "py-3 px-4"} text-right`}
                     onClick={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-center justify-end gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => navigate(`${slugPrefix}/songs/${song.id}`)}
-                        title={t("songsPage.openEditor")}
-                        aria-label={t("songsPage.openEditor")}
-                        className="min-h-10 min-w-10 inline-flex items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
-                      >
-                        <FileText className="w-4 h-4" />
-                      </button>
+                      {openBehavior === "double" ? (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openSong(song.id, "action")}
+                          title={t("songsPage.openEditor")}
+                          aria-label={t("songsPage.openEditor")}
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">{t("explorer.open")}</span>
+                        </Button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openSong(song.id, "action")}
+                          title={t("songsPage.openEditor")}
+                          aria-label={t("songsPage.openEditor")}
+                          className="min-h-10 min-w-10 inline-flex items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
+                        >
+                          <FileText className="w-4 h-4" />
+                        </button>
+                      )}
                       <Can permission="song.update">
                         <button
                           type="button"
@@ -626,7 +721,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  navigate(`${slugPrefix}/songs/${contextMenu.song!.id}`);
+                  openSong(contextMenu.song!.id, "context_menu");
                   setContextMenu(null);
                 }}
                 className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"

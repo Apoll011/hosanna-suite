@@ -63,6 +63,7 @@ import { writeThemeCookie } from "@hosanna/auth";
 import { getAuthAppUrl, redirectToAuthApp } from "@hosanna/auth/client";
 import { navigateToAuthAccount, prefetchAuthAccount } from "../lib/authAccountHandoff";
 import { downloadHosannaExport, exportSelectionFromDatabase } from "../lib/export/hosannaExport";
+import { resolveExplorerCheckboxToggle, resolveExplorerItemClick } from "../lib/explorerSelection";
 import { track } from "../lib/posthog";
 import { emitOnboardingEvent, getActiveOnboardingWaitFor } from "../lib/tour";
 import { StudioLogosProvider } from "../logos/StudioLogosProvider";
@@ -206,6 +207,14 @@ export const MainLayout: React.FC = () => {
   );
 
   const density = settings.explorerDensity;
+  const openBehavior = settings.explorerOpenBehavior;
+  const openSong = useCallback(
+    (songId: string, source: "folders" | "context_menu" | "keyboard" = "folders") => {
+      track("song_opened", { source, open_mode: openBehavior });
+      navigate(`${slugPrefix}/songs/${songId}`);
+    },
+    [navigate, openBehavior, slugPrefix],
+  );
   const handleDensityChange = useCallback(
     (d: "comfortable" | "compact") => {
       updateSetting("explorerDensity", d);
@@ -525,57 +534,80 @@ export const MainLayout: React.FC = () => {
     setLastClickedId(null);
   }
 
+  const orderedViewIds = useMemo(() => viewItems.map((v) => v.id), [viewItems]);
+  const itemTypeById = useMemo(() => new Map(viewItems.map((v) => [v.id, v.type])), [viewItems]);
+  const combinedSelectedIds = useMemo(() => {
+    const next = new Set<string>(selectedFolderIds);
+    selectedSongIds.forEach((id) => next.add(id));
+    return next;
+  }, [selectedFolderIds, selectedSongIds]);
+
+  const applyCombinedSelection = useCallback(
+    (nextIds: Set<string>, nextLastClickedId: string) => {
+      const nextFolders = new Set<string>();
+      const nextSongs = new Set<string>();
+
+      nextIds.forEach((itemId) => {
+        const type = itemTypeById.get(itemId);
+        if (type === "folder") nextFolders.add(itemId);
+        else if (type === "song") nextSongs.add(itemId);
+        else if (selectedFolderIds.has(itemId)) nextFolders.add(itemId);
+        else if (selectedSongIds.has(itemId)) nextSongs.add(itemId);
+      });
+
+      setSelectedFolderIds(nextFolders);
+      setSelectedSongIds(nextSongs);
+      setLastClickedId(nextLastClickedId);
+      emitOnboardingEvent("items-selected");
+    },
+    [itemTypeById, selectedFolderIds, selectedSongIds],
+  );
+
   const handleItemClick = useCallback(
     (e: React.MouseEvent, id: string, type: "folder" | "song") => {
       e.stopPropagation();
-      emitOnboardingEvent("items-selected");
 
-      if (e.ctrlKey || e.metaKey) {
-        if (type === "folder") toggleFolderSelect(id);
-        else toggleSongSelect(id);
-        setLastClickedId(id);
-      } else if (e.shiftKey && lastClickedId) {
-        const allIds = viewItems.map((v) => v.id);
-        const idx1 = allIds.indexOf(lastClickedId);
-        const idx2 = allIds.indexOf(id);
+      const outcome = resolveExplorerItemClick({
+        id,
+        orderedIds: orderedViewIds,
+        selectedIds: combinedSelectedIds,
+        lastClickedId,
+        openBehavior,
+        ctrlOrMeta: e.ctrlKey || e.metaKey,
+        shiftKey: e.shiftKey,
+      });
 
-        if (idx1 !== -1 && idx2 !== -1) {
-          const start = Math.min(idx1, idx2);
-          const end = Math.max(idx1, idx2);
-          const range = viewItems.slice(start, end + 1);
-
-          const nextFolders = new Set<string>();
-          const nextSongs = new Set<string>();
-
-          range.forEach((v) => {
-            if (v.type === "folder") nextFolders.add(v.id);
-            else nextSongs.add(v.id);
-          });
-
-          setSelectedFolderIds(nextFolders);
-          setSelectedSongIds(nextSongs);
-        } else {
-          if (type === "folder") {
-            setSelectedFolderIds(new Set([id]));
-            setSelectedSongIds(new Set());
-          } else {
-            setSelectedFolderIds(new Set());
-            setSelectedSongIds(new Set([id]));
-          }
-        }
-        setLastClickedId(id);
-      } else {
-        if (type === "folder") {
-          setSelectedFolderIds(new Set([id]));
-          setSelectedSongIds(new Set());
-        } else {
-          setSelectedFolderIds(new Set());
-          setSelectedSongIds(new Set([id]));
-        }
-        setLastClickedId(id);
+      if (outcome.type === "open") {
+        if (type === "folder") handleSelectFolder(id);
+        else openSong(id, "folders");
+        return;
       }
+
+      applyCombinedSelection(outcome.selectedIds, outcome.lastClickedId);
     },
-    [viewItems, lastClickedId, toggleFolderSelect, toggleSongSelect],
+    [
+      orderedViewIds,
+      combinedSelectedIds,
+      lastClickedId,
+      openBehavior,
+      handleSelectFolder,
+      openSong,
+      applyCombinedSelection,
+    ],
+  );
+
+  const handleItemCheckboxToggle = useCallback(
+    (e: React.MouseEvent<HTMLButtonElement>, id: string) => {
+      const { selectedIds: nextIds, lastClickedId: nextLast } = resolveExplorerCheckboxToggle({
+        id,
+        orderedIds: orderedViewIds,
+        selectedIds: combinedSelectedIds,
+        lastClickedId,
+        shiftKey: e.shiftKey,
+      });
+      applyCombinedSelection(nextIds, nextLast);
+    },
+    [orderedViewIds, combinedSelectedIds, lastClickedId, applyCombinedSelection],
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1110,11 +1142,14 @@ export const MainLayout: React.FC = () => {
       }
 
       if (e.key === "Enter") {
+        if (target.closest("button, a, [role='button'], [role='checkbox'], [role='menuitem']")) {
+          return;
+        }
         if (totalSelectedCount !== 1) return;
         if (selectedFolderIds.size === 1) {
           handleSelectFolder(Array.from(selectedFolderIds)[0]);
         } else if (selectedSongIds.size === 1) {
-          navigate(`${slugPrefix}/songs/${Array.from(selectedSongIds)[0]}`);
+          openSong(Array.from(selectedSongIds)[0], "keyboard");
         }
       }
     };
@@ -1135,8 +1170,7 @@ export const MainLayout: React.FC = () => {
     clearSelection,
     selectAllInCurrentView,
     handleSelectFolder,
-    navigate,
-    slugPrefix,
+    openSong,
     openModal,
   ]);
 
@@ -1507,6 +1541,7 @@ export const MainLayout: React.FC = () => {
           showFolderTree={settings.showFolderTree}
           user={user}
           onSelectFolder={handleSelectFolder}
+          onOpenSong={(songId) => openSong(songId, "context_menu")}
           onContextMenu={handleContextMenu}
           toggleExpand={toggleExpand}
           navigate={navigate}
@@ -1539,6 +1574,7 @@ export const MainLayout: React.FC = () => {
               searchQuery={searchQuery}
               onSearchChange={handleSearchChange}
               onSelectFolder={handleSelectFolder}
+              onOpenSong={(songId) => openSong(songId, "context_menu")}
               onNavigateBack={() => {
                 if (view === "explorer") {
                   handleSelectFolder(currentFolder?.parentId || null);
@@ -1606,12 +1642,16 @@ export const MainLayout: React.FC = () => {
                   filteredFiles,
                   viewMode,
                   density,
+                  openBehavior,
                   setDensity: handleDensityChange,
                   isSearchingOrFiltering,
                   currentFolder,
                   searchQuery,
                   handleItemClick,
+                  handleItemCheckboxToggle,
                   handleSelectFolder,
+                  openSong,
+                  selectAllInCurrentView,
                   handleContextMenu,
                   getFolderPathString,
                   selectedFolderIds,
@@ -1757,6 +1797,7 @@ export const MainLayout: React.FC = () => {
         }}
         onClearSelection={clearSelection}
         onSelectFolder={handleSelectFolder}
+        onOpenSong={(songId) => openSong(songId, "context_menu")}
         onCustomizeFolder={setCustomizeTarget}
         onRenameFolder={setRenameTarget}
         onMoveFolder={(f) => {

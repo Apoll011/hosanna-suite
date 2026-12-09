@@ -151,10 +151,6 @@ function service(initial: SongRow[] = []) {
   return { ...fake, service: instance };
 }
 
-function updateArgs(calls: Array<{ model: string; method: string; args: Row }>) {
-  return calls.filter((c) => c.model === "song" && c.method === "update").map((c) => c.args);
-}
-
 describe("SongService.list", () => {
   let harness: ReturnType<typeof service>;
 

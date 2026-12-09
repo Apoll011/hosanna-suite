@@ -71,6 +71,8 @@ export type SuiteAppDto = {
   descriptionKey?: string;
   logoUrl: string | null;
   homeUrl: string | null;
+  /** Entry point that keeps the destination app in its demo workspace. */
+  demoUrl: string | null;
   status: SuiteAppStatus;
   sortOrder: number;
   accent: string;
@@ -272,6 +274,22 @@ function resolveHomeUrl(app: SuiteAppDefinition, env: SuiteAppUrlEnv): string | 
   }
 }
 
+/**
+ * Demo entry for apps that ship a demo workspace. The query flag tells the
+ * destination `/demo` page to reuse an existing demo workspace instead of
+ * reseeding, so switching apps preserves edits made during the session.
+ */
+function resolveDemoUrl(app: SuiteAppDefinition, env: SuiteAppUrlEnv): string | null {
+  switch (app.id) {
+    case "music":
+      return `${stripTrailingSlash(env.studioUrl)}/demo?keep=1`;
+    case "planning":
+      return env.planningUrl ? `${stripTrailingSlash(env.planningUrl)}/demo?keep=1` : null;
+    default:
+      return null;
+  }
+}
+
 function originForLogoHost(host: SuiteAppLogoHost, env: SuiteAppUrlEnv): string {
   switch (host) {
     case "studio":
@@ -315,6 +333,7 @@ export function listSuiteApps(env: SuiteAppUrlEnv): SuiteAppDto[] {
         descriptionKey: app.descriptionKey,
         logoUrl: resolveLogoUrl(app, env),
         homeUrl,
+        demoUrl: resolveDemoUrl(app, env),
         status: app.status,
         sortOrder: app.sortOrder,
         accent: app.accent,

@@ -2,6 +2,7 @@
 import { getApiComponentSchemas } from "./schemas.js";
 import { getAgendaEventPaths } from "./domains/agendaEvents.js";
 import { getAvailabilityPaths } from "./domains/availability.js";
+import { getCalendarPaths } from "./domains/calendar.js";
 import { getResponsibilityPaths } from "./domains/responsibilities.js";
 import { getCollectionPaths } from "./domains/collections.js";
 import { getCronPaths } from "./domains/cron.js";
@@ -27,6 +28,7 @@ export function getApiPaths(): Record<string, any> {
     ...getAssignmentRequestPaths(),
     ...getResponsibilityPaths(),
     ...getAvailabilityPaths(),
+    ...getCalendarPaths(),
     ...getMediaPaths(),
     ...getReplicationPaths(),
     ...getTrashPaths(),
@@ -62,6 +64,7 @@ export function buildApiOpenApiDoc() {
       { name: "Collections" },
       { name: "Services" },
       { name: "Agenda" },
+      { name: "Calendar" },
       { name: "Responsibilities" },
       { name: "ServiceNotes" },
       { name: "Annotations" },

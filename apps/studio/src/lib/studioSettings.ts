@@ -15,6 +15,7 @@ import { useCallback, useSyncExternalStore } from "react";
 
 export type ViewMode = "grid" | "list";
 export type ExplorerDensity = "comfortable" | "compact";
+export type ExplorerOpenBehavior = "single" | "double";
 export type SongScoreLayout = "ring" | "bar" | "dots" | "badge";
 
 export type StudioSettings = {
@@ -23,6 +24,9 @@ export type StudioSettings = {
   sidebarCollapsed: boolean;
   viewMode: ViewMode;
   explorerDensity: ExplorerDensity;
+  explorerOpenBehavior: ExplorerOpenBehavior;
+  /** Selection checkboxes on item cards when items open on double click. */
+  showCheckboxInDoubleClickMode: boolean;
   showSongScore: boolean;
   songScoreLayout: SongScoreLayout;
   /**
@@ -44,6 +48,8 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   sidebarCollapsed: false,
   viewMode: "grid",
   explorerDensity: "comfortable",
+  explorerOpenBehavior: "single",
+  showCheckboxInDoubleClickMode: false,
   showSongScore: true,
   songScoreLayout: "ring",
   productTourCompleted: null,
@@ -74,6 +80,7 @@ const FLAT_ROOT_KEYS = [
   "sidebarCollapsed",
   "viewMode",
   "explorerDensity",
+  "explorerOpenBehavior",
   "showSongScore",
   "songScoreLayout",
   "productTourCompleted",
@@ -145,6 +152,12 @@ export function shouldAutoStartProductTour(settings: StudioSettings): boolean {
 
 export function shouldOfferMissedProductTour(settings: StudioSettings): boolean {
   return settings.productTourCompleted === null;
+}
+
+export function shouldShowCardCheckbox(
+  settings: Pick<StudioSettings, "explorerOpenBehavior" | "showCheckboxInDoubleClickMode">,
+): boolean {
+  return settings.explorerOpenBehavior !== "double" || settings.showCheckboxInDoubleClickMode;
 }
 
 export function useStudioSettings() {

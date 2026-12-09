@@ -156,6 +156,19 @@ export const pt = {
       showFolderTree: "Mostrar Árvore Hierárquica de Pastas",
       showFolderTreeDesc:
         "Apresenta a estrutura completa de pastas e subpastas de músicas na barra lateral esquerda.",
+      openBehaviorTitle: "Abertura de Itens da Biblioteca",
+      openBehaviorDesc:
+        "Escolha como abrir cânticos, pastas e coleções na Drive, Biblioteca e Coleções.",
+      openBehaviorOptions: {
+        single: "Clique único",
+        singleDesc:
+          "Clique num item para o abrir de imediato. Selecione itens através das caixas de seleção, Ctrl/Shift+clique ou menu de contexto.",
+        double: "Duplo clique",
+        doubleDesc: "Clique uma vez para selecionar itens e faça duplo clique para abrir.",
+      },
+      showCardCheckbox: "Mostrar caixas de seleção nos cartões",
+      showCardCheckboxDesc:
+        "Adiciona caixas de seleção aos cartões de itens enquanto o duplo clique for a ação de abertura. Ocultas por predefinição.",
       studioTitle: "Preferências do Studio Musical",
       studioDesc: "Opções padrão de visualização de cifras e letra para este navegador.",
       onDevice: "Neste Dispositivo",
@@ -183,6 +196,10 @@ export const pt = {
     toast: {
       folderTreeVisible: "Árvore de pastas visível na barra lateral.",
       folderTreeHidden: "Árvore de pastas oculta.",
+      openBehaviorSingle: "Os itens da biblioteca abrem agora com um clique único.",
+      openBehaviorDouble: "Os itens da biblioteca abrem agora com duplo clique.",
+      checkboxVisible: "Caixas de seleção visíveis nos cartões.",
+      checkboxHidden: "Caixas de seleção ocultas nos cartões.",
       chordsVisible: "Acordes ativos por predefinição nos cânticos.",
       chordsHidden: "Apenas letra visível por predefinição.",
       orgSaved: "Definições da organização guardadas com sucesso!",
@@ -306,8 +323,7 @@ export const pt = {
         },
         open: {
           title: "Abrir um cântico",
-          description:
-            "Vá à Biblioteca e abra o cântico que criou (duplo clique numa linha). Também pode fazer duplo clique na Drive.",
+          description: "Vá à Biblioteca e abra o cântico que criou. Também o pode abrir na Drive.",
         },
       },
       chordpro: {
@@ -351,13 +367,13 @@ export const pt = {
             "Agora volte à Drive, vamos usar os mesmos atalhos de um explorador de ficheiros.",
         },
         selection: {
-          title: "Selecionar como no explorador",
+          title: "Selecionar itens",
           description:
-            "Clique num item para o selecionar. Ctrl+clique (⌘ no Mac) adiciona mais; Shift+clique seleciona um intervalo. Também pode arrastar na área vazia da Drive para desenhar uma seleção (marquee) sobre vários itens. Experimente selecionar algo.",
+            "Use as caixas de seleção, Ctrl+clique (⌘ no Mac) ou Shift+clique para selecionar itens. Também pode arrastar na área vazia da Drive para desenhar uma seleção sobre vários itens. Experimente selecionar algo.",
         },
         openFolder: {
           title: "Abrir uma pasta",
-          description: "Faça duplo clique numa pasta (ou selecione e Enter) para entrar nela.",
+          description: "Abra uma pasta (clique, duplo clique ou Enter) para entrar nela.",
         },
         selectAll: {
           title: "Selecionar tudo",
@@ -671,6 +687,7 @@ export const pt = {
     },
   },
   explorer: {
+    selectItem: "Selecionar {name}",
     contextMenu: {
       rootDirectory: "Diretório Raiz",
       options: "Opções",
