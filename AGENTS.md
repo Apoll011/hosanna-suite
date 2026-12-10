@@ -1,6 +1,6 @@
 # Hosanna Suite: agent handbook
 
-Local-only guidance for **any** coding agent working in this monorepo (`AGENTS.md` is gitignored). Prefer this file + `docs/` over inventing product or architecture context.
+Repository guidance for **any** coding agent working in this monorepo. Prefer this file + `docs/` over inventing product or architecture context.
 
 **Owner:** Apoll0_11 (software engineer). Prefer asking questions over guessing. Tone: clear and direct, with enough explanation that the system change is understandable, not a dump of every file touched.
 
@@ -13,7 +13,7 @@ Local-only guidance for **any** coding agent working in this monorepo (`AGENTS.m
 | **`AGENTS.md` (this)** | Portable, cross-tool handbook (Cursor, Claude Code, Codex, …). **Use this.** |
 | `CLAUDE.md`            | Claude Code–specific shorthand                                               |
 
-Do **not** duplicate this handbook into committed rules unless asked. Per-app extras can live later as `apps/<app>/AGENTS.md` (also gitignore if personal) when a surface needs deeper local rules.
+Do **not** duplicate this handbook elsewhere unless asked. Per-app extras can live later as `apps/<app>/AGENTS.md` when a surface needs deeper local rules.
 
 ---
 
@@ -117,7 +117,7 @@ On **biggish** behavior or architecture changes, update the relevant `docs/` (an
 
 - Inspect `git status` before editing.
 - Treat all pre-existing modifications as user-owned.
-- Never revert, overwrite, reformat, or include unrelated changes.
+- Never revert, overwrite, or reformat that work. Keep files you did not touch out of your commits (§5).
 - If a requested change overlaps a modified hunk, inspect it carefully and preserve the user's intent.
 - If the overlap makes the requested change unsafe, stop and ask.
 
@@ -130,6 +130,14 @@ On **biggish** behavior or architecture changes, update the relevant `docs/` (an
 - Do not force-push, skip hooks, or rewrite shared history unless explicitly requested.
 - Do not push unless asked.
 - **Human commits during work:** If while working you notice the git tree is clean, files were committed, or new commits appeared, it was the human. Adapt, verify context, and continue.
+- **When the human says “commit”:** stage only the files you touched, plus their generated companions (lockfile, OpenAPI spec/types).
+  - Every changed file is yours → commit them all.
+  - Other files changed too (human edits, another agent, other tooling) → leave those alone and commit only your files. Do not stop to ask.
+  - A file you touched that also holds someone else's edits → commit the file whole, as-is. Do not split hunks, stash parts, or read the diff to separate authorship.
+- **Package versions:** every app and package `package.json` under `apps/*` and `packages/*` carries a `version`; bump the packages you changed, in the same commit.
+  - **Patch** (`1.2.3` → `1.2.4`) for low to moderate work: fixes, refactors, internal wiring, copy, styles, tests, small UI or behavior tweaks.
+  - **Minor** (`1.2.3` → `1.3.0`) for bigger work: a new feature, exported API or component, route, user-visible surface, or a behavior/schema change consumers must know about.
+  - Do not bump majors unless the human asks, and do not bump packages you did not change. Workspace dependencies use `workspace:*`, so no dependency ranges need editing.
 
 ---
 
@@ -325,5 +333,5 @@ Search more with `npx skills find <query>` ([skills.sh](https://skills.sh/)).
 6. **API / route / validator changes:** update the OpenAPI generator definitions, run `pnpm openapi:check` clean, and commit the updated `packages/types/openapi.yaml` and `src/schema.ts`.
 7. **Big UI changes:** `pnpm test:e2e` (or the relevant `--project`) run green; Playwright specs updated if labels/routes/`data-tour` changed.
 8. Docs / visual-language updated on biggish or UI-direction changes.
-9. Conventional commit for the completed batch (no co-authors).
+9. Package versions bumped (patch or minor, §5), conventional commit for the completed batch (no co-authors).
 10. Short explanation of **what system now exists or how it changed**.
