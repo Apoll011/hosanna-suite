@@ -100,7 +100,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   const narrow = useIsNarrow();
 
   const [draft, setDraft] = useState<EventDraft>(() => buildEventDraft(initial, defaults));
-  const [baseline, setBaseline] = useState<EventDraft>(() => buildEventDraft(initial, defaults));
+  const [baseline] = useState<EventDraft>(() => buildEventDraft(initial, defaults));
   const [titleTouched, setTitleTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
@@ -118,6 +118,13 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   const titleIsEmpty = draft.title.trim().length === 0;
   const showTitleError = titleTouched && titleIsEmpty;
 
+  const restoreFocus = useCallback(() => {
+    const target = restoreFocusRef.current;
+    if (target && typeof target.focus === "function") {
+      requestAnimationFrame(() => target.focus());
+    }
+  }, []);
+
   const requestClose = useCallback(() => {
     if (submitting) return;
     if (dirty) {
@@ -125,7 +132,8 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
       return;
     }
     onClose();
-  }, [dirty, onClose, submitting]);
+    restoreFocus();
+  }, [dirty, onClose, restoreFocus, submitting]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -136,13 +144,6 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [confirmDiscardOpen, isOpen, requestClose]);
-
-  const restoreFocus = () => {
-    const target = restoreFocusRef.current;
-    if (target && typeof target.focus === "function") {
-      requestAnimationFrame(() => target.focus());
-    }
-  };
 
   const handleDiscard = () => {
     setConfirmDiscardOpen(false);
@@ -157,6 +158,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
     setSubmitting(true);
     try {
       await onSubmit(draft);
+      restoreFocus();
     } catch {
       return;
     } finally {
@@ -388,7 +390,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
               title={t("calendar.locationAndNotes")}
             />
             <Input
-              label={t("agenda.location")}
+              label={`${t("agenda.location")} (${t("agenda.optional")})`}
               placeholder={t("agenda.locationPlaceholder")}
               icon={<MapPin className="h-4 w-4" />}
               value={draft.location}
@@ -400,7 +402,8 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label htmlFor="event-editor-notes" className="text-label ml-1">
-                  {t("agenda.notes")}
+                  {t("agenda.notes")}{" "}
+                  <span className="font-normal text-m3-secondary">({t("agenda.optional")})</span>
                 </label>
                 <span className="text-[10px] text-m3-secondary tabular-nums">
                   {draft.notes.length}/{NOTES_MAX}
@@ -431,7 +434,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
                 disabled={submitting || isDeleting}
                 className="text-m3-danger hover:bg-m3-danger/10 hover:text-m3-danger"
               >
-                {t("agenda.deleteEvent")}
+                {t("eventDetail.deleteEvent")}
               </Button>
             </section>
           ) : null}

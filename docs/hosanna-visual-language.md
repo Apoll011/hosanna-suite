@@ -362,6 +362,12 @@ On narrow phones, the shared address bar becomes a compact menu, current-page ti
 
 Show only calendar views that are workable at the current width. Planning phones expose Month and Agenda; if a saved view is unavailable at that width, switch to Agenda rather than rendering an unusable desktop layout.
 
+### Agenda events
+
+Event creation starts compact. An empty slot, the header action, or another Planning entry point opens an anchored quick-create surface with just title, date, time, and duration, plus Create, Expand, and Dismiss. It is a popover, not a dialog: it keeps the calendar or list visible and returns focus to its trigger on close.
+
+Expanding quick create, or opening an existing event, uses the same split-view editor beside the calendar or events list instead of a modal. Desktop shows a 380-420px pane that leaves the list usable; narrow screens switch to a focused full-screen sheet. The editor groups details, scheduling, and location/notes with clear labels, validates the title inline, and confirms before discarding unsaved edits. Automatic service-to-event links stay owned by the service flow; the event editor never asks the planner to pick a service.
+
 ---
 
 ## Focus, scroll, print

@@ -29,11 +29,17 @@ const POPOVER_WIDTH = 320;
 const ESTIMATED_HEIGHT = 300;
 const VIEWPORT_GAP = 12;
 
+interface AnchoredPosition {
+  top: number;
+  left: number;
+  width: number;
+}
+
 function useAnchoredPosition(
   anchor: HTMLElement | null | undefined,
   open: boolean,
-): { top: number; left: number } | null {
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+): AnchoredPosition | null {
+  const [position, setPosition] = useState<AnchoredPosition | null>(null);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -41,17 +47,19 @@ function useAnchoredPosition(
     const compute = () => {
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
+      const width = Math.min(POPOVER_WIDTH, viewportWidth - VIEWPORT_GAP * 2);
 
       if (!anchor) {
         setPosition({
           top: Math.max(VIEWPORT_GAP, Math.round(viewportHeight * 0.14)),
-          left: Math.max(VIEWPORT_GAP, Math.round((viewportWidth - POPOVER_WIDTH) / 2)),
+          left: Math.max(VIEWPORT_GAP, Math.round((viewportWidth - width) / 2)),
+          width,
         });
         return;
       }
 
       const rect = anchor.getBoundingClientRect();
-      let left = Math.min(rect.left, viewportWidth - POPOVER_WIDTH - VIEWPORT_GAP);
+      let left = Math.min(rect.left, viewportWidth - width - VIEWPORT_GAP);
       left = Math.max(VIEWPORT_GAP, left);
 
       let top = rect.bottom + 8;
@@ -59,7 +67,7 @@ function useAnchoredPosition(
         top = Math.max(VIEWPORT_GAP, rect.top - ESTIMATED_HEIGHT - 8);
       }
 
-      setPosition({ top, left });
+      setPosition({ top, left, width });
     };
 
     compute();
@@ -95,19 +103,31 @@ export const EventQuickCreate: React.FC<EventQuickCreateProps> = ({
 
   const position = useAnchoredPosition(request?.anchor, open && mounted);
 
+  const [previousOpen, setPreviousOpen] = useState(open);
+  const [previousRequest, setPreviousRequest] = useState(request);
+  if (open !== previousOpen) {
+    setPreviousOpen(open);
+    if (open) {
+      setDraft(buildEventDraft({ date: request?.date, time: request?.time }, defaults));
+      setTitleTouched(false);
+      setSubmitting(false);
+    }
+  }
+  if (request !== previousRequest) {
+    setPreviousRequest(request);
+    if (open) {
+      setDraft(buildEventDraft({ date: request?.date, time: request?.time }, defaults));
+      setTitleTouched(false);
+      setSubmitting(false);
+    }
+  }
+
   useEffect(() => {
     if (!open) return;
+    const active = document.activeElement as HTMLElement | null;
     restoreFocusRef.current =
-      (document.activeElement as HTMLElement | null) ?? request?.anchor ?? null;
-    setDraft(
-      buildEventDraft(
-        { date: request?.date, time: request?.time },
-        defaults,
-      ),
-    );
-    setTitleTouched(false);
-    setSubmitting(false);
-  }, [open, request, defaults]);
+      active && active !== document.body ? active : (request?.anchor ?? null);
+  }, [open, request]);
 
   useEffect(() => {
     if (!open || !mounted) return;
@@ -167,7 +187,7 @@ export const EventQuickCreate: React.FC<EventQuickCreateProps> = ({
       role="dialog"
       aria-modal="false"
       aria-labelledby={headingId}
-      style={{ top: position.top, left: position.left, width: POPOVER_WIDTH }}
+      style={{ top: position.top, left: position.left, width: position.width }}
       className={`fixed z-50 rounded-xl border border-m3-border bg-m3-card p-3 shadow-lg [--hosanna-origin:top_left] ${
         open ? "hosanna-surface-enter" : "hosanna-surface-exit"
       }`}
@@ -209,18 +229,14 @@ export const EventQuickCreate: React.FC<EventQuickCreateProps> = ({
             type="date"
             label={t("common.date")}
             value={draft.date}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, date: event.target.value }))
-            }
+            onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}
             required
           />
           <Input
             type="time"
             label={t("agenda.time")}
             value={draft.time}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, time: event.target.value }))
-            }
+            onChange={(event) => setDraft((current) => ({ ...current, time: event.target.value }))}
             required
           />
         </div>

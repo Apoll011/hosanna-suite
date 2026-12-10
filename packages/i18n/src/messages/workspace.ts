@@ -350,6 +350,7 @@ export const workspacePt = {
     printDayAgenda: "Agenda: {date}",
     decreaseDuration: "Diminuir duração",
     increaseDuration: "Aumentar duração",
+    optional: "opcional",
     eventTypes: {
       sundayService: "Culto Dominical",
       prayerService: "Culto de Oração",
@@ -987,6 +988,7 @@ export const workspaceEn: typeof workspacePt = {
     printDayAgenda: "Agenda: {date}",
     decreaseDuration: "Decrease duration",
     increaseDuration: "Increase duration",
+    optional: "optional",
     eventTypes: {
       sundayService: "Sunday Service",
       prayerService: "Prayer Service",
@@ -1625,6 +1627,7 @@ export const workspaceEs: typeof workspacePt = {
     printDayAgenda: "Agenda: {date}",
     decreaseDuration: "Disminuir duración",
     increaseDuration: "Aumentar duración",
+    optional: "opcional",
     eventTypes: {
       sundayService: "Culto Dominical",
       prayerService: "Culto de Oración",

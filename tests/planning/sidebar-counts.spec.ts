@@ -20,12 +20,18 @@ test("Planning sidebar shows counts for data-backed navigation items", async ({ 
 
   const sidebar = page.getByTestId("planning-sidebar");
   await expect(
-    sidebar.getByRole("button", { name: /^Calendar, \d+ events? this month$/i }),
+    sidebar.getByRole("button", {
+      name: /^(calendar|calendário|calendario), \d+ (events?|eventos?) (this month|este mês|este mes)$/i,
+    }),
   ).toBeVisible();
   await expect(
-    sidebar.getByRole("button", { name: /^Events, \d+ upcoming events?$/i }),
+    sidebar.getByRole("button", {
+      name: /^(events|eventos), \d+ (upcoming events?|eventos próximos)$/i,
+    }),
   ).toBeVisible();
-  await expect(sidebar.getByRole("button", { name: /^Services, \d+ services?$/i })).toBeVisible();
+  await expect(
+    sidebar.getByRole("button", { name: /^(services|cultos), \d+ (services?|cultos)$/i }),
+  ).toBeVisible();
   await expect(
     sidebar.getByRole("button", { name: /^(Trash|Lixo), \d+ (deleted items?|itens? apagados?)$/i }),
   ).toBeVisible();
@@ -36,7 +42,9 @@ test("Planning sidebar counts refresh after an event is created and deleted", as
   await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
 
   const sidebar = page.getByTestId("planning-sidebar");
-  const eventsNav = sidebar.getByRole("button", { name: /^Events, \d+ upcoming events?$/i });
+  const eventsNav = sidebar.getByRole("button", {
+    name: /^(events|eventos), \d+ (upcoming events?|eventos próximos)$/i,
+  });
   const trashNav = sidebar.getByRole("button", { name: /^(Trash|Lixo), \d+ /i });
 
   const upcomingBefore = readCount(await eventsNav.getAttribute("aria-label"));
@@ -45,29 +53,30 @@ test("Planning sidebar counts refresh after an event is created and deleted", as
   await eventsNav.click();
   await page.waitForURL("**/hosanna-demo/events");
 
-  await page.getByRole("button", { name: /new event/i }).click();
+  await page.getByRole("button", { name: /new event|novo evento|nuevo evento/i }).click();
   const createDialog = page.getByRole("dialog");
-  await createDialog.getByLabel("Title").fill("Sidebar count QA");
-  await createDialog.getByLabel("Date").fill(localDateOffset(1));
-  await createDialog.getByLabel("Start Time").fill("12:00");
-  await createDialog.getByRole("button", { name: /create event/i }).click();
+  await createDialog.getByLabel(/title|título|titulo/i).fill("Sidebar count QA");
+  await createDialog.getByLabel(/^date$|^data$|^fecha$/i).fill(localDateOffset(1));
+  await createDialog.getByLabel(/^time$|^hora$/i).fill("12:00");
+  await createDialog
+    .getByRole("button", { name: /create event|criar evento|crear evento/i })
+    .click();
 
   await expect(eventsNav).toHaveAccessibleName(
-    new RegExp(`^Events, ${upcomingBefore + 1} upcoming events?$`, "i"),
+    new RegExp(
+      `^(Events|Eventos), ${upcomingBefore + 1} (upcoming events?|eventos próximos)$`,
+      "i",
+    ),
   );
 
-  await page.getByRole("button", { name: /edit event/i }).click();
+  await page.getByRole("button", { name: /delete event|apagar evento|eliminar evento/i }).click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: /delete event/i })
-    .click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: /delete event/i })
+    .getByRole("button", { name: /^(delete|eliminar|apagar)$/i })
     .click();
 
   await expect(eventsNav).toHaveAccessibleName(
-    new RegExp(`^Events, ${upcomingBefore} upcoming events?$`, "i"),
+    new RegExp(`^(Events|Eventos), ${upcomingBefore} (upcoming events?|eventos próximos)$`, "i"),
   );
   await expect(trashNav).toHaveAccessibleName(
     new RegExp(`\\d+ (deleted items?|itens? apagados?)$`, "i"),

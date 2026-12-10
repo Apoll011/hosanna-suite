@@ -30,6 +30,7 @@ import {
 } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
+import { toDateKey } from "@/src/utils/serviceListModel";
 import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
@@ -270,7 +271,7 @@ export function CalendarPage() {
   const editorDefaults = useMemo<EventDraftDefaults>(
     () => ({
       type: defaultEventType,
-      date: new Date().toISOString().slice(0, 10),
+      date: toDateKey(new Date()),
       time: organizationSettings.services.usualStartTime || "10:00",
       durationMinutes: 90,
     }),
