@@ -418,6 +418,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
 
         <button
           type="button"
+          data-element-select={element.id}
           onClick={onSelect}
           onKeyDown={handleKeyDown}
           aria-pressed={selected}
@@ -1008,13 +1009,48 @@ export const ServiceDetailPage: React.FC = () => {
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 1280px)").matches,
   );
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [inspectorSession, setInspectorSession] = useState({ token: 0, startInEdit: false });
+  const [inspectorSession, setInspectorSession] = useState({
+    token: 0,
+    startInEdit: false,
+    closeOnDone: false,
+  });
+  const inspectorAsideRef = useRef<HTMLElement>(null);
 
-  const openInspectorFor = (elementId: string, startInEdit: boolean) => {
+  const openInspectorFor = (
+    elementId: string,
+    options: { startInEdit?: boolean; closeOnDone?: boolean } = {},
+  ) => {
+    const { startInEdit = false, closeOnDone = false } = options;
     setSelectedId(elementId);
     setInspectorOpen(true);
-    setInspectorSession((current) => ({ token: current.token + 1, startInEdit }));
+    setInspectorSession((current) => ({
+      token: current.token + 1,
+      startInEdit,
+      closeOnDone,
+    }));
     if (!isWide) setLibraryOpen(false);
+  };
+
+  const closeInspector = () => {
+    const activeElement = document.activeElement;
+    const focusInsideInspector =
+      activeElement instanceof HTMLElement &&
+      Boolean(inspectorAsideRef.current?.contains(activeElement));
+    setInspectorOpen(false);
+    if (focusInsideInspector && selectedId) {
+      const targetId = selectedId;
+      requestAnimationFrame(() => {
+        const buttons =
+          dropContainerRef.current?.querySelectorAll<HTMLElement>("[data-element-select]");
+        if (!buttons) return;
+        for (const button of buttons) {
+          if (button.dataset.elementSelect === targetId) {
+            button.focus({ preventScroll: true });
+            break;
+          }
+        }
+      });
+    }
   };
 
   const toggleLibrary = () => {
@@ -1024,17 +1060,20 @@ export const ServiceDetailPage: React.FC = () => {
   };
 
   const toggleInspector = () => {
-    const next = !inspectorOpen;
-    setInspectorOpen(next);
-    if (next && !isWide) setLibraryOpen(false);
+    if (inspectorOpen) {
+      closeInspector();
+      return;
+    }
+    setInspectorOpen(true);
+    if (!isWide) setLibraryOpen(false);
   };
 
   const toggleInspectorFor = (elementId: string) => {
     if (selectedId === elementId && inspectorOpen) {
-      setInspectorOpen(false);
+      closeInspector();
       return;
     }
-    openInspectorFor(elementId, false);
+    openInspectorFor(elementId);
   };
   const [readingMode, setReadingMode] = useState(() => searchParams.get("leader") === "1");
   const [readingRoleApplied, setReadingRoleApplied] = useState(false);
@@ -1422,7 +1461,7 @@ export const ServiceDetailPage: React.FC = () => {
 
     track("service_element_added", { element_type: type });
     setAnnouncement(t("serviceDetail.addedAnnouncement", { title: created.title }));
-    openInspectorFor(created.id, true);
+    openInspectorFor(created.id, { startInEdit: true, closeOnDone: true });
   };
 
   if (isLoading) {
@@ -2364,6 +2403,7 @@ export const ServiceDetailPage: React.FC = () => {
               </main>
 
               <aside
+                ref={inspectorAsideRef}
                 aria-label={t("serviceDetail.inspector")}
                 aria-hidden={!inspectorOpen}
                 inert={!inspectorOpen}
@@ -2396,7 +2436,8 @@ export const ServiceDetailPage: React.FC = () => {
                     }
                     sessionToken={inspectorSession.token}
                     startInEdit={inspectorSession.startInEdit}
-                    onClose={() => setInspectorOpen(false)}
+                    closeOnDone={inspectorSession.closeOnDone}
+                    onClose={closeInspector}
                     onSave={handlePatchElement}
                   />
                 </div>

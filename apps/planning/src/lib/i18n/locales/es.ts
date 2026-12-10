@@ -702,6 +702,7 @@ export const es: typeof pt = {
     itemDuration: "Duración",
     itemDurationHint: "Duración del elemento en minutos y segundos (MM:SS)",
     itemTitle: "Título",
+    itemTitleRequired: "Indique un título para el elemento.",
     editItemDetails: "Editar detalles",
     libraryHint: "Arrastre una canción al orden o use + para añadirla al final.",
     libraryDragHint: "Arrastre al orden",

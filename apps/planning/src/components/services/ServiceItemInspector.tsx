@@ -23,6 +23,7 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatClockDuration, parseDurationInput } from "../../utils/servicePlannerModel";
 import { ServiceItemPreview } from "./ServiceItemPreview";
+import { createInspectorSaveQueue, validateServiceItemTitle } from "./serviceItemSaveQueue";
 
 const TONES: Record<
   ServiceElement["type"],
@@ -94,6 +95,7 @@ export interface ServiceItemInspectorProps {
   songMeta?: { artist?: string; key?: string; tempo?: string };
   sessionToken: number;
   startInEdit: boolean;
+  closeOnDone?: boolean;
   onClose: () => void;
   onSave: (elementId: string, patch: Partial<ServiceElement>) => Promise<boolean>;
 }
@@ -105,6 +107,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   songMeta,
   sessionToken,
   startInEdit,
+  closeOnDone = false,
   onClose,
   onSave,
 }) => {
@@ -114,6 +117,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const [trackedToken, setTrackedToken] = useState(sessionToken);
   const [editing, setEditing] = useState(startInEdit);
   const [saveError, setSaveError] = useState(false);
+  const [titleError, setTitleError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [passageInput, setPassageInput] = useState(element?.passage ?? "");
   const [acceptedPassage, setAcceptedPassage] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState(element?.variantId ?? "default");
@@ -126,50 +131,47 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const scripture = useScriptureLookup();
   const resetScripture = scripture.reset;
   const lastElementIdRef = useRef<string | null>(element?.id ?? null);
+  const latestElementIdRef = useRef<string | null>(element?.id ?? null);
+  const latestSessionTokenRef = useRef(sessionToken);
+  const isMountedRef = useRef(true);
+  const titleInputRef = useRef<HTMLInputElement>(null);
 
-  const pendingRef = useRef<{ elementId: string; patch: Partial<ServiceElement> } | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveRef = useRef(onSave);
   useEffect(() => {
     saveRef.current = onSave;
   }, [onSave]);
 
-  const flush = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    const pending = pendingRef.current;
-    pendingRef.current = null;
-    if (!pending) return;
-    void saveRef.current(pending.elementId, pending.patch).then((saved) => {
-      setSaveError(!saved);
-    });
-  }, []);
+  const [saveQueue] = useState(() =>
+    createInspectorSaveQueue({
+      delayMs: AUTOSAVE_DELAY,
+      save: (elementId, patch) => saveRef.current(elementId, patch),
+      onErrorChange: (hasError) => {
+        if (isMountedRef.current) setSaveError(hasError);
+      },
+    }),
+  );
 
   const queue = useCallback(
     (elementId: string, patch: Partial<ServiceElement>) => {
       if (!canEdit) return;
-      const previous = pendingRef.current;
-      pendingRef.current = {
-        elementId,
-        patch: { ...(previous?.elementId === elementId ? previous.patch : {}), ...patch },
-      };
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = setTimeout(flush, AUTOSAVE_DELAY);
+      saveQueue.queue(elementId, patch);
     },
-    [canEdit, flush],
+    [canEdit, saveQueue],
   );
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      timerRef.current = null;
-      const pending = pendingRef.current;
-      pendingRef.current = null;
-      if (pending) void saveRef.current(pending.elementId, pending.patch);
+      isMountedRef.current = false;
+      saveQueue.dispose();
     };
-  }, []);
+  }, [saveQueue]);
+
+  useEffect(() => {
+    latestElementIdRef.current = element?.id ?? null;
+    latestSessionTokenRef.current = sessionToken;
+    saveQueue.flushIfDifferent(element?.id ?? null);
+  }, [element?.id, sessionToken, saveQueue]);
 
   useEffect(() => {
     if (lastElementIdRef.current === (element?.id ?? null)) return;
@@ -187,6 +189,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setSelectedVariantId(element?.variantId ?? "default");
     setEditing(startInEdit);
     setSaveError(false);
+    setTitleError(null);
+    setIsSaving(false);
   }
 
   const translationOptions = useMemo(
@@ -220,7 +224,10 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
 
   const updateTitle = (value: string) => {
     setDraft((current) => ({ ...current, title: value }));
-    if (value.trim()) queue(element.id, { title: value.trim() });
+    if (value.trim()) {
+      setTitleError(null);
+      queue(element.id, { title: value.trim() });
+    }
   };
 
   const updateDuration = (value: string) => {
@@ -255,7 +262,44 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setPassageInput(result.label);
     setAcceptedPassage(true);
     queue(element.id, { content: result.text, passage: result.label });
-    flush();
+    void saveQueue.flush();
+  };
+
+  const handleToggleEditing = async () => {
+    if (!editing) {
+      setEditing(true);
+      return;
+    }
+
+    if (validateServiceItemTitle(element.type, draft.title) === "required") {
+      setTitleError(t("serviceDetail.itemTitleRequired"));
+      titleInputRef.current?.focus();
+      return;
+    }
+
+    const activeElementId = element.id;
+    const activeSession = sessionToken;
+    setIsSaving(true);
+    try {
+      const saved = await saveQueue.flush();
+      if (!isMountedRef.current) return;
+      if (
+        latestElementIdRef.current !== activeElementId ||
+        latestSessionTokenRef.current !== activeSession
+      ) {
+        return;
+      }
+      if (!saved) return;
+      if (closeOnDone) {
+        onClose();
+        return;
+      }
+      setEditing(false);
+    } finally {
+      if (isMountedRef.current) {
+        setIsSaving(false);
+      }
+    }
   };
 
   const scriptureError =
@@ -295,7 +339,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               <Button
                 variant={editing ? "outline" : "primary"}
                 size="sm"
-                onClick={() => setEditing((current) => !current)}
+                isLoading={isSaving}
+                onClick={() => void handleToggleEditing()}
                 icon={
                   editing ? (
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -363,8 +408,10 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
             ) : (
               <section>
                 <Input
+                  ref={titleInputRef}
                   label={t("serviceDetail.itemTitle")}
                   value={draft.title}
+                  error={titleError ?? undefined}
                   onChange={(changeEvent) => updateTitle(changeEvent.target.value)}
                   disabled={!canEdit}
                 />

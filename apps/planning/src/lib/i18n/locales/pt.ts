@@ -699,6 +699,7 @@ export const pt = {
     itemDuration: "Duração",
     itemDurationHint: "Duração do item em minutos e segundos (MM:SS)",
     itemTitle: "Título",
+    itemTitleRequired: "Indique um título para o item.",
     editItemDetails: "Editar detalhes",
     libraryHint: "Arraste um cântico para a ordem ou use + para adicionar ao fim.",
     libraryDragHint: "Arraste para a ordem",

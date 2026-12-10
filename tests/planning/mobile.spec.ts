@@ -76,6 +76,34 @@ test("Service planner switches between order and library on phone", async ({ pag
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("Service planner closes the created-item drawer on phone and returns to order", async ({
+  page,
+}) => {
+  await openDemoService(page);
+
+  await page.getByRole("button", { name: /adicionar item|add item/i }).click();
+  await page.getByRole("menuitem", { name: /personalizado|custom/i }).click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+
+  await inspector.getByLabel(/^(título|title)$/i).fill("Mobile service item");
+  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
+  await expect(inspector).toBeHidden();
+
+  const createdRow = page.locator("[data-element-select]", { hasText: "Mobile service item" });
+  await expect(createdRow).toBeVisible();
+  await expect(createdRow).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /adicionar item|add item/i })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("Leader mode keeps the order available and focuses the current item", async ({ page }) => {
   await openDemoService(page);
 

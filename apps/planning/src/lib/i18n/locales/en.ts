@@ -690,6 +690,7 @@ export const en: typeof pt = {
     itemDuration: "Duration",
     itemDurationHint: "Item duration in minutes and seconds (MM:SS)",
     itemTitle: "Title",
+    itemTitleRequired: "Enter an item title.",
     editItemDetails: "Edit details",
     libraryHint: "Drag a song into the order or use + to add it at the end.",
     libraryDragHint: "Drag into the order",
