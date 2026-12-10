@@ -23,13 +23,13 @@ import {
   usePermissionValue,
 } from "@hosanna/ui";
 import { collectEventMembers } from "@hosanna/workspace-data";
-import type { AgendaEvent, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import {
   useAgenda,
   useAgendaNotifications,
   useOrgSettings,
   useServices,
 } from "@hosanna/workspace-data/react";
+import type { AgendaEvent, ResponsibilityCategory } from "@hosanna/workspace-data/types";
 import {
   AlertTriangle,
   Calendar,
@@ -43,7 +43,6 @@ import {
   MapPin,
   Printer,
   Trash2,
-  Users,
   X,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -56,7 +55,6 @@ import {
   type EventDraft,
   type EventDraftDefaults,
 } from "../../components/agenda/eventFormModel";
-import { todayKey, toDateKey } from "../../utils/serviceListModel";
 import {
   getDefaultEventTypes,
   resolveDefaultEventType,
@@ -74,6 +72,7 @@ import {
   type EventScope,
   type EventTypeFilter,
 } from "../../utils/eventListModel";
+import { toDateKey, todayKey } from "../../utils/serviceListModel";
 import { EventListItem } from "./EventListItem";
 
 type PlanningOutletContext = {
@@ -889,10 +888,10 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           role="presentation"
           onMouseDown={handleMouseDown}
           onContextMenu={openListMenu}
-          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8"
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6 lg:px-8"
         >
           {scopeEntries.length > 0 ? (
-            <Surface variant="default" padding="none" className="mb-6 overflow-hidden">
+            <Surface variant="default" padding="none" className="mb-6 mt-4 overflow-hidden">
               <div className="flex flex-col lg:flex-row">
                 <div className="min-w-0 flex-1 border-b border-m3-border/60 p-4 lg:border-b-0 lg:border-r">
                   <p className="text-label">{t("eventsList.nextEvent")}</p>
@@ -922,23 +921,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
                             ? t("eventsList.linkedBadge")
                             : t("eventsList.standaloneBadge")}
                         </Badge>
-                        {next.responsibilityCount > 0 ? (
-                          <span
-                            className={`inline-flex items-center gap-1 ${
-                              next.openResponsibilityCount > 0
-                                ? "text-m3-warning"
-                                : "text-m3-success"
-                            }`}
-                          >
-                            <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                            {next.openResponsibilityCount > 0
-                              ? t("eventsList.assignments", {
-                                  filled: next.assignedResponsibilityCount,
-                                  total: next.responsibilityCount,
-                                })
-                              : t("eventsList.assignmentsComplete")}
-                          </span>
-                        ) : null}
                       </div>
                     </>
                   ) : (
