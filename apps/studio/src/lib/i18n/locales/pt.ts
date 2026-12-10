@@ -213,7 +213,7 @@ export const pt = {
     },
     editor: {
       title: "Editor de Cânticos",
-      desc: "Predefinições de aparência e abertura do editor ChordPro.",
+      desc: "Escolhe como o editor de cânticos abre.",
       layout: "Layout predefinido",
       layoutOptions: {
         split: "Dividido",
@@ -223,13 +223,6 @@ export const pt = {
         preview: "Apenas pré-visualização",
         previewDesc: "Abre na vista do cântico, sem edição.",
       },
-      theme: "Tema do editor",
-      fontSize: "Tamanho do texto ({size}px)",
-      wordWrap: "Quebra de linha",
-      wordWrapDesc: "Ajusta o texto à largura do editor sem deslocamento horizontal.",
-      lineNumbers: "Mostrar números de linha",
-      lineNumbersDesc: "Apresenta a numeração na margem esquerda do editor.",
-      reset: "Restaurar predefinições do editor",
     },
     toast: {
       folderTreeVisible: "Árvore de pastas visível na barra lateral.",
@@ -242,7 +235,6 @@ export const pt = {
       chordsHidden: "Apenas letra visível por predefinição.",
       orgSaved: "Definições da organização guardadas com sucesso!",
       orgSaveError: "Erro ao guardar definições: {error}",
-      editorDefaultsReset: "Predefinições do editor restauradas.",
     },
     workspace: {
       switchOrgError: "Não foi possível mudar de organização: {error}",

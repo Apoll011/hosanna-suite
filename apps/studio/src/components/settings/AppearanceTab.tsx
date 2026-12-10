@@ -3,18 +3,15 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Button, SpringDropdown, Surface, useCan } from "@hosanna/ui";
+import { SpringDropdown, Surface, useCan } from "@hosanna/ui";
 import { SongScoreVisualizer } from "@/src/components/explorer/SongScoreVisualizer";
-import { EDITOR_THEMES } from "@/src/hooks/useEditorSettings";
 import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/hooks/usePersonalSettings";
 import { useStudioSettings } from "@/src/hooks/usePersonalSettings";
-import { useI18n, type TranslationKey } from "@/src/lib/i18n";
+import { useI18n } from "@/src/lib/i18n";
 import { track } from "@/src/lib/posthog";
 import {
-  DEFAULT_STUDIO_SETTINGS,
   LIBRARY_PAGE_SIZES,
   isEditorLayout,
-  isEditorTheme,
   isLibraryPageSize,
   isSortBy,
   isSortOrder,
@@ -32,7 +29,6 @@ import {
   Library,
   MousePointerClick,
   Music2,
-  RotateCcw,
   Sliders,
   Star,
 } from "lucide-react";
@@ -44,7 +40,7 @@ export interface AppearanceTabProps {
 }
 
 export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast }) => {
-  const { settings, updateSetting, updateSettings } = useStudioSettings();
+  const { settings, updateSetting } = useStudioSettings();
   const { t } = useI18n();
   const { granted: canViewLibraryHealth } = useCan("library.health");
 
@@ -76,16 +72,6 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
         id: String(size),
         label: size === 0 ? t("settings.libraryDefaults.allSongs") : String(size),
       })),
-    [t],
-  );
-
-  const themeOptions = useMemo(
-    () =>
-      EDITOR_THEMES.map((theme) => {
-        const key = `misc.editorSettings.themes.${theme.value}` as TranslationKey;
-        const translated = t(key);
-        return { id: theme.value, label: translated !== key ? translated : theme.label };
-      }),
     [t],
   );
 
@@ -168,17 +154,6 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
   const handleLayoutChange = (value: string) => {
     if (!isEditorLayout(value)) return;
     updateSetting("defaultEditorLayout", value);
-  };
-
-  const handleResetEditor = () => {
-    updateSettings({
-      defaultEditorLayout: DEFAULT_STUDIO_SETTINGS.defaultEditorLayout,
-      editorTheme: DEFAULT_STUDIO_SETTINGS.editorTheme,
-      editorFontSize: DEFAULT_STUDIO_SETTINGS.editorFontSize,
-      editorWordWrap: DEFAULT_STUDIO_SETTINGS.editorWordWrap,
-      editorLineNumbers: DEFAULT_STUDIO_SETTINGS.editorLineNumbers,
-    });
-    showToast?.(t("settings.toast.editorDefaultsReset"), "success");
   };
 
   return (
@@ -432,89 +407,6 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
                 );
               })}
             </div>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label className="text-label">{t("settings.editor.theme")}</label>
-              <SpringDropdown
-                mode="single"
-                options={themeOptions}
-                selected={settings.editorTheme}
-                onChange={(value) => {
-                  if (isEditorTheme(value)) updateSetting("editorTheme", value);
-                }}
-                ariaLabel={t("settings.editor.theme")}
-                className="h-10 w-full justify-between text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-label">
-                {t("settings.editor.fontSize", { size: settings.editorFontSize })}
-              </label>
-              <input
-                type="range"
-                min={10}
-                max={24}
-                step={1}
-                value={settings.editorFontSize}
-                onChange={(e) => updateSetting("editorFontSize", Number(e.target.value))}
-                className="w-full accent-m3-primary cursor-pointer"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
-              <div className="flex items-center h-5 mt-0.5">
-                <input
-                  type="checkbox"
-                  checked={settings.editorWordWrap}
-                  onChange={(e) => updateSetting("editorWordWrap", e.target.checked)}
-                  className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold text-m3-text">
-                  {t("settings.editor.wordWrap")}
-                </span>
-                <p className="text-caption mt-1 leading-relaxed">
-                  {t("settings.editor.wordWrapDesc")}
-                </p>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
-              <div className="flex items-center h-5 mt-0.5">
-                <input
-                  type="checkbox"
-                  checked={settings.editorLineNumbers}
-                  onChange={(e) => updateSetting("editorLineNumbers", e.target.checked)}
-                  className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
-                />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold text-m3-text">
-                  {t("settings.editor.lineNumbers")}
-                </span>
-                <p className="text-caption mt-1 leading-relaxed">
-                  {t("settings.editor.lineNumbersDesc")}
-                </p>
-              </div>
-            </label>
-          </div>
-
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              icon={<RotateCcw className="w-3.5 h-3.5" />}
-              onClick={handleResetEditor}
-            >
-              {t("settings.editor.reset")}
-            </Button>
           </div>
         </div>
       </Surface>

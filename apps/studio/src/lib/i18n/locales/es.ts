@@ -215,7 +215,7 @@ export const es: typeof pt = {
     },
     editor: {
       title: "Editor de Canciones",
-      desc: "Valores predeterminados de apariencia y apertura del editor ChordPro.",
+      desc: "Elige cómo se abre el editor de canciones.",
       layout: "Diseño predeterminado",
       layoutOptions: {
         split: "Dividido",
@@ -225,13 +225,6 @@ export const es: typeof pt = {
         preview: "Solo vista previa",
         previewDesc: "Abre en la vista de la canción, sin edición.",
       },
-      theme: "Tema del editor",
-      fontSize: "Tamaño del texto ({size}px)",
-      wordWrap: "Ajuste de línea",
-      wordWrapDesc: "Ajusta el texto al ancho del editor sin desplazamiento horizontal.",
-      lineNumbers: "Mostrar números de línea",
-      lineNumbersDesc: "Muestra la numeración en el margen izquierdo del editor.",
-      reset: "Restaurar valores del editor",
     },
     toast: {
       folderTreeVisible: "Árbol de carpetas visible en la barra lateral.",
@@ -244,7 +237,6 @@ export const es: typeof pt = {
       chordsHidden: "Solo letra visible por defecto.",
       orgSaved: "¡Configuración de la organización guardada con éxito!",
       orgSaveError: "Error al guardar la configuración: {error}",
-      editorDefaultsReset: "Valores del editor restaurados.",
     },
     workspace: {
       switchOrgError: "No se pudo cambiar de organización: {error}",

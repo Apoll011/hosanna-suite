@@ -214,7 +214,7 @@ export const en: typeof pt = {
     },
     editor: {
       title: "Song Editor",
-      desc: "Defaults for how the ChordPro editor looks and opens.",
+      desc: "Choose how the song editor opens.",
       layout: "Default layout",
       layoutOptions: {
         split: "Split",
@@ -224,13 +224,6 @@ export const en: typeof pt = {
         preview: "Preview only",
         previewDesc: "Opens in the song view, without editing.",
       },
-      theme: "Editor theme",
-      fontSize: "Font size ({size}px)",
-      wordWrap: "Word wrap",
-      wordWrapDesc: "Wraps text to the editor width without horizontal scrolling.",
-      lineNumbers: "Show line numbers",
-      lineNumbersDesc: "Displays line numbering in the left editor margin.",
-      reset: "Reset editor defaults",
     },
     toast: {
       folderTreeVisible: "Folder tree visible in sidebar.",
@@ -243,7 +236,6 @@ export const en: typeof pt = {
       chordsHidden: "Lyrics only visible by default.",
       orgSaved: "Organization settings saved successfully!",
       orgSaveError: "Error saving settings: {error}",
-      editorDefaultsReset: "Editor defaults restored.",
     },
     workspace: {
       switchOrgError: "Could not switch workspace: {error}",
