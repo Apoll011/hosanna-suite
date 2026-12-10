@@ -106,7 +106,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
     undefined,
   );
 
-  const [itemsPerPage, setItemsPerPage] = useState<number>(50);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(() => settings.libraryPageSize);
 
   const openModal = context.openModal as ((modal: string) => void) | undefined;
   const setMoveSongTarget = context.setMoveSongTarget as ((song: Song | null) => void) | undefined;

@@ -228,8 +228,15 @@ export const MainLayout: React.FC = () => {
   const [selectedKey, setSelectedKey] = useState<string>("");
   const [selectedTag, setSelectedTag] = useState<string>("");
 
-  const [sortBy, setSortBy] = useState<SongSortBy>("relevance");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [sortBy, setSortBy] = useState<SongSortBy>(() => settings.defaultSortBy);
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(() => settings.defaultSortOrder);
+  const sortTouchedRef = useRef(false);
+
+  useEffect(() => {
+    if (sortTouchedRef.current) return;
+    setSortBy(settings.defaultSortBy);
+    setSortOrder(settings.defaultSortOrder);
+  }, [settings.defaultSortBy, settings.defaultSortOrder]);
 
   const [activeModal, setActiveModal] = useState<ActiveModal>(null);
   const openModal = useCallback((modal: ActiveModal) => setActiveModal(modal), []);
@@ -247,6 +254,7 @@ export const MainLayout: React.FC = () => {
 
   const handleSortChange = useCallback(
     (sb: SongSortBy, so: "asc" | "desc") => {
+      sortTouchedRef.current = true;
       setSortBy(sb);
       setSortOrder(so);
       track("explorer_sort_changed", { sort_by: sb, order: so });

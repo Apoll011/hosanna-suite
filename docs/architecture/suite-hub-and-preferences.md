@@ -194,8 +194,12 @@ export const planningSettings = createAppSettingsAccessor(myScope);
 [`apps/studio/src/lib/studioSettings.ts`](../../apps/studio/src/lib/studioSettings.ts) registers `id: "studio"` with:
 
 - Explorer: `viewMode`, `explorerDensity`, `explorerOpenBehavior`, `showSongScore`, `songScoreLayout`
+- Library defaults: `defaultSortBy`, `defaultSortOrder`, `libraryPageSize`
+- Editor: `defaultEditorLayout`, `editorTheme`, `editorFontSize`, `editorWordWrap`, `editorLineNumbers`
 - Chrome: `showFolderTree`, `showChordsDefault`, `sidebarCollapsed`
 - Tours: `productTourCompleted`, `productTourDismissedAt`, `interactiveOnboardingCompleted`
+
+Types, defaults, and read-time normalization live in `studioSettingsSchema.ts`; `studioSettings.ts` owns registration, migration, and the React binding. Legacy `chordpro-editor-settings` localStorage is lifted into the scope once.
 
 React: `useStudioSettings()` (also re-exported from `hooks/usePersonalSettings` for convenience).  
 Core theme/language: keep using `usePersonalSettings()` / Auth `ThemeProvider` + `I18nProvider`.
@@ -216,6 +220,14 @@ Example stored blob after Studio has run:
       "showFolderTree": true,
       "showChordsDefault": true,
       "sidebarCollapsed": false,
+      "defaultSortBy": "relevance",
+      "defaultSortOrder": "asc",
+      "libraryPageSize": 50,
+      "defaultEditorLayout": "split",
+      "editorTheme": "textmate",
+      "editorFontSize": 14,
+      "editorWordWrap": true,
+      "editorLineNumbers": true,
       "productTourCompleted": true,
       "productTourDismissedAt": null,
       "interactiveOnboardingCompleted": false

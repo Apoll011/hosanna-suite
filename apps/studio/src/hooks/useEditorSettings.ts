@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo } from "react";
+import {
+  DEFAULT_STUDIO_SETTINGS,
+  isEditorTheme,
+  normalizeEditorFontSize,
+  studioSettings,
+  useStudioSettings,
+  type EditorTheme,
+} from "../lib/studioSettings";
 
 export interface EditorSettings {
   theme: string;
@@ -8,7 +16,7 @@ export interface EditorSettings {
   showLineNumbers: boolean;
 }
 
-export const EDITOR_THEMES = [
+export const EDITOR_THEMES: { value: EditorTheme; label: string }[] = [
   { value: "textmate", label: "Textmate (claro)" },
   { value: "github", label: "GitHub (claro)" },
   { value: "tomorrow", label: "Tomorrow (claro)" },
@@ -17,71 +25,64 @@ export const EDITOR_THEMES = [
   { value: "dracula", label: "Dracula (escuro)" },
   { value: "tomorrow_night", label: "Tomorrow Night (escuro)" },
   { value: "solarized_dark", label: "Solarized Dark (escuro)" },
-] as const;
+];
 
 export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
-  theme: "textmate",
-  fontSize: 14,
-  wordWrap: true,
-  showLineNumbers: true,
+  theme: DEFAULT_STUDIO_SETTINGS.editorTheme,
+  fontSize: DEFAULT_STUDIO_SETTINGS.editorFontSize,
+  wordWrap: DEFAULT_STUDIO_SETTINGS.editorWordWrap,
+  showLineNumbers: DEFAULT_STUDIO_SETTINGS.editorLineNumbers,
 };
 
-const STORAGE_KEY = "chordpro-editor-settings";
-
-function loadSettings(): EditorSettings {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return DEFAULT_EDITOR_SETTINGS;
-    return { ...DEFAULT_EDITOR_SETTINGS, ...JSON.parse(stored) };
-  } catch {
-    return DEFAULT_EDITOR_SETTINGS;
-  }
-}
-
-let state: EditorSettings = loadSettings();
-const listeners = new Set<() => void>();
-
-function setState(updater: (prev: EditorSettings) => EditorSettings) {
-  state = updater(state);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // localStorage unavailable
-  }
-  listeners.forEach((l) => l());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
-
-function getSnapshot() {
-  return state;
-}
-
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (e) => {
-    if (e.key === STORAGE_KEY && e.newValue) {
-      try {
-        state = { ...DEFAULT_EDITOR_SETTINGS, ...JSON.parse(e.newValue) };
-        listeners.forEach((l) => l());
-      } catch {}
-    }
-  });
-}
-
 export function useEditorSettings() {
-  const settings = useSyncExternalStore(subscribe, getSnapshot);
+  const { settings } = useStudioSettings();
+
+  const editorSettings = useMemo<EditorSettings>(
+    () => ({
+      theme: settings.editorTheme,
+      fontSize: settings.editorFontSize,
+      wordWrap: settings.editorWordWrap,
+      showLineNumbers: settings.editorLineNumbers,
+    }),
+    [
+      settings.editorTheme,
+      settings.editorFontSize,
+      settings.editorWordWrap,
+      settings.editorLineNumbers,
+    ],
+  );
 
   const updateSetting = useCallback(
     <K extends keyof EditorSettings>(key: K, value: EditorSettings[K]) => {
-      setState((prev) => ({ ...prev, [key]: value }));
+      if (key === "theme") {
+        if (isEditorTheme(value)) studioSettings.setKey("editorTheme", value);
+        return;
+      }
+      if (key === "fontSize") {
+        if (typeof value === "number") {
+          studioSettings.setKey("editorFontSize", normalizeEditorFontSize(value));
+        }
+        return;
+      }
+      if (key === "wordWrap") {
+        studioSettings.setKey("editorWordWrap", Boolean(value));
+        return;
+      }
+      if (key === "showLineNumbers") {
+        studioSettings.setKey("editorLineNumbers", Boolean(value));
+      }
     },
     [],
   );
 
-  const resetSettings = useCallback(() => setState(() => DEFAULT_EDITOR_SETTINGS), []);
+  const resetSettings = useCallback(() => {
+    studioSettings.set({
+      editorTheme: DEFAULT_STUDIO_SETTINGS.editorTheme,
+      editorFontSize: DEFAULT_STUDIO_SETTINGS.editorFontSize,
+      editorWordWrap: DEFAULT_STUDIO_SETTINGS.editorWordWrap,
+      editorLineNumbers: DEFAULT_STUDIO_SETTINGS.editorLineNumbers,
+    });
+  }, []);
 
-  return { settings, updateSetting, resetSettings };
+  return { settings: editorSettings, updateSetting, resetSettings };
 }

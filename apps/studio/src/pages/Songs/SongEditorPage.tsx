@@ -6,6 +6,7 @@
 import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
+import { useStudioSettings, type EditorLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
 import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
@@ -69,12 +70,16 @@ import { getDatabase } from "@hosanna/workspace-data/db";
 
 type LayoutMode = "editor" | "split" | "preview";
 
-function defaultLayoutMode(canUpdate: boolean): LayoutMode {
+function resolveEditorLayout(canUpdate: boolean, preferred: EditorLayout): LayoutMode {
   if (!canUpdate) return "preview";
-  if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+  if (
+    preferred === "split" &&
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 767px)").matches
+  ) {
     return "editor";
   }
-  return "split";
+  return preferred;
 }
 
 export const SongEditorPage: React.FC = () => {
@@ -99,18 +104,14 @@ export const SongEditorPage: React.FC = () => {
 
   const deferredContent = useDeferredValue(content);
 
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => defaultLayoutMode(canUpdateSong));
-  const [layoutModeChosen, setLayoutModeChosen] = useState(false);
-  const setUserLayoutMode = useCallback((mode: LayoutMode) => {
-    setLayoutModeChosen(true);
-    setLayoutMode(mode);
-  }, []);
+  const { settings: studioPrefs } = useStudioSettings();
 
-  const [prevCanUpdate, setPrevCanUpdate] = useState(canUpdateSong);
-  if (canUpdateSong !== prevCanUpdate) {
-    setPrevCanUpdate(canUpdateSong);
-    if (!layoutModeChosen) setLayoutMode(defaultLayoutMode(canUpdateSong));
-  }
+  const [chosenLayoutMode, setChosenLayoutMode] = useState<LayoutMode | null>(null);
+  const layoutMode =
+    chosenLayoutMode ?? resolveEditorLayout(canUpdateSong, studioPrefs.defaultEditorLayout);
+  const setUserLayoutMode = useCallback((mode: LayoutMode) => {
+    setChosenLayoutMode(mode);
+  }, []);
 
   const [showEditorSettings, setShowEditorSettings] = useState(false);
   const [showPreviewSettings, setShowPreviewSettings] = useState(false);
@@ -165,6 +166,11 @@ export const SongEditorPage: React.FC = () => {
     selectedVariant,
   );
   const { fontSize, showDiagrams } = settings;
+
+  useEffect(() => {
+    if (!song?.id) return;
+    updateSetting("showChords", studioPrefs.showChordsDefault);
+  }, [song?.id, studioPrefs.showChordsDefault, updateSetting]);
 
   const isSavingRef = useRef(false);
 

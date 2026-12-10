@@ -96,7 +96,7 @@ export const CollectionDetailPage: React.FC = () => {
   const { searchableSongs } = useSearchableSongs();
 
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(50);
+  const [itemsPerPage, setItemsPerPage] = useState(() => studioSettings.libraryPageSize);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isAddSongsModalOpen, setIsAddSongsModalOpen] = useState(false);
