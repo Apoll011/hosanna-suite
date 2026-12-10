@@ -77,10 +77,23 @@ export const en: typeof pt = {
     today: "Today",
     tomorrow: "Tomorrow",
     emptyActivityTitle: "Nothing scheduled yet",
-    emptyActivityDescription:
-      "Create a service or event and it will appear here in date order.",
+    emptyActivityDescription: "Create a service or event and it will appear here in date order.",
     emptyCreateService: "Create service",
     emptyCreateEvent: "Create event",
+    emptyNextServiceDescription:
+      "Create a service to start planning music, items, and assignments.",
+    emptyNextEventDescription: "Create an event to see the next one here.",
+    emptyEventDetailsDescription:
+      "Create an event to track responsibilities and the linked service.",
+    emptyScheduleChartDescription: "Add events and services to see your schedule cadence by week.",
+    emptyServiceQueueDescription: "Upcoming services appear here in date order.",
+    emptyPreparationDescription: "Create a service to track songs, items, and assignment coverage.",
+    nothingElseScheduled: "Nothing else scheduled",
+    nothingElseScheduledDescription:
+      "You are all caught up. The next activity is the only one on the calendar.",
+    noOpenRolesDescription:
+      "Every responsibility for the upcoming events already has someone assigned.",
+    openServices: "Open services",
     noUpcomingService: "There are no upcoming services.",
     noUpcomingEvent: "There are no upcoming events.",
     noEvents: "There are no events to show.",

@@ -76,10 +76,24 @@ export const pt = {
     today: "Hoje",
     tomorrow: "Amanhã",
     emptyActivityTitle: "Ainda não há atividade agendada",
-    emptyActivityDescription:
-      "Os cultos e eventos que agendar aparecem aqui por ordem de data.",
+    emptyActivityDescription: "Os cultos e eventos que agendar aparecem aqui por ordem de data.",
     emptyCreateService: "Criar culto",
     emptyCreateEvent: "Criar evento",
+    emptyNextServiceDescription:
+      "Crie um culto para começar a planear músicas, elementos e atribuições.",
+    emptyNextEventDescription: "Crie um evento para ver aqui o próximo.",
+    emptyEventDetailsDescription:
+      "Crie um evento para acompanhar responsabilidades e o culto relacionado.",
+    emptyScheduleChartDescription:
+      "Adicione eventos e cultos para ver o ritmo da agenda por semana.",
+    emptyServiceQueueDescription: "Os próximos cultos aparecem aqui por ordem de data.",
+    emptyPreparationDescription:
+      "Crie um culto para acompanhar músicas, elementos e cobertura de atribuições.",
+    nothingElseScheduled: "Nada mais agendado",
+    nothingElseScheduledDescription: "Está tudo em dia. A próxima atividade é a única na agenda.",
+    noOpenRolesDescription:
+      "Todas as responsabilidades dos próximos eventos já têm alguém atribuído.",
+    openServices: "Abrir cultos",
     noUpcomingService: "Não há cultos futuros.",
     noUpcomingEvent: "Não há eventos futuros.",
     noEvents: "Não há eventos para mostrar.",

@@ -61,6 +61,75 @@ export function WidgetEmptyBox({
   );
 }
 
+export function WidgetEmptyState({
+  icon,
+  badgeIcon,
+  tone = "neutral",
+  size = "md",
+  title,
+  description,
+  action,
+  className = "",
+}: {
+  icon: ReactNode;
+  badgeIcon?: ReactNode;
+  tone?: "neutral" | "success";
+  size?: "sm" | "md";
+  title: string;
+  description?: string;
+  action?: ReactNode;
+  className?: string;
+}) {
+  const compact = size === "sm";
+  return (
+    <div
+      className={`flex min-h-0 flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-m3-border bg-m3-sidebar/40 text-center ${
+        compact ? "gap-2.5 px-4 py-4" : "gap-4 px-5 py-6"
+      } ${className}`}
+    >
+      <div className={`relative ${compact ? "w-12" : "w-16"}`} aria-hidden="true">
+        <div
+          className={`rounded-lg border border-m3-border bg-m3-card shadow-sm ${
+            compact ? "p-1.5" : "p-2"
+          }`}
+        >
+          <div className={`flex items-center justify-between ${compact ? "mb-1" : "mb-1.5"}`}>
+            <span className={`rounded-full bg-m3-hover ${compact ? "h-1 w-5" : "h-1.5 w-6"}`} />
+            <span
+              className={`rounded-full ${compact ? "h-1 w-1" : "h-1.5 w-1.5"} ${
+                tone === "success" ? "bg-m3-success/70" : "bg-m3-primary/60"
+              }`}
+            />
+          </div>
+          <div className={compact ? "space-y-0.5" : "space-y-1"}>
+            <span className="block h-1.5 w-full rounded-full bg-m3-hover" />
+            <span className="block h-1.5 w-4/5 rounded-full bg-m3-hover" />
+            <span className="block h-1.5 w-3/5 rounded-full bg-m3-hover" />
+          </div>
+        </div>
+        <span
+          className={`absolute flex items-center justify-center rounded-full text-white shadow-sm ${
+            compact ? "-bottom-1.5 -right-1.5 h-6 w-6" : "-bottom-2 -right-2 h-7 w-7"
+          } ${tone === "success" ? "bg-m3-success" : "bg-m3-primary"}`}
+        >
+          {badgeIcon ?? icon}
+        </span>
+      </div>
+      <div className={compact ? "max-w-64" : "max-w-80"}>
+        <p className={`font-semibold text-m3-text ${compact ? "text-xs" : "text-sm"}`}>{title}</p>
+        {description ? (
+          <p
+            className={`mt-1 text-pretty ${compact ? "text-[0.6875rem] leading-snug" : "text-caption"}`}
+          >
+            {description}
+          </p>
+        ) : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+
 export function SkeletonLine({ className = "" }: { className?: string }) {
   return (
     <div

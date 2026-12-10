@@ -80,6 +80,22 @@ export const es: typeof pt = {
     emptyActivityDescription: "Los servicios y eventos que programes aparecerán aquí por fecha.",
     emptyCreateService: "Crear servicio",
     emptyCreateEvent: "Crear evento",
+    emptyNextServiceDescription:
+      "Crea un servicio para empezar a planificar música, elementos y asignaciones.",
+    emptyNextEventDescription: "Crea un evento para ver aquí el siguiente.",
+    emptyEventDetailsDescription:
+      "Crea un evento para seguir sus responsabilidades y el servicio vinculado.",
+    emptyScheduleChartDescription:
+      "Añade eventos y servicios para ver el ritmo del calendario por semana.",
+    emptyServiceQueueDescription: "Los próximos servicios aparecen aquí por fecha.",
+    emptyPreparationDescription:
+      "Crea un servicio para seguir canciones, elementos y cobertura de asignaciones.",
+    nothingElseScheduled: "Nada más programado",
+    nothingElseScheduledDescription:
+      "Todo está al día. La próxima actividad es la única en el calendario.",
+    noOpenRolesDescription:
+      "Todas las responsabilidades de los próximos eventos ya tienen a alguien asignado.",
+    openServices: "Abrir servicios",
     noUpcomingService: "No hay servicios próximos.",
     noUpcomingEvent: "No hay eventos próximos.",
     noEvents: "No hay eventos para mostrar.",
