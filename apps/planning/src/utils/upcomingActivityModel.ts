@@ -45,9 +45,7 @@ export function buildUpcomingActivities(
   );
   const serviceEntries = buildServiceListEntries(services, events).filter(
     (entry) =>
-      !entry.service.archived &&
-      entry.dateKey >= today &&
-      !linkedServiceIds.has(entry.service.id),
+      !entry.service.archived && entry.dateKey >= today && !linkedServiceIds.has(entry.service.id),
   );
 
   return [

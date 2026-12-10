@@ -138,10 +138,7 @@ describe("createInspectorSaveQueue", () => {
 
     const retryResult = await queue.flush();
     assert.equal(retryResult, true);
-    assert.deepEqual(patches, [
-      { title: "Welcome" },
-      { title: "Welcome", notes: "Greet guests" },
-    ]);
+    assert.deepEqual(patches, [{ title: "Welcome" }, { title: "Welcome", notes: "Greet guests" }]);
   });
 
   it("treats rejected save calls as failures without discarding the patch", async () => {

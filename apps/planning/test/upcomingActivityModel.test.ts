@@ -16,9 +16,7 @@ function event(overrides: Partial<AgendaEvent> & Pick<AgendaEvent, "id" | "date"
   } satisfies AgendaEvent;
 }
 
-function service(
-  overrides: Partial<Service> & Pick<Service, "id" | "date" | "name">,
-): Service {
+function service(overrides: Partial<Service> & Pick<Service, "id" | "date" | "name">): Service {
   return { archived: false, elements: [], ...overrides };
 }
 

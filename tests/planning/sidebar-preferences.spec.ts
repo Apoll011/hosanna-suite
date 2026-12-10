@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
 function eventsNav(page: Page) {
-  return page.getByTestId("planning-sidebar").getByRole("button", { name: /^(eventos|events)(,|$)/i });
+  return page
+    .getByTestId("planning-sidebar")
+    .getByRole("button", { name: /^(eventos|events)(,|$)/i });
 }
 
 function eventsToggle(page: Page) {

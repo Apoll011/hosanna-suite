@@ -254,9 +254,7 @@ export function resolveLeaderStageState(
       total: 0,
     };
   }
-  const matchedIndex = activeId
-    ? elements.findIndex((element) => element.id === activeId)
-    : -1;
+  const matchedIndex = activeId ? elements.findIndex((element) => element.id === activeId) : -1;
   const activeIndex = matchedIndex >= 0 ? matchedIndex : 0;
   return {
     current: elements[activeIndex] ?? null,

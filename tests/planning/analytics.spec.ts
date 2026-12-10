@@ -11,7 +11,9 @@ test("Analytics header removes title, aligns tabs and period selector, resolves 
 
   await page.goto("/hosanna-demo/analytics");
   await expect(page.getByRole("tab").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^(analytics|análises|analíticas)$/i })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: /^(analytics|análises|analíticas)$/i }),
+  ).toHaveCount(0);
 
   const tablist = page.getByRole("tablist");
   const rangeCombobox = page.getByRole("combobox", {

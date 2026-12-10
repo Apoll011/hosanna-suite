@@ -21,10 +21,7 @@ export {
   type AvailabilityMonthCalendarLabels,
   type AvailabilityMonthCalendarProps,
 } from "./components/month-view/availability-month-calendar";
-export {
-  UserSelectDropdown,
-  type UserSelectDropdownProps,
-} from "./components/header/user-select";
+export { UserSelectDropdown, type UserSelectDropdownProps } from "./components/header/user-select";
 export { CalendarYearView } from "./components/year-view/calendar-year-view";
 
 export { EventFormModal, type EventFormModalProps } from "./components/dialogs/event-form-modal";
