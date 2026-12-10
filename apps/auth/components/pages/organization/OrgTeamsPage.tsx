@@ -585,10 +585,7 @@ export function OrgTeamsPage() {
                       const orgMember = candidateMembers.find(
                         (item) => item.userId === member.userId,
                       );
-                      const memberRole = roleLabel(
-                        primaryRole(orgMember?.role ?? "org.member"),
-                        t,
-                      );
+                      const memberRole = roleLabel(primaryRole(orgMember?.role ?? "org.member"), t);
                       const canRemove = canManage(selected, "update") && member.userId !== user?.id;
                       return (
                         <li key={member.id} className="flex items-center gap-3 py-3">

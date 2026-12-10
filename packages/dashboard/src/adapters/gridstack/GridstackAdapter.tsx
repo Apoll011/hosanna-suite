@@ -79,9 +79,7 @@ export function GridstackAdapter({
             <div className="pointer-events-none h-full overflow-hidden select-none">
               <Renderer
                 instance={instance}
-                onUpdate={
-                  onUpdate ? (update) => onUpdate(instance.instanceId, update) : undefined
-                }
+                onUpdate={onUpdate ? (update) => onUpdate(instance.instanceId, update) : undefined}
               />
             </div>
           </div>

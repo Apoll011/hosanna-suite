@@ -21,7 +21,15 @@ function readText(rel) {
 }
 
 const LOCALE_FILE = /^(?:en|es|pt|pt-PT)\.ts$/;
-const SKIPPED_DIRS = new Set(["node_modules", ".next", "dist", "build", "coverage", ".turbo", "out"]);
+const SKIPPED_DIRS = new Set([
+  "node_modules",
+  ".next",
+  "dist",
+  "build",
+  "coverage",
+  ".turbo",
+  "out",
+]);
 
 function findLocaleFiles() {
   const found = [];
@@ -159,7 +167,9 @@ describe("locale message health", () => {
 
   it("duplicate detector finds nested duplicate keys", () => {
     assert.deepEqual(
-      duplicateMessageKeys('const messages = { reports: { categories: "a", categories: { x: "b" } } };'),
+      duplicateMessageKeys(
+        'const messages = { reports: { categories: "a", categories: { x: "b" } } };',
+      ),
       ["categories at fixture.ts:1"],
     );
   });

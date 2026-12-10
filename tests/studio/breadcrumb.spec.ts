@@ -15,10 +15,7 @@ test.describe("Studio address bar breadcrumbs", () => {
     await expect(folderCard).toBeVisible({ timeout: 30_000 });
     const folderName = (await folderCard.locator("span").first().innerText()).trim();
 
-    await folderCard
-      .locator("button:not([role='checkbox']):not([aria-label])")
-      .first()
-      .click();
+    await folderCard.locator("button:not([role='checkbox']):not([aria-label])").first().click();
 
     const songCard = page.locator('[data-item-type="song"]').first();
     await expect(songCard).toBeVisible({ timeout: 30_000 });
@@ -28,7 +25,10 @@ test.describe("Studio address bar breadcrumbs", () => {
     await page.waitForURL(new RegExp(`/${DEMO_ORG_SLUG}/songs/[^/]+$`));
 
     const crumb = page.getByRole("button", { name: folderName, exact: true }).first();
-    console.log("crumb count", await page.getByRole("button", { name: folderName, exact: true }).count());
+    console.log(
+      "crumb count",
+      await page.getByRole("button", { name: folderName, exact: true }).count(),
+    );
     console.log("crumb html", await crumb.evaluate((el) => el.outerHTML));
     await crumb.click();
     await page.waitForTimeout(2000);

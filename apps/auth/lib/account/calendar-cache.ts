@@ -42,9 +42,7 @@ export function readCachedAssignmentRequests(
   userId: string,
   organizationId: string,
 ): CachedAssignmentRequests | null {
-  const parsed = readJson<CachedAssignmentRequests>(
-    assignmentRequestsKey(userId, organizationId),
-  );
+  const parsed = readJson<CachedAssignmentRequests>(assignmentRequestsKey(userId, organizationId));
   if (!parsed || !Array.isArray(parsed.requests)) return null;
   return parsed;
 }

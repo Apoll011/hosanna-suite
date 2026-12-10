@@ -214,14 +214,11 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
 
   const gridEmpty = liveApps.length === 0 && !hasComingSoon;
   const logoUrls = useMemo(
-    () =>
-      [
-        ...new Set(
-          apps
-            .map((app) => app.logoUrl?.trim())
-            .filter((url): url is string => Boolean(url)),
-        ),
-      ],
+    () => [
+      ...new Set(
+        apps.map((app) => app.logoUrl?.trim()).filter((url): url is string => Boolean(url)),
+      ),
+    ],
     [apps],
   );
 

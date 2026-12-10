@@ -1021,9 +1021,7 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
             <div className="space-y-5">
               <p className="text-sm text-m3-secondary">{t("settings.members.inviteModalDesc")}</p>
               <label className="block">
-                <span className="mb-1.5 block text-label">
-                  {t("settings.members.emailLabel")}
-                </span>
+                <span className="mb-1.5 block text-label">{t("settings.members.emailLabel")}</span>
                 <input
                   id="invite-email"
                   type="email"

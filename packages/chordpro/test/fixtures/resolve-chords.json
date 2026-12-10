@@ -101,7 +101,7 @@
       "capo": 0,
       "instrument": "guitar"
     },
-    "expected": { "shownKey": "A",       "shownChords": ["A/C#", "D/F#"], "capoLabel": null }
+    "expected": { "shownKey": "A", "shownChords": ["A/C#", "D/F#"], "capoLabel": null }
   },
   {
     "id": "flat-chord",
