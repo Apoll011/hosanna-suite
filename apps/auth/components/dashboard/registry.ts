@@ -36,10 +36,13 @@ import {
 } from "./widgets";
 import {
   AuthTodoWidget,
+  EventDetailsWidget,
   MonthOverviewWidget,
   NextEventWidget,
   OpenRolesWidget,
+  PreparationWidget,
   ScheduleChartWidget,
+  ServiceQueueWidget,
   UpcomingActivityWidget,
 } from "./planningWidgets";
 import { authDashboardRegistry, authDashboardWidgets } from "@hosanna/dashboard/catalogs/auth";
@@ -83,9 +86,12 @@ export const authDashboardRenderers: WidgetRenderers = {
   "auth.inbox": InboxWidget,
   "auth.send-notification": SendNotificationWidget,
   "auth.next-event": NextEventWidget,
+  "auth.event-details": EventDetailsWidget,
   "auth.upcoming-activity": UpcomingActivityWidget,
   "auth.schedule-chart": ScheduleChartWidget,
+  "auth.service-queue": ServiceQueueWidget,
   "auth.month-overview": MonthOverviewWidget,
   "auth.open-roles": OpenRolesWidget,
+  "auth.preparation": PreparationWidget,
   "auth.todo": AuthTodoWidget,
 };

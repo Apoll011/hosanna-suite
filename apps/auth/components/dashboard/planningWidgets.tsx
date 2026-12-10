@@ -1,395 +1,668 @@
 "use client";
 
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
+import { ensureActiveOrganizationSession } from "@/lib/services/api";
 import { availabilityAgendaApi, type AgendaEventSummary } from "@/lib/services/availability-api";
-import { useI18n } from "@/lib/ui/i18n";
 import {
-  DashboardBarChart,
-  DashboardChartLegend,
+  responsibilityApi,
+  type ResponsibilityDefinitionSummary,
+} from "@/lib/services/responsibility-api";
+import { useI18n } from "@/lib/ui/i18n";
+import { can } from "@hosanna/auth";
+import {
+  buildEventDetailsWidgetData,
+  buildMonthOverviewWidgetData,
+  buildNextEventWidgetData,
+  buildNextServiceWidgetData,
+  buildOpenRolesWidgetData,
+  buildPreparationWidgetData,
+  buildScheduleChartWidgetData,
+  buildServiceQueueWidgetData,
+  buildUpcomingActivityWidgetData,
+  toPlanningDateKey,
+  type PlanningEventInput,
+  type PlanningMemberInput,
+  type PlanningResponsibilityDefinitionInput,
+  type PlanningServiceInput,
+  type PlanningTeamInput,
+} from "@hosanna/dashboard/core";
+import {
+  EventDetailsWidget as SharedEventDetailsWidget,
+  MonthOverviewWidget as SharedMonthOverviewWidget,
+  NextEventWidget as SharedNextEventWidget,
+  NextServiceWidget as SharedNextServiceWidget,
+  OpenRolesWidget as SharedOpenRolesWidget,
+  PreparationWidget as SharedPreparationWidget,
+  ScheduleChartWidget as SharedScheduleChartWidget,
+  ServiceQueueWidget as SharedServiceQueueWidget,
   TodoWidget,
+  UpcomingActivityWidget as SharedUpcomingActivityWidget,
+  type WidgetAction,
   type WidgetRendererProps,
 } from "@hosanna/dashboard/react";
-import { Badge } from "@hosanna/ui";
-import { CalendarDays, CalendarRange, ChartColumnIncreasing, CircleAlert } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import { SkeletonLine, WidgetEmptyBox, WidgetHeader } from "./shared";
+import { useCallback, useMemo } from "react";
+import {
+  useMusicHomeUrl,
+  useOrganizationData,
+  useOrganizationLoader,
+  usePlanningHomeUrl,
+  useWidgetPreview,
+} from "./shared";
 
-function dateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+type TeamSummaryRow = {
+  id: string;
+  name: string;
+};
+
+function usePlanningPermissions() {
+  const preview = useWidgetPreview();
+  const { activeRoles } = useActiveOrganization();
+  return useMemo(() => {
+    if (preview) {
+      return {
+        canAccessAgenda: true,
+        canAccessServices: true,
+        canCreateAgenda: true,
+        canCreateServices: true,
+      };
+    }
+    return {
+      canAccessAgenda: can(activeRoles, "agenda.access"),
+      canAccessServices: can(activeRoles, "service.access"),
+      canCreateAgenda: can(activeRoles, "agenda.create"),
+      canCreateServices: can(activeRoles, "service.create"),
+    };
+  }, [activeRoles, preview]);
 }
 
-function formatDate(value: string, locale: string, withWeekday = false): string {
-  const parsed = new Date(`${value}T00:00:00`);
-  return parsed.toLocaleDateString(locale, {
-    ...(withWeekday ? { weekday: "long" as const } : {}),
-    day: "numeric",
-    month: "short",
-  });
-}
-
-function useOrganizationAgenda() {
-  const { organization } = useActiveOrganization();
-  const organizationId = organization?.id ?? null;
-  const [events, setEvents] = useState<AgendaEventSummary[] | null>(null);
-  const [error, setError] = useState(false);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  const range = useMemo(() => {
+function usePlanningAgendaEvents(enabled: boolean) {
+  const preview = useWidgetPreview();
+  const loadEvents = useCallback((orgId: string) => {
     const from = new Date();
     from.setDate(from.getDate() - 7);
     const to = new Date();
     to.setDate(to.getDate() + 120);
-    return { from: dateKey(from), to: dateKey(to) };
+    return availabilityAgendaApi.listEvents(
+      { from: toPlanningDateKey(from), to: toPlanningDateKey(to) },
+      orgId,
+    );
   }, []);
-
-  useEffect(() => {
-    if (!organizationId) {
-      setEvents([]);
-      return;
-    }
-    let cancelled = false;
-    setError(false);
-    availabilityAgendaApi
-      .listEvents(range, organizationId)
-      .then((rows) => {
-        if (!cancelled) setEvents(rows);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setError(true);
-          setEvents((current) => current ?? []);
-        }
-      });
-    return () => {
-      cancelled = true;
+  const live = useOrganizationLoader<AgendaEventSummary[]>(
+    "agenda-events",
+    loadEvents,
+    enabled && !preview,
+  );
+  if (preview) {
+    return {
+      events: (preview.orgData["agenda-events"] as PlanningEventInput[] | undefined) ?? [],
+      loading: false,
+      error: false,
+      reload: () => {},
     };
-  }, [organizationId, range, reloadToken]);
-
+  }
   return {
-    events,
-    error,
-    reload: () => setReloadToken((value) => value + 1),
+    events: (live.value ?? []) as PlanningEventInput[],
+    loading: enabled ? live.loading : false,
+    error: enabled ? live.error : false,
+    reload: live.reload,
   };
 }
 
-function useUpcomingEvents(events: AgendaEventSummary[] | null) {
-  return useMemo(() => {
-    const today = dateKey(new Date());
-    return [...(events ?? [])]
-      .filter((event) => event.date >= today)
-      .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-  }, [events]);
+function usePlanningServices(enabled: boolean) {
+  const res = useOrganizationData<PlanningServiceInput[]>("services-full", "/services", enabled);
+  return {
+    services: res.value ?? [],
+    loading: enabled ? res.loading : false,
+    error: enabled ? res.error : false,
+    reload: res.reload,
+  };
 }
 
-function LoadingRows({ count = 2 }: { count?: number }) {
+function usePlanningResponsibilities(enabled: boolean) {
+  const preview = useWidgetPreview();
+  const loadDefinitions = useCallback((orgId: string) => responsibilityApi.list(orgId), []);
+  const live = useOrganizationLoader<ResponsibilityDefinitionSummary[]>(
+    "responsibilities",
+    loadDefinitions,
+    enabled && !preview,
+  );
+  if (preview) {
+    return {
+      definitions:
+        (preview.orgData["responsibilities"] as
+          PlanningResponsibilityDefinitionInput[] | undefined) ?? [],
+      loading: false,
+      error: false,
+      reload: () => {},
+    };
+  }
+  return {
+    definitions: (live.value ?? []) as PlanningResponsibilityDefinitionInput[],
+    loading: enabled ? live.loading : false,
+    error: enabled ? live.error : false,
+    reload: live.reload,
+  };
+}
+
+function usePlanningMembersAndTeams(enabled: boolean) {
+  const preview = useWidgetPreview();
+  const { organization } = useActiveOrganization();
+  const loadTeams = useCallback(async (orgId: string) => {
+    await ensureActiveOrganizationSession(orgId);
+    const res = await fetch("/api/organization/teams", { credentials: "include" });
+    if (!res.ok) throw new Error("Request failed");
+    return (await res.json()) as { teams: TeamSummaryRow[] };
+  }, []);
+  const teamsRes = useOrganizationLoader<{ teams: TeamSummaryRow[] }>(
+    "org-teams",
+    loadTeams,
+    enabled && !preview,
+  );
+
+  const members = useMemo<PlanningMemberInput[]>(() => {
+    const source = preview ? preview.organization.members : (organization?.members ?? []);
+    return source.map((member) => ({
+      id: member.id,
+      name: member.user?.name ?? member.user?.email ?? null,
+    }));
+  }, [organization?.members, preview]);
+
+  const teams = useMemo<PlanningTeamInput[]>(() => {
+    const source = preview ? preview.teams : (teamsRes.value?.teams ?? []);
+    return source.map((team) => ({ id: team.id, name: team.name }));
+  }, [preview, teamsRes.value?.teams]);
+
+  return { members, teams };
+}
+
+function usePlanningActions() {
+  const { t } = useI18n();
+  const planningUrl = usePlanningHomeUrl();
+  const musicUrl = useMusicHomeUrl();
+  const { canCreateAgenda, canCreateServices } = usePlanningPermissions();
+
+  const serviceHref = (id: string): string | undefined =>
+    planningUrl
+      ? `${planningUrl}/services/${id}`
+      : musicUrl
+        ? `${musicUrl}/services/${id}`
+        : undefined;
+
+  const eventHref = (id: string): string | undefined =>
+    planningUrl ? `${planningUrl}/events/${id}` : undefined;
+
+  const createService: WidgetAction | undefined =
+    canCreateServices && (planningUrl || musicUrl)
+      ? {
+          label: t("home.widgets.planningCommon.createService"),
+          href: planningUrl ? `${planningUrl}/services?create=1` : `${musicUrl}/services`,
+        }
+      : undefined;
+
+  const createEvent: WidgetAction | undefined =
+    canCreateAgenda && planningUrl
+      ? {
+          label: t("home.widgets.planningCommon.createEvent"),
+          href: `${planningUrl}/events?create=1`,
+        }
+      : undefined;
+
+  const openCalendar: WidgetAction | undefined = planningUrl
+    ? {
+        label: t("home.widgets.planningCommon.openCalendar"),
+        href: `${planningUrl}/calendar`,
+      }
+    : undefined;
+
+  const openServices: WidgetAction | undefined =
+    planningUrl || musicUrl
+      ? {
+          label: t("home.widgets.serviceQueue.openServices"),
+          href: planningUrl ? `${planningUrl}/services` : `${musicUrl}/services`,
+        }
+      : undefined;
+
+  return {
+    planningUrl,
+    musicUrl,
+    serviceHref,
+    eventHref,
+    createService,
+    createEvent,
+    openCalendar,
+    openServices,
+  };
+}
+
+export function NextServiceWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const { canAccessServices, canAccessAgenda } = usePlanningPermissions();
+  const servicesState = usePlanningServices(canAccessServices);
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const actions = usePlanningActions();
+
+  const data = useMemo(
+    () => buildNextServiceWidgetData(servicesState.services, eventsState.events),
+    [servicesState.services, eventsState.events],
+  );
+  const targetBase = actions.musicUrl ?? actions.planningUrl;
+
   return (
-    <div className="space-y-3" aria-busy="true">
-      {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="space-y-2">
-          <SkeletonLine className="h-4 w-2/3" />
-          <SkeletonLine className="h-3 w-1/2" />
-        </div>
-      ))}
-    </div>
+    <SharedNextServiceWidget
+      instance={instance}
+      data={data}
+      loading={servicesState.loading || eventsState.loading}
+      error={servicesState.error}
+      onRetry={servicesState.reload}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.nextService.title"),
+        today: t("home.widgets.nextService.today"),
+        tomorrow: t("home.widgets.nextService.tomorrow"),
+        inDays: (count) => t("home.widgets.nextService.inDays", { count }),
+        draft: t("home.widgets.planningCommon.draft"),
+        published: t("home.widgets.planningCommon.published"),
+        assignmentCount: (assigned, total) =>
+          t("home.widgets.planningCommon.assignmentCount", { assigned, total }),
+        upcomingCount: (count) => t("home.widgets.nextService.upcomingCount", { count }),
+        serviceItems: t("home.widgets.preparation.serviceItems"),
+        itemCount: (count) => t("home.widgets.planningCommon.itemCount", { count }),
+        songs: t("home.widgets.preparation.songs"),
+        duration: t("home.widgets.preparation.duration"),
+        durationMinutes: (minutes) => t("home.widgets.preparation.durationMinutes", { minutes }),
+        location: t("home.widgets.planningCommon.location"),
+        setlistPreview: t("home.widgets.nextService.setlistPreview"),
+        followingService: (name, date) =>
+          `${t("home.widgets.nextService.then")}: ${name} (${date})`,
+        openService: t("home.widgets.nextService.open"),
+        continuePreparing: t("home.widgets.planningCommon.continuePreparing"),
+        emptyTitle: t("home.widgets.nextService.empty"),
+        emptyDescription: t("home.widgets.nextService.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        openService:
+          data && targetBase
+            ? {
+                label: t("home.widgets.nextService.open"),
+                href: `${targetBase}/services/${data.id}`,
+              }
+            : undefined,
+        openFollowing:
+          data?.following && targetBase
+            ? { label: data.following.name, href: `${targetBase}/services/${data.following.id}` }
+            : undefined,
+        openAllServices: targetBase
+          ? { label: t("home.widgets.nextService.allServices"), href: `${targetBase}/services` }
+          : undefined,
+        createService: actions.createService,
+      }}
+    />
   );
 }
 
 export function NextEventWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const { events, error, reload } = useOrganizationAgenda();
-  const upcoming = useUpcomingEvents(events);
-  const next = upcoming[0] ?? null;
+  const { canAccessAgenda } = usePlanningPermissions();
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const actions = usePlanningActions();
+
+  const data = useMemo(() => buildNextEventWidgetData(eventsState.events), [eventsState.events]);
+  const href = data ? actions.eventHref(data.id) : undefined;
 
   return (
-    <div className="flex h-full flex-col">
-      <WidgetHeader
-        title={t("home.widgets.nextEvent.title")}
-        action={<CalendarRange className="h-4 w-4 text-m3-secondary" aria-hidden />}
-      />
-      {events === null ? (
-        <LoadingRows />
-      ) : error ? (
-        <WidgetEmptyBox
-          icon={<CalendarRange className="h-5 w-5" />}
-          title={t("home.widgets.error")}
-          action={
-            <button
-              type="button"
-              className="rounded-md border border-m3-border px-3 py-1.5 text-xs font-medium"
-              onClick={reload}
-            >
-              {t("home.dashboard.retry")}
-            </button>
-          }
-        />
-      ) : next ? (
-        <div className="flex flex-1 flex-col items-start">
-          <p className="text-xl font-semibold text-m3-text">{next.title}</p>
-          <p className="mt-1 text-sm text-m3-secondary">
-            {formatDate(next.date, locale, true)}
-            {next.time ? ` · ${next.time}` : ""}
-          </p>
-          {instance.h >= 4 && next.responsibilities?.length ? (
-            <p className="mt-3">
-              <Badge variant="neutral">
-                {t("home.widgets.nextEvent.assignments", {
-                  count: next.responsibilities.length,
-                })}
-              </Badge>
-            </p>
-          ) : null}
-        </div>
-      ) : (
-        <WidgetEmptyBox
-          icon={<CalendarRange className="h-5 w-5" />}
-          title={t("home.widgets.nextEvent.empty")}
-        />
-      )}
-    </div>
+    <SharedNextEventWidget
+      instance={instance}
+      data={data}
+      loading={eventsState.loading}
+      error={eventsState.error}
+      onRetry={eventsState.reload}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.nextEvent.title"),
+        today: t("home.widgets.planningCommon.today"),
+        tomorrow: t("home.widgets.planningCommon.tomorrow"),
+        responsibilityCount: (count) =>
+          t("home.widgets.planningCommon.responsibilityCount", { count }),
+        openRoleChip: (count) => t("home.widgets.planningCommon.openRoleChip", { count }),
+        linkedService: t("home.widgets.planningCommon.linkedService"),
+        openEvent: t("home.widgets.planningCommon.openEvent"),
+        emptyTitle: t("home.widgets.nextEvent.empty"),
+        emptyDescription: t("home.widgets.nextEvent.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        openEvent: href ? { label: t("home.widgets.planningCommon.openEvent"), href } : undefined,
+        createEvent: actions.createEvent,
+      }}
+    />
   );
 }
 
-export function MonthOverviewWidget({ instance }: WidgetRendererProps) {
-  const { t } = useI18n();
-  const { events, error, reload } = useOrganizationAgenda();
-  const upcoming = useUpcomingEvents(events);
-  const today = dateKey(new Date());
-  const monthEnd = useMemo(() => {
-    const end = new Date();
-    end.setDate(end.getDate() + 30);
-    return dateKey(end);
-  }, []);
-  const monthEvents = upcoming.filter((event) => event.date <= monthEnd);
-  const openRoles = monthEvents.reduce(
-    (count, event) =>
-      count +
-      (event.responsibilities ?? []).filter(
-        (responsibility) => (responsibility.assignees ?? []).length === 0,
-      ).length,
-    0,
+export function EventDetailsWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const { canAccessAgenda } = usePlanningPermissions();
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const defsState = usePlanningResponsibilities(canAccessAgenda);
+  const { members, teams } = usePlanningMembersAndTeams(canAccessAgenda);
+  const actions = usePlanningActions();
+
+  const data = useMemo(
+    () => buildEventDetailsWidgetData(eventsState.events, defsState.definitions, members, teams),
+    [eventsState.events, defsState.definitions, members, teams],
   );
-  const metrics = [
-    { label: t("home.widgets.monthOverview.events"), value: monthEvents.length },
-    {
-      label: t("home.widgets.monthOverview.openRoles"),
-      value: openRoles,
-    },
-    {
-      label: t("home.widgets.monthOverview.today"),
-      value: upcoming.filter((event) => event.date === today).length,
-    },
-  ];
+  const href = data ? actions.eventHref(data.id) : undefined;
 
   return (
-    <div className="flex h-full flex-col">
-      <WidgetHeader
-        title={t("home.widgets.monthOverview.title")}
-        action={<CalendarDays className="h-4 w-4 text-m3-secondary" aria-hidden />}
-      />
-      {events === null ? (
-        <LoadingRows count={1} />
-      ) : error ? (
-        <WidgetEmptyBox
-          icon={<CalendarDays className="h-5 w-5" />}
-          title={t("home.widgets.error")}
-          action={
-            <button
-              type="button"
-              className="rounded-md border border-m3-border px-3 py-1.5 text-xs font-medium"
-              onClick={reload}
-            >
-              {t("home.dashboard.retry")}
-            </button>
-          }
-        />
-      ) : (
-        <div className="flex flex-1 flex-col justify-between gap-4">
-          <p className="text-sm text-m3-secondary">{t("home.widgets.monthOverview.range")}</p>
-          <dl className="grid grid-cols-3 gap-3">
-            {metrics.map((metric) => (
-              <div key={metric.label} className="min-w-0">
-                <dd className="tabular-nums text-2xl font-semibold text-m3-text">{metric.value}</dd>
-                <dt className="mt-1 text-xs leading-snug text-m3-secondary">{metric.label}</dt>
-              </div>
-            ))}
-          </dl>
-          {instance.h >= 4 ? (
-            <p className="text-xs text-m3-secondary">{t("home.widgets.monthOverview.hint")}</p>
-          ) : null}
-        </div>
-      )}
-    </div>
+    <SharedEventDetailsWidget
+      instance={instance}
+      data={data}
+      loading={eventsState.loading}
+      error={eventsState.error}
+      onRetry={eventsState.reload}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.eventDetails.title"),
+        today: t("home.widgets.planningCommon.today"),
+        tomorrow: t("home.widgets.planningCommon.tomorrow"),
+        serviceAssignments: t("home.widgets.eventDetails.assignments"),
+        fallbackRoleLabel: t("home.widgets.eventDetails.fallbackRole"),
+        noAssignment: t("home.widgets.eventDetails.noAssignment"),
+        openEvent: t("home.widgets.planningCommon.openEvent"),
+        emptyTitle: t("home.widgets.nextEvent.empty"),
+        emptyDescription: t("home.widgets.eventDetails.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        openEvent: href ? { label: t("home.widgets.planningCommon.openEvent"), href } : undefined,
+        createEvent: actions.createEvent,
+      }}
+    />
   );
 }
 
 export function UpcomingActivityWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const { events, error, reload } = useOrganizationAgenda();
-  const upcoming = useUpcomingEvents(events);
-  const limit = instance.h >= 4 ? 8 : 4;
+  const { canAccessAgenda, canAccessServices } = usePlanningPermissions();
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const servicesState = usePlanningServices(canAccessServices);
+  const actions = usePlanningActions();
+
+  const items = useMemo(
+    () => buildUpcomingActivityWidgetData(eventsState.events, servicesState.services),
+    [eventsState.events, servicesState.services],
+  );
 
   return (
-    <div className="flex h-full flex-col">
-      <WidgetHeader
-        title={t("home.widgets.upcomingActivity.title")}
-        action={<CalendarDays className="h-4 w-4 text-m3-secondary" aria-hidden />}
-      />
-      {events === null ? (
-        <LoadingRows count={3} />
-      ) : error ? (
-        <WidgetEmptyBox
-          icon={<CalendarDays className="h-5 w-5" />}
-          title={t("home.widgets.error")}
-          action={
-            <button
-              type="button"
-              className="rounded-md border border-m3-border px-3 py-1.5 text-xs font-medium"
-              onClick={reload}
-            >
-              {t("home.dashboard.retry")}
-            </button>
-          }
-        />
-      ) : upcoming.length ? (
-        <ul className="divide-y divide-m3-border/60">
-          {upcoming.slice(0, limit).map((event) => (
-            <li key={event.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium text-m3-text">
-                  {event.title}
-                </span>
-                <span className="text-caption text-m3-secondary">
-                  {formatDate(event.date, locale, true)}
-                  {event.time ? ` · ${event.time}` : ""}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <WidgetEmptyBox
-          icon={<CalendarDays className="h-5 w-5" />}
-          title={t("home.widgets.upcomingActivity.empty")}
-        />
-      )}
-    </div>
+    <SharedUpcomingActivityWidget
+      instance={instance}
+      items={items}
+      loading={eventsState.loading || servicesState.loading}
+      error={eventsState.error || servicesState.error}
+      onRetry={() => {
+        if (eventsState.error) eventsState.reload();
+        if (servicesState.error) servicesState.reload();
+      }}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.upcomingActivity.title"),
+        nextUp: t("home.widgets.upcomingActivity.nextUp"),
+        laterItems: t("home.widgets.upcomingActivity.later"),
+        today: t("home.widgets.planningCommon.today"),
+        tomorrow: t("home.widgets.planningCommon.tomorrow"),
+        activityEvent: t("home.widgets.upcomingActivity.eventType"),
+        activityService: t("home.widgets.upcomingActivity.serviceType"),
+        draft: t("home.widgets.planningCommon.draft"),
+        published: t("home.widgets.planningCommon.published"),
+        openRoleChip: (count) => t("home.widgets.planningCommon.openRoleChip", { count }),
+        itemCount: (count) => t("home.widgets.planningCommon.itemCount", { count }),
+        upcomingCount: (count) => t("home.widgets.upcomingActivity.upcomingCount", { count }),
+        upcomingMore: (count) => t("home.widgets.upcomingActivity.upcomingMore", { count }),
+        openService: t("home.widgets.planningCommon.openService"),
+        continuePreparing: t("home.widgets.planningCommon.continuePreparing"),
+        openEvent: t("home.widgets.planningCommon.openEvent"),
+        nothingElseScheduled: t("home.widgets.upcomingActivity.nothingElse"),
+        nothingElseScheduledDescription: t("home.widgets.upcomingActivity.nothingElseHint"),
+        emptyTitle: t("home.widgets.upcomingActivity.empty"),
+        emptyDescription: t("home.widgets.upcomingActivity.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        getActivityAction: (item) => {
+          const href =
+            item.kind === "event"
+              ? actions.eventHref(item.targetId)
+              : actions.serviceHref(item.targetId);
+          return href ? { label: item.title, href } : undefined;
+        },
+        openCalendar: actions.openCalendar,
+        createService: actions.createService,
+        createEvent: actions.createEvent,
+      }}
+    />
   );
 }
 
 export function ScheduleChartWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const { events, error } = useOrganizationAgenda();
-  const upcoming = useUpcomingEvents(events);
-  const weeks = useMemo(() => {
-    const now = new Date();
-    return Array.from({ length: 6 }, (_, index) => {
-      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() + index * 7);
-      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-      const from = dateKey(start);
-      const to = dateKey(end);
-      return {
-        start: from,
-        count: upcoming.filter((event) => event.date >= from && event.date <= to).length,
-      };
-    });
-  }, [upcoming]);
-  const series = [
-    {
-      key: "events",
-      label: t("home.widgets.scheduleChart.series"),
-      color: "var(--m3-primary)",
-    },
-  ];
+  const { canAccessAgenda, canAccessServices } = usePlanningPermissions();
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const servicesState = usePlanningServices(canAccessServices);
+  const actions = usePlanningActions();
+
+  const data = useMemo(
+    () => buildScheduleChartWidgetData(eventsState.events, servicesState.services),
+    [eventsState.events, servicesState.services],
+  );
 
   return (
-    <div className="flex h-full flex-col">
-      <WidgetHeader
-        title={t("home.widgets.scheduleChart.title")}
-        action={<ChartColumnIncreasing className="h-4 w-4 text-m3-secondary" aria-hidden />}
-      />
-      {events === null ? (
-        <LoadingRows count={3} />
-      ) : error ? (
-        <WidgetEmptyBox
-          icon={<ChartColumnIncreasing className="h-5 w-5" />}
-          title={t("home.widgets.error")}
-        />
-      ) : upcoming.length ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <DashboardChartLegend series={series} />
-          <DashboardBarChart
-            data={weeks.map((week) => ({
-              label: formatDate(week.start, locale),
-              events: week.count,
-            }))}
-            series={series}
-            height={instance.h >= 4 ? 220 : 160}
-          />
-        </div>
-      ) : (
-        <WidgetEmptyBox
-          icon={<ChartColumnIncreasing className="h-5 w-5" />}
-          title={t("home.widgets.scheduleChart.empty")}
-        />
-      )}
-    </div>
+    <SharedScheduleChartWidget
+      instance={instance}
+      data={data}
+      loading={eventsState.loading || servicesState.loading}
+      error={eventsState.error || servicesState.error}
+      onRetry={() => {
+        if (eventsState.error) eventsState.reload();
+        if (servicesState.error) servicesState.reload();
+      }}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.scheduleChart.title"),
+        eventsSeries: t("home.widgets.scheduleChart.series"),
+        servicesSeries: t("home.widgets.scheduleChart.servicesSeries"),
+        range: (count) => t("home.widgets.scheduleChart.range", { count }),
+        emptyTitle: t("home.widgets.scheduleChart.empty"),
+        emptyDescription: t("home.widgets.scheduleChart.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        createEvent: actions.createEvent,
+        createService: actions.createService,
+      }}
+    />
+  );
+}
+
+export function ServiceQueueWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const { canAccessServices, canAccessAgenda } = usePlanningPermissions();
+  const servicesState = usePlanningServices(canAccessServices);
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const actions = usePlanningActions();
+
+  const items = useMemo(
+    () => buildServiceQueueWidgetData(servicesState.services, eventsState.events),
+    [servicesState.services, eventsState.events],
+  );
+
+  return (
+    <SharedServiceQueueWidget
+      instance={instance}
+      items={items}
+      loading={servicesState.loading || eventsState.loading}
+      error={servicesState.error}
+      onRetry={servicesState.reload}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.serviceQueue.title"),
+        today: t("home.widgets.planningCommon.today"),
+        tomorrow: t("home.widgets.planningCommon.tomorrow"),
+        draft: t("home.widgets.planningCommon.draft"),
+        published: t("home.widgets.planningCommon.published"),
+        emptyTitle: t("home.widgets.serviceQueue.empty"),
+        emptyDescription: t("home.widgets.serviceQueue.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        getServiceAction: (item) => {
+          const href = actions.serviceHref(item.id);
+          return href ? { label: item.name, href } : undefined;
+        },
+        openServices: actions.openServices,
+        createService: actions.createService,
+      }}
+    />
   );
 }
 
 export function OpenRolesWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const { events, error } = useOrganizationAgenda();
-  const upcoming = useUpcomingEvents(events);
-  const open = upcoming.flatMap((event) =>
-    (event.responsibilities ?? [])
-      .filter((responsibility) => (responsibility.assignees ?? []).length === 0)
-      .map((responsibility, index) => ({
-        key: `${event.id}:${index}`,
-        event,
-      })),
+  const { canAccessAgenda } = usePlanningPermissions();
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const defsState = usePlanningResponsibilities(canAccessAgenda);
+  const actions = usePlanningActions();
+
+  const items = useMemo(
+    () => buildOpenRolesWidgetData(eventsState.events, defsState.definitions),
+    [eventsState.events, defsState.definitions],
   );
-  const limit = instance.h >= 4 ? 8 : 4;
 
   return (
-    <div className="flex h-full flex-col">
-      <WidgetHeader
-        title={t("home.widgets.openRoles.title")}
-        action={<CircleAlert className="h-4 w-4 text-m3-secondary" aria-hidden />}
-      />
-      {events === null ? (
-        <LoadingRows count={2} />
-      ) : error ? (
-        <WidgetEmptyBox
-          icon={<CircleAlert className="h-5 w-5" />}
-          title={t("home.widgets.error")}
-        />
-      ) : open.length ? (
-        <>
-          <p className="mb-2 text-xs text-m3-secondary">
-            {t("home.widgets.openRoles.count", { count: open.length })}
-          </p>
-          <ul className="min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto">
-            {open.slice(0, limit).map(({ key, event }) => (
-              <li key={key} className="flex min-h-12 items-center justify-between gap-3 py-2">
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-m3-text">
-                    {event.title}
-                  </span>
-                  <span className="text-caption text-m3-secondary">
-                    {formatDate(event.date, locale)}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <WidgetEmptyBox
-          icon={<CircleAlert className="h-5 w-5" />}
-          title={t("home.widgets.openRoles.empty")}
-        />
-      )}
-    </div>
+    <SharedOpenRolesWidget
+      instance={instance}
+      items={items}
+      loading={eventsState.loading}
+      error={eventsState.error}
+      onRetry={eventsState.reload}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.openRoles.title"),
+        today: t("home.widgets.planningCommon.today"),
+        tomorrow: t("home.widgets.planningCommon.tomorrow"),
+        openRoleCount: (count) => t("home.widgets.openRoles.count", { count }),
+        fallbackRoleLabel: t("home.widgets.eventDetails.fallbackRole"),
+        emptyTitle: t("home.widgets.openRoles.empty"),
+        emptyDescription: t("home.widgets.openRoles.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        getEventAction: (item) => {
+          const href = actions.eventHref(item.eventId);
+          return href ? { label: item.eventTitle, href } : undefined;
+        },
+        openCalendar: actions.openCalendar,
+      }}
+    />
+  );
+}
+
+export function MonthOverviewWidget({ instance }: WidgetRendererProps) {
+  const { t } = useI18n();
+  const { canAccessAgenda, canAccessServices } = usePlanningPermissions();
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const servicesState = usePlanningServices(canAccessServices);
+  const actions = usePlanningActions();
+
+  const data = useMemo(
+    () => buildMonthOverviewWidgetData(eventsState.events, servicesState.services),
+    [eventsState.events, servicesState.services],
+  );
+
+  return (
+    <SharedMonthOverviewWidget
+      instance={instance}
+      data={data}
+      loading={eventsState.loading || servicesState.loading}
+      error={eventsState.error || servicesState.error}
+      onRetry={() => {
+        if (eventsState.error) eventsState.reload();
+        if (servicesState.error) servicesState.reload();
+      }}
+      labels={{
+        title: t("home.widgets.monthOverview.title"),
+        next30Days: t("home.widgets.monthOverview.range"),
+        monthEvents: t("home.widgets.monthOverview.events"),
+        monthServices: t("home.widgets.monthOverview.services"),
+        openRoles: t("home.widgets.monthOverview.openRoles"),
+        totalCount: (count) => t("home.widgets.monthOverview.total", { count }),
+        emptyTitle: t("home.widgets.upcomingActivity.empty"),
+        emptyDescription: t("home.widgets.upcomingActivity.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        openCalendar: actions.openCalendar,
+        createService: actions.createService,
+        createEvent: actions.createEvent,
+      }}
+    />
+  );
+}
+
+export function PreparationWidget({ instance }: WidgetRendererProps) {
+  const { t, locale } = useI18n();
+  const { canAccessServices, canAccessAgenda } = usePlanningPermissions();
+  const servicesState = usePlanningServices(canAccessServices);
+  const eventsState = usePlanningAgendaEvents(canAccessAgenda);
+  const actions = usePlanningActions();
+
+  const data = useMemo(
+    () => buildPreparationWidgetData(servicesState.services, eventsState.events),
+    [servicesState.services, eventsState.events],
+  );
+  const href = data ? actions.serviceHref(data.id) : undefined;
+
+  return (
+    <SharedPreparationWidget
+      instance={instance}
+      data={data}
+      loading={servicesState.loading || eventsState.loading}
+      error={servicesState.error}
+      onRetry={servicesState.reload}
+      locale={locale}
+      labels={{
+        title: t("home.widgets.preparation.title"),
+        today: t("home.widgets.planningCommon.today"),
+        tomorrow: t("home.widgets.planningCommon.tomorrow"),
+        draft: t("home.widgets.planningCommon.draft"),
+        published: t("home.widgets.planningCommon.published"),
+        songs: t("home.widgets.preparation.songs"),
+        serviceItems: t("home.widgets.preparation.serviceItems"),
+        duration: t("home.widgets.preparation.duration"),
+        durationMinutes: (minutes) => t("home.widgets.preparation.durationMinutes", { minutes }),
+        assignmentCoverage: t("home.widgets.preparation.assignmentCoverage"),
+        noServiceAssignments: t("home.widgets.preparation.noServiceAssignments"),
+        openService: t("home.widgets.planningCommon.openService"),
+        continuePreparing: t("home.widgets.planningCommon.continuePreparing"),
+        emptyTitle: t("home.widgets.serviceQueue.empty"),
+        emptyDescription: t("home.widgets.preparation.emptyHint"),
+        loadError: t("home.widgets.error"),
+        retry: t("home.dashboard.retry"),
+      }}
+      actions={{
+        openService: href
+          ? { label: t("home.widgets.planningCommon.openService"), href }
+          : undefined,
+        createService: actions.createService,
+      }}
+    />
   );
 }
 

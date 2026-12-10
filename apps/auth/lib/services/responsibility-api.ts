@@ -6,6 +6,8 @@ export type ResponsibilityDefinitionSummary = {
   label: string;
   color?: string | null;
   icon?: string | null;
+  teamIds?: string[];
+  memberIds?: string[];
   archivedAt?: string | null;
 };
 

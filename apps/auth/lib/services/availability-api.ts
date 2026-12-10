@@ -113,7 +113,15 @@ export type AgendaEventSummary = {
   date: string;
   title: string;
   time: string;
+  type?: string | null;
+  location?: string | null;
+  notes?: string | null;
+  durationMinutes?: number | null;
+  linkedServiceId?: string | null;
+  deleted?: boolean;
   responsibilities?: Array<{
+    id?: string;
+    definitionId?: string | null;
     assignees?: Array<{ type: "member"; memberId: string } | { type: "external"; name: string }>;
   }>;
 };

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { listMissingWidgetRenderers } from "@hosanna/dashboard/react";
+import { isWidgetEligible } from "@hosanna/dashboard/core";
+import { authDashboardRegistry, authDashboardRenderers } from "../components/dashboard/registry";
 import { dashboardPresetsForRoles, buildAuthDashboardPreset } from "../lib/dashboard/presets";
 
 test("owner, admin, and member each have three starting dashboards", () => {
@@ -52,5 +55,32 @@ test("every role dashboard preset builds a valid non-overlapping layout", () => 
         }
       }
     }
+  }
+});
+
+test("every widget in authDashboardRegistry has a renderer and exposes all 10 Planning widgets", () => {
+  assert.deepEqual(listMissingWidgetRenderers(authDashboardRegistry, authDashboardRenderers), []);
+  const context = {
+    permissions: allPermissions,
+    orgRole: "owner",
+    roles: ["owner"],
+    apps,
+  };
+  for (const id of [
+    "auth.next-service",
+    "auth.next-event",
+    "auth.event-details",
+    "auth.upcoming-activity",
+    "auth.schedule-chart",
+    "auth.service-queue",
+    "auth.open-roles",
+    "auth.month-overview",
+    "auth.preparation",
+    "auth.todo",
+  ]) {
+    const def = authDashboardRegistry.get(id);
+    assert.ok(def, `missing widget definition ${id}`);
+    assert.ok(authDashboardRenderers[id], `missing renderer ${id}`);
+    assert.equal(isWidgetEligible(def, context), true, `${id} should be eligible`);
   }
 });
