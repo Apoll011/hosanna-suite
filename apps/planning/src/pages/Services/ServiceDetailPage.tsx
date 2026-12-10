@@ -158,6 +158,14 @@ function elementLabel(type: string, t: TranslateFn): string {
   }
 }
 
+function panelToggleClass(open: boolean): string {
+  return `hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex ${
+    open
+      ? "bg-m3-primary/10 text-m3-primary"
+      : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+  }`;
+}
+
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() =>
     typeof window === "undefined" ? false : window.matchMedia(query).matches,
@@ -1009,6 +1017,18 @@ export const ServiceDetailPage: React.FC = () => {
     if (!isWide) setLibraryOpen(false);
   };
 
+  const toggleLibrary = () => {
+    const next = !libraryOpen;
+    setLibraryOpen(next);
+    if (next && !isWide) setInspectorOpen(false);
+  };
+
+  const toggleInspector = () => {
+    const next = !inspectorOpen;
+    setInspectorOpen(next);
+    if (next && !isWide) setLibraryOpen(false);
+  };
+
   const toggleInspectorFor = (elementId: string) => {
     if (selectedId === elementId && inspectorOpen) {
       setInspectorOpen(false);
@@ -1817,16 +1837,17 @@ export const ServiceDetailPage: React.FC = () => {
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
                 <h1 className="min-w-0 truncate text-title text-m3-text">{service.name}</h1>
-                <Badge
-                  className="sr-only shrink-0 sm:not-sr-only sm:inline-flex"
-                  variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}
-                >
-                  {service.archived
-                    ? t("serviceDetailPage.statusArchived")
-                    : service.draft
-                      ? t("serviceDetailPage.statusDraft")
-                      : t("serviceDetailPage.statusPublished")}
-                </Badge>
+                <span className="sr-only shrink-0 sm:not-sr-only sm:inline-flex">
+                  <Badge
+                    variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}
+                  >
+                    {service.archived
+                      ? t("serviceDetailPage.statusArchived")
+                      : service.draft
+                        ? t("serviceDetailPage.statusDraft")
+                        : t("serviceDetailPage.statusPublished")}
+                  </Badge>
+                </span>
               </div>
               <p
                 className="sr-only mt-0.5 min-w-0 items-center gap-x-1.5 text-[10px] leading-4 text-caption sm:not-sr-only sm:flex sm:text-caption"
@@ -2098,18 +2119,15 @@ export const ServiceDetailPage: React.FC = () => {
               </aside>
 
               <main
-                className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+                className={`@container flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
                   isPhone && libraryOpen ? "hidden" : ""
                 }`}
               >
-                <div className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-m3-border bg-m3-sidebar/30 px-2 py-1 sm:h-auto sm:gap-2 sm:px-3 sm:py-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <div className="flex h-12 shrink-0 flex-nowrap items-center justify-between gap-1 overflow-hidden border-b border-m3-border bg-m3-sidebar/30 px-2 py-1 sm:h-auto sm:gap-2 sm:px-3 sm:py-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                     <button
                       type="button"
-                      onClick={() => {
-                        setLibraryOpen((current) => !current);
-                        if (!libraryOpen && !isWide) setInspectorOpen(false);
-                      }}
+                      onClick={toggleLibrary}
                       aria-pressed={libraryOpen}
                       aria-label={
                         libraryOpen
@@ -2121,19 +2139,19 @@ export const ServiceDetailPage: React.FC = () => {
                           ? t("serviceDetailPage.hideLibrary")
                           : t("serviceDetailPage.viewLibrary")
                       }
-                      className="hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text md:inline-flex"
+                      className={panelToggleClass(libraryOpen)}
                     >
                       <PanelLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <h2 className="hidden text-label md:inline">
+                    <h2 className="hidden whitespace-nowrap text-label @min-[26rem]:inline">
                       {t("serviceDetailPage.serviceOrder")}
                     </h2>
-                    <span className="hidden items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary sm:inline-flex">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {formatClockDuration(timing.totalSeconds)}
                     </span>
                     {linkedEvent && timing.endTime && (
-                      <span className="hidden text-caption tabular-nums sm:inline">
+                      <span className="hidden whitespace-nowrap text-caption tabular-nums @min-[32rem]:inline">
                         {t("serviceDetail.clockRange", {
                           start: linkedEvent.time,
                           end: timing.endTime,
@@ -2141,17 +2159,17 @@ export const ServiceDetailPage: React.FC = () => {
                       </span>
                     )}
                     {timing.untimedCount > 0 && (
-                      <span className="rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-medium text-m3-secondary">
+                      <span className="hidden whitespace-nowrap rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-medium text-m3-secondary @min-[34rem]:inline">
                         {t("serviceDetail.untimedItems", { count: timing.untimedCount })}
                       </span>
                     )}
                     {timing.overrunMinutes > 0 && (
-                      <Badge className="hidden sm:inline-flex" variant="warning">
+                      <Badge className="hidden shrink-0 @min-[34rem]:inline-flex" variant="warning">
                         {t("serviceDetail.overrun", { minutes: timing.overrunMinutes })}
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <Button
                       variant="primary"
                       size="sm"
@@ -2159,7 +2177,7 @@ export const ServiceDetailPage: React.FC = () => {
                       aria-haspopup="menu"
                       aria-expanded={Boolean(addMenu)}
                       aria-label={t("serviceDetail.addItem")}
-                      className="h-10 min-h-10 min-w-10 justify-center px-0 sm:min-w-0 sm:px-3"
+                      className="h-10 min-h-10 min-w-10 shrink-0 justify-center px-0 @min-[28rem]:min-w-0 @min-[28rem]:px-3"
                       icon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       onClick={(clickEvent) => {
                         const rect = clickEvent.currentTarget.getBoundingClientRect();
@@ -2170,7 +2188,9 @@ export const ServiceDetailPage: React.FC = () => {
                         );
                       }}
                     >
-                      <span className="hidden sm:inline">{t("serviceDetail.addItem")}</span>
+                      <span className="hidden whitespace-nowrap @min-[28rem]:inline">
+                        {t("serviceDetail.addItem")}
+                      </span>
                     </Button>
                     {orgSettings.services.showNotes && (
                       <button
@@ -2185,13 +2205,7 @@ export const ServiceDetailPage: React.FC = () => {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setInspectorOpen((current) => {
-                          const next = !current;
-                          if (next && !isWide) setLibraryOpen(false);
-                          return next;
-                        });
-                      }}
+                      onClick={toggleInspector}
                       aria-pressed={inspectorOpen}
                       aria-label={
                         inspectorOpen
@@ -2203,11 +2217,7 @@ export const ServiceDetailPage: React.FC = () => {
                           ? t("serviceDetail.closeInspector")
                           : t("serviceDetail.openInspector")
                       }
-                      className={`hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex ${
-                        inspectorOpen
-                          ? "bg-m3-primary/10 text-m3-primary"
-                          : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-                      }`}
+                      className={panelToggleClass(inspectorOpen)}
                     >
                       <PanelRight className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -2448,6 +2458,7 @@ export const ServiceDetailPage: React.FC = () => {
             navigate(`${slugPrefix}/events/${linkedEvent.id}`);
           }}
           onOpenEventTab={() => setTab("event")}
+          notifications={notifications}
         />
       )}
 
