@@ -4,8 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Badge, Button, SpringDropdown } from "@hosanna/ui";
-import type { SpringDropdownOption } from "@hosanna/ui";
+import { Badge, Button } from "@hosanna/ui";
 import type {
   AgendaEvent,
   Assignee,
@@ -26,9 +25,14 @@ import {
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { formatLongDate } from "@hosanna/workspace-data";
-import type { SuggestAssignmentsResult } from "@hosanna/workspace-data/react";
+import type {
+  SuggestAssignmentsResult,
+  UseAgendaNotificationsReturn,
+} from "@hosanna/workspace-data/react";
 import { useAuth } from "../../contexts/AuthContext";
+import { EventNotificationsCard } from "../agenda/EventNotificationsCard";
 import { ResponsibilityRow } from "../agenda/ResponsibilityRow";
+import { ResponsibilityStatusDrawer } from "../agenda/ResponsibilityStatusDrawer";
 import { resolveExclusiveConflictLabels } from "../../lib/responsibilityConflicts";
 import { ResponsibilityDrawer } from "./ResponsibilityDrawer";
 
@@ -62,6 +66,7 @@ interface ServiceResponsibilitiesPanelProps {
   ) => Promise<void>;
   onStatusChange?: (responsibilityId: string, status: Responsibility["status"]) => Promise<void>;
   getAssignmentConflicts?: (definitionId: string, memberIds: string[]) => ResponsibilityConflict[];
+  notifications?: UseAgendaNotificationsReturn | null;
 }
 
 export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanelProps> = ({
@@ -87,10 +92,12 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   onConfirmSuggestion,
   onStatusChange,
   getAssignmentConflicts,
+  notifications,
 }) => {
   const { t } = useI18n();
   const { organization } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [detailResponsibilityId, setDetailResponsibilityId] = useState<string | null>(null);
   const unavailable = new Set(unavailableMemberIds ?? []);
   const [suggestions, setSuggestions] = useState<Record<string, SuggestAssignmentsResult>>({});
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -105,6 +112,10 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
   const [declinedError, setDeclinedError] = useState<{ id: string; message: string } | null>(null);
 
   const responsibilities = event?.responsibilities ?? NO_RESPONSIBILITIES;
+  const detailResponsibility = detailResponsibilityId
+    ? (responsibilities.find((responsibility) => responsibility.id === detailResponsibilityId) ??
+      null)
+    : null;
   const categoryList = useMemo(() => Object.values(categories), [categories]);
   const existingCategoryIds = useMemo(
     () => responsibilities.map((responsibility) => responsibility.definitionId),
@@ -383,44 +394,9 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                             : undefined
                         }
                         onEditAssignees={() => onEditAssignees(responsibility.id)}
+                        onOpenDetails={() => setDetailResponsibilityId(responsibility.id)}
                         onRemove={() => onRemoveResponsibility(responsibility.id)}
                       />
-                      {responsibility.assignees.length > 0 && (
-                        <div className="mb-2 flex items-center gap-2 text-caption">
-                          <span>{t("agenda.assignmentStatus")}</span>
-                          {responsibility.assignees.some(
-                            (assignee) =>
-                              assignee.type === "member" && assignee.responseStatus !== undefined,
-                          ) ? (
-                            <Badge
-                              variant={
-                                responsibility.status === "accepted"
-                                  ? "success"
-                                  : responsibility.status === "declined"
-                                    ? "danger"
-                                    : "warning"
-                              }
-                            >
-                              {t(`agenda.status.${responsibility.status}`)}
-                            </Badge>
-                          ) : onStatusChange ? (
-                            <SpringDropdown<Responsibility["status"]>
-                              mode="single"
-                              ariaLabel={t("agenda.assignmentStatus")}
-                              options={
-                                (["pending", "accepted", "declined"] as const).map((status) => ({
-                                  id: status,
-                                  label: t(`agenda.status.${status}`),
-                                })) satisfies SpringDropdownOption<Responsibility["status"]>[]
-                              }
-                              selected={responsibility.status}
-                              onChange={(status) => void onStatusChange(responsibility.id, status)}
-                              disabled={!canUpdate}
-                              className="w-48"
-                            />
-                          ) : null}
-                        </div>
-                      )}
                       {(() => {
                         const declinedNames = responsibility.assignees.flatMap((assignee) =>
                           assignee.type === "member" && assignee.responseStatus === "declined"
@@ -618,10 +594,6 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                 );
               })}
             </div>
-
-            <p className="mt-4 border-t border-m3-border pt-3 text-caption">
-              {t("agenda.assigneesGetNotified")}
-            </p>
           </div>
 
           <aside className="border-t border-m3-border bg-m3-sidebar/20 px-4 py-5 sm:px-6 lg:border-l lg:border-t-0">
@@ -665,6 +637,12 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
                     )}
                   </>
                 )}
+              </div>
+            )}
+
+            {notifications?.canNotify && (
+              <div className="mt-5 border-t border-m3-border pt-4">
+                <EventNotificationsCard notifications={notifications} />
               </div>
             )}
 
@@ -735,22 +713,22 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
               </p>
             </div>
 
-            <div className="mt-5 flex flex-col gap-2 border-t border-m3-border pt-4">
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={onOpenEvents}
-                icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
-              >
-                {t("serviceDetail.openInEvents")}
-              </Button>
-              <Button variant="ghost" size="sm" className="w-full" onClick={onOpenEventTab}>
-                {context === "event"
-                  ? t("eventDetail.tabs.details")
-                  : t("serviceDetail.openEventTab")}
-              </Button>
-            </div>
+            {context === "service" && (
+              <div className="mt-5 flex flex-col gap-2 border-t border-m3-border pt-4">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  onClick={onOpenEvents}
+                  icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}
+                >
+                  {t("serviceDetail.openInEvents")}
+                </Button>
+                <Button variant="ghost" size="sm" className="w-full" onClick={onOpenEventTab}>
+                  {t("serviceDetail.openEventTab")}
+                </Button>
+              </div>
+            )}
           </aside>
         </div>
       </div>
@@ -771,6 +749,27 @@ export const ServiceResponsibilitiesPanel: React.FC<ServiceResponsibilitiesPanel
         }
         onSubmit={onAddResponsibility}
       />
+
+      {detailResponsibility && (
+        <ResponsibilityStatusDrawer
+          isOpen
+          onClose={() => setDetailResponsibilityId(null)}
+          responsibility={detailResponsibility}
+          category={categories[detailResponsibility.definitionId]}
+          canUpdate={canUpdate}
+          onStatusChange={
+            onStatusChange ? (status) => onStatusChange(detailResponsibility.id, status) : undefined
+          }
+          onEditAssignees={
+            canUpdate
+              ? () => {
+                  setDetailResponsibilityId(null);
+                  onEditAssignees(detailResponsibility.id);
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 };

@@ -212,7 +212,6 @@ export const workspacePt = {
     addResponsibility: "Adicionar Responsabilidade",
     removeResponsibility: "Remover responsabilidade",
     noResponsibilities: "Ainda não há responsabilidades para este evento.",
-    assignmentStatus: "Estado da atribuição",
     autoSuggestion: "Sugestão automática: {strategy}",
     status: {
       pending: "A aguardar resposta",
@@ -237,7 +236,13 @@ export const workspacePt = {
     suggestionSaveError: "Não foi possível guardar a atribuição. A sugestão continua disponível.",
     confirmSuggestion: "Confirmar e atribuir",
     assigneesGetNotified:
-      "Use «Notificar atribuições» nos detalhes do evento para avisar quem ainda não foi notificado.",
+      "Use os controlos de notificação nesta secção para avisar quem ainda não foi notificado.",
+    assignmentDetails: "Detalhes da responsabilidade",
+    assignedPeople: "Pessoas atribuídas",
+    viewAssignmentStatus: "Ver estado da atribuição",
+    noPeopleAssigned: "Ainda não há ninguém atribuído a esta responsabilidade.",
+    updateAssignmentStatus: "Atualizar estado da atribuição",
+    externalAssignee: "Contacto externo",
     assignmentDeclinedWarning:
       "Atribuição recusada por {names}. Esta responsabilidade precisa de ser reatribuída.",
     assignmentDeclinedFallbackName: "um membro",
@@ -848,7 +853,6 @@ export const workspaceEn: typeof workspacePt = {
     addResponsibility: "Add Responsibility",
     removeResponsibility: "Remove responsibility",
     noResponsibilities: "There are no responsibilities for this event yet.",
-    assignmentStatus: "Assignment status",
     autoSuggestion: "Auto suggestion: {strategy}",
     status: {
       pending: "Awaiting response",
@@ -874,7 +878,13 @@ export const workspaceEn: typeof workspacePt = {
     suggestionSaveError: "The assignment could not be saved. The suggestion is still available.",
     confirmSuggestion: "Confirm and assign",
     assigneesGetNotified:
-      'Use "Notify assignments" in the event details to alert anyone not yet notified.',
+      "Use the notification controls in this section to alert anyone not yet notified.",
+    assignmentDetails: "Responsibility details",
+    assignedPeople: "Assigned people",
+    viewAssignmentStatus: "View assignment status",
+    noPeopleAssigned: "No one is assigned to this responsibility yet.",
+    updateAssignmentStatus: "Update assignment status",
+    externalAssignee: "External contact",
     assignmentDeclinedWarning:
       "Assignment declined by {names}. This responsibility needs to be reassigned.",
     assignmentDeclinedFallbackName: "a member",
@@ -1487,7 +1497,6 @@ export const workspaceEs: typeof workspacePt = {
     addResponsibility: "Añadir Responsabilidad",
     removeResponsibility: "Eliminar responsabilidad",
     noResponsibilities: "Aún no hay responsabilidades para este evento.",
-    assignmentStatus: "Estado de asignación",
     autoSuggestion: "Sugerencia automática: {strategy}",
     status: {
       pending: "Pendiente de respuesta",
@@ -1513,7 +1522,13 @@ export const workspaceEs: typeof workspacePt = {
     suggestionSaveError: "No se pudo guardar la asignación. La sugerencia sigue disponible.",
     confirmSuggestion: "Confirmar y asignar",
     assigneesGetNotified:
-      "Use «Notificar asignaciones» en los detalles del evento para avisar a quien aún no fue notificado.",
+      "Usa los controles de notificación de esta sección para avisar a quienes aún no han sido notificados.",
+    assignmentDetails: "Detalles de la responsabilidad",
+    assignedPeople: "Personas asignadas",
+    viewAssignmentStatus: "Ver estado de la asignación",
+    noPeopleAssigned: "Todavía no hay nadie asignado a esta responsabilidad.",
+    updateAssignmentStatus: "Actualizar estado de la asignación",
+    externalAssignee: "Contacto externo",
     assignmentDeclinedWarning:
       "Asignación rechazada por {names}. Esta responsabilidad necesita ser reasignada.",
     assignmentDeclinedFallbackName: "un miembro",
