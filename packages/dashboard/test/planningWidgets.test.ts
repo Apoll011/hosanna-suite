@@ -33,6 +33,10 @@ import {
   ServiceQueueWidget,
   TodoWidget,
   UpcomingActivityWidget,
+  WidgetDataError,
+  WidgetLoadingChart,
+  WidgetLoadingRows,
+  WidgetLoadingStats,
 } from "../src/react/index.js";
 
 const now = new Date("2026-12-10T09:00:00");
@@ -610,4 +614,33 @@ test("all remaining shared Planning widgets render populated and empty/error sta
     }),
   );
   assert.match(todoHtml, /Print chord sheets/);
+});
+
+test("shared loading and error primitives render accessible skeletons and retry controls", () => {
+  const rowsHtml = renderToStaticMarkup(
+    createElement(WidgetLoadingRows, { count: 2, avatar: true }),
+  );
+  assert.match(rowsHtml, /aria-busy="true"/);
+  assert.match(rowsHtml, /rounded-full/);
+
+  for (const variant of ["bar", "area", "donut"] as const) {
+    const chartHtml = renderToStaticMarkup(createElement(WidgetLoadingChart, { variant }));
+    assert.match(chartHtml, /aria-busy="true"/);
+  }
+
+  const statsHtml = renderToStaticMarkup(
+    createElement(WidgetLoadingStats, { count: 4, columns: 2 }),
+  );
+  assert.match(statsHtml, /aria-busy="true"/);
+  assert.match(statsHtml, /grid-cols-2/);
+
+  const errorHtml = renderToStaticMarkup(
+    createElement(WidgetDataError, {
+      message: "Could not load",
+      retryLabel: "Try again",
+      onRetry: () => {},
+    }),
+  );
+  assert.match(errorHtml, /role="alert"/);
+  assert.match(errorHtml, /Try again/);
 });

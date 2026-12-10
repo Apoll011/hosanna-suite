@@ -137,13 +137,126 @@ export function WidgetDataError({
   );
 }
 
-export function WidgetLoadingRows({ count = 2 }: { count?: number }) {
+export function WidgetLoadingRows({
+  count = 2,
+  avatar = false,
+}: {
+  count?: number;
+  avatar?: boolean;
+}) {
   return (
     <div className="space-y-3" aria-busy="true">
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="space-y-2">
-          <div className="h-4 w-2/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
-          <div className="h-3 w-1/2 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+        <div key={index} className={avatar ? "flex items-center gap-3" : "space-y-2"}>
+          {avatar ? (
+            <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-m3-hover motion-reduce:animate-none" />
+          ) : null}
+          <div className={avatar ? "min-w-0 flex-1 space-y-2" : "space-y-2"}>
+            <div className="h-4 w-2/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+            <div className="h-3 w-1/2 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const BAR_SKELETON_HEIGHTS = ["h-14", "h-24", "h-16", "h-28", "h-20", "h-12"] as const;
+
+export function WidgetLoadingChart({ variant = "bar" }: { variant?: "bar" | "area" | "donut" }) {
+  if (variant === "donut") {
+    return (
+      <div
+        className="grid flex-1 items-center gap-4 sm:grid-cols-[minmax(120px,1fr)_1fr]"
+        aria-busy="true"
+      >
+        <div className="mx-auto h-28 w-28 animate-pulse rounded-full border-[14px] border-m3-border/45 motion-reduce:animate-none" />
+        <div className="space-y-2.5">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-m3-border/45" />
+                <SkeletonLine className="h-3 w-20" />
+              </div>
+              <SkeletonLine className="h-3 w-8" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (variant === "area") {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col justify-between gap-3" aria-busy="true">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <SkeletonLine className="h-3.5 w-36" />
+          <div className="flex gap-3">
+            <SkeletonLine className="h-3 w-14" />
+            <SkeletonLine className="h-3 w-14" />
+          </div>
+        </div>
+        <div className="relative flex h-36 items-end overflow-hidden rounded-lg border border-m3-border/40 bg-m3-sidebar/25 px-3 pb-3 pt-6">
+          <div className="flex w-full items-end gap-2">
+            {BAR_SKELETON_HEIGHTS.map((heightClass, index) => (
+              <div
+                key={index}
+                className={`flex-1 animate-pulse rounded-t-md bg-m3-primary/15 motion-reduce:animate-none ${heightClass}`}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="flex justify-between px-1">
+          {[0, 1, 2, 3, 4, 5].map((tick) => (
+            <SkeletonLine key={tick} className="h-2.5 w-7" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-3" aria-busy="true">
+      <div className="flex gap-3">
+        <SkeletonLine className="h-3.5 w-20" />
+        <SkeletonLine className="h-3.5 w-20" />
+      </div>
+      <div className="flex h-36 items-end gap-2.5 border-b border-m3-border/50 px-2 pb-2">
+        {BAR_SKELETON_HEIGHTS.map((heightClass, index) => (
+          <div
+            key={index}
+            className={`flex-1 animate-pulse rounded-t-md bg-m3-border/45 motion-reduce:animate-none ${heightClass}`}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between px-2">
+        {BAR_SKELETON_HEIGHTS.map((_, index) => (
+          <SkeletonLine key={index} className="h-2.5 w-7" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function WidgetLoadingStats({
+  count = 3,
+  columns = 3,
+}: {
+  count?: number;
+  columns?: 2 | 3;
+}) {
+  return (
+    <div
+      className={`grid gap-2 ${columns === 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}
+      aria-busy="true"
+    >
+      {Array.from({ length: count }, (_, index) => (
+        <div
+          key={index}
+          className="rounded-lg border border-m3-border/50 bg-m3-sidebar/30 px-2.5 py-2.5"
+        >
+          <SkeletonLine className="h-5 w-10" />
+          <SkeletonLine className="mt-1.5 h-3 w-16" />
         </div>
       ))}
     </div>

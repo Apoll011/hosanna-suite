@@ -298,9 +298,15 @@ export function WidgetHeaderLink({ href, label }: { href: string; label: string 
 
 export {
   SkeletonLine,
+  WidgetActionControl,
+  WidgetDataError,
   WidgetEmptyBox,
+  WidgetEmptyState,
   WidgetErrorBox,
   WidgetHeader,
+  WidgetLoadingChart,
+  WidgetLoadingRows,
+  WidgetLoadingStats,
 } from "@hosanna/dashboard/react";
 
 export type WidgetDensity = "compact" | "standard" | "expanded";

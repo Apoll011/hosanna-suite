@@ -14,10 +14,11 @@ import {
   getWidgetDensity,
   SkeletonLine,
   useWidgetPreview,
-  WidgetEmptyBox,
-  WidgetErrorBox,
+  WidgetDataError,
+  WidgetEmptyState,
   WidgetHeader,
   WidgetHeaderLink,
+  WidgetLoadingRows,
 } from "./shared";
 
 export function ProfileWidget({ instance }: WidgetRendererProps) {
@@ -55,21 +56,28 @@ export function ProfileWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.profile.title")}
         action={<WidgetHeaderLink href="/account" label={t("home.widgets.profile.manage")} />}
       />
       {isLoading && !user ? (
-        <div className="flex items-center gap-3">
-          <SkeletonLine className="h-11 w-11 shrink-0 rounded-full" />
-          <div className="flex-1 space-y-2">
-            <SkeletonLine className="h-4 w-32" />
-            <SkeletonLine className="h-3 w-44" />
+        <div className="space-y-3" aria-busy="true">
+          <div className="flex items-center gap-3">
+            <SkeletonLine className="h-11 w-11 shrink-0 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <SkeletonLine className="h-4 w-32" />
+              <SkeletonLine className="h-3 w-44" />
+            </div>
           </div>
+          <SkeletonLine className="h-5 w-24 rounded-sm" />
         </div>
       ) : !user ? (
-        <WidgetEmptyBox icon={<User className="h-5 w-5" />} title={t("home.widgets.error")} />
+        <WidgetEmptyState
+          icon={<User className="h-4 w-4" />}
+          size="sm"
+          title={t("home.widgets.error")}
+        />
       ) : (
         <div className="space-y-3">
           <div className="flex items-center gap-3">
@@ -97,7 +105,7 @@ export function ProfileWidget({ instance }: WidgetRendererProps) {
           </Badge>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -268,7 +276,7 @@ export function InboxWidget({ instance }: WidgetRendererProps) {
   const showBody = instance.h >= 3 && instance.w >= 3;
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.inbox.title")}
         action={
@@ -282,21 +290,24 @@ export function InboxWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2.5">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-11 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={() => void loadInbox()}
+        />
       ) : visibleItems.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<Bell className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Bell className="h-4 w-4" />}
+          badgeIcon={<Check className="h-3.5 w-3.5" />}
+          tone="success"
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.inbox.empty")}
           description={t("home.widgets.inbox.emptyHint")}
         />
       ) : (
-        <ul className="divide-y divide-m3-border/60">
+        <ul className="min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto overscroll-contain">
           {visibleItems.map((item) => {
             const unread = !item.readAt;
             return (
@@ -345,6 +356,6 @@ export function InboxWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }

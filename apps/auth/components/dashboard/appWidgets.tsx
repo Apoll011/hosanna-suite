@@ -2,7 +2,7 @@
 
 import { useI18n } from "@/lib/ui/i18n";
 import type { WidgetRendererProps } from "@hosanna/dashboard/react";
-import { Badge, SuiteAppIcon } from "@hosanna/ui";
+import { Badge, Button, SuiteAppIcon } from "@hosanna/ui";
 import { ChevronRight, LayoutGrid, List, Plus, Search, Star } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -12,7 +12,7 @@ import {
   toggleFavoriteApp,
   useApps,
   useHomeSettings,
-  WidgetEmptyBox,
+  WidgetEmptyState,
   WidgetHeader,
   type AppItem,
 } from "./shared";
@@ -93,7 +93,7 @@ export function AppLauncherWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="flex h-full min-h-0 flex-col gap-3">
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-title">{t("home.widgets.launcher.title")}</h2>
         <div className="flex items-center gap-2">
@@ -142,7 +142,11 @@ export function AppLauncherWidget({ instance }: WidgetRendererProps) {
       </div>
 
       {filtered.length === 0 ? (
-        <WidgetEmptyBox icon={<LayoutGrid className="h-5 w-5" />} title={t("home.empty")} />
+        <WidgetEmptyState
+          icon={<LayoutGrid className="h-4 w-4" />}
+          size="sm"
+          title={t("home.empty")}
+        />
       ) : (
         <ul className={view === "grid" ? `grid gap-2 ${cols}` : "flex flex-col gap-1.5"}>
           {filtered.map((app) => {
@@ -254,14 +258,14 @@ export function AppLauncherWidget({ instance }: WidgetRendererProps) {
   );
 }
 
-export function FavoritesWidget(_: WidgetRendererProps) {
+export function FavoritesWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const { apps, loading } = useApps();
   const favorites = useHomeSettings().favorites;
 
   if (loading) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-3" aria-busy="true">
         <SkeletonLine className="h-5 w-24" />
         <div className="flex flex-wrap gap-2.5">
           {[0, 1, 2].map((item) => (
@@ -284,7 +288,7 @@ export function FavoritesWidget(_: WidgetRendererProps) {
   const nextCandidate = apps.find((app) => isOpenableApp(app) && !favorites.includes(app.id));
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader title={t("home.widgets.favorites.title")} />
       {items.length ? (
         <div className="flex flex-wrap gap-2">
@@ -333,25 +337,27 @@ export function FavoritesWidget(_: WidgetRendererProps) {
           ) : null}
         </div>
       ) : (
-        <WidgetEmptyBox
-          icon={<Star className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Star className="h-4 w-4" />}
+          badgeIcon={<Plus className="h-3.5 w-3.5" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.favorites.empty")}
           description={t("home.favoritesEmpty")}
           action={
             nextCandidate ? (
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 rounded-md border border-m3-border bg-m3-card px-3 py-1.5 text-xs font-medium text-m3-text transition-colors hover:bg-m3-hover"
+              <Button
+                size="sm"
+                variant="outline"
+                icon={<Plus className="h-3.5 w-3.5" />}
                 onClick={() => toggleFavoriteApp(favorites, nextCandidate.id)}
               >
-                <Plus className="h-3.5 w-3.5" aria-hidden />
                 {t("home.addShortcut")}
-              </button>
+              </Button>
             ) : undefined
           }
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -385,11 +391,15 @@ function SingleAppWidget({
 
   const app = apps.find((item) => item.id === appId);
   if (!app) {
-    return (
-      <WidgetEmptyBox
-        icon={<LayoutGrid className="h-4 w-4" />}
-        title={t("home.widgets.appUnavailable")}
-      />
+    return isTiny ? (
+      <div className="flex h-full items-center justify-center text-center text-xs text-m3-secondary">
+        {t("home.widgets.appUnavailable")}
+      </div>
+    ) : (
+      <div className="flex h-full items-center gap-2 text-xs text-m3-secondary">
+        <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="truncate">{t("home.widgets.appUnavailable")}</span>
+      </div>
     );
   }
 

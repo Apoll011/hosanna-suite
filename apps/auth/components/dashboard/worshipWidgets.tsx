@@ -41,10 +41,14 @@ import {
   todayYmdLocal,
   useMusicHomeUrl,
   useOrganizationData,
-  WidgetEmptyBox,
-  WidgetErrorBox,
+  WidgetActionControl,
+  WidgetDataError,
+  WidgetEmptyState,
   WidgetHeader,
   WidgetHeaderLink,
+  WidgetLoadingChart,
+  WidgetLoadingRows,
+  WidgetLoadingStats,
   type FolderRow,
   type SongsResponse,
 } from "./shared";
@@ -62,7 +66,7 @@ export function LibrarySummaryWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { value, loading, error } = useOrganizationData<SongsResponse>(
+  const { value, loading, error, reload } = useOrganizationData<SongsResponse>(
     "songs-summary",
     "/songs?limit=150",
   );
@@ -93,7 +97,7 @@ export function LibrarySummaryWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.library.title")}
         action={
@@ -103,20 +107,31 @@ export function LibrarySummaryWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-3">
+        <div className="space-y-3" aria-busy="true">
           <SkeletonLine className="h-7 w-28" />
-          <div className="grid grid-cols-2 gap-2">
-            <SkeletonLine className="h-14 w-full rounded-md" />
-            <SkeletonLine className="h-14 w-full rounded-md" />
-          </div>
+          <WidgetLoadingStats count={4} columns={2} />
         </div>
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : total === 0 ? (
-        <WidgetEmptyBox
-          icon={<Music2 className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Music2 className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.library.empty")}
           description={t("home.widgets.library.emptyHint")}
+          action={
+            musicUrl ? (
+              <WidgetActionControl
+                action={{ label: t("home.widgets.library.open"), href: `${musicUrl}/songs` }}
+                variant="outline"
+                size="sm"
+              />
+            ) : undefined
+          }
         />
       ) : (
         <div className="space-y-3">
@@ -156,7 +171,7 @@ export function LibrarySummaryWidget({ instance }: WidgetRendererProps) {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -164,7 +179,7 @@ export function RepertoireKeysWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { value, loading, error } = useOrganizationData<SongsResponse>(
+  const { value, loading, error, reload } = useOrganizationData<SongsResponse>(
     "songs-summary",
     "/songs?limit=150",
   );
@@ -194,7 +209,7 @@ export function RepertoireKeysWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.repertoireKeys.title")}
         action={
@@ -207,17 +222,28 @@ export function RepertoireKeysWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2.5">
-          <SkeletonLine className="h-6 w-40" />
-          <SkeletonLine className="h-6 w-48" />
-        </div>
+        <WidgetLoadingRows count={2} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : !hasAny ? (
-        <WidgetEmptyBox
-          icon={<Tags className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Tags className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.repertoireKeys.empty")}
           description={t("home.widgets.repertoireKeys.emptyHint")}
+          action={
+            musicUrl ? (
+              <WidgetActionControl
+                action={{ label: t("home.widgets.repertoireKeys.open"), href: `${musicUrl}/songs` }}
+                variant="outline"
+                size="sm"
+              />
+            ) : undefined
+          }
         />
       ) : (
         <div
@@ -262,7 +288,7 @@ export function RepertoireKeysWidget({ instance }: WidgetRendererProps) {
           ) : null}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -270,7 +296,7 @@ export function LibraryHealthWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { value, loading, error } = useOrganizationData<SongsResponse>(
+  const { value, loading, error, reload } = useOrganizationData<SongsResponse>(
     "songs-summary",
     "/songs?limit=150",
   );
@@ -310,7 +336,7 @@ export function LibraryHealthWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.libraryHealth.title")}
         action={
@@ -323,7 +349,7 @@ export function LibraryHealthWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-3">
+        <div className="space-y-3" aria-busy="true">
           <div className="flex items-center gap-3">
             <SkeletonLine className="h-14 w-14 shrink-0 rounded-full" />
             <div className="flex-1 space-y-2">
@@ -331,13 +357,18 @@ export function LibraryHealthWidget({ instance }: WidgetRendererProps) {
               <SkeletonLine className="h-3 w-24" />
             </div>
           </div>
-          <SkeletonLine className="h-16 w-full rounded-md" />
+          <WidgetLoadingRows count={2} />
         </div>
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : total === 0 ? (
-        <WidgetEmptyBox
-          icon={<HeartPulse className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<HeartPulse className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.library.empty")}
           description={t("home.widgets.library.emptyHint")}
         />
@@ -489,7 +520,7 @@ export function LibraryHealthWidget({ instance }: WidgetRendererProps) {
           )}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -635,25 +666,34 @@ function useSetlistStats() {
   return {
     loading: songsRes.loading || servicesRes.loading,
     error: songsRes.error || servicesRes.error,
+    reload: () => {
+      if (songsRes.error) songsRes.reload();
+      if (servicesRes.error) servicesRes.reload();
+    },
     summary,
   };
 }
 
 export function UpcomingReadinessWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   const planned = summary.upcoming.reduce((total, week) => total + week.services, 0);
   const withSongs = summary.upcoming.reduce((total, week) => total + week.withSongs, 0);
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader title={t("home.widgets.upcomingReadiness.title")} />
       {loading ? (
-        <SkeletonLine className="h-40 w-full rounded-md" />
+        <WidgetLoadingChart variant="donut" />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : planned === 0 ? (
-        <WidgetEmptyBox
-          icon={<CalendarClock className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<CalendarClock className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.upcomingReadiness.empty")}
         />
       ) : (
@@ -691,28 +731,33 @@ export function UpcomingReadinessWidget({ instance }: WidgetRendererProps) {
           </dl>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
 export function SongUsageDistributionWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   const labels = [
     t("home.widgets.songUsageDistribution.unplayed"),
     t("home.widgets.songUsageDistribution.occasional"),
     t("home.widgets.songUsageDistribution.frequent"),
   ];
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader title={t("home.widgets.songUsageDistribution.title")} />
       {loading ? (
-        <SkeletonLine className="h-40 w-full rounded-md" />
+        <WidgetLoadingChart variant="donut" />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : summary.usage.reduce((sum, value) => sum + value, 0) === 0 ? (
-        <WidgetEmptyBox
-          icon={<Music2 className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Music2 className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.songUsageDistribution.empty")}
         />
       ) : (
@@ -725,23 +770,28 @@ export function SongUsageDistributionWidget({ instance }: WidgetRendererProps) {
           }))}
         />
       )}
-    </>
+    </div>
   );
 }
 
 export function ServiceWeekdayWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader title={t("home.widgets.serviceWeekday.title")} />
       {loading ? (
-        <SkeletonLine className="h-40 w-full rounded-md" />
+        <WidgetLoadingChart variant="bar" />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : summary.pastServices === 0 ? (
-        <WidgetEmptyBox
-          icon={<Calendar className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Calendar className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.serviceWeekday.empty")}
         />
       ) : (
@@ -762,23 +812,28 @@ export function ServiceWeekdayWidget({ instance }: WidgetRendererProps) {
           height={instance.h >= 3 ? 220 : 170}
         />
       )}
-    </>
+    </div>
   );
 }
 
 export function MonthlySongsWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader title={t("home.widgets.monthlySongs.title")} />
       {loading ? (
-        <SkeletonLine className="h-40 w-full rounded-md" />
+        <WidgetLoadingChart variant="area" />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : summary.pastServices === 0 ? (
-        <WidgetEmptyBox
-          icon={<TrendingUp className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<TrendingUp className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.monthlySongs.empty")}
         />
       ) : (
@@ -799,7 +854,7 @@ export function MonthlySongsWidget({ instance }: WidgetRendererProps) {
           height={instance.h >= 3 ? 220 : 170}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -807,7 +862,7 @@ export function ServiceTrendsWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   const series = [
     {
       key: "services",
@@ -818,7 +873,7 @@ export function ServiceTrendsWidget({ instance }: WidgetRendererProps) {
   ];
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.serviceTrends.title")}
         action={
@@ -831,15 +886,17 @@ export function ServiceTrendsWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-3">
-          <SkeletonLine className="h-6 w-40" />
-          <SkeletonLine className="h-40 w-full rounded-md" />
-        </div>
+        <WidgetLoadingChart variant="area" />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : summary.pastServices === 0 ? (
-        <WidgetEmptyBox
-          icon={<TrendingUp className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<TrendingUp className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.serviceTrends.empty")}
           description={t("home.widgets.serviceTrends.emptyHint")}
         />
@@ -871,7 +928,7 @@ export function ServiceTrendsWidget({ instance }: WidgetRendererProps) {
           />
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -879,7 +936,7 @@ export function UpcomingPlanChartWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   const upcomingTotal = summary.upcoming.reduce((sum, week) => sum + week.services, 0);
   const series = [
     {
@@ -895,7 +952,7 @@ export function UpcomingPlanChartWidget({ instance }: WidgetRendererProps) {
   ];
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.upcomingPlanChart.title")}
         action={
@@ -908,15 +965,17 @@ export function UpcomingPlanChartWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-3">
-          <SkeletonLine className="h-6 w-40" />
-          <SkeletonLine className="h-40 w-full rounded-md" />
-        </div>
+        <WidgetLoadingChart variant="bar" />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : upcomingTotal === 0 ? (
-        <WidgetEmptyBox
-          icon={<CalendarClock className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<CalendarClock className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.upcomingPlanChart.empty")}
           description={t("home.widgets.upcomingPlanChart.emptyHint")}
         />
@@ -947,7 +1006,7 @@ export function UpcomingPlanChartWidget({ instance }: WidgetRendererProps) {
           />
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -955,14 +1014,14 @@ export function MostPlayedSongsWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   const rowLimit = getListRowLimit(instance.h, "normal");
   const showArtist = instance.w >= 3;
   const showBar = instance.w >= 5;
   const rows = summary.top.slice(0, rowLimit);
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.mostPlayed.title")}
         action={
@@ -982,16 +1041,21 @@ export function MostPlayedSongsWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2.5">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-9 w-full rounded-md" />
-          ))}
-        </div>
+        density === "expanded" ? (
+          <WidgetLoadingChart variant="bar" />
+        ) : (
+          <WidgetLoadingRows count={3} />
+        )
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : rows.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<TrendingUp className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<TrendingUp className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.mostPlayed.empty")}
           description={t("home.widgets.mostPlayed.emptyHint")}
         />
@@ -1063,7 +1127,7 @@ export function MostPlayedSongsWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -1071,7 +1135,7 @@ export function RestingSongsWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { loading, error, summary } = useSetlistStats();
+  const { loading, error, reload, summary } = useSetlistStats();
   const rowLimit = getListRowLimit(instance.h, "normal");
   const showArtist = instance.w >= 3;
   const rows = summary.resting.slice(0, rowLimit);
@@ -1097,7 +1161,7 @@ export function RestingSongsWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.restingSongs.title")}
         action={
@@ -1117,16 +1181,19 @@ export function RestingSongsWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2.5">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-9 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : rows.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<Clock className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Clock className="h-4 w-4" />}
+          badgeIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+          tone="success"
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.restingSongs.empty")}
           description={t("home.widgets.restingSongs.emptyHint")}
         />
@@ -1163,7 +1230,7 @@ export function RestingSongsWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -1176,14 +1243,14 @@ export function RecentSongsWidget({ instance }: WidgetRendererProps) {
       ? Math.min(instance.config.limit, maxForDensity)
       : maxForDensity;
   const showArtist = instance.w >= 3;
-  const { value, loading, error } = useOrganizationData<SongsResponse>(
+  const { value, loading, error, reload } = useOrganizationData<SongsResponse>(
     "songs-recent",
     "/songs?limit=20",
   );
   const songs = useMemo(() => (value?.songs ?? []).slice(0, limit), [value?.songs, limit]);
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.recentSongs.title")}
         action={
@@ -1196,18 +1263,28 @@ export function RecentSongsWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2.5">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-9 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : songs.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<Music2 className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Music2 className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.recentSongs.empty")}
           description={t("home.widgets.recentSongs.emptyHint")}
+          action={
+            musicUrl ? (
+              <WidgetActionControl
+                action={{ label: t("home.widgets.recentSongs.open"), href: `${musicUrl}/songs` }}
+                variant="outline"
+                size="sm"
+              />
+            ) : undefined
+          }
         />
       ) : (
         <ul className="divide-y divide-m3-border/60">
@@ -1252,14 +1329,14 @@ export function RecentSongsWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
 export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
   const musicUrl = useMusicHomeUrl();
-  const { value, loading, error } = useOrganizationData<ServiceRow[]>(
+  const { value, loading, error, reload } = useOrganizationData<ServiceRow[]>(
     "services",
     "/services?metadataOnly=true",
   );
@@ -1276,7 +1353,7 @@ export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
   );
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.upcomingServices.title")}
         action={
@@ -1289,18 +1366,31 @@ export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2.5">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-10 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : upcoming.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<ListMusic className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<ListMusic className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.upcomingServices.empty")}
           description={t("home.widgets.upcomingServices.emptyHint")}
+          action={
+            musicUrl ? (
+              <WidgetActionControl
+                action={{
+                  label: t("home.widgets.upcomingServices.open"),
+                  href: `${musicUrl}/calendar`,
+                }}
+                variant="outline"
+                size="sm"
+              />
+            ) : undefined
+          }
         />
       ) : (
         <ul className="divide-y divide-m3-border/60">
@@ -1349,7 +1439,7 @@ export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -1366,7 +1456,7 @@ type ReplCollectionRow = {
 export function CollectionsWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
-  const { value, loading, error } = useOrganizationData<ReplCollectionRow[]>(
+  const { value, loading, error, reload } = useOrganizationData<ReplCollectionRow[]>(
     "collections",
     "/collections",
   );
@@ -1383,7 +1473,7 @@ export function CollectionsWidget({ instance }: WidgetRendererProps) {
   );
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.collections.title")}
         action={
@@ -1396,18 +1486,31 @@ export function CollectionsWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-9 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : collections.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<Layers className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Layers className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.collections.empty")}
           description={t("home.widgets.collections.emptyHint")}
+          action={
+            musicUrl ? (
+              <WidgetActionControl
+                action={{
+                  label: t("home.widgets.collections.open"),
+                  href: `${musicUrl}/collections`,
+                }}
+                variant="outline"
+                size="sm"
+              />
+            ) : undefined
+          }
         />
       ) : (
         <ul className="divide-y divide-m3-border/60">
@@ -1447,7 +1550,7 @@ export function CollectionsWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -1469,7 +1572,10 @@ export function CollectionChecklistWidget() {
 export function FoldersWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
-  const { value, loading, error } = useOrganizationData<FolderRow[]>("folders-summary", "/folders");
+  const { value, loading, error, reload } = useOrganizationData<FolderRow[]>(
+    "folders-summary",
+    "/folders",
+  );
   const rowLimit = getListRowLimit(instance.h, "compact");
   const folders = useMemo(
     () =>
@@ -1481,7 +1587,7 @@ export function FoldersWidget({ instance }: WidgetRendererProps) {
   );
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.folders.title")}
         action={
@@ -1491,18 +1597,28 @@ export function FoldersWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-9 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : folders.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<FolderOpen className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<FolderOpen className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.folders.empty")}
           description={t("home.widgets.folders.emptyHint")}
+          action={
+            musicUrl ? (
+              <WidgetActionControl
+                action={{ label: t("home.widgets.folders.open"), href: `${musicUrl}/folders` }}
+                variant="outline"
+                size="sm"
+              />
+            ) : undefined
+          }
         />
       ) : (
         <ul className="divide-y divide-m3-border/60">
@@ -1545,7 +1661,7 @@ export function FoldersWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -1580,7 +1696,7 @@ export function AgendaWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { value, loading, error } = useOrganizationData<ReplAgendaEvent[]>(
+  const { value, loading, error, reload } = useOrganizationData<ReplAgendaEvent[]>(
     "agenda-events",
     "/agenda-events",
   );
@@ -1600,7 +1716,7 @@ export function AgendaWidget({ instance }: WidgetRendererProps) {
   );
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.agenda.title")}
         action={
@@ -1610,18 +1726,28 @@ export function AgendaWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-14 w-full rounded-lg" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : events.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<CalendarClock className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<CalendarClock className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.agenda.empty")}
           description={t("home.widgets.agenda.emptyHint")}
+          action={
+            musicUrl ? (
+              <WidgetActionControl
+                action={{ label: t("home.widgets.agenda.open"), href: `${musicUrl}/agenda` }}
+                variant="outline"
+                size="sm"
+              />
+            ) : undefined
+          }
         />
       ) : (
         <ul className="space-y-2">
@@ -1684,7 +1810,7 @@ export function AgendaWidget({ instance }: WidgetRendererProps) {
           })}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -1710,7 +1836,7 @@ function buildAgendaMonthGrid(visibleMonth: Date): (Date | null)[] {
 export function AgendaCalendarWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
   const musicUrl = useMusicHomeUrl();
-  const { value, loading, error } = useOrganizationData<ReplAgendaEvent[]>(
+  const { value, loading, error, reload } = useOrganizationData<ReplAgendaEvent[]>(
     "agenda-events",
     "/agenda-events",
   );
@@ -1799,7 +1925,11 @@ export function AgendaCalendarWidget({ instance }: WidgetRendererProps) {
           ))}
         </div>
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : (
         <>
           <div className="mb-1 grid grid-cols-7 gap-1">
@@ -1894,7 +2024,10 @@ export function TrashWidget({ instance }: WidgetRendererProps) {
   const { t } = useI18n();
   const musicUrl = useMusicHomeUrl();
   const density = getWidgetDensity(instance);
-  const { value, loading, error } = useOrganizationData<TrashResponse>("trash-summary", "/trash");
+  const { value, loading, error, reload } = useOrganizationData<TrashResponse>(
+    "trash-summary",
+    "/trash",
+  );
   const songCount = value?.songs?.length ?? 0;
   const folderCount = value?.folders?.length ?? 0;
   const serviceCount = value?.services?.length ?? 0;
@@ -1917,7 +2050,7 @@ export function TrashWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.trash.title")}
         action={
@@ -1927,16 +2060,19 @@ export function TrashWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="grid grid-cols-3 gap-2">
-          <SkeletonLine className="h-14 w-full rounded-md" />
-          <SkeletonLine className="h-14 w-full rounded-md" />
-          <SkeletonLine className="h-14 w-full rounded-md" />
-        </div>
+        <WidgetLoadingStats count={3} columns={3} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : total === 0 ? (
-        <WidgetEmptyBox
-          icon={<Trash2 className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Trash2 className="h-4 w-4" />}
+          badgeIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+          tone="success"
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.trash.empty")}
           description={t("home.widgets.trash.emptyHint")}
         />
@@ -1965,6 +2101,6 @@ export function TrashWidget({ instance }: WidgetRendererProps) {
           <p className="text-caption">{t("home.widgets.trash.retention")}</p>
         </div>
       )}
-    </>
+    </div>
   );
 }
