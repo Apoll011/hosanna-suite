@@ -891,7 +891,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 sm:px-6 lg:px-8"
         >
           {scopeEntries.length > 0 ? (
-            <Surface variant="default" padding="none" className="mb-6 mt-4 overflow-hidden">
+            <Surface variant="default" padding="none" className="mb-6 mt-4 shrink-0 overflow-hidden">
               <div className="flex flex-col lg:flex-row">
                 <div className="min-w-0 flex-1 border-b border-m3-border/60 p-4 lg:border-b-0 lg:border-r">
                   <p className="text-label">{t("eventsList.nextEvent")}</p>
