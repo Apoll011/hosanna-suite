@@ -161,11 +161,15 @@ test("Availability calendar stays within phone and tablet viewports", async ({ p
   ]) {
     await page.setViewportSize(viewport);
     await expect(
-      page.getByRole("heading", { name: /disponibilidade|availability/i }),
-    ).toBeVisible();
+      page.getByRole("heading", { name: /^(disponibilidade|availability)$/i }),
+    ).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name: /todos os membros|all members/i }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: /selecionar membro|select a member/i }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(hoje|today)$/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /mês anterior|previous month/i })).toBeVisible();
     await expect(
       page.getByRole("button", { name: /mês seguinte|próximo mês|next month/i }),
@@ -195,18 +199,24 @@ test("Availability monthly calendar and members card align at desktop widths", a
         '[aria-label*="previous month" i], [aria-label*="mês anterior" i], [aria-label*="mes anterior" i]',
       )
       ?.closest(".rounded-2xl");
+    const memberSelect = calendar?.querySelector('[role="combobox"]');
     const card = document.querySelector(".surface");
     const rect = (element: Element | null | undefined) => {
       if (!element) return null;
       const { top, bottom, height } = element.getBoundingClientRect();
       return { top, bottom, height };
     };
-    return { calendar: rect(calendar), card: rect(card) };
+    return {
+      calendar: rect(calendar),
+      card: rect(card),
+      memberSelectInsideCalendar: Boolean(memberSelect),
+    };
   });
 
   if (!bounds.calendar || !bounds.card) {
     throw new Error("Availability calendar and members card should have measurable bounds");
   }
+  expect(bounds.memberSelectInsideCalendar).toBe(true);
   expect(Math.abs(bounds.calendar.height - bounds.card.height)).toBeLessThanOrEqual(1);
   expect(Math.abs(bounds.calendar.bottom - bounds.card.bottom)).toBeLessThanOrEqual(1);
 });

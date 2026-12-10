@@ -96,8 +96,7 @@ export const AnalyticsPage: React.FC = () => {
   const demoMode = isDemoMode();
   const studioOrigin = useMemo(() => resolveStudioOrigin(), []);
   const getSongHref = useCallback(
-    (songId: string) =>
-      buildStudioSongUrl(songId, organization?.slug, studioOrigin, { demoMode }),
+    (songId: string) => buildStudioSongUrl(songId, organization?.slug, studioOrigin, { demoMode }),
     [demoMode, organization?.slug, studioOrigin],
   );
   const prepareSongOpen = useCallback(() => {

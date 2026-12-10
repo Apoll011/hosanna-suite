@@ -9,18 +9,13 @@ import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
 import { planningPagePath } from "@/src/routes/routePaths";
 import { BlockoutEditor } from "@/src/components/availability/BlockoutEditor";
-import { AvailabilityMonthCalendar, getMonthGridDateRange } from "@hosanna/calendar";
 import {
-  Badge,
-  Button,
-  EmptyState,
-  PageHeader,
-  Spinner,
-  SpringDropdown,
-  Surface,
-  type SpringDropdownOption,
-  useCanAny,
-} from "@hosanna/ui";
+  AvailabilityMonthCalendar,
+  getMonthGridDateRange,
+  UserSelectDropdown,
+  type IUser,
+} from "@hosanna/calendar";
+import { Badge, Button, EmptyState, Spinner, Surface, useCanAny } from "@hosanna/ui";
 import type { AvailabilityBlockout } from "@hosanna/workspace-data/types";
 import { blockoutOccursInRange, blockoutOccursOn } from "@hosanna/workspace-data";
 import { availabilityApi } from "@hosanna/workspace-data/api";
@@ -34,8 +29,6 @@ import {
   Repeat,
   ShieldAlert,
   Trash2,
-  UserRound,
-  Users,
   X,
 } from "lucide-react";
 import React, { useMemo, useState } from "react";
@@ -196,20 +189,15 @@ export const AvailabilityPage: React.FC = () => {
     setSelectedDate(null);
   };
 
-  const memberOptions = useMemo<SpringDropdownOption<string>[]>(
-    () => [
-      {
-        id: "all",
-        label: t("availability.allMembers"),
-        icon: <Users className="h-3.5 w-3.5" />,
-      },
-      ...members.map((member) => ({
+  const memberUsers = useMemo<IUser[]>(
+    () =>
+      members.map((member) => ({
         id: member.id,
-        label: member.user.name,
-        icon: <UserRound className="h-3.5 w-3.5" />,
+        name: member.user.name || member.id,
+        picturePath: member.user.image ?? null,
+        avatarUrl: member.user.image ?? null,
       })),
-    ],
-    [members, t],
+    [members],
   );
 
   const canEditMember = canManage && !!activeMemberId;
@@ -245,7 +233,6 @@ export const AvailabilityPage: React.FC = () => {
   if (!canViewAll && !selfMember) {
     return (
       <div className="flex w-full flex-1 flex-col p-4 sm:p-8">
-        <PageHeader title={t("availability.title")} description={t("availability.subtitle")} />
         <EmptyState
           icon={<ShieldAlert className="h-12 w-12 text-m3-primary opacity-40" />}
           title={t("availability.noPermission")}
@@ -259,23 +246,6 @@ export const AvailabilityPage: React.FC = () => {
 
   return (
     <div className="flex w-full flex-1 flex-col gap-3 overflow-y-auto p-2 sm:gap-6 sm:p-8">
-      <PageHeader
-        title={t("availability.title")}
-        description={t("availability.subtitle")}
-        actions={
-          canViewAll ? (
-            <SpringDropdown<string>
-              mode="single"
-              ariaLabel={t("availability.selectMember")}
-              options={memberOptions}
-              selected={activeMemberId ?? "all"}
-              onChange={selectMember}
-              className="min-w-0 sm:min-w-48"
-            />
-          ) : null
-        }
-      />
-
       <div className="grid grid-cols-1 gap-3 sm:gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <AvailabilityMonthCalendar
@@ -290,6 +260,19 @@ export const AvailabilityPage: React.FC = () => {
             scheduledDates={scheduledDates}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
+            headerActions={
+              canViewAll ? (
+                <UserSelectDropdown
+                  users={memberUsers}
+                  selectedUserId={activeMemberId ?? "all"}
+                  onSelectUser={selectMember}
+                  locale={locale}
+                  allLabel={t("availability.allMembers")}
+                  ariaLabel={t("availability.selectMember")}
+                  className="h-9 min-w-0 flex-1 sm:flex-none sm:min-w-44 md:max-w-52"
+                />
+              ) : undefined
+            }
             labels={{
               today: t("availability.today"),
               previousMonth: t("availability.previousMonth"),
