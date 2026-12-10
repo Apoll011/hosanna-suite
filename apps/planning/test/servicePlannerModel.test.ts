@@ -13,6 +13,7 @@ import {
   patchServiceElement,
   removeServiceElement,
   reorderServiceElements,
+  resolveLeaderStageState,
   sortServiceElements,
   summarizeTiming,
   withPositions,
@@ -196,4 +197,36 @@ test("compares element lists for dirty state", () => {
   assert.equal(elementsMatch(base, [{ ...base[0], duration: 90 }]), false);
   assert.equal(elementsMatch(base, []), false);
   assert.equal(elementsMatch(base, undefined), false);
+});
+
+test("resolves leader stage state safely for empty, missing, and populated item lists", () => {
+  assert.deepEqual(resolveLeaderStageState([], null), {
+    current: null,
+    previous: null,
+    next: null,
+    activeIndex: -1,
+    total: 0,
+  });
+  assert.deepEqual(resolveLeaderStageState([], "deleted-id"), {
+    current: null,
+    previous: null,
+    next: null,
+    activeIndex: -1,
+    total: 0,
+  });
+
+  const items = [element({ id: "a" }), element({ id: "b" }), element({ id: "c" })];
+  const fallback = resolveLeaderStageState(items, "missing-id");
+  assert.equal(fallback.current?.id, "a");
+  assert.equal(fallback.previous, null);
+  assert.equal(fallback.next?.id, "b");
+  assert.equal(fallback.activeIndex, 0);
+  assert.equal(fallback.total, 3);
+
+  const middle = resolveLeaderStageState(items, "b");
+  assert.equal(middle.current?.id, "b");
+  assert.equal(middle.previous?.id, "a");
+  assert.equal(middle.next?.id, "c");
+  assert.equal(middle.activeIndex, 1);
+  assert.equal(middle.total, 3);
 });

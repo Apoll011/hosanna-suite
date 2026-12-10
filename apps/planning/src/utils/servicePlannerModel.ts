@@ -233,6 +233,40 @@ export function eventDefaultsForService(
   };
 }
 
+export interface LeaderStageState {
+  current: ServiceElement | null;
+  previous: ServiceElement | null;
+  next: ServiceElement | null;
+  activeIndex: number;
+  total: number;
+}
+
+export function resolveLeaderStageState(
+  elements: readonly ServiceElement[],
+  activeId: string | null,
+): LeaderStageState {
+  if (elements.length === 0) {
+    return {
+      current: null,
+      previous: null,
+      next: null,
+      activeIndex: -1,
+      total: 0,
+    };
+  }
+  const matchedIndex = activeId
+    ? elements.findIndex((element) => element.id === activeId)
+    : -1;
+  const activeIndex = matchedIndex >= 0 ? matchedIndex : 0;
+  return {
+    current: elements[activeIndex] ?? null,
+    previous: elements[activeIndex - 1] ?? null,
+    next: elements[activeIndex + 1] ?? null,
+    activeIndex,
+    total: elements.length,
+  };
+}
+
 export function elementsMatch(
   a: readonly ServiceElement[] | undefined,
   b: readonly ServiceElement[] | undefined,

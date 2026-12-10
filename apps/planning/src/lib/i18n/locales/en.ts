@@ -630,6 +630,10 @@ export const en: typeof pt = {
   serviceDetail: {
     backToServices: "Back to services",
     leaderExit: "Exit leader mode",
+    leaderEmptyTitle: "This service has no items yet",
+    leaderEmptyDescription:
+      "Add songs, readings, or other items in the service plan to step through them here.",
+    leaderEmptyAction: "Back to service plan",
     leaderPrevious: "Previous",
     leaderNext: "Next",
     enterFullscreen: "Enter full screen",

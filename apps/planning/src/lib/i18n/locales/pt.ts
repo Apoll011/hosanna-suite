@@ -639,6 +639,10 @@ export const pt = {
   serviceDetail: {
     backToServices: "Voltar aos cultos",
     leaderExit: "Sair do modo de líder",
+    leaderEmptyTitle: "Este culto ainda não tem momentos",
+    leaderEmptyDescription:
+      "Adicione cânticos, leituras ou outros momentos no plano do culto para os acompanhar aqui.",
+    leaderEmptyAction: "Voltar ao plano do culto",
     leaderPrevious: "Anterior",
     leaderNext: "Seguinte",
     enterFullscreen: "Ativar ecrã inteiro",

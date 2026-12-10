@@ -642,6 +642,10 @@ export const es: typeof pt = {
   serviceDetail: {
     backToServices: "Volver a los cultos",
     leaderExit: "Salir del modo de líder",
+    leaderEmptyTitle: "Este culto aún no tiene momentos",
+    leaderEmptyDescription:
+      "Añade canciones, lecturas u otros momentos en el plan del culto para seguirlos aquí.",
+    leaderEmptyAction: "Volver al plan del culto",
     leaderPrevious: "Anterior",
     leaderNext: "Siguiente",
     enterFullscreen: "Entrar en pantalla completa",
