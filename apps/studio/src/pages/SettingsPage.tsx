@@ -6,7 +6,7 @@
 import { navigateToAuthAccount } from "@/src/lib/authAccountHandoff";
 import { useSync } from "@/src/contexts/SyncContext";
 import { useI18n } from "@/src/lib/i18n";
-import { PageHeader, Tabs, useOnline } from "@hosanna/ui";
+import { Tabs, useOnline } from "@hosanna/ui";
 
 import { isDemoMode } from "@hosanna/demo";
 import { AppWindow, CloudOff, Info, Zap } from "lucide-react";
@@ -129,8 +129,6 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="h-full w-full overflow-y-auto bg-m3-bg text-m3-text p-6">
       <div className="w-full space-y-6">
-        <PageHeader title={t("common.settings")} description={t("settings.pageDesc")} />
-
         {!isOnline && (
           <div className="flex items-center gap-3 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-700 dark:text-amber-300 text-xs">
             <CloudOff className="w-5 h-5 shrink-0 text-amber-500" />

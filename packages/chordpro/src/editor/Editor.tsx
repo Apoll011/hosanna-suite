@@ -10,6 +10,7 @@ import { createChordCompleter } from "./chordCompletions";
 import { createDirectiveCompleter, createFilteredTextCompleter } from "./directiveCompletions";
 import type { ChordProDiagnostic, LintController } from "./lint";
 import { attachChordProLinter, injectChordProLintStyles } from "./lint";
+import { computeDirectiveInsertion, findDirectiveValueRange } from "./directiveFocus";
 import { registerChordproMode } from "./mode-chordpro";
 import {
   buildSectionWrap,
@@ -442,6 +443,12 @@ export interface EditorProposal extends Omit<
   content: string;
 }
 
+export interface EditorDirectiveFocus {
+  name: string;
+  /** Change to move focus again for the same directive. */
+  token: number;
+}
+
 export interface EditorProps {
   value: string;
   onChange: (value: string) => void;
@@ -459,6 +466,8 @@ export interface EditorProps {
   fallback?: React.ReactNode;
   /** When set, replaces the text editor with an inline diff review. */
   proposal?: EditorProposal | null;
+  /** Focus (or create) a ChordPro directive value after the editor is ready. */
+  focusDirective?: EditorDirectiveFocus | null;
 }
 
 const DARK_ACE_THEMES = new Set(["dracula", "monokai", "solarized_dark", "tomorrow_night"]);
@@ -492,6 +501,7 @@ function TextEditor({
   readOnly = false,
   language,
   fallback = null,
+  focusDirective = null,
 }: EditorProps) {
   const activeSettings = {
     ...DEFAULT_EDITOR_SETTINGS,
@@ -510,6 +520,59 @@ function TextEditor({
   } | null>(null);
 
   const linterRef = useRef<LintController | null>(null);
+  const pendingDirectiveFocusRef = useRef<EditorDirectiveFocus | null>(null);
+  const appliedDirectiveFocusRef = useRef<number | null>(null);
+
+  const focusDirectiveValue = useCallback(
+    (focus: EditorDirectiveFocus) => {
+      const editor = editorRef.current;
+      if (!editor) return false;
+
+      const doc = editor.session?.getDocument?.();
+      if (!doc) return false;
+
+      const range = findDirectiveValueRange(editor.getValue(), focus.name);
+      if (range) {
+        const start = doc.indexToPosition(range.start);
+        editor.focus();
+        if (!readOnly && range.end > range.start) {
+          editor.selection.setRange({
+            start,
+            end: doc.indexToPosition(range.end),
+          });
+        } else {
+          editor.moveCursorToPosition(start);
+        }
+        editor.scrollToLine(start.row, true, true, () => {});
+        return true;
+      }
+
+      if (readOnly) {
+        editor.focus();
+        return true;
+      }
+
+      const insertion = computeDirectiveInsertion(editor.getValue(), focus.name);
+      doc.insert(doc.indexToPosition(insertion.offset), insertion.text);
+      editor.focus();
+      editor.moveCursorToPosition(doc.indexToPosition(insertion.cursorOffset));
+      editor.scrollToLine(doc.indexToPosition(insertion.cursorOffset).row, true, true, () => {});
+      return true;
+    },
+    [readOnly],
+  );
+
+  useEffect(() => {
+    if (!focusDirective) return;
+    if (appliedDirectiveFocusRef.current === focusDirective.token) return;
+    if (!editorRef.current) {
+      pendingDirectiveFocusRef.current = focusDirective;
+      return;
+    }
+    appliedDirectiveFocusRef.current = focusDirective.token;
+    pendingDirectiveFocusRef.current = null;
+    focusDirectiveValue(focusDirective);
+  }, [focusDirective, focusDirectiveValue]);
 
   const handleContextMenuAction = useCallback((type: SectionType) => {
     if (editorRef.current) {
@@ -609,6 +672,13 @@ function TextEditor({
         linterRef.current.lint(editor.getValue());
       }
 
+      const pendingDirectiveFocus = pendingDirectiveFocusRef.current;
+      if (pendingDirectiveFocus) {
+        pendingDirectiveFocusRef.current = null;
+        appliedDirectiveFocusRef.current = pendingDirectiveFocus.token;
+        requestAnimationFrame(() => focusDirectiveValue(pendingDirectiveFocus));
+      }
+
       if (editor.commands && typeof editor.commands.addCommand === "function") {
         editor.commands.addCommand({
           name: "save",
@@ -666,7 +736,7 @@ function TextEditor({
         editor.container.addEventListener("contextmenu", handleContextMenu);
       }
     },
-    [onSave, onFormat],
+    [onSave, onFormat, focusDirectiveValue],
   );
 
   return (

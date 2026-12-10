@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Button, PageHeader, Spinner, Badge, EmptyState, useAnyRole } from "@hosanna/ui";
+import { Button, Spinner, Badge, EmptyState, useAnyRole } from "@hosanna/ui";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
@@ -78,7 +78,6 @@ export const TrashPage: React.FC = () => {
   if (items.length === 0) {
     return (
       <div className="flex-1 flex flex-col w-full mx-auto p-4 sm:p-8 max-w-7xl">
-        <PageHeader title={t("common.trash")} />
         <EmptyState
           icon={<Trash2 className="w-12 h-12 text-m3-primary opacity-40" />}
           title={t("trashPage.emptyTitle")}
@@ -90,7 +89,6 @@ export const TrashPage: React.FC = () => {
 
   return (
     <div className="flex-1 p-6 overflow-y-auto">
-      <PageHeader title={t("common.trash")} description={t("trashPage.emptyDesc")} />
       <div className="overflow-x-auto border border-m3-border/40 rounded-xl bg-m3-card shadow-sm">
         <table className="w-full text-left border-collapse">
           <thead>

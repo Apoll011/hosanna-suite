@@ -8,7 +8,7 @@ import { LibraryHealthTab } from "@/src/components/analytics/LibraryHealthTab";
 import { RepertoireTab } from "@/src/components/analytics/RepertoireTab";
 import { UsageOverviewTab } from "@/src/components/analytics/UsageOverviewTab";
 import { useI18n } from "@/src/lib/i18n";
-import { PageHeader, Tabs, useCan } from "@hosanna/ui";
+import { Tabs, useCan } from "@hosanna/ui";
 
 import { CalendarClock, Gauge, HeartPulse, ListMusic } from "lucide-react";
 import React, { useState } from "react";
@@ -72,8 +72,6 @@ export const AnalyticsPage: React.FC = () => {
   return (
     <div className="h-full w-full overflow-y-auto bg-m3-bg text-m3-text p-6">
       <div className="w-full space-y-6">
-        <PageHeader title={t("analytics.title")} description={t("analytics.desc")} />
-
         <Tabs
           items={tabItems}
           value={activeTab}

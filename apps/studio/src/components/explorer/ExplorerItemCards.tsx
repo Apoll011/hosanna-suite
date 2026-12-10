@@ -217,7 +217,6 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
     const isCompact = density === "compact";
     const scoreValue = (song as { score?: { score: number } }).score?.score;
     const hasScore = showSongScore && scoreValue !== undefined;
-    const scoreCorner = hasScore && (songScoreLayout === "ring" || songScoreLayout === "badge");
 
     return (
       <div
@@ -286,7 +285,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
               onOpen();
             }
           }}
-          className="w-full flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          className="w-full flex-1 flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         >
           <div
             className={`${isCompact ? "w-9 h-9 mb-2" : "w-11 h-11 mb-2.5"} rounded-md bg-m3-primary/10 border border-m3-primary/20 flex items-center justify-center text-m3-primary`}
@@ -307,22 +306,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
                 ? ` · ${t("explorer.songNumber", { number: song.song_number })}`
                 : ""}
             </span>
-            {scoreCorner && (
-              <span className="shrink-0">
-                <SongScoreVisualizer score={scoreValue!} layout={songScoreLayout} compact />
-              </span>
-            )}
           </div>
-
-          {hasScore && (songScoreLayout === "bar" || songScoreLayout === "dots") && (
-            <div className="w-full px-1">
-              <SongScoreVisualizer
-                score={scoreValue!}
-                layout={songScoreLayout}
-                compact={isCompact}
-              />
-            </div>
-          )}
 
           {isSearchingOrFiltering && searchMatch && (
             <span className="w-full px-1 text-left">
@@ -334,6 +318,16 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             <span className="text-caption text-m3-secondary bg-m3-bg px-2 py-0.5 rounded-md mt-2 truncate max-w-full border border-m3-border/50">
               {getFolderPathString(song.folderId)}
             </span>
+          )}
+
+          {hasScore && (
+            <div className="mt-auto flex w-full justify-center px-1 pt-2">
+              <SongScoreVisualizer
+                score={scoreValue!}
+                layout={songScoreLayout}
+                compact={isCompact}
+              />
+            </div>
           )}
         </button>
       </div>
