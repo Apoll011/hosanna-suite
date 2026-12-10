@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { useI18n } from "@/src/lib/i18n";
+import { getFolderIconComponent } from "@/src/utils/folderCustomization";
 import { redirectToAuthApp } from "@hosanna/auth/client";
 import {
   Button,
@@ -14,7 +15,7 @@ import {
   usePresence,
   type WorkspaceBreadcrumbItem,
 } from "@hosanna/ui";
-import { Folder, Song } from "@hosanna/workspace-data/types";
+import { Collection, Folder, Song } from "@hosanna/workspace-data/types";
 import {
   BarChart3,
   FileText,
@@ -50,7 +51,7 @@ interface ExplorerAddressBarProps {
   songBreadcrumbs: Folder[];
   currentSong: Song | undefined;
   currentSongFileName: string;
-  currentCollectionName?: string;
+  currentCollection?: Collection;
   searchQuery: string;
   onSearchChange: (q: string) => void;
   onSelectFolder: (id: string | null) => void;
@@ -70,7 +71,7 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
   songBreadcrumbs,
   currentSong,
   currentSongFileName,
-  currentCollectionName,
+  currentCollection,
   searchQuery,
   onSearchChange,
   onSelectFolder,
@@ -147,8 +148,20 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
         <LibraryBig className="h-4 w-4 opacity-70" />,
         () => navigate(`${slugPrefix}/collections`),
       );
-      if (currentCollectionName)
-        current("collection", currentCollectionName, <LibraryBig className="h-4 w-4" />);
+      if (currentCollection) {
+        const CollectionIcon = currentCollection.icon
+          ? getFolderIconComponent(currentCollection.icon)
+          : null;
+        current(
+          "collection",
+          currentCollection.name,
+          CollectionIcon ? (
+            <CollectionIcon className="h-4 w-4" />
+          ) : (
+            <LibraryBig className="h-4 w-4" />
+          ),
+        );
+      }
     }
   }
 

@@ -958,8 +958,8 @@ export const MainLayout: React.FC = () => {
 
   const currentCollectionId =
     view === "collection-detail" ? location.pathname.split("/").pop() : null;
-  const currentCollectionName = useMemo(
-    () => collections.find((c) => c.id === currentCollectionId)?.name ?? undefined,
+  const currentCollection = useMemo(
+    () => collections.find((c) => c.id === currentCollectionId),
     [collections, currentCollectionId],
   );
   const [collectionToolbarActions, setCollectionToolbarActions] =
@@ -1580,11 +1580,10 @@ export const MainLayout: React.FC = () => {
               songBreadcrumbs={songBreadcrumbs}
               currentSong={currentSong}
               currentSongFileName={currentSongFileName}
-              currentCollectionName={currentCollectionName}
+              currentCollection={currentCollection}
               searchQuery={searchQuery}
               onSearchChange={handleSearchChange}
               onSelectFolder={handleSelectFolder}
-              onOpenSong={(songId) => openSong(songId, "context_menu")}
               onNavigateBack={() => {
                 if (view === "explorer") {
                   handleSelectFolder(currentFolder?.parentId || null);
