@@ -223,6 +223,9 @@ export const pt = {
       sidebarCollapsed: "Barra lateral recolhida",
       sidebarCollapsedDesc:
         "Mantém o menu lateral compacto para dar mais espaço ao calendário e aos cultos.",
+      showEventsInSidebar: "Mostrar Eventos na barra lateral",
+      showEventsInSidebarDesc:
+        "Oculta o destino Eventos para manter a navegação focada. Os eventos continuam disponíveis no calendário, em links e na pesquisa.",
       calendarTitle: "Calendário",
       calendarDesc: "Vista predefinida e primeiro dia da semana neste dispositivo.",
       calendarViewLabel: "Vista predefinida",

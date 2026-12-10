@@ -187,23 +187,27 @@ export function PlanningLayout() {
           : undefined,
         onSelect: () => select("calendar"),
       },
-      {
-        id: "events",
-        label: t("planningApp.events"),
-        icon: <CalendarRange className="h-4 w-4" />,
-        active: activePage === "events" || activePage === "agenda",
-        badge: (
-          <NavCountBadge
-            active={activePage === "events" || activePage === "agenda"}
-            value={counts?.events ?? null}
-            isLoading={isCountsLoading}
-          />
-        ),
-        ariaLabel: counts
-          ? `${t("planningApp.events")}, ${tc("sidebar.countEvents", counts.events)}`
-          : undefined,
-        onSelect: () => select("events"),
-      },
+      ...(settings.showEventsInSidebar
+        ? [
+            {
+              id: "events",
+              label: t("planningApp.events"),
+              icon: <CalendarRange className="h-4 w-4" />,
+              active: activePage === "events" || activePage === "agenda",
+              badge: (
+                <NavCountBadge
+                  active={activePage === "events" || activePage === "agenda"}
+                  value={counts?.events ?? null}
+                  isLoading={isCountsLoading}
+                />
+              ),
+              ariaLabel: counts
+                ? `${t("planningApp.events")}, ${tc("sidebar.countEvents", counts.events)}`
+                : undefined,
+              onSelect: () => select("events"),
+            },
+          ]
+        : []),
       {
         id: "services",
         label: t("common.services"),
@@ -233,7 +237,16 @@ export function PlanningLayout() {
           ]
         : []),
     ],
-    [activePage, canViewAvailability, counts, isCountsLoading, select, t, tc],
+    [
+      activePage,
+      canViewAvailability,
+      counts,
+      isCountsLoading,
+      select,
+      settings.showEventsInSidebar,
+      t,
+      tc,
+    ],
   );
 
   const breadcrumbRoute = useMemo<PlanningBreadcrumbRoute>(() => {

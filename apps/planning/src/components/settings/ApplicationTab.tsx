@@ -96,6 +96,27 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
               <p className="text-caption mt-1">{t("settings.app.sidebarCollapsedDesc")}</p>
             </div>
           </label>
+          <div className="mt-5 border-t border-m3-border pt-5">
+            <label className="flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
+              <div className="flex items-center h-5 mt-0.5">
+                <input
+                  type="checkbox"
+                  checked={settings.showEventsInSidebar}
+                  onChange={(e) => {
+                    updateSetting("showEventsInSidebar", e.target.checked);
+                    save();
+                  }}
+                  className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-m3-text">
+                  {t("settings.app.showEventsInSidebar")}
+                </span>
+                <p className="text-caption mt-1">{t("settings.app.showEventsInSidebarDesc")}</p>
+              </div>
+            </label>
+          </div>
         </Surface>
 
         <Surface>

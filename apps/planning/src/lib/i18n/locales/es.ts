@@ -228,6 +228,9 @@ export const es: typeof pt = {
       sidebarCollapsed: "Barra lateral plegada",
       sidebarCollapsedDesc:
         "Mantiene el menú lateral compacto para dar más espacio al calendario y a los cultos.",
+      showEventsInSidebar: "Mostrar Eventos en la barra lateral",
+      showEventsInSidebarDesc:
+        "Oculta el destino Eventos para mantener la navegación enfocada. Los eventos siguen disponibles en el calendario, en enlaces y en la búsqueda.",
       calendarTitle: "Calendario",
       calendarDesc: "Vista predeterminada y primer día de la semana en este dispositivo.",
       calendarViewLabel: "Vista predeterminada",

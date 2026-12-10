@@ -160,6 +160,7 @@ test("Planning route preloader registers all routes for idle prefetch", () => {
 test("Planning settings scope defaults and updates local preferences", () => {
   assert.deepEqual(DEFAULT_PLANNING_SETTINGS, {
     sidebarCollapsed: false,
+    showEventsInSidebar: true,
     calendarView: "month",
     weekStartsOn: 1,
     autoCreateEventOnServiceCreate: false,
@@ -169,6 +170,9 @@ test("Planning settings scope defaults and updates local preferences", () => {
   planningSettings.setKey("sidebarCollapsed", true);
   assert.equal(planningSettings.get().sidebarCollapsed, true);
   planningSettings.setKey("sidebarCollapsed", false);
+  planningSettings.setKey("showEventsInSidebar", false);
+  assert.equal(planningSettings.get().showEventsInSidebar, false);
+  planningSettings.setKey("showEventsInSidebar", true);
   planningSettings.setKey("calendarView", "week");
   assert.equal(planningSettings.get().calendarView, "week");
   planningSettings.setKey("calendarView", "month");

@@ -223,6 +223,9 @@ export const en: typeof pt = {
       sidebarCollapsed: "Collapsed sidebar",
       sidebarCollapsedDesc:
         "Keeps the navigation menu compact to give the calendar and services more room.",
+      showEventsInSidebar: "Show Events in the sidebar",
+      showEventsInSidebarDesc:
+        "Hides the Events destination to keep navigation focused. Events stay available in the calendar, in links, and in search.",
       calendarTitle: "Calendar",
       calendarDesc: "Default view and first day of the week on this device.",
       calendarViewLabel: "Default view",
