@@ -33,9 +33,11 @@ import { Badge, Button, Spinner, Surface, useCan } from "@hosanna/ui";
 import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import type { AgendaEvent, ResponsibilityDefinition, Service } from "@hosanna/workspace-data/types";
 import {
+  ArrowRight,
   CalendarDays,
   CalendarRange,
   ChartColumnIncreasing,
+  ChevronRight,
   ClipboardCheck,
   Church,
   CircleAlert,
@@ -55,6 +57,10 @@ import {
 } from "react";
 import { buildEventListEntries, type EventListEntry } from "../utils/eventListModel";
 import { buildServiceListEntries, toDateKey } from "../utils/serviceListModel";
+import {
+  buildUpcomingActivities,
+  type UpcomingActivity,
+} from "../utils/upcomingActivityModel";
 import {
   buildPlanningDashboardPreset,
   type PlanningDashboardPreset,
@@ -529,16 +535,16 @@ function EventDetailsWidget({ instance }: WidgetRendererProps) {
   );
 }
 
-type Activity = {
-  id: string;
-  title: string;
-  date: string;
-  kind: "event" | "service";
-  targetId: string;
-};
+function formatClock(time: string, locale: string): string {
+  const [hours, minutes] = time.split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return time;
+  const date = new Date();
+  date.setHours(hours, minutes, 0, 0);
+  return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+}
 
 function UpcomingActivityWidget({ instance }: WidgetRendererProps) {
-  const { t, locale } = useI18n();
+  const { t, tc, locale } = useI18n();
   const {
     events,
     services,
@@ -551,43 +557,78 @@ function UpcomingActivityWidget({ instance }: WidgetRendererProps) {
     organization,
   } = useDashboardData();
   const { navigate } = useAppNavigate();
-  const now = new Date();
-  const upcomingEvents = buildEventListEntries(events, services, now).filter(
-    (entry) => entry.startsAt >= now.getTime(),
-  );
-  const linkedServiceIds = new Set(
-    upcomingEvents
-      .map((entry) => entry.event.linkedServiceId)
-      .filter((id): id is string => Boolean(id)),
-  );
-  const activities: Activity[] = [
-    ...upcomingEvents.map((entry) => ({
-      id: `event:${entry.event.id}`,
-      title: entry.event.title,
-      date: entry.event.date + `T${entry.event.time}`,
-      kind: "event" as const,
-      targetId: entry.event.id,
-    })),
-    ...services
-      .filter(
-        (service) =>
-          !service.archived &&
-          !linkedServiceIds.has(service.id) &&
-          isUpcomingService(toDateKey(service.date), null, now),
-      )
-      .map((service) => ({
-        id: `service:${service.id}`,
-        title: service.name,
-        date: `${toDateKey(service.date)}T00:00`,
-        kind: "service" as const,
-        targetId: service.id,
-      })),
-  ]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, instance.h >= 4 ? 8 : 4);
+  const canCreateEvent = useCan("agenda.create").granted;
+  const canCreateService = useCan("service.create").granted;
+  const slugPrefix = organization?.slug ? `/${organization.slug}` : null;
+  const activities = buildUpcomingActivities(events, services, new Date());
+  const limit = instance.h >= 6 ? 12 : instance.h >= 4 ? 8 : 4;
+  const shown = activities.slice(0, limit);
+  const [next, ...later] = shown;
+  const remaining = activities.length - shown.length;
+
+  const openActivity = (activity: UpcomingActivity) => {
+    if (!slugPrefix) return;
+    navigate(
+      `${slugPrefix}/${activity.kind === "event" ? "events" : "services"}/${activity.targetId}`,
+    );
+  };
+
+  const dayLabel = (activity: UpcomingActivity) => {
+    if (activity.daysFromToday === 0) return t("planningDashboard.today");
+    if (activity.daysFromToday === 1) return t("planningDashboard.tomorrow");
+    return new Date(`${activity.dateKey}T00:00:00`).toLocaleDateString(locale, {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const activitySummary = (activity: UpcomingActivity) => {
+    const time = activity.startTime ? formatClock(activity.startTime, locale) : null;
+    const type = t(
+      activity.kind === "event"
+        ? "planningDashboard.activityEvent"
+        : "planningDashboard.activityService",
+    );
+    const draft = activity.status === "draft" ? t("planningDashboard.draft") : null;
+    return [dayLabel(activity), time, type, draft].filter(Boolean).join(" · ");
+  };
+
+  const nextDate = next ? new Date(`${next.dateKey}T00:00:00`) : null;
+  const nextDetails = next
+    ? [
+        next.startTime ? formatClock(next.startTime, locale) : null,
+        next.kind === "event"
+          ? next.location
+          : next.itemCount > 0
+            ? tc("planningDashboard.activityItemCount", next.itemCount)
+            : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const nextActionLabel = next
+    ? next.kind === "service"
+      ? next.status === "draft"
+        ? t("planningDashboard.continuePreparing")
+        : t("planningDashboard.openService")
+      : t("planningDashboard.openEvent")
+    : "";
+  const emptyAction =
+    slugPrefix && canCreateService
+      ? {
+          label: t("planningDashboard.emptyCreateService"),
+          path: `${slugPrefix}/services?create=1`,
+        }
+      : slugPrefix && canCreateEvent
+        ? {
+            label: t("planningDashboard.emptyCreateEvent"),
+            path: `${slugPrefix}/events?create=1`,
+          }
+        : null;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="@container flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("planningDashboard.upcomingActivity")}
         action={<CalendarDays className="h-4 w-4 text-m3-secondary" aria-hidden />}
@@ -598,41 +639,153 @@ function UpcomingActivityWidget({ instance }: WidgetRendererProps) {
         <DataError onRetry={reloadEvents} />
       ) : servicesError ? (
         <DataError onRetry={reloadServices} />
-      ) : activities.length > 0 ? (
-        <ul className="divide-y divide-m3-border/60">
-          {activities.map((activity) => (
-            <li key={activity.id}>
-              <button
-                type="button"
-                className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-m3-primary"
-                onClick={() =>
-                  organization?.slug &&
-                  navigate(
-                    `/${organization.slug}/${activity.kind === "event" ? "events" : "services"}/${activity.targetId}`,
-                  )
-                }
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{activity.title}</span>
-                  <span className="text-caption text-m3-secondary">
-                    {new Date(activity.date).toLocaleDateString(locale, {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                    })}
+      ) : next && nextDate ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div
+            className={`flex min-h-0 flex-1 flex-col gap-3 ${
+              later.length
+                ? "@min-[34rem]:grid @min-[34rem]:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] @min-[34rem]:grid-rows-[minmax(0,1fr)] @min-[34rem]:gap-4"
+                : ""
+            }`}
+          >
+            <button
+              type="button"
+              className={`group/next flex min-h-0 flex-col rounded-lg border border-m3-border/70 bg-m3-sidebar/40 p-3 text-left transition-colors hover:border-m3-primary/40 hover:bg-m3-sidebar/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary motion-reduce:transition-none ${
+                later.length ? "@min-[34rem]:h-full @min-[34rem]:flex-none" : "flex-1"
+              }`}
+              onClick={() => openActivity(next)}
+            >
+              <span className="text-label">{t("planningDashboard.nextUp")}</span>
+              <span className="my-auto flex min-w-0 items-start gap-3 py-3">
+                <span className="flex w-14 shrink-0 flex-col items-center rounded-lg border border-m3-border bg-m3-card px-1 py-2 shadow-sm">
+                  <span className="text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-m3-primary">
+                    {next.daysFromToday === 0
+                      ? t("planningDashboard.today")
+                      : next.daysFromToday === 1
+                        ? t("planningDashboard.tomorrow")
+                        : nextDate.toLocaleDateString(locale, { weekday: "short" })}
+                  </span>
+                  <span className="text-2xl font-semibold leading-none tabular-nums text-m3-text">
+                    {nextDate.getDate()}
+                  </span>
+                  <span className="mt-1 text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-m3-secondary">
+                    {nextDate.toLocaleDateString(locale, { month: "short" })}
                   </span>
                 </span>
-                <Badge variant="neutral">
-                  {activity.kind === "event"
-                    ? t("planningDashboard.nextEvent")
-                    : t("planningDashboard.nextService")}
-                </Badge>
-              </button>
-            </li>
-          ))}
-        </ul>
+                <span className="min-w-0 flex-1">
+                  <span className="line-clamp-2 text-base font-semibold leading-snug text-m3-text">
+                    {next.title}
+                  </span>
+                  {nextDetails ? <span className="mt-1 block text-caption">{nextDetails}</span> : null}
+                  <span className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <Badge variant="neutral">
+                      {t(
+                        next.kind === "event"
+                          ? "planningDashboard.activityEvent"
+                          : "planningDashboard.activityService",
+                      )}
+                    </Badge>
+                    {next.status ? (
+                      <Badge variant={next.status === "draft" ? "warning" : "success"}>
+                        {next.status === "draft"
+                          ? t("planningDashboard.draft")
+                          : t("planningDashboard.published")}
+                      </Badge>
+                    ) : null}
+                    {next.openRoles > 0 ? (
+                      <Badge variant="warning">
+                        {tc("planningDashboard.openRoleChip", next.openRoles)}
+                      </Badge>
+                    ) : null}
+                  </span>
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-m3-primary">
+                {nextActionLabel}
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform group-hover/next:translate-x-0.5 motion-reduce:transition-none"
+                  aria-hidden
+                />
+              </span>
+            </button>
+            {later.length ? (
+              <div className="flex min-h-0 flex-1 flex-col @min-[34rem]:h-full">
+                <p className="mb-1 text-label">{t("planningDashboard.laterItems")}</p>
+                <ul className="custom-scrollbar min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto overscroll-contain">
+                  {later.map((activity) => (
+                    <li key={activity.id}>
+                      <button
+                        type="button"
+                        className="group/row flex min-h-11 w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary motion-reduce:transition-none"
+                        onClick={() => openActivity(activity)}
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium text-m3-text group-hover/row:text-m3-primary">
+                            {activity.title}
+                          </span>
+                          <span className="mt-0.5 block truncate text-caption">
+                            {activitySummary(activity)}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          className="h-3.5 w-3.5 shrink-0 text-m3-secondary opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
+                          aria-hidden
+                        />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-m3-border/60 pt-2">
+            <span className="text-caption tabular-nums">
+              {remaining > 0
+                ? tc("planningDashboard.upcomingMore", remaining)
+                : tc("planningDashboard.upcomingCount", activities.length)}
+            </span>
+            <button
+              type="button"
+              className="inline-flex min-h-8 items-center gap-1 rounded-md text-xs font-medium text-m3-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+              onClick={() => slugPrefix && navigate(`${slugPrefix}/calendar`)}
+            >
+              {t("planningDashboard.openCalendar")}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+        </div>
       ) : (
-        <p className="text-sm text-m3-secondary">{t("planningDashboard.noEvents")}</p>
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-dashed border-m3-border bg-m3-sidebar/40 px-5 py-6 text-center">
+          <div className="relative w-16" aria-hidden="true">
+            <div className="rounded-lg border border-m3-border bg-m3-card p-2 shadow-sm">
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="h-1.5 w-6 rounded-full bg-m3-hover" />
+                <span className="h-1.5 w-1.5 rounded-full bg-m3-primary/60" />
+              </div>
+              <div className="space-y-1">
+                <span className="block h-1.5 w-full rounded-full bg-m3-hover" />
+                <span className="block h-1.5 w-4/5 rounded-full bg-m3-hover" />
+                <span className="block h-1.5 w-3/5 rounded-full bg-m3-hover" />
+              </div>
+            </div>
+            <span className="absolute -bottom-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-m3-primary text-white shadow-sm">
+              <Plus className="h-4 w-4" />
+            </span>
+          </div>
+          <div className="max-w-80">
+            <p className="text-sm font-semibold text-m3-text">
+              {t("planningDashboard.emptyActivityTitle")}
+            </p>
+            <p className="mt-1 text-caption">
+              {t("planningDashboard.emptyActivityDescription")}
+            </p>
+          </div>
+          {emptyAction ? (
+            <Button size="sm" onClick={() => navigate(emptyAction.path)}>
+              {emptyAction.label}
+            </Button>
+          ) : null}
+        </div>
       )}
     </div>
   );
