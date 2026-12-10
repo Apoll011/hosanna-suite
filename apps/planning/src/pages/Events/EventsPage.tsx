@@ -14,10 +14,12 @@ import {
   ContextMenuSeparator,
   ContextMenuSurface,
   EmptyState,
+  MarqueeSelectionBox,
   SpringDropdown,
   Surface,
   Tabs,
   useCan,
+  useMarqueeSelection,
   usePermissionValue,
 } from "@hosanna/ui";
 import { collectEventMembers } from "@hosanna/workspace-data";
@@ -33,16 +35,18 @@ import {
   Calendar,
   CalendarPlus,
   CalendarRange,
+  CheckSquare,
   Clock,
   Edit3,
   ExternalLink,
+  FilterX,
   MapPin,
   Printer,
   Trash2,
   Users,
   X,
 } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { DeleteEventModal } from "../../components/agenda/DeleteEventModal";
 import { EventEditorPanel, type EventEditorMode } from "../../components/agenda/EventEditorPanel";
@@ -189,8 +193,11 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   }>({ open: false, session: 0, mode: "create", eventId: null });
   const [deleteTarget, setDeleteTarget] = useState<AgendaEvent | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; entry: EventListEntry } | null>(null);
+  const [listMenu, setListMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
   const [isBatchDeleteOpen, setIsBatchDeleteOpen] = useState(false);
+  const listContainerRef = useRef<HTMLDivElement>(null);
 
   const categoriesById = useMemo(() => {
     const map: Record<string, ResponsibilityCategory> = {};
@@ -264,6 +271,56 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     [allEntries, now, period, range, scope, searchQuery, typeFilter],
   );
   const groups = useMemo(() => groupEventEntries(filteredEntries), [filteredEntries]);
+  const orderedEventIds = useMemo(
+    () => filteredEntries.map((entry) => entry.event.id),
+    [filteredEntries],
+  );
+  const selectable = canUpdateEvent || canDeleteEvent;
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+    setLastClickedId(null);
+  }, []);
+
+  const { selectionBox, handleMouseDown } = useMarqueeSelection({
+    containerRef: listContainerRef,
+    enabled: selectable,
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    onClearSelection: clearSelection,
+  });
+
+  useEffect(() => {
+    if (!selectable) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        setSelectedIds(new Set(orderedEventIds));
+        setLastClickedId(null);
+        return;
+      }
+      if (event.key === "Escape") {
+        clearSelection();
+        setListMenu(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [clearSelection, orderedEventIds, selectable]);
+
+  const openListMenu = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-item-id], button, a, input, [role='menu'], [role='dialog']")) return;
+    event.preventDefault();
+    setListMenu({ x: event.clientX, y: event.clientY });
+  }, []);
 
   const entriesWithoutScopeFilter = useMemo(
     () =>
@@ -284,7 +341,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     () => filteredEntries.filter((entry) => selectedIds.has(entry.event.id)),
     [filteredEntries, selectedIds],
   );
-  const selectable = canUpdateEvent || canDeleteEvent;
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
@@ -349,14 +405,42 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     [navigate, slugPrefix],
   );
 
-  const toggleSelection = useCallback((eventId: string) => {
-    setSelectedIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(eventId)) next.delete(eventId);
-      else next.add(eventId);
-      return next;
-    });
-  }, []);
+  const handleItemClick = useCallback(
+    (event: React.MouseEvent, entryId: string) => {
+      if (!selectable) {
+        openEvent(entryId);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        setSelectedIds((previous) => {
+          const next = new Set(previous);
+          if (next.has(entryId)) next.delete(entryId);
+          else next.add(entryId);
+          return next;
+        });
+        setLastClickedId(entryId);
+        return;
+      }
+      if (event.shiftKey) {
+        event.preventDefault();
+        const anchor = lastClickedId ?? entryId;
+        const anchorIndex = orderedEventIds.indexOf(anchor);
+        const targetIndex = orderedEventIds.indexOf(entryId);
+        if (anchorIndex !== -1 && targetIndex !== -1) {
+          const start = Math.min(anchorIndex, targetIndex);
+          const end = Math.max(anchorIndex, targetIndex);
+          setSelectedIds(new Set(orderedEventIds.slice(start, end + 1)));
+        } else {
+          setSelectedIds(new Set([entryId]));
+        }
+        setLastClickedId(entryId);
+        return;
+      }
+      openEvent(entryId);
+    },
+    [lastClickedId, openEvent, orderedEventIds, selectable],
+  );
 
   const editorDefaults = useMemo<EventDraftDefaults>(
     () => ({
@@ -493,7 +577,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   const handleBatchDelete = async () => {
     const ids = selectedEntries.map((entry) => entry.event.id);
     await Promise.all(ids.map((id) => agenda.deleteEvent(id)));
-    setSelectedIds(new Set());
+    clearSelection();
     setIsBatchDeleteOpen(false);
   };
 
@@ -576,13 +660,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           {[0, 1].map((group) => (
             <div key={group} className="space-y-2">
               <div className="h-5 w-32 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
-              <div className="divide-y divide-m3-border/50 overflow-hidden rounded-lg border border-m3-border bg-m3-card">
+              <div className="divide-y divide-m3-border/60">
                 {[0, 1, 2].map((row) => (
-                  <div key={row} className="flex items-center gap-3 px-4 py-4">
-                    <div className="h-10 w-12 shrink-0 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
-                    <div className="flex-1 space-y-2">
+                  <div key={row} className="flex items-start gap-3 px-1 py-3.5 sm:px-2">
+                    <div className="h-14 w-11 shrink-0 animate-pulse rounded bg-m3-hover motion-reduce:animate-none sm:w-12" />
+                    <div className="flex-1 space-y-2 pt-0.5">
                       <div className="h-4 w-1/2 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
                       <div className="h-3 w-2/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+                      <div className="h-3 w-1/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
                     </div>
                   </div>
                 ))}
@@ -614,7 +699,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           title={t("eventsList.noEventsTitle")}
           description={t("eventsList.noEventsDesc")}
           actionLabel={canCreateEvent ? emptyStateAction : undefined}
-          onAction={canCreateEvent ? () => openQuickCreate({ date: todayKey(new Date()) }) : undefined}
+          onAction={
+            canCreateEvent ? () => openQuickCreate({ date: todayKey(new Date()) }) : undefined
+          }
         />
       );
     }
@@ -661,7 +748,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           title={t("eventsList.noUpcomingTitle")}
           description={t("eventsList.noUpcomingDesc")}
           actionLabel={canCreateEvent ? t("eventsList.newEvent") : undefined}
-          onAction={canCreateEvent ? () => openQuickCreate({ date: todayKey(new Date()) }) : undefined}
+          onAction={
+            canCreateEvent ? () => openQuickCreate({ date: todayKey(new Date()) }) : undefined
+          }
         />
       );
     }
@@ -684,15 +773,16 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
                   {tc("eventsList.monthCount", group.entries.length)}
                 </span>
               </div>
-              <ul className="divide-y divide-m3-border/50 overflow-hidden rounded-lg border border-m3-border bg-m3-card">
-                {group.entries.map((entry) => (
+              <ul className="divide-y divide-m3-border/60">
+                {group.entries.map((entry, index) => (
                   <EventListItem
                     key={entry.event.id}
                     entry={entry}
                     locale={locale}
                     selected={selectedIds.has(entry.event.id)}
-                    selectable={selectable}
-                    onToggleSelect={() => toggleSelection(entry.event.id)}
+                    isFirst={index === 0}
+                    isLast={index === group.entries.length - 1}
+                    onItemClick={(event) => handleItemClick(event, entry.event.id)}
                     onOpen={() => openEvent(entry.event.id)}
                     onOpenService={openService}
                     onOpenMenu={({ x, y }) => setMenu({ x, y, entry })}
@@ -724,152 +814,160 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     <div className="relative flex min-h-0 flex-1 overflow-hidden bg-m3-bg">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="shrink-0 border-b border-m3-border/60 px-4 pb-2 pt-2 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <Tabs
-            aria-label={t("eventsList.periodLabel")}
-            items={[
-              {
-                id: "upcoming",
-                label: t("eventsList.tabWithCount", {
-                  label: t("eventsList.tabUpcoming"),
-                  count: summary.upcomingCount,
-                }),
-              },
-              {
-                id: "past",
-                label: t("eventsList.tabWithCount", {
-                  label: t("eventsList.tabPast"),
-                  count: summary.pastCount,
-                }),
-              },
-              {
-                id: "all",
-                label: t("eventsList.tabAll"),
-              },
-            ]}
-            value={period}
-            onChange={(value) => updateParams({ period: value === "upcoming" ? null : value })}
-            className="min-w-0"
-          />
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+            <Tabs
+              aria-label={t("eventsList.periodLabel")}
+              items={[
+                {
+                  id: "upcoming",
+                  label: t("eventsList.tabWithCount", {
+                    label: t("eventsList.tabUpcoming"),
+                    count: summary.upcomingCount,
+                  }),
+                },
+                {
+                  id: "past",
+                  label: t("eventsList.tabWithCount", {
+                    label: t("eventsList.tabPast"),
+                    count: summary.pastCount,
+                  }),
+                },
+                {
+                  id: "all",
+                  label: t("eventsList.tabAll"),
+                },
+              ]}
+              value={period}
+              onChange={(value) => updateParams({ period: value === "upcoming" ? null : value })}
+              className="min-w-0"
+            />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <SpringDropdown<EventRange>
-              mode="single"
-              ariaLabel={t("eventsList.rangeLabel")}
-              options={rangeOptions}
-              selected={range}
-              onChange={(value) => updateParams({ range: value === "any" ? null : value })}
-              startAdornment={<Calendar className="h-3.5 w-3.5" />}
-            />
-            <SpringDropdown
-              mode="single"
-              ariaLabel={t("eventsList.typeLabel")}
-              options={typeOptions}
-              selected={typeFilter}
-              onChange={(value) => updateParams({ type: value === "all" ? null : value })}
-            />
-            <SpringDropdown<EventScope>
-              mode="single"
-              ariaLabel={t("eventsList.scopeLabel")}
-              options={scopeOptions}
-              selected={scope}
-              onChange={(value) => updateParams({ scope: value === "standalone" ? null : value })}
-            />
-            {canCreateEvent ? (
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                icon={<CalendarPlus className="h-4 w-4" />}
-                onClick={(event) =>
-                  openQuickCreate({ anchor: event.currentTarget, date: todayKey(new Date()) })
-                }
-              >
-                {t("eventsList.newEvent")}
-              </Button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <SpringDropdown<EventRange>
+                mode="single"
+                ariaLabel={t("eventsList.rangeLabel")}
+                options={rangeOptions}
+                selected={range}
+                onChange={(value) => updateParams({ range: value === "any" ? null : value })}
+                startAdornment={<Calendar className="h-3.5 w-3.5" />}
+              />
+              <SpringDropdown
+                mode="single"
+                ariaLabel={t("eventsList.typeLabel")}
+                options={typeOptions}
+                selected={typeFilter}
+                onChange={(value) => updateParams({ type: value === "all" ? null : value })}
+              />
+              <SpringDropdown<EventScope>
+                mode="single"
+                ariaLabel={t("eventsList.scopeLabel")}
+                options={scopeOptions}
+                selected={scope}
+                onChange={(value) => updateParams({ scope: value === "standalone" ? null : value })}
+              />
+              {canCreateEvent ? (
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  icon={<CalendarPlus className="h-4 w-4" />}
+                  onClick={(event) =>
+                    openQuickCreate({ anchor: event.currentTarget, date: todayKey(new Date()) })
+                  }
+                >
+                  {t("eventsList.newEvent")}
+                </Button>
+              ) : null}
+            </div>
           </div>
+
+          <div className="mt-2">{renderActiveFilters()}</div>
         </div>
 
-        <div className="mt-2">{renderActiveFilters()}</div>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
-        {scopeEntries.length > 0 ? (
-          <Surface variant="default" padding="none" className="mb-6 overflow-hidden">
-            <div className="flex flex-col lg:flex-row">
-              <div className="min-w-0 flex-1 border-b border-m3-border/60 p-4 lg:border-b-0 lg:border-r">
-                <p className="text-label">{t("eventsList.nextEvent")}</p>
-                {next ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => openEvent(next.event.id)}
-                      className="mt-1 block max-w-full truncate rounded-sm text-left text-title text-m3-text hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-                    >
-                      {next.event.title}
-                    </button>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-secondary">
-                      <span>{nextDate}</span>
-                      <span className="inline-flex items-center gap-1 tabular-nums">
-                        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                        {nextTime}
-                      </span>
-                      {next.event.location ? (
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                          {next.event.location}
+        <div
+          ref={listContainerRef}
+          role="presentation"
+          onMouseDown={handleMouseDown}
+          onContextMenu={openListMenu}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8"
+        >
+          {scopeEntries.length > 0 ? (
+            <Surface variant="default" padding="none" className="mb-6 overflow-hidden">
+              <div className="flex flex-col lg:flex-row">
+                <div className="min-w-0 flex-1 border-b border-m3-border/60 p-4 lg:border-b-0 lg:border-r">
+                  <p className="text-label">{t("eventsList.nextEvent")}</p>
+                  {next ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => openEvent(next.event.id)}
+                        className="mt-1 block max-w-full truncate rounded-sm text-left text-title text-m3-text hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+                      >
+                        {next.event.title}
+                      </button>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-m3-secondary">
+                        <span>{nextDate}</span>
+                        <span className="inline-flex items-center gap-1 tabular-nums">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                          {nextTime}
                         </span>
-                      ) : null}
-                      <Badge variant={next.isLinked ? "accent" : "neutral"}>
-                        {next.isLinked
-                          ? t("eventsList.linkedBadge")
-                          : t("eventsList.standaloneBadge")}
-                      </Badge>
-                      {next.responsibilityCount > 0 ? (
-                        <span
-                          className={`inline-flex items-center gap-1 ${
-                            next.openResponsibilityCount > 0 ? "text-m3-warning" : "text-m3-success"
-                          }`}
-                        >
-                          <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                          {next.openResponsibilityCount > 0
-                            ? t("eventsList.assignments", {
-                                filled: next.assignedResponsibilityCount,
-                                total: next.responsibilityCount,
-                              })
-                            : t("eventsList.assignmentsComplete")}
-                        </span>
-                      ) : null}
-                    </div>
-                  </>
-                ) : (
-                  <p className="mt-1 text-body text-m3-secondary">
-                    {t("eventsList.noUpcomingTitle")}
-                  </p>
-                )}
-              </div>
+                        {next.event.location ? (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                            {next.event.location}
+                          </span>
+                        ) : null}
+                        <Badge variant={next.isLinked ? "accent" : "neutral"}>
+                          {next.isLinked
+                            ? t("eventsList.linkedBadge")
+                            : t("eventsList.standaloneBadge")}
+                        </Badge>
+                        {next.responsibilityCount > 0 ? (
+                          <span
+                            className={`inline-flex items-center gap-1 ${
+                              next.openResponsibilityCount > 0
+                                ? "text-m3-warning"
+                                : "text-m3-success"
+                            }`}
+                          >
+                            <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                            {next.openResponsibilityCount > 0
+                              ? t("eventsList.assignments", {
+                                  filled: next.assignedResponsibilityCount,
+                                  total: next.responsibilityCount,
+                                })
+                              : t("eventsList.assignmentsComplete")}
+                          </span>
+                        ) : null}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="mt-1 text-body text-m3-secondary">
+                      {t("eventsList.noUpcomingTitle")}
+                    </p>
+                  )}
+                </div>
 
-              <div className="grid grid-cols-3 divide-x divide-m3-border/60 lg:w-120">
-                <div className="px-3 py-3 sm:px-4">
-                  <p className="text-caption">{t("eventsList.statsNext7")}</p>
-                  <p className="mt-1 text-title tabular-nums">{summary.nextSevenDaysCount}</p>
-                </div>
-                <div className="px-3 py-3 sm:px-4">
-                  <p className="text-caption">{t("eventsList.statsLinked")}</p>
-                  <p className="mt-1 text-title tabular-nums">{summary.linkedCount}</p>
-                </div>
-                <div className="px-3 py-3 sm:px-4">
-                  <p className="text-caption">{t("eventsList.statsOpenRoles")}</p>
-                  <p className="mt-1 text-title tabular-nums">{summary.openRolesCount}</p>
+                <div className="grid grid-cols-3 divide-x divide-m3-border/60 lg:w-120">
+                  <div className="px-3 py-3 sm:px-4">
+                    <p className="text-caption">{t("eventsList.statsNext7")}</p>
+                    <p className="mt-1 text-title tabular-nums">{summary.nextSevenDaysCount}</p>
+                  </div>
+                  <div className="px-3 py-3 sm:px-4">
+                    <p className="text-caption">{t("eventsList.statsLinked")}</p>
+                    <p className="mt-1 text-title tabular-nums">{summary.linkedCount}</p>
+                  </div>
+                  <div className="px-3 py-3 sm:px-4">
+                    <p className="text-caption">{t("eventsList.statsOpenRoles")}</p>
+                    <p className="mt-1 text-title tabular-nums">{summary.openRolesCount}</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Surface>
-        ) : null}
+            </Surface>
+          ) : null}
 
-        {renderContent()}
-      </div>
+          {renderContent()}
+        </div>
       </div>
 
       <EventEditorPanel
@@ -903,6 +1001,64 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           openCreateEditor(draft);
         }}
       />
+
+      <MarqueeSelectionBox box={selectionBox} />
+
+      {listMenu ? (
+        <ContextMenuSurface
+          x={listMenu.x}
+          y={listMenu.y}
+          onClose={() => setListMenu(null)}
+          ariaLabel={t("eventsList.listActions")}
+        >
+          {canCreateEvent ? (
+            <ContextMenuItem
+              onClick={() => {
+                setListMenu(null);
+                openQuickCreate({ date: todayKey(new Date()) });
+              }}
+            >
+              <CalendarPlus className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("eventsList.newEvent")}
+            </ContextMenuItem>
+          ) : null}
+          {canCreateEvent ? <ContextMenuSeparator /> : null}
+          <ContextMenuItem
+            disabled={!selectable || orderedEventIds.length === 0}
+            onClick={() => {
+              setSelectedIds(new Set(orderedEventIds));
+              setLastClickedId(null);
+              setListMenu(null);
+            }}
+          >
+            <CheckSquare className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+            {t("eventsList.selectAll")}
+            <span className="ml-auto text-caption">Ctrl+A</span>
+          </ContextMenuItem>
+          {selectedIds.size > 0 ? (
+            <ContextMenuItem
+              onClick={() => {
+                clearSelection();
+                setListMenu(null);
+              }}
+            >
+              <X className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("eventsList.clearSelection")}
+            </ContextMenuItem>
+          ) : null}
+          {hasActiveFilters ? (
+            <ContextMenuItem
+              onClick={() => {
+                clearFilters();
+                setListMenu(null);
+              }}
+            >
+              <FilterX className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("eventsList.clearFilters")}
+            </ContextMenuItem>
+          ) : null}
+        </ContextMenuSurface>
+      ) : null}
 
       {menu ? (
         <ContextMenuSurface
@@ -979,7 +1135,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         selectedLabel={tc("eventsList.selectedCount", selectedEntries.length)}
         onPrint={handlePrintSelected}
         onDelete={canDeleteEvent ? () => setIsBatchDeleteOpen(true) : undefined}
-        onCancel={() => setSelectedIds(new Set())}
+        onCancel={clearSelection}
         language={language}
       />
 

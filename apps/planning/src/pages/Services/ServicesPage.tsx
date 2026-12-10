@@ -20,12 +20,14 @@ import {
   ContextMenuSurface,
   EmptyState,
   Input,
+  MarqueeSelectionBox,
   Modal,
   ServiceForm,
   SpringDropdown,
   Surface,
   Tabs,
   useCan,
+  useMarqueeSelection,
   usePermissionValue,
 } from "@hosanna/ui";
 import { useAgenda, useAllSongs, useOrgSettings, useServices } from "@hosanna/workspace-data/react";
@@ -35,15 +37,18 @@ import {
   Archive,
   ArchiveRestore,
   Calendar,
+  CheckSquare,
   Clock,
   Copy,
   Edit3,
+  FilterX,
+  ListPlus,
   MapPin,
   Printer,
   Trash2,
   X,
 } from "lucide-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { track } from "../../lib/posthog";
 import {
@@ -165,9 +170,12 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
   const [deleteTarget, setDeleteTarget] = useState<ServiceListEntry | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ServiceListEntry | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; entry: ServiceListEntry } | null>(null);
+  const [listMenu, setListMenu] = useState<{ x: number; y: number } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
   const [isBatchDeleteOpen, setIsBatchDeleteOpen] = useState(false);
   const [isBatchArchiveOpen, setIsBatchArchiveOpen] = useState(false);
+  const listContainerRef = useRef<HTMLDivElement>(null);
 
   const allEntries = useMemo(
     () => buildServiceListEntries(servicesQuery.data ?? [], events),
@@ -205,6 +213,56 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     [allEntries, period, range, searchQuery, statusFilter, typeFilter],
   );
   const groups = useMemo(() => groupServiceEntries(filteredEntries), [filteredEntries]);
+  const orderedServiceIds = useMemo(
+    () => filteredEntries.map((entry) => entry.service.id),
+    [filteredEntries],
+  );
+  const selectable = canUpdateService || canDeleteService;
+
+  const clearSelection = useCallback(() => {
+    setSelectedIds(new Set());
+    setLastClickedId(null);
+  }, []);
+
+  const { selectionBox, handleMouseDown } = useMarqueeSelection({
+    containerRef: listContainerRef,
+    enabled: selectable,
+    selectedIds,
+    onSelectionChange: setSelectedIds,
+    onClearSelection: clearSelection,
+  });
+
+  useEffect(() => {
+    if (!selectable) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)
+      ) {
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        setSelectedIds(new Set(orderedServiceIds));
+        setLastClickedId(null);
+        return;
+      }
+      if (event.key === "Escape") {
+        clearSelection();
+        setListMenu(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [clearSelection, orderedServiceIds, selectable]);
+
+  const openListMenu = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    if (target.closest("[data-item-id], button, a, input, [role='menu'], [role='dialog']")) return;
+    event.preventDefault();
+    setListMenu({ x: event.clientX, y: event.clientY });
+  }, []);
 
   const today = todayKey();
   const pastCount = activeEntries.filter((entry) => entry.dateKey < today).length;
@@ -213,7 +271,6 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     () => allEntries.filter((entry) => selectedIds.has(entry.service.id)),
     [allEntries, selectedIds],
   );
-  const selectable = canUpdateService || canDeleteService;
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
@@ -275,14 +332,42 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     [navigate, slugPrefix],
   );
 
-  const toggleSelection = useCallback((serviceId: string) => {
-    setSelectedIds((previous) => {
-      const next = new Set(previous);
-      if (next.has(serviceId)) next.delete(serviceId);
-      else next.add(serviceId);
-      return next;
-    });
-  }, []);
+  const handleItemClick = useCallback(
+    (event: React.MouseEvent, entryId: string) => {
+      if (!selectable) {
+        openService(entryId);
+        return;
+      }
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        setSelectedIds((previous) => {
+          const next = new Set(previous);
+          if (next.has(entryId)) next.delete(entryId);
+          else next.add(entryId);
+          return next;
+        });
+        setLastClickedId(entryId);
+        return;
+      }
+      if (event.shiftKey) {
+        event.preventDefault();
+        const anchor = lastClickedId ?? entryId;
+        const anchorIndex = orderedServiceIds.indexOf(anchor);
+        const targetIndex = orderedServiceIds.indexOf(entryId);
+        if (anchorIndex !== -1 && targetIndex !== -1) {
+          const start = Math.min(anchorIndex, targetIndex);
+          const end = Math.max(anchorIndex, targetIndex);
+          setSelectedIds(new Set(orderedServiceIds.slice(start, end + 1)));
+        } else {
+          setSelectedIds(new Set([entryId]));
+        }
+        setLastClickedId(entryId);
+        return;
+      }
+      openService(entryId);
+    },
+    [lastClickedId, openService, orderedServiceIds, selectable],
+  );
 
   const handleCreateServiceSubmit = async (data: { name: string; date: string; notes: string }) => {
     const newService = await createService({
@@ -381,7 +466,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
     const ids = Array.from(selectedIds);
     await Promise.all(ids.map((id) => deleteService(id)));
     track("service_deleted", { count: ids.length });
-    setSelectedIds(new Set());
+    clearSelection();
     setIsBatchDeleteOpen(false);
   };
 
@@ -396,7 +481,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
       }),
     );
     await Promise.all(updates);
-    setSelectedIds(new Set());
+    clearSelection();
     setIsBatchArchiveOpen(false);
   };
 
@@ -485,13 +570,14 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
           {[0, 1].map((group) => (
             <div key={group} className="space-y-2">
               <div className="h-5 w-32 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
-              <div className="divide-y divide-m3-border/50 overflow-hidden rounded-lg border border-m3-border bg-m3-card">
+              <div className="divide-y divide-m3-border/60">
                 {[0, 1, 2].map((row) => (
-                  <div key={row} className="flex items-center gap-3 px-4 py-4">
-                    <div className="h-10 w-12 shrink-0 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
-                    <div className="flex-1 space-y-2">
+                  <div key={row} className="flex items-start gap-3 px-1 py-3.5 sm:px-2">
+                    <div className="h-14 w-11 shrink-0 animate-pulse rounded bg-m3-hover motion-reduce:animate-none sm:w-12" />
+                    <div className="flex-1 space-y-2 pt-0.5">
                       <div className="h-4 w-1/2 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
                       <div className="h-3 w-2/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
+                      <div className="h-3 w-1/3 animate-pulse rounded bg-m3-hover motion-reduce:animate-none" />
                     </div>
                   </div>
                 ))}
@@ -594,15 +680,16 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                   {tc("servicesList.monthCount", group.entries.length)}
                 </span>
               </div>
-              <ul className="divide-y divide-m3-border/50 overflow-hidden rounded-lg border border-m3-border bg-m3-card">
-                {group.entries.map((entry) => (
+              <ul className="divide-y divide-m3-border/60">
+                {group.entries.map((entry, index) => (
                   <ServiceListItem
                     key={entry.service.id}
                     entry={entry}
                     locale={locale}
                     selected={selectedIds.has(entry.service.id)}
-                    selectable={selectable}
-                    onToggleSelect={() => toggleSelection(entry.service.id)}
+                    isFirst={index === 0}
+                    isLast={index === group.entries.length - 1}
+                    onItemClick={(event) => handleItemClick(event, entry.service.id)}
                     onOpen={() => openService(entry.service.id)}
                     onOpenMenu={({ x, y }) => setMenu({ x, y, entry })}
                   />
@@ -689,7 +776,13 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         <div className="mt-2">{renderActiveFilters()}</div>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+      <div
+        ref={listContainerRef}
+        role="presentation"
+        onMouseDown={handleMouseDown}
+        onContextMenu={openListMenu}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8"
+      >
         {allEntries.length > 0 ? (
           <Surface variant="default" padding="none" className="mb-6 overflow-hidden">
             <div className="flex flex-col lg:flex-row">
@@ -754,6 +847,64 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
 
         {renderContent()}
       </div>
+
+      <MarqueeSelectionBox box={selectionBox} />
+
+      {listMenu ? (
+        <ContextMenuSurface
+          x={listMenu.x}
+          y={listMenu.y}
+          onClose={() => setListMenu(null)}
+          ariaLabel={t("servicesList.listActions")}
+        >
+          {canCreateService ? (
+            <ContextMenuItem
+              onClick={() => {
+                setListMenu(null);
+                setIsCreateModalOpen(true);
+              }}
+            >
+              <ListPlus className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("servicesList.newService")}
+            </ContextMenuItem>
+          ) : null}
+          {canCreateService ? <ContextMenuSeparator /> : null}
+          <ContextMenuItem
+            disabled={!selectable || orderedServiceIds.length === 0}
+            onClick={() => {
+              setSelectedIds(new Set(orderedServiceIds));
+              setLastClickedId(null);
+              setListMenu(null);
+            }}
+          >
+            <CheckSquare className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+            {t("servicesList.selectAll")}
+            <span className="ml-auto text-caption">Ctrl+A</span>
+          </ContextMenuItem>
+          {selectedIds.size > 0 ? (
+            <ContextMenuItem
+              onClick={() => {
+                clearSelection();
+                setListMenu(null);
+              }}
+            >
+              <X className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("servicesList.clearSelection")}
+            </ContextMenuItem>
+          ) : null}
+          {hasActiveFilters ? (
+            <ContextMenuItem
+              onClick={() => {
+                clearFilters();
+                setListMenu(null);
+              }}
+            >
+              <FilterX className="h-4 w-4 text-m3-secondary" aria-hidden="true" />
+              {t("servicesList.clearFilters")}
+            </ContextMenuItem>
+          ) : null}
+        </ContextMenuSurface>
+      ) : null}
 
       {menu ? (
         <ContextMenuSurface
@@ -856,7 +1007,7 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
         onPrint={handlePrintSelected}
         onArchive={canUpdateService ? () => setIsBatchArchiveOpen(true) : undefined}
         onDelete={canDeleteService ? () => setIsBatchDeleteOpen(true) : undefined}
-        onCancel={() => setSelectedIds(new Set())}
+        onCancel={clearSelection}
         language={language}
       />
 

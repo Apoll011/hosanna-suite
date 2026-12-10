@@ -1,7 +1,7 @@
 "use client";
 
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { moveMenuFocus } from "../utils/a11y";
 import { cn } from "../utils/cn";
 
@@ -36,12 +36,18 @@ export function ContextMenuSurface({
     };
   }, [open]);
 
+  useLayoutEffect(() => {
+    if (!open) return;
+    const menu = menuRef.current;
+    if (!menu) return;
+    const margin = 8;
+    const left = Math.max(margin, Math.min(x, window.innerWidth - menu.offsetWidth - margin));
+    const top = Math.max(margin, Math.min(y, window.innerHeight - menu.offsetHeight - margin));
+    setPosition({ left, top });
+  }, [open, x, y]);
+
   useEffect(() => {
     if (!open) return;
-    setPosition({
-      top: Math.max(8, Math.min(y, window.innerHeight - 320)),
-      left: Math.max(8, Math.min(x, window.innerWidth - 240)),
-    });
     const menu = menuRef.current;
     const firstItem = menu?.querySelector<HTMLElement>(
       '[role="menuitem"]:not([aria-disabled="true"]), button:not(:disabled)',
