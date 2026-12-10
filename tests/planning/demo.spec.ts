@@ -55,7 +55,8 @@ test("Planning Trash lists the seeded soft-deleted records", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Lixo" })).toBeVisible();
   await page.getByRole("button", { name: "Lixo" }).click();
   await page.waitForURL("**/hosanna-demo/trash");
-  await expect(page.getByRole("heading", { name: "Lixeira" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lixeira" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Nome" })).toBeVisible();
   await expect(page.locator("tbody tr").first()).toBeVisible();
   await expect(page.getByText("O lixo está vazio")).toHaveCount(0);
 });

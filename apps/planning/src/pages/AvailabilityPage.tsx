@@ -276,7 +276,7 @@ export const AvailabilityPage: React.FC = () => {
         }
       />
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-3 sm:gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <AvailabilityMonthCalendar
             month={viewMonth}
@@ -301,161 +301,165 @@ export const AvailabilityPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex min-h-0 flex-col gap-6">
-          {selectedDate ? (
-            <Surface className="min-w-0" padding="sm">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-label flex items-center gap-1.5">
-                    <CalendarClock className="h-3.5 w-3.5" />
-                    {t("availability.dayDetails", { date: formatDay(selectedDate) })}
-                  </p>
-                  <p className="text-caption mt-1">
-                    {selectedDate === today
-                      ? t("availability.todayLegend")
-                      : activeMemberId
-                        ? memberName(activeMemberId)
-                        : t("availability.allMembers")}
-                  </p>
+        <div className="relative min-h-0">
+          <div className="flex flex-col gap-6 xl:absolute xl:inset-0">
+            {selectedDate ? (
+              <Surface className="min-w-0 shrink-0" padding="sm">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-label flex items-center gap-1.5">
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      {t("availability.dayDetails", { date: formatDay(selectedDate) })}
+                    </p>
+                    <p className="text-caption mt-1">
+                      {selectedDate === today
+                        ? t("availability.todayLegend")
+                        : activeMemberId
+                          ? memberName(activeMemberId)
+                          : t("availability.allMembers")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(null)}
+                    aria-label={t("availability.close")}
+                    className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDate(null)}
-                  aria-label={t("availability.close")}
-                  className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
 
-              {dayBlockouts.length === 0 ? (
-                <p className="text-caption mt-3 rounded-lg border border-dashed border-m3-border px-3 py-4 text-center">
-                  {t("availability.dayEmpty")}
-                </p>
-              ) : (
-                <ul className="mt-3 space-y-2">
-                  {dayBlockouts.map((blockout) => (
-                    <li
-                      key={blockout.id}
-                      className="flex items-start gap-2.5 rounded-xl border border-m3-border/70 bg-m3-card px-3 py-2.5"
-                    >
-                      <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-m3-danger/8 text-m3-danger">
-                        {blockout.recurrence === "none" ? (
-                          <CalendarDays className="h-3.5 w-3.5" />
-                        ) : (
-                          <Repeat className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {!activeMemberId ? (
-                            <span className="text-sm font-semibold text-m3-text">
-                              {memberName(blockout.memberId)}
-                            </span>
-                          ) : null}
-                          <Badge variant="neutral">{recurrenceLabel(blockout, t)}</Badge>
-                        </div>
-                        {blockout.reason ? (
-                          <p className="text-caption mt-0.5">{blockout.reason}</p>
-                        ) : null}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Surface>
-          ) : null}
-
-          <Surface className="min-h-0 flex-1" padding="sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <h3 className="truncate text-sm font-semibold text-m3-text">
-                  {activeMemberId ? memberName(activeMemberId) : t("availability.allMembers")}
-                </h3>
-                <p className="text-caption mt-0.5">{t("availability.periodsHint")}</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-pill) bg-m3-danger/10 px-2 py-1 text-[10px] font-semibold text-m3-danger">
-                  {tc("availability.blockedCount", monthBlockouts.length)}
-                </span>
-                {canEditMember ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    icon={<Plus className="h-3.5 w-3.5" />}
-                    onClick={() => openEditor(null)}
-                    aria-label={t("availability.addBlockout")}
-                    title={t("availability.addBlockout")}
-                    className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:px-0"
-                  >
-                    <span className="hidden sm:inline">{t("availability.addBlockout")}</span>
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-
-            {monthBlockouts.length === 0 ? (
-              <div className="mt-4 rounded-xl border border-dashed border-m3-border px-4 py-8 text-center">
-                <CalendarDays className="mx-auto h-7 w-7 text-m3-secondary opacity-60" />
-                <p className="text-caption mt-2">{t("availability.noBlockouts")}</p>
-              </div>
-            ) : (
-              <ul className="mt-3 space-y-2">
-                {monthBlockouts.map((blockout) => (
-                  <li
-                    key={blockout.id}
-                    className="flex items-start gap-2.5 rounded-xl border border-m3-border/70 bg-m3-card px-3 py-2.5"
-                  >
-                    <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-m3-danger/8 text-m3-danger">
-                      {blockout.recurrence === "none" ? (
-                        <CalendarDays className="h-3.5 w-3.5" />
-                      ) : (
-                        <Repeat className="h-3.5 w-3.5" />
-                      )}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-sm font-semibold text-m3-text">
-                          {blockout.startDate === blockout.endDate
-                            ? formatShort(blockout.startDate)
-                            : `${formatShort(blockout.startDate)} ${t("availability.rangeSeparator")} ${formatShort(blockout.endDate)}`}
+                {dayBlockouts.length === 0 ? (
+                  <p className="text-caption mt-3 rounded-lg border border-dashed border-m3-border px-3 py-4 text-center">
+                    {t("availability.dayEmpty")}
+                  </p>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {dayBlockouts.map((blockout) => (
+                      <li
+                        key={blockout.id}
+                        className="flex items-start gap-2.5 rounded-xl border border-m3-border/70 bg-m3-card px-3 py-2.5"
+                      >
+                        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-m3-danger/8 text-m3-danger">
+                          {blockout.recurrence === "none" ? (
+                            <CalendarDays className="h-3.5 w-3.5" />
+                          ) : (
+                            <Repeat className="h-3.5 w-3.5" />
+                          )}
                         </span>
-                        <Badge variant="neutral">{recurrenceLabel(blockout, t)}</Badge>
-                      </div>
-                      {!activeMemberId ? (
-                        <p className="text-caption mt-0.5">{memberName(blockout.memberId)}</p>
-                      ) : null}
-                      {blockout.reason ? (
-                        <p className="text-caption mt-0.5 truncate">{blockout.reason}</p>
-                      ) : null}
-                    </div>
-                    {canEditMember ? (
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditor(blockout)}
-                          aria-label={t("availability.editor.edit")}
-                          className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void deleteBlockout(blockout)}
-                          aria-label={t("availability.editor.delete")}
-                          className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-danger/10 hover:text-m3-danger"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ) : (
-                      <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-m3-secondary" />
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Surface>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {!activeMemberId ? (
+                              <span className="text-sm font-semibold text-m3-text">
+                                {memberName(blockout.memberId)}
+                              </span>
+                            ) : null}
+                            <Badge variant="neutral">{recurrenceLabel(blockout, t)}</Badge>
+                          </div>
+                          {blockout.reason ? (
+                            <p className="text-caption mt-0.5">{blockout.reason}</p>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Surface>
+            ) : null}
+
+            <Surface className="flex min-h-0 flex-1 flex-col" padding="sm">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-sm font-semibold text-m3-text">
+                    {activeMemberId ? memberName(activeMemberId) : t("availability.allMembers")}
+                  </h3>
+                  <p className="text-caption mt-0.5">{t("availability.periodsHint")}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-(--radius-pill) bg-m3-danger/10 px-2 py-1 text-[10px] font-semibold text-m3-danger">
+                    {tc("availability.blockedCount", monthBlockouts.length)}
+                  </span>
+                  {canEditMember ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={<Plus className="h-3.5 w-3.5" />}
+                      onClick={() => openEditor(null)}
+                      aria-label={t("availability.addBlockout")}
+                      title={t("availability.addBlockout")}
+                      className="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center max-sm:px-0"
+                    >
+                      <span className="hidden sm:inline">{t("availability.addBlockout")}</span>
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="min-h-0 xl:flex-1 xl:overflow-y-auto">
+                {monthBlockouts.length === 0 ? (
+                  <div className="mt-4 rounded-xl border border-dashed border-m3-border px-4 py-8 text-center">
+                    <CalendarDays className="mx-auto h-7 w-7 text-m3-secondary opacity-60" />
+                    <p className="text-caption mt-2">{t("availability.noBlockouts")}</p>
+                  </div>
+                ) : (
+                  <ul className="mt-3 space-y-2">
+                    {monthBlockouts.map((blockout) => (
+                      <li
+                        key={blockout.id}
+                        className="flex items-start gap-2.5 rounded-xl border border-m3-border/70 bg-m3-card px-3 py-2.5"
+                      >
+                        <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-m3-danger/8 text-m3-danger">
+                          {blockout.recurrence === "none" ? (
+                            <CalendarDays className="h-3.5 w-3.5" />
+                          ) : (
+                            <Repeat className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold text-m3-text">
+                              {blockout.startDate === blockout.endDate
+                                ? formatShort(blockout.startDate)
+                                : `${formatShort(blockout.startDate)} ${t("availability.rangeSeparator")} ${formatShort(blockout.endDate)}`}
+                            </span>
+                            <Badge variant="neutral">{recurrenceLabel(blockout, t)}</Badge>
+                          </div>
+                          {!activeMemberId ? (
+                            <p className="text-caption mt-0.5">{memberName(blockout.memberId)}</p>
+                          ) : null}
+                          {blockout.reason ? (
+                            <p className="text-caption mt-0.5 truncate">{blockout.reason}</p>
+                          ) : null}
+                        </div>
+                        {canEditMember ? (
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditor(blockout)}
+                              aria-label={t("availability.editor.edit")}
+                              className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void deleteBlockout(blockout)}
+                              aria-label={t("availability.editor.delete")}
+                              className="rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-danger/10 hover:text-m3-danger"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <ChevronRight className="mt-1 h-3.5 w-3.5 shrink-0 text-m3-secondary" />
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </Surface>
+          </div>
         </div>
       </div>
 

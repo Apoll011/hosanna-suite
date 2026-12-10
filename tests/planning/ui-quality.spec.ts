@@ -177,3 +177,71 @@ test("Availability calendar stays within phone and tablet viewports", async ({ p
     ).toBe(false);
   }
 });
+
+test("Availability monthly calendar and members card align at desktop widths", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page
+    .getByTestId("planning-sidebar")
+    .getByRole("button", { name: /disponibilidade|availability/i })
+    .click();
+  await page.waitForURL("**/hosanna-demo/availability");
+  await expect(page.getByRole("heading", { name: /todos os membros|all members/i })).toBeVisible();
+
+  const bounds = await page.evaluate(() => {
+    const calendar = document
+      .querySelector(
+        '[aria-label*="previous month" i], [aria-label*="mês anterior" i], [aria-label*="mes anterior" i]',
+      )
+      ?.closest(".rounded-2xl");
+    const card = document.querySelector(".surface");
+    const rect = (element: Element | null | undefined) => {
+      if (!element) return null;
+      const { top, bottom, height } = element.getBoundingClientRect();
+      return { top, bottom, height };
+    };
+    return { calendar: rect(calendar), card: rect(card) };
+  });
+
+  if (!bounds.calendar || !bounds.card) {
+    throw new Error("Availability calendar and members card should have measurable bounds");
+  }
+  expect(Math.abs(bounds.calendar.height - bounds.card.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(bounds.calendar.bottom - bounds.card.bottom)).toBeLessThanOrEqual(1);
+});
+
+test("Trash and Settings pages have no page title header", async ({ page }) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await page.goto("/hosanna-demo/trash");
+  await expect(page.getByRole("heading", { name: /^(lixeira|trash)$/i })).toHaveCount(0);
+
+  await page.goto("/hosanna-demo/settings");
+  await expect(page.getByRole("tab").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(definições|settings)$/i })).toHaveCount(0);
+});
+
+test("Application settings cards form a balanced grid on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page.goto("/hosanna-demo/settings");
+  await expect(page.getByRole("tab").first()).toBeVisible();
+
+  const cards = await page.evaluate(() =>
+    [...document.querySelectorAll(".surface")].map((element) => {
+      const { top, bottom, left, right, width, height } = element.getBoundingClientRect();
+      return { top, bottom, left, right, width, height };
+    }),
+  );
+
+  expect(cards).toHaveLength(3);
+  const [navigation, calendar, serviceCreation] = cards;
+  expect(Math.abs(navigation.top - calendar.top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(navigation.bottom - calendar.bottom)).toBeLessThanOrEqual(1);
+  expect(Math.abs(serviceCreation.left - navigation.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(serviceCreation.right - calendar.right)).toBeLessThanOrEqual(1);
+  expect(serviceCreation.top).toBeGreaterThanOrEqual(navigation.bottom);
+});
