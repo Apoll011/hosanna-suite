@@ -3,6 +3,7 @@ export * from "./analysis";
 export * from "./capabilities";
 export * from "./chordDictionary";
 export * from "./linter";
+export * from "./noteSpelling";
 export * from "./parser";
 export * from "./resolveChords";
 export * from "./score";

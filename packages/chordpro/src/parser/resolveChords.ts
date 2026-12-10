@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { transposeChord } from "./transpose";
+import { transposeChord, transposeKey } from "./transpose";
 import { instrumentRegistry } from "../instruments/registry";
 import type { ChordProVersion } from "./parser";
 
@@ -80,11 +80,16 @@ export function resolveChords(opts: ResolveChordOptions): ResolvedChords {
   const supportsCapo = profile?.supportsCapo ?? false;
   const shapeSemitones = keyShift - (supportsCapo ? capo : 0);
 
-  const shownChords =
-    shapeSemitones === 0 ? [...chords] : chords.map((c) => transposeChord(c, shapeSemitones));
-
   const rawKey = key ?? "C";
-  const shownKey = shapeSemitones === 0 ? rawKey : transposeChord(rawKey, shapeSemitones);
+  const shapeKey = shapeSemitones === 0 ? null : transposeKey(rawKey, shapeSemitones);
+  const context = { fromKey: key ?? null, key: shapeKey };
+
+  const shownChords =
+    shapeSemitones === 0
+      ? [...chords]
+      : chords.map((c) => transposeChord(c, shapeSemitones, context));
+
+  const shownKey = shapeKey ?? rawKey;
 
   let capoLabel: string | null = null;
   if (supportsCapo && capo > 0) {

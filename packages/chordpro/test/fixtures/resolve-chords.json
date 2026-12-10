@@ -101,7 +101,7 @@
       "capo": 0,
       "instrument": "guitar"
     },
-    "expected": { "shownKey": "A", "shownChords": ["A/Db", "D/F#"], "capoLabel": null }
+    "expected": { "shownKey": "A",       "shownChords": ["A/C#", "D/F#"], "capoLabel": null }
   },
   {
     "id": "flat-chord",
@@ -126,9 +126,9 @@
       "instrument": "ukulele"
     },
     "expected": {
-      "shownKey": "A#",
-      "shownChords": ["A#", "D#", "F"],
-      "capoLabel": "Capo 2 · shapes in A#"
+      "shownKey": "Bb",
+      "shownChords": ["Bb", "Eb", "F"],
+      "capoLabel": "Capo 2 · shapes in Bb"
     }
   }
 ]

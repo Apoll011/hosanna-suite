@@ -1,42 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-const NOTE_TO_VAL: { [key: string]: number } = {
-  C: 0,
-  "C#": 1,
-  DB: 1,
-  D: 2,
-  "D#": 3,
-  EB: 3,
-  E: 4,
-  F: 5,
-  "F#": 6,
-  GB: 6,
-  G: 7,
-  "G#": 8,
-  AB: 8,
-  A: 9,
-  "A#": 10,
-  BB: 10,
-  B: 11,
-  DO: 0,
-  RE: 2,
-  RÉ: 2,
-  MI: 4,
-  FA: 5,
-  FÁ: 5,
-  SOL: 7,
-  LA: 9,
-  LÁ: 9,
-  SI: 11,
-};
-
-const SHARPS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
-const FLATS = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+import { getChordTheory } from "./chordDictionary";
+import {
+  type ParsedKey,
+  type SpelledNote,
+  diatonicSpelling,
+  formatSpelledNote,
+  isPracticalSpelling,
+  mod12,
+  normalizeSpelledNote,
+  parseKey,
+  parseSpelledNote,
+  spellChordTone,
+  spellKeyName,
+  spellPitchClassNote,
+  spellTransposedNote,
+} from "./noteSpelling";
 
 export function getNoteValue(note: string): number | undefined {
-  if (!note) return undefined;
-  const match = note.match(/^([A-G][#b]?|Do|Ré|Mi|Fá|Sol|Lá|Si|DO|RE|RÉ|MI|FA|FÁ|SOL|LA|LÁ|SI)/i);
-  if (!match) return undefined;
-  return NOTE_TO_VAL[match[1].toUpperCase()];
+  const parsed = parseSpelledNote(note);
+  return parsed ? parsed.note.pitchClass : undefined;
 }
 
 export function getSuggestedCapo(
@@ -71,40 +53,134 @@ export function getSuggestedCapo(
 }
 
 export function transposeNote(note: string, semitones: number, preferFlats = false): string {
-  const upper = note.toUpperCase();
-  if (NOTE_TO_VAL[upper] === undefined) return note;
+  const parsed = parseSpelledNote(note);
+  if (!parsed) return note;
 
-  const val = NOTE_TO_VAL[upper];
-  const newVal = (val + semitones + 24) % 12;
-
-  const targetScale = preferFlats ? FLATS : SHARPS;
-  let transposed = targetScale[newVal];
-
-  if (note[0] === note[0].toLowerCase()) {
-    transposed = transposed.toLowerCase();
-  }
-  return transposed;
+  const spelled = spellPitchClassNote(
+    parsed.note.pitchClass + semitones,
+    preferFlats ? "flat" : "sharp",
+  );
+  const text = formatSpelledNote(spelled);
+  return note[0] === note[0].toLowerCase() ? text.toLowerCase() : text;
 }
 
-export function transposeChord(chord: string, semitones: number): string {
-  if (!chord || semitones === 0) return chord;
+export function transposeKey(key: string, semitones: number): string {
+  const parsed = parseKey(key);
+  if (!parsed) return key;
 
-  if (chord.includes("/")) {
-    return chord
-      .split("/")
-      .map((part) => transposeChord(part.trim(), semitones))
-      .join("/");
+  const name = spellKeyName(parsed.note.pitchClass + semitones, parsed.minor);
+  const text = name + parsed.rest;
+  const first = key.trimStart()[0] ?? "";
+  return first === first.toLowerCase() ? text.charAt(0).toLowerCase() + text.slice(1) : text;
+}
+
+export interface ChordTransposeOptions {
+  /** Key the result should be spelled in. */
+  key?: string | null;
+  /** Key the chord is currently spelled in. */
+  fromKey?: string | null;
+  preferFlats?: boolean;
+}
+
+interface ParsedChordText {
+  root: SpelledNote;
+  quality: string;
+  bass?: SpelledNote;
+}
+
+function parseChordText(chord: string): ParsedChordText | null {
+  const root = parseSpelledNote(chord, { allowLowercase: false });
+  if (!root) return null;
+
+  const remainder = chord.slice(root.length);
+  for (let index = remainder.length - 1; index >= 0; index -= 1) {
+    if (remainder[index] !== "/") continue;
+    const bassText = remainder.slice(index + 1).trim();
+    const bass = parseSpelledNote(bassText, { allowLowercase: false });
+    if (!bass || bass.length !== bassText.length) continue;
+    return { root: root.note, quality: remainder.slice(0, index), bass: bass.note };
   }
 
-  const noteRegex = /^([A-G][#b]?|Do|Ré|Mi|Fá|Sol|Lá|Si|DO|RE|RÉ|MI|FA|FÁ|SOL|LA|LÁ|SI)/;
-  const match = chord.match(noteRegex);
+  return { root: root.note, quality: remainder };
+}
 
-  if (!match) return chord;
+const BASS_DEGREE_BY_INTERVAL: Record<number, number> = {
+  0: 0,
+  3: 2,
+  4: 2,
+  7: 4,
+  8: 4,
+  9: 5,
+  10: 6,
+  11: 6,
+};
 
-  const note = match[1];
-  const suffix = chord.slice(note.length);
-  const preferFlats = chord.includes("b") || chord.includes("B");
-  const transposedNote = transposeNote(note, semitones, preferFlats);
+// Slash basses that are chord tones follow the chord's own letter spelling
+// (E/Ab becomes E/G#), which keeps the bass readable against the root. An
+// impractical spelling is only kept when it is the key's own diatonic name
+// (E# in F# major).
+function chordToneBass(
+  root: SpelledNote,
+  pitchClass: number,
+  quality: string,
+  key: ParsedKey | null,
+): SpelledNote | null {
+  const theory = getChordTheory(formatSpelledNote(root) + quality);
+  if (!theory) return null;
+  const interval = mod12(pitchClass - theory.rootSemitone);
+  if (!theory.intervals.some((value) => mod12(value) === interval)) return null;
+  const degreeOffset = BASS_DEGREE_BY_INTERVAL[interval];
+  if (degreeOffset === undefined) return null;
+  const spelled = spellChordTone(root, degreeOffset, pitchClass);
+  if (isPracticalSpelling(spelled)) return spelled;
+  const diatonic = key ? diatonicSpelling(key, spelled.pitchClass) : null;
+  return diatonic && formatSpelledNote(diatonic) === formatSpelledNote(spelled) ? spelled : null;
+}
 
-  return transposedNote + suffix;
+export function transposeChord(
+  chord: string,
+  semitones: number,
+  options: ChordTransposeOptions = {},
+): string {
+  if (!chord || semitones === 0) return chord;
+
+  const parsed = parseChordText(chord);
+  if (!parsed) return chord;
+
+  const context = {
+    fromKey: options.fromKey,
+    toKey: options.key,
+    preferFlats: options.preferFlats,
+  };
+  const targetKey = parseKey(options.key);
+  const root = spellTransposedNote(parsed.root, semitones, context);
+  let quality = parsed.quality;
+
+  if (parsed.bass) {
+    const bassPitch = parsed.bass.pitchClass + semitones;
+    const spelledBass =
+      chordToneBass(root, bassPitch, quality, targetKey) ??
+      spellTransposedNote(parsed.bass, semitones, context);
+    quality += "/" + formatSpelledNote(spelledBass);
+  }
+
+  return formatSpelledNote(root) + quality;
+}
+
+export function normalizeChordSpelling(chord: string, key?: string | null): string {
+  const parsed = parseChordText(chord);
+  if (!parsed) return chord;
+
+  const parsedKey: ParsedKey | null = parseKey(key);
+  const root = normalizeSpelledNote(parsed.root, parsedKey);
+  let quality = parsed.quality;
+
+  if (parsed.bass) {
+    const bass =
+      chordToneBass(root, parsed.bass.pitchClass, quality, parsedKey) ??
+      normalizeSpelledNote(parsed.bass, parsedKey);
+    quality += "/" + formatSpelledNote(bass);
+  }
+
+  return formatSpelledNote(root) + quality;
 }

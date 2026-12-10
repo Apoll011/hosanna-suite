@@ -166,10 +166,6 @@ const NOTE_MAP: Record<string, number> = {
   Bb: 10,
   B: 11,
 };
-function transposeText(text: string, semitones: number): string {
-  return transposeChordProSource(text, { semitones }).content;
-}
-
 function getKeyFromText(text: string): string | null {
   const match = text.match(/\{key:\s*([^}]+)\}/i);
   return match ? match[1].trim() : null;
@@ -202,9 +198,10 @@ function TransposeModal({
   onConfirm,
   onClose,
 }: TransposeModalProps) {
-  const currentKey = visible
-    ? (getKeyFromText(currentText) ?? getOriginalKeyFromText(currentText) ?? "C")
+  const sourceKey = visible
+    ? (getKeyFromText(currentText) ?? getOriginalKeyFromText(currentText))
     : null;
+  const currentKey = visible ? (sourceKey ?? "C") : null;
   const [targetNote, setTargetNote] = useState(currentKey ?? "C");
 
   useEffect(() => {
@@ -221,8 +218,11 @@ function TransposeModal({
 
   if (!visible || !currentKey) return null;
 
-  const semitones = getSemitones(currentKey, targetNote);
-  const previewText = transposeText(currentText, semitones);
+  const semitones = getSemitones(currentKey ?? "C", targetNote);
+  const previewText = transposeChordProSource(currentText, {
+    toKey: targetNote,
+    fromKey: sourceKey ?? currentKey ?? "C",
+  }).content;
 
   const handleConfirm = () => {
     onConfirm(previewText, targetNote);
@@ -552,9 +552,10 @@ function TextEditor({
     (newText: string, targetNote: string) => {
       if (transposeSelection) {
         const fromKey = getKeyFromText(value) ?? getOriginalKeyFromText(value) ?? "C";
-        const semitones = getSemitones(fromKey, targetNote);
         const selected = value.slice(transposeSelection.start, transposeSelection.end);
-        const updated = transposeText(selected, semitones);
+        const updated = transposeChordProSource(selected, {
+          semitones: getSemitones(fromKey, targetNote),
+        }).content;
         onChange(
           value.slice(0, transposeSelection.start) + updated + value.slice(transposeSelection.end),
         );
@@ -568,7 +569,7 @@ function TextEditor({
 
       if (!hasOriginalKey && hasKey) {
         // No original_key yet: save current key as original_key, then update key
-        const currentKey = getKeyFromText(result);
+        const currentKey = getKeyFromText(value) ?? getOriginalKeyFromText(value);
         if (currentKey) {
           result = result.replace(
             /\{key:\s*([^}]+)\}/i,
