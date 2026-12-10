@@ -6,7 +6,13 @@ import { getEventStart } from "../helpers";
 import { resolveWeekStartsOn } from "../utils/locale";
 
 import type { Dispatch, SetStateAction } from "react";
-import type { AgendaEvent, IUser, ResponsibilityCategory, Service } from "../interfaces";
+import type {
+  AgendaEvent,
+  EventCreateRequest,
+  IUser,
+  ResponsibilityCategory,
+  Service,
+} from "../interfaces";
 import type { TBadgeVariant, TCalendarView, TVisibleHours, TWorkingHours } from "../types";
 
 export interface CalendarProviderProps {
@@ -40,7 +46,7 @@ export interface CalendarProviderProps {
   isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
-  onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
+  onRequestCreateEvent?: (request?: EventCreateRequest) => void;
   onRequestEditEvent?: (event: AgendaEvent) => void;
   canCreate?: boolean;
   canUpdate?: boolean;
@@ -83,7 +89,7 @@ interface ICalendarContext {
   isNotifying: boolean;
   printEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
-  onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
+  onRequestCreateEvent?: (request?: EventCreateRequest) => void;
   onRequestEditEvent?: (event: AgendaEvent) => void;
   canCreate: boolean;
   canUpdate: boolean;

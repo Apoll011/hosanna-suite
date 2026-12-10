@@ -2,7 +2,7 @@
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
-import { EventFormModal, type EventFormValue } from "@hosanna/calendar";
+import { type EventCreateRequest } from "@hosanna/calendar";
 import { usePrint } from "@hosanna/print";
 import {
   Badge,
@@ -45,6 +45,13 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { DeleteEventModal } from "../../components/agenda/DeleteEventModal";
+import { EventEditorPanel, type EventEditorMode } from "../../components/agenda/EventEditorPanel";
+import { EventQuickCreate } from "../../components/agenda/EventQuickCreate";
+import {
+  eventToDraft,
+  type EventDraft,
+  type EventDraftDefaults,
+} from "../../components/agenda/eventFormModel";
 import { todayKey, toDateKey } from "../../utils/serviceListModel";
 import {
   getDefaultEventTypes,
@@ -141,12 +148,15 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     return () => window.clearInterval(interval);
   }, []);
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [quickCreate, setQuickCreate] = useState<{
+    open: boolean;
+    request: EventCreateRequest | null;
+  }>({ open: false, request: null });
   const wantsCreate = searchParams.get("create") === "1" && canCreateEvent;
   const [previousWantsCreate, setPreviousWantsCreate] = useState(false);
   if (wantsCreate && !previousWantsCreate) {
     setPreviousWantsCreate(true);
-    setIsCreateOpen(true);
+    setQuickCreate({ open: true, request: { date: todayKey(new Date()) } });
   } else if (!wantsCreate && previousWantsCreate) {
     setPreviousWantsCreate(false);
   }
@@ -170,6 +180,13 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   }, [navigate, requestedEventId, slugPrefix]);
 
   const [editTarget, setEditTarget] = useState<EventListEntry | null>(null);
+  const [editor, setEditor] = useState<{
+    open: boolean;
+    session: number;
+    mode: EventEditorMode;
+    eventId: string | null;
+    initial?: Partial<EventDraft>;
+  }>({ open: false, session: 0, mode: "create", eventId: null });
   const [deleteTarget, setDeleteTarget] = useState<AgendaEvent | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; entry: EventListEntry } | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -341,20 +358,67 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     });
   }, []);
 
-  const handleCreateEvent = async (value: EventFormValue) => {
+  const editorDefaults = useMemo<EventDraftDefaults>(
+    () => ({
+      type: defaultEventType,
+      date: todayKey(new Date()),
+      time: organizationSettings.services.usualStartTime || "10:00",
+      durationMinutes: 90,
+    }),
+    [defaultEventType, organizationSettings.services.usualStartTime],
+  );
+
+  const closeQuickCreate = useCallback(() => {
+    setQuickCreate((current) => ({ open: false, request: current.request }));
+  }, []);
+
+  const openQuickCreate = useCallback((request: EventCreateRequest) => {
+    setQuickCreate({ open: true, request });
+  }, []);
+
+  const openCreateEditor = useCallback((initial?: Partial<EventDraft>) => {
+    setEditor((current) => ({
+      open: true,
+      session: current.session + 1,
+      mode: "create",
+      eventId: null,
+      initial,
+    }));
+  }, []);
+
+  const closeEditor = useCallback(() => {
+    setEditor((current) => ({ ...current, open: false }));
+  }, []);
+
+  const openEditEditor = useCallback((entry: EventListEntry) => {
+    setEditTarget(entry);
+    setEditor((current) => ({
+      open: true,
+      session: current.session + 1,
+      mode: "edit",
+      eventId: entry.event.id,
+      initial: eventToDraft(entry.event),
+    }));
+  }, []);
+
+  const handleCreateFromDraft = async (draft: EventDraft) => {
     const id = await agenda.addEvent({
-      ...value,
-      title: value.title.trim(),
-      location: value.location.trim() || null,
-      notes: value.notes.trim() || null,
-      color: value.color ?? "blue",
-      linkedServiceId: value.linkedServiceId ?? null,
+      title: draft.title.trim(),
+      type: draft.type,
+      date: draft.date,
+      time: draft.time,
+      durationMinutes: draft.durationMinutes,
+      location: draft.location.trim() || null,
+      notes: draft.notes.trim() || null,
+      color: draft.color,
+      linkedServiceId: null,
     });
-    setIsCreateOpen(false);
+    closeQuickCreate();
+    closeEditor();
     openEvent(id);
   };
 
-  const handleEditEvent = async (value: EventFormValue) => {
+  const handleEditSubmit = async (draft: EventDraft) => {
     if (!editTarget) return;
     const target = editTarget.event;
     const linkedService = editTarget.linkedService;
@@ -362,29 +426,28 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     await agenda.updateEvent(
       target.id,
       {
-        title: value.title.trim(),
-        type: value.type,
-        date: value.date,
-        time: value.time,
-        durationMinutes: value.durationMinutes,
-        location: value.location.trim() || null,
-        notes: value.notes.trim() || null,
-        color: value.color ?? "blue",
-        linkedServiceId: value.linkedServiceId ?? null,
+        title: draft.title.trim(),
+        type: draft.type,
+        date: draft.date,
+        time: draft.time,
+        durationMinutes: draft.durationMinutes,
+        location: draft.location.trim() || null,
+        notes: draft.notes.trim() || null,
+        color: draft.color,
       },
       { silent: true },
     );
 
     if (linkedService && canUpdateService) {
-      const nameChanged = value.title.trim() !== linkedService.name;
-      const dateChanged = value.date !== toDateKey(linkedService.date);
+      const nameChanged = draft.title.trim() !== linkedService.name;
+      const dateChanged = draft.date !== toDateKey(linkedService.date);
       if (nameChanged || dateChanged) {
         await updateService(
           {
             id: linkedService.id,
             data: {
-              name: nameChanged ? value.title.trim() : linkedService.name,
-              ...(dateChanged ? { date: value.date } : {}),
+              name: nameChanged ? draft.title.trim() : linkedService.name,
+              ...(dateChanged ? { date: draft.date } : {}),
               updatedAt: linkedService.updatedAt,
             },
           },
@@ -394,11 +457,17 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     }
 
     const changes: { date?: boolean; location?: boolean } = {};
-    if (value.date !== target.date || value.time !== target.time) changes.date = true;
-    if (value.location.trim() !== (target.location ?? "").trim()) changes.location = true;
+    if (draft.date !== target.date || draft.time !== target.time) changes.date = true;
+    if (draft.location.trim() !== (target.location ?? "").trim()) changes.location = true;
     if (changes.date || changes.location) notifications.markChanged(target.id, changes);
 
     setEditTarget(null);
+    closeEditor();
+  };
+
+  const handleEditorSubmit = async (draft: EventDraft) => {
+    if (editor.mode === "edit") await handleEditSubmit(draft);
+    else await handleCreateFromDraft(draft);
   };
 
   const handleDeleteConfirm = async (notify: boolean) => {
@@ -545,7 +614,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           title={t("eventsList.noEventsTitle")}
           description={t("eventsList.noEventsDesc")}
           actionLabel={canCreateEvent ? emptyStateAction : undefined}
-          onAction={canCreateEvent ? () => setIsCreateOpen(true) : undefined}
+          onAction={canCreateEvent ? () => openQuickCreate({ date: todayKey(new Date()) }) : undefined}
         />
       );
     }
@@ -592,7 +661,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           title={t("eventsList.noUpcomingTitle")}
           description={t("eventsList.noUpcomingDesc")}
           actionLabel={canCreateEvent ? t("eventsList.newEvent") : undefined}
-          onAction={canCreateEvent ? () => setIsCreateOpen(true) : undefined}
+          onAction={canCreateEvent ? () => openQuickCreate({ date: todayKey(new Date()) }) : undefined}
         />
       );
     }
@@ -650,24 +719,11 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     : next
       ? formatClock(next.event.time, locale)
       : null;
-  const editInitial = useMemo<Partial<EventFormValue> | undefined>(() => {
-    if (!editTarget) return undefined;
-    return {
-      title: editTarget.event.title,
-      type: editTarget.event.type,
-      date: editTarget.event.date,
-      time: editTarget.event.time,
-      durationMinutes: editTarget.event.durationMinutes,
-      location: editTarget.event.location ?? "",
-      notes: editTarget.event.notes ?? "",
-      color: editTarget.event.color ?? "blue",
-      linkedServiceId: editTarget.event.linkedServiceId ?? null,
-    };
-  }, [editTarget]);
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col bg-m3-bg">
-      <div className="shrink-0 border-b border-m3-border/60 px-4 pb-2 pt-2 sm:px-6 lg:px-8">
+    <div className="relative flex min-h-0 flex-1 overflow-hidden bg-m3-bg">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="shrink-0 border-b border-m3-border/60 px-4 pb-2 pt-2 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <Tabs
             aria-label={t("eventsList.periodLabel")}
@@ -725,7 +781,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
                 variant="primary"
                 size="sm"
                 icon={<CalendarPlus className="h-4 w-4" />}
-                onClick={() => setIsCreateOpen(true)}
+                onClick={(event) =>
+                  openQuickCreate({ anchor: event.currentTarget, date: todayKey(new Date()) })
+                }
               >
                 {t("eventsList.newEvent")}
               </Button>
@@ -812,6 +870,39 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
 
         {renderContent()}
       </div>
+      </div>
+
+      <EventEditorPanel
+        key={editor.session}
+        isOpen={editor.open}
+        mode={editor.mode}
+        initial={editor.initial}
+        defaults={editorDefaults}
+        eventTypes={eventTypes}
+        onSubmit={handleEditorSubmit}
+        onClose={closeEditor}
+        onDelete={
+          editor.mode === "edit" && canDeleteEvent
+            ? () => {
+                const target = agenda.events.find((event) => event.id === editor.eventId);
+                closeEditor();
+                if (target) setDeleteTarget(target);
+              }
+            : undefined
+        }
+      />
+
+      <EventQuickCreate
+        open={quickCreate.open}
+        request={quickCreate.request}
+        defaults={editorDefaults}
+        onClose={closeQuickCreate}
+        onCreate={handleCreateFromDraft}
+        onExpand={(draft) => {
+          closeQuickCreate();
+          openCreateEditor(draft);
+        }}
+      />
 
       {menu ? (
         <ContextMenuSurface
@@ -834,7 +925,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
           {canUpdateEvent ? (
             <ContextMenuItem
               onClick={() => {
-                setEditTarget(menu.entry);
+                openEditEditor(menu.entry);
                 setMenu(null);
               }}
             >
@@ -890,36 +981,6 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         onDelete={canDeleteEvent ? () => setIsBatchDeleteOpen(true) : undefined}
         onCancel={() => setSelectedIds(new Set())}
         language={language}
-      />
-
-      <EventFormModal
-        isOpen={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        onSubmit={handleCreateEvent}
-        title={t("agenda.newEvent")}
-        submitLabel={t("agenda.createEvent")}
-        services={servicesQuery.data ?? []}
-        servicesLoading={servicesQuery.isLoading}
-        eventTypes={eventTypes}
-        defaultType={defaultEventType}
-        usualStartTime={organizationSettings.services.usualStartTime}
-        initial={{ date: todayKey(now) }}
-        locale={locale}
-      />
-
-      <EventFormModal
-        isOpen={!!editTarget}
-        onClose={() => setEditTarget(null)}
-        onSubmit={handleEditEvent}
-        title={t("agenda.editEvent")}
-        submitLabel={t("common.save")}
-        services={servicesQuery.data ?? []}
-        servicesLoading={servicesQuery.isLoading}
-        eventTypes={eventTypes}
-        defaultType={defaultEventType}
-        usualStartTime={organizationSettings.services.usualStartTime}
-        initial={editInitial}
-        locale={locale}
       />
 
       <DeleteEventModal

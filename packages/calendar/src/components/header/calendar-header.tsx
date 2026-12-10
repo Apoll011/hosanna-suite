@@ -128,7 +128,7 @@ export function CalendarHeader({
             <Button
               className="h-8 min-h-8 w-8 shrink-0 self-center justify-center px-0 sm:w-auto sm:justify-start sm:px-4"
               aria-label={t("calendar.addEvent")}
-              onClick={() => onRequestCreateEvent()}
+              onClick={(event) => onRequestCreateEvent({ anchor: event.currentTarget })}
             >
               <Plus className="size-4 sm:mr-1" />
               <span className="hidden sm:inline">{t("calendar.addEvent")}</span>

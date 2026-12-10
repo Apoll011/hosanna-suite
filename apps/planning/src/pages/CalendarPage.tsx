@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Calendar, EventFormModal, type EventFormValue, type IUser } from "@hosanna/calendar";
+import { Calendar, type EventCreateRequest, type IUser } from "@hosanna/calendar";
 import "@hosanna/calendar/styles.css";
 import { Spinner, useCan } from "@hosanna/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -11,6 +11,13 @@ import { useSearchParams } from "react-router-dom";
 
 import { DeleteEventModal } from "@/src/components/agenda/DeleteEventModal";
 import { AddResponsibilityModal, EditAssigneesModal } from "@/src/components/agenda/EventModals";
+import { EventEditorPanel, type EventEditorMode } from "@/src/components/agenda/EventEditorPanel";
+import { EventQuickCreate } from "@/src/components/agenda/EventQuickCreate";
+import {
+  eventToDraft,
+  type EventDraft,
+  type EventDraftDefaults,
+} from "@/src/components/agenda/eventFormModel";
 import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { usePrint } from "@hosanna/print";
@@ -90,9 +97,17 @@ export function CalendarPage() {
     setPreviousRouteSelectionKey(routeSelectionKey);
     setSelectedEventId(requestedEventId);
   }
-  const [isNewEventOpen, setIsNewEventOpen] = useState(false);
-  const [isEditEventOpen, setIsEditEventOpen] = useState(false);
-  const [eventFormInitial, setEventFormInitial] = useState<Partial<EventFormValue>>({});
+  const [quickCreate, setQuickCreate] = useState<{
+    open: boolean;
+    request: EventCreateRequest | null;
+  }>({ open: false, request: null });
+  const [editor, setEditor] = useState<{
+    open: boolean;
+    session: number;
+    mode: EventEditorMode;
+    eventId: string | null;
+    initial?: Partial<EventDraft>;
+  }>({ open: false, session: 0, mode: "create", eventId: null });
   const [isAddResponsibilityOpen, setIsAddResponsibilityOpen] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -252,10 +267,95 @@ export function CalendarPage() {
     return null;
   })();
 
-  const handleCreateEvent = async (value: EventFormValue) => {
-    const id = await store.addEvent(value);
+  const editorDefaults = useMemo<EventDraftDefaults>(
+    () => ({
+      type: defaultEventType,
+      date: new Date().toISOString().slice(0, 10),
+      time: organizationSettings.services.usualStartTime || "10:00",
+      durationMinutes: 90,
+    }),
+    [defaultEventType, organizationSettings.services.usualStartTime],
+  );
+
+  const closeQuickCreate = useCallback(() => {
+    setQuickCreate((current) => ({ open: false, request: current.request }));
+  }, []);
+
+  const openQuickCreate = useCallback((request: EventCreateRequest) => {
+    setQuickCreate({ open: true, request });
+  }, []);
+
+  const closeEditor = useCallback(() => {
+    setEditor((current) => ({ ...current, open: false }));
+  }, []);
+
+  const openCreateEditor = useCallback((initial?: Partial<EventDraft>) => {
+    setEditor((current) => ({
+      open: true,
+      session: current.session + 1,
+      mode: "create",
+      eventId: null,
+      initial,
+    }));
+  }, []);
+
+  const openEditEditor = useCallback(
+    (event: AgendaEvent) => {
+      selectEvent(event.id);
+      setEditor((current) => ({
+        open: true,
+        session: current.session + 1,
+        mode: "edit",
+        eventId: event.id,
+        initial: eventToDraft(event),
+      }));
+    },
+    [selectEvent],
+  );
+
+  const handleCreateFromDraft = async (draft: EventDraft) => {
+    const id = await store.addEvent({
+      title: draft.title.trim(),
+      type: draft.type,
+      date: draft.date,
+      time: draft.time,
+      durationMinutes: draft.durationMinutes,
+      location: draft.location.trim() || null,
+      notes: draft.notes.trim() || null,
+      color: draft.color,
+      linkedServiceId: null,
+    });
     selectEvent(id);
-    setIsNewEventOpen(false);
+    closeQuickCreate();
+    closeEditor();
+  };
+
+  const handleEditorSubmit = async (draft: EventDraft) => {
+    if (!editor.eventId) {
+      await handleCreateFromDraft(draft);
+      return;
+    }
+
+    const target = store.events.find((event) => event.id === editor.eventId);
+    if (!target) return;
+
+    await store.updateEvent(editor.eventId, {
+      title: draft.title.trim(),
+      type: draft.type,
+      date: draft.date,
+      time: draft.time,
+      durationMinutes: draft.durationMinutes,
+      location: draft.location.trim() || null,
+      notes: draft.notes.trim() || null,
+      color: draft.color,
+    });
+
+    const changes: { date?: boolean; location?: boolean } = {};
+    if (draft.date !== target.date || draft.time !== target.time) changes.date = true;
+    if (draft.location.trim() !== (target.location ?? "").trim()) changes.location = true;
+    if (changes.date || changes.location) notifications.markChanged(target.id, changes);
+
+    closeEditor();
   };
 
   const handleUpdateEvent = async (event: AgendaEvent) => {
@@ -272,115 +372,92 @@ export function CalendarPage() {
   );
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg">
-      {store.isLoading ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center">
-          <Spinner label={t("common.loading")} />
-        </div>
-      ) : (
-        <Calendar
-          className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
-          fillAvailableSpace
-          locale={locale}
-          weekStartsOn={planningSettings.weekStartsOn}
-          events={store.events}
-          categories={store.categories}
-          users={memberUsers}
-          services={servicesQuery.data ?? []}
-          view={effectiveCalendarView}
-          onViewChange={setCalendarView}
-          views={isPhone ? ["month", "agenda"] : undefined}
-          eventSelectionView={isPhone ? "agenda" : "day"}
-          workingHours={null}
-          canCreate={canCreateAgenda}
-          canUpdate={canUpdateAgenda}
-          canDelete={canDeleteAgenda}
-          onEventCreate={(ev) => store.addEvent(ev as unknown as EventFormValue)}
-          onEventUpdate={handleUpdateEvent}
-          onEventDelete={handleDeleteEvent}
-          onEventSelect={(ev) => selectEvent(ev?.id ?? null)}
-          onOpenService={(serviceId) => navigate(`${slugPrefix}/services/${serviceId}`)}
-          onRequestCreateEvent={(init) => {
-            setEventFormInitial(init ?? {});
-            setIsNewEventOpen(true);
-          }}
-          onRequestEditEvent={(event) => {
-            selectEvent(event.id);
-            setIsEditEventOpen(true);
-          }}
-          onAddResponsibility={(eventId) => {
-            selectEvent(eventId);
-            setIsAddResponsibilityOpen(true);
-          }}
-          onEditAssignees={(eventId, respId) => {
-            selectEvent(eventId);
-            setEditingAssigneesFor(respId);
-          }}
-          onRemoveResponsibility={(eventId, respId) => {
-            setPendingRemoval({
-              kind: "responsibility",
-              eventId,
-              respId,
-            });
-          }}
-          onNotifyAssignments={notifications.notifyAssignments}
-          canNotify={notifications.canNotify}
-          unnotifiedCount={notifications.unnotifiedCount}
-          isNotifying={notifications.isNotifying}
-          onPrintEvent={(ev) => printEvent(ev as unknown as AgendaEvent, store.categories)}
-        />
-      )}
+    <div className="relative flex min-h-0 flex-1 overflow-hidden bg-m3-bg">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {store.isLoading ? (
+          <div className="flex min-h-0 flex-1 items-center justify-center">
+            <Spinner label={t("common.loading")} />
+          </div>
+        ) : (
+          <Calendar
+            className="flex min-h-0 flex-1 flex-col overflow-hidden bg-m3-bg"
+            fillAvailableSpace
+            locale={locale}
+            weekStartsOn={planningSettings.weekStartsOn}
+            events={store.events}
+            categories={store.categories}
+            users={memberUsers}
+            services={servicesQuery.data ?? []}
+            view={effectiveCalendarView}
+            onViewChange={setCalendarView}
+            views={isPhone ? ["month", "agenda"] : undefined}
+            eventSelectionView={isPhone ? "agenda" : "day"}
+            workingHours={null}
+            canCreate={canCreateAgenda}
+            canUpdate={canUpdateAgenda}
+            canDelete={canDeleteAgenda}
+            onEventCreate={(ev) => store.addEvent(ev)}
+            onEventUpdate={handleUpdateEvent}
+            onEventDelete={handleDeleteEvent}
+            onEventSelect={(ev) => selectEvent(ev?.id ?? null)}
+            onOpenService={(serviceId) => navigate(`${slugPrefix}/services/${serviceId}`)}
+            onRequestCreateEvent={(request) => openQuickCreate(request ?? {})}
+            onRequestEditEvent={openEditEditor}
+            onAddResponsibility={(eventId) => {
+              selectEvent(eventId);
+              setIsAddResponsibilityOpen(true);
+            }}
+            onEditAssignees={(eventId, respId) => {
+              selectEvent(eventId);
+              setEditingAssigneesFor(respId);
+            }}
+            onRemoveResponsibility={(eventId, respId) => {
+              setPendingRemoval({
+                kind: "responsibility",
+                eventId,
+                respId,
+              });
+            }}
+            onNotifyAssignments={notifications.notifyAssignments}
+            canNotify={notifications.canNotify}
+            unnotifiedCount={notifications.unnotifiedCount}
+            isNotifying={notifications.isNotifying}
+            onPrintEvent={(ev) => printEvent(ev as unknown as AgendaEvent, store.categories)}
+          />
+        )}
+      </div>
 
-      <EventFormModal
-        isOpen={isNewEventOpen}
-        onClose={() => setIsNewEventOpen(false)}
-        onSubmit={handleCreateEvent}
-        title={t("agenda.newEvent")}
-        submitLabel={t("agenda.createEvent")}
-        services={servicesQuery.data ?? []}
-        servicesLoading={servicesQuery.isLoading}
+      <EventEditorPanel
+        key={editor.session}
+        isOpen={editor.open}
+        mode={editor.mode}
+        initial={editor.initial}
+        defaults={editorDefaults}
         eventTypes={eventTypes}
-        defaultType={defaultEventType}
-        usualStartTime={organizationSettings.services.usualStartTime}
-        initial={eventFormInitial}
+        onSubmit={handleEditorSubmit}
+        onClose={closeEditor}
+        onDelete={
+          editor.mode === "edit" && canDeleteAgenda
+            ? () => {
+                const target = store.events.find((event) => event.id === editor.eventId);
+                closeEditor();
+                if (target) setPendingDeleteEvent(target);
+              }
+            : undefined
+        }
       />
 
-      {selectedEvent && (
-        <EventFormModal
-          isOpen={isEditEventOpen}
-          onClose={() => setIsEditEventOpen(false)}
-          onSubmit={async (value) => {
-            await store.updateEvent(selectedEvent.id, value);
-            const changes: { date?: boolean; location?: boolean } = {};
-            if (value.date !== selectedEvent.date || value.time !== selectedEvent.time) {
-              changes.date = true;
-            }
-            if ((value.location ?? "").trim() !== (selectedEvent.location ?? "").trim()) {
-              changes.location = true;
-            }
-            if (changes.date || changes.location) {
-              notifications.markChanged(selectedEvent.id, changes);
-            }
-            setIsEditEventOpen(false);
-          }}
-          onDelete={
-            canDeleteAgenda
-              ? () => {
-                  setIsEditEventOpen(false);
-                  setPendingDeleteEvent(selectedEvent);
-                }
-              : undefined
-          }
-          title={t("agenda.editEvent")}
-          submitLabel={t("common.save")}
-          services={servicesQuery.data ?? []}
-          servicesLoading={servicesQuery.isLoading}
-          eventTypes={eventTypes}
-          defaultType={defaultEventType}
-          usualStartTime={organizationSettings.services.usualStartTime}
-          initial={selectedEvent as unknown as EventFormValue}
-        />
-      )}
+      <EventQuickCreate
+        open={quickCreate.open}
+        request={quickCreate.request}
+        defaults={editorDefaults}
+        onClose={closeQuickCreate}
+        onCreate={handleCreateFromDraft}
+        onExpand={(draft) => {
+          closeQuickCreate();
+          openCreateEditor(draft);
+        }}
+      />
 
       {selectedEvent && (
         <AddResponsibilityModal

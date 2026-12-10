@@ -15,7 +15,13 @@ import { CalendarDayView } from "./week-and-day-view/calendar-day-view";
 import { CalendarWeekView } from "./week-and-day-view/calendar-week-view";
 import { CalendarYearView } from "./year-view/calendar-year-view";
 
-import type { AgendaEvent, IUser, ResponsibilityCategory, Service } from "../interfaces";
+import type {
+  AgendaEvent,
+  EventCreateRequest,
+  IUser,
+  ResponsibilityCategory,
+  Service,
+} from "../interfaces";
 import type { TCalendarView, TVisibleHours, TWorkingHours } from "../types";
 
 export interface CalendarProps {
@@ -46,7 +52,7 @@ export interface CalendarProps {
   isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
-  onRequestCreateEvent?: (initial?: { date?: string; time?: string }) => void;
+  onRequestCreateEvent?: (request?: EventCreateRequest) => void;
   onRequestEditEvent?: (event: AgendaEvent) => void;
   canCreate?: boolean;
   canUpdate?: boolean;
