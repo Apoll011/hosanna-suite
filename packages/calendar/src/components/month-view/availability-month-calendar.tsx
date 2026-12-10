@@ -3,6 +3,7 @@
 
 import { addMonths, format, isToday, startOfMonth } from "date-fns";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { getCalendarCells } from "../../helpers";
 import { cn } from "../../lib/cn";
@@ -28,6 +29,7 @@ export interface AvailabilityMonthCalendarProps {
   scheduledDates?: ReadonlySet<string>;
   selectedDate?: string | null;
   onSelectDate?: (date: string | null) => void;
+  headerActions?: ReactNode;
   labels: AvailabilityMonthCalendarLabels;
   className?: string;
 }
@@ -45,6 +47,7 @@ export function AvailabilityMonthCalendar({
   scheduledDates,
   selectedDate,
   onSelectDate,
+  headerActions,
   labels,
   className,
 }: AvailabilityMonthCalendarProps) {
@@ -77,13 +80,21 @@ export function AvailabilityMonthCalendar({
             {monthLabel}
           </h2>
         </div>
-        <button
-          type="button"
-          onClick={() => onMonthChange(startOfMonth(new Date()))}
-          className="inline-flex h-9 items-center justify-center rounded-lg border border-m3-border bg-m3-card px-3 text-xs font-semibold text-m3-text transition-colors hover:border-m3-primary/35 hover:bg-m3-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary/30"
+        <div
+          className={cn(
+            "flex min-w-0 items-center gap-2",
+            headerActions && "max-sm:w-full max-sm:justify-between",
+          )}
         >
-          {labels.today}
-        </button>
+          {headerActions}
+          <button
+            type="button"
+            onClick={() => onMonthChange(startOfMonth(new Date()))}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-m3-border bg-m3-card px-3 text-xs font-semibold text-m3-text transition-colors hover:border-m3-primary/35 hover:bg-m3-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary/30"
+          >
+            {labels.today}
+          </button>
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-7" aria-hidden="true">

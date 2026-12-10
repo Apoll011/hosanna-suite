@@ -43,6 +43,7 @@ export const workspacePt = {
     respondError: "Não foi possível guardar a sua resposta. Tente novamente.",
     acceptedToast: "Atribuição aceite.",
     declinedToast: "Atribuição recusada.",
+    editResponse: "Alterar resposta",
     assignedBy: "Atribuído por {name}",
     assignedByPlanner: "Atribuído por um planeador",
     service: "Culto: {name}",
@@ -150,6 +151,17 @@ export const workspacePt = {
     newEvent: "Novo Evento",
     createEvent: "Criar Evento",
     editEvent: "Editar Evento",
+    quickCreate: {
+      expand: "Abrir editor completo",
+      dismiss: "Fechar",
+      hint: "Prima Enter para criar rapidamente ou abra o editor completo.",
+    },
+    unsaved: {
+      title: "Descartar alterações?",
+      message: "Tem alterações por guardar. Se fechar agora, serão perdidas.",
+      confirm: "Descartar",
+      cancel: "Continuar a editar",
+    },
     today: "Hoje",
     previousMonth: "Mês anterior",
     nextMonth: "Mês seguinte",
@@ -200,7 +212,6 @@ export const workspacePt = {
     addResponsibility: "Adicionar Responsabilidade",
     removeResponsibility: "Remover responsabilidade",
     noResponsibilities: "Ainda não há responsabilidades para este evento.",
-    assignmentStatus: "Estado da atribuição",
     autoSuggestion: "Sugestão automática: {strategy}",
     status: {
       pending: "A aguardar resposta",
@@ -225,7 +236,13 @@ export const workspacePt = {
     suggestionSaveError: "Não foi possível guardar a atribuição. A sugestão continua disponível.",
     confirmSuggestion: "Confirmar e atribuir",
     assigneesGetNotified:
-      "Use «Notificar atribuições» nos detalhes do evento para avisar quem ainda não foi notificado.",
+      "Use os controlos de notificação nesta secção para avisar quem ainda não foi notificado.",
+    assignmentDetails: "Detalhes da responsabilidade",
+    assignedPeople: "Pessoas atribuídas",
+    viewAssignmentStatus: "Ver estado da atribuição",
+    noPeopleAssigned: "Ainda não há ninguém atribuído a esta responsabilidade.",
+    updateAssignmentStatus: "Atualizar estado da atribuição",
+    externalAssignee: "Contacto externo",
     assignmentDeclinedWarning:
       "Atribuição recusada por {names}. Esta responsabilidade precisa de ser reatribuída.",
     assignmentDeclinedFallbackName: "um membro",
@@ -338,6 +355,7 @@ export const workspacePt = {
     printDayAgenda: "Agenda: {date}",
     decreaseDuration: "Diminuir duração",
     increaseDuration: "Aumentar duração",
+    optional: "opcional",
     eventTypes: {
       sundayService: "Culto Dominical",
       prayerService: "Culto de Oração",
@@ -617,6 +635,8 @@ export const workspacePt = {
       restored: "Evento restaurado com sucesso!",
       deleteError: "Erro ao apagar evento: {error}",
       saveError: "Erro ao guardar evento: {error}",
+      assignmentBlocked:
+        "Esta atribuição não é permitida: um dos membros marcou estes dias como indisponíveis e bloqueia atribuições.",
     },
   },
   ai: {
@@ -665,6 +685,7 @@ export const workspaceEn: typeof workspacePt = {
     respondError: "Sorry, we couldn't save your response. Please try again.",
     acceptedToast: "Assignment accepted.",
     declinedToast: "Assignment declined.",
+    editResponse: "Change response",
     assignedBy: "Assigned by {name}",
     assignedByPlanner: "Assigned by a planner",
     service: "Service: {name}",
@@ -771,6 +792,17 @@ export const workspaceEn: typeof workspacePt = {
     newEvent: "New Event",
     createEvent: "Create Event",
     editEvent: "Edit Event",
+    quickCreate: {
+      expand: "Open full editor",
+      dismiss: "Dismiss",
+      hint: "Press Enter to create quickly, or open the full editor.",
+    },
+    unsaved: {
+      title: "Discard changes?",
+      message: "You have unsaved changes. Closing now will discard them.",
+      confirm: "Discard",
+      cancel: "Keep editing",
+    },
     today: "Today",
     previousMonth: "Previous month",
     nextMonth: "Next month",
@@ -821,7 +853,6 @@ export const workspaceEn: typeof workspacePt = {
     addResponsibility: "Add Responsibility",
     removeResponsibility: "Remove responsibility",
     noResponsibilities: "There are no responsibilities for this event yet.",
-    assignmentStatus: "Assignment status",
     autoSuggestion: "Auto suggestion: {strategy}",
     status: {
       pending: "Awaiting response",
@@ -847,7 +878,13 @@ export const workspaceEn: typeof workspacePt = {
     suggestionSaveError: "The assignment could not be saved. The suggestion is still available.",
     confirmSuggestion: "Confirm and assign",
     assigneesGetNotified:
-      'Use "Notify assignments" in the event details to alert anyone not yet notified.',
+      "Use the notification controls in this section to alert anyone not yet notified.",
+    assignmentDetails: "Responsibility details",
+    assignedPeople: "Assigned people",
+    viewAssignmentStatus: "View assignment status",
+    noPeopleAssigned: "No one is assigned to this responsibility yet.",
+    updateAssignmentStatus: "Update assignment status",
+    externalAssignee: "External contact",
     assignmentDeclinedWarning:
       "Assignment declined by {names}. This responsibility needs to be reassigned.",
     assignmentDeclinedFallbackName: "a member",
@@ -961,6 +998,7 @@ export const workspaceEn: typeof workspacePt = {
     printDayAgenda: "Agenda: {date}",
     decreaseDuration: "Decrease duration",
     increaseDuration: "Increase duration",
+    optional: "optional",
     eventTypes: {
       sundayService: "Sunday Service",
       prayerService: "Prayer Service",
@@ -1240,6 +1278,8 @@ export const workspaceEn: typeof workspacePt = {
       restored: "Event restored successfully!",
       deleteError: "Error deleting event: {error}",
       saveError: "Error saving event: {error}",
+      assignmentBlocked:
+        "This assignment is not allowed: a member marked these days unavailable and blocks assignments.",
     },
   },
   ai: {
@@ -1288,6 +1328,7 @@ export const workspaceEs: typeof workspacePt = {
     respondError: "No se pudo guardar su respuesta. Inténtelo de nuevo.",
     acceptedToast: "Asignación aceptada.",
     declinedToast: "Asignación rechazada.",
+    editResponse: "Cambiar respuesta",
     assignedBy: "Asignado por {name}",
     assignedByPlanner: "Asignado por un planificador",
     service: "Culto: {name}",
@@ -1395,6 +1436,17 @@ export const workspaceEs: typeof workspacePt = {
     newEvent: "Nuevo Evento",
     createEvent: "Crear Evento",
     editEvent: "Editar Evento",
+    quickCreate: {
+      expand: "Abrir editor completo",
+      dismiss: "Cerrar",
+      hint: "Pulsa Enter para crear rápido o abre el editor completo.",
+    },
+    unsaved: {
+      title: "¿Descartar cambios?",
+      message: "Tienes cambios sin guardar. Si cierras ahora, se perderán.",
+      confirm: "Descartar",
+      cancel: "Seguir editando",
+    },
     today: "Hoy",
     previousMonth: "Mes anterior",
     nextMonth: "Mes siguiente",
@@ -1445,7 +1497,6 @@ export const workspaceEs: typeof workspacePt = {
     addResponsibility: "Añadir Responsabilidad",
     removeResponsibility: "Eliminar responsabilidad",
     noResponsibilities: "Aún no hay responsabilidades para este evento.",
-    assignmentStatus: "Estado de asignación",
     autoSuggestion: "Sugerencia automática: {strategy}",
     status: {
       pending: "Pendiente de respuesta",
@@ -1471,7 +1522,13 @@ export const workspaceEs: typeof workspacePt = {
     suggestionSaveError: "No se pudo guardar la asignación. La sugerencia sigue disponible.",
     confirmSuggestion: "Confirmar y asignar",
     assigneesGetNotified:
-      "Use «Notificar asignaciones» en los detalles del evento para avisar a quien aún no fue notificado.",
+      "Usa los controles de notificación de esta sección para avisar a quienes aún no han sido notificados.",
+    assignmentDetails: "Detalles de la responsabilidad",
+    assignedPeople: "Personas asignadas",
+    viewAssignmentStatus: "Ver estado de la asignación",
+    noPeopleAssigned: "Todavía no hay nadie asignado a esta responsabilidad.",
+    updateAssignmentStatus: "Actualizar estado de la asignación",
+    externalAssignee: "Contacto externo",
     assignmentDeclinedWarning:
       "Asignación rechazada por {names}. Esta responsabilidad necesita ser reasignada.",
     assignmentDeclinedFallbackName: "un miembro",
@@ -1585,6 +1642,7 @@ export const workspaceEs: typeof workspacePt = {
     printDayAgenda: "Agenda: {date}",
     decreaseDuration: "Disminuir duración",
     increaseDuration: "Aumentar duración",
+    optional: "opcional",
     eventTypes: {
       sundayService: "Culto Dominical",
       prayerService: "Culto de Oración",
@@ -1864,6 +1922,8 @@ export const workspaceEs: typeof workspacePt = {
       restored: "¡Evento restaurado con éxito!",
       deleteError: "Error al eliminar evento: {error}",
       saveError: "Error al guardar evento: {error}",
+      assignmentBlocked:
+        "Esta asignación no está permitida: un miembro marcó estos días como no disponibles y bloquea asignaciones.",
     },
   },
   ai: {

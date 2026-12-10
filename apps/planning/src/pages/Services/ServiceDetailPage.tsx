@@ -116,6 +116,7 @@ import {
   patchServiceElement,
   removeServiceElement,
   reorderServiceElements,
+  resolveLeaderStageState,
   sortServiceElements,
   summarizeTiming,
   withPositions,
@@ -156,6 +157,14 @@ function elementLabel(type: string, t: TranslateFn): string {
     default:
       return t("serviceDetailPage.addCustom");
   }
+}
+
+function panelToggleClass(open: boolean): string {
+  return `hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex ${
+    open
+      ? "bg-m3-primary/10 text-m3-primary"
+      : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+  }`;
 }
 
 function useMediaQuery(query: string): boolean {
@@ -410,6 +419,7 @@ const OrderRow: React.FC<OrderRowProps> = ({
 
         <button
           type="button"
+          data-element-select={element.id}
           onClick={onSelect}
           onKeyDown={handleKeyDown}
           aria-pressed={selected}
@@ -656,13 +666,7 @@ const LeaderModeStage: React.FC<{
   const [notesOpen, setNotesOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const touchStartX = useRef<number | null>(null);
-  const activeIndex = Math.max(
-    0,
-    elements.findIndex((element) => element.id === activeId),
-  );
-  const current = elements[activeIndex];
-  const next = elements[activeIndex + 1];
-  const previous = elements[activeIndex - 1];
+  const { current, previous, next, activeIndex } = resolveLeaderStageState(elements, activeId);
   const elementLabels = new Map(
     elements.map((element) => [
       element.id,
@@ -688,13 +692,12 @@ const LeaderModeStage: React.FC<{
     }
   };
 
-  if (!current) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-8 text-center">
-        <p className="text-muted">{t("serviceDetailPage.readingEmpty")}</p>
-      </div>
-    );
-  }
+  const handleExit = () => {
+    if (document.fullscreenElement === stageRef.current) {
+      void document.exitFullscreen().catch(() => undefined);
+    }
+    onExit();
+  };
 
   return (
     <div ref={stageRef} className="relative flex min-h-0 min-w-0 flex-1 bg-m3-card">
@@ -739,44 +742,53 @@ const LeaderModeStage: React.FC<{
           aria-label={t("serviceDetailPage.serviceOrder")}
           className="custom-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto p-2"
         >
-          {elements.map((element, index) => {
-            const selected = element.id === current.id;
-            const Icon = ELEMENT_TONE[element.type]?.icon ?? FileText;
-            return (
-              <button
-                key={element.id}
-                type="button"
-                aria-current={selected ? "step" : undefined}
-                aria-label={`${index + 1}. ${element.title || t("serviceDetailPage.untitledElement")}`}
-                onClick={() => {
-                  onSelect(element);
-                  setOrderOpen(false);
-                }}
-                title={collapsed ? element.title : undefined}
-                className={`flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left transition-colors ${selected ? "bg-m3-primary/10 text-m3-primary" : "text-m3-text hover:bg-m3-hover"} ${collapsed ? "md:justify-center md:px-0" : ""}`}
-              >
-                <span className="w-5 shrink-0 text-center text-caption tabular-nums">
-                  {index + 1}
-                </span>
-                <Icon
-                  className={`h-4 w-4 shrink-0 ${collapsed ? "md:hidden" : ""}`}
-                  aria-hidden="true"
-                />
-                <span
-                  className={`min-w-0 flex-1 truncate text-sm font-medium ${collapsed ? "md:hidden" : ""}`}
+          {elements.length === 0 ? (
+            <p
+              className={`px-2.5 py-6 text-center text-sm text-m3-secondary ${collapsed ? "md:hidden" : ""}`}
+            >
+              {t("serviceDetailPage.readingEmpty")}
+            </p>
+          ) : (
+            elements.map((element, index) => {
+              const selected = element.id === current?.id;
+              const Icon = ELEMENT_TONE[element.type]?.icon ?? FileText;
+              return (
+                <button
+                  key={element.id}
+                  type="button"
+                  aria-current={selected ? "step" : undefined}
+                  aria-label={`${index + 1}. ${element.title || t("serviceDetailPage.untitledElement")}`}
+                  onClick={() => {
+                    onSelect(element);
+                    setOrderOpen(false);
+                  }}
+                  title={collapsed ? element.title : undefined}
+                  className={`flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-left transition-colors ${selected ? "bg-m3-primary/10 text-m3-primary" : "text-m3-text hover:bg-m3-hover"} ${collapsed ? "md:justify-center md:px-0" : ""}`}
                 >
-                  {element.title || t("serviceDetailPage.untitledElement")}
-                </span>
-              </button>
-            );
-          })}
+                  <span className="w-5 shrink-0 text-center text-caption tabular-nums">
+                    {index + 1}
+                  </span>
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${collapsed ? "md:hidden" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`min-w-0 flex-1 truncate text-sm font-medium ${collapsed ? "md:hidden" : ""}`}
+                  >
+                    {element.title || t("serviceDetailPage.untitledElement")}
+                  </span>
+                </button>
+              );
+            })
+          )}
         </nav>
         <div
           className={`hidden border-t border-m3-border p-2 md:block ${collapsed ? "md:flex md:justify-center" : ""}`}
         >
           <button
             type="button"
-            onClick={onExit}
+            onClick={handleExit}
+            aria-label={t("serviceDetail.leaderExit")}
             title={collapsed ? t("serviceDetail.leaderExit") : undefined}
             className={`flex min-h-10 w-full items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-secondary hover:bg-m3-hover hover:text-m3-text ${collapsed ? "md:w-10" : ""}`}
           >
@@ -797,10 +809,12 @@ const LeaderModeStage: React.FC<{
           </button>
           <div className="min-w-0 flex-1">
             <p className="truncate text-caption">
-              {serviceName} · {activeIndex + 1} / {elements.length}
+              {current
+                ? `${serviceName} · ${activeIndex + 1} / ${elements.length}`
+                : t("serviceDetail.leaderItemCount", { count: 0 })}
             </p>
             <h2 className="truncate text-sm font-semibold sm:text-base">
-              {current.title || t("serviceDetailPage.untitledElement")}
+              {current ? current.title || t("serviceDetailPage.untitledElement") : serviceName}
             </h2>
           </div>
           <button
@@ -827,8 +841,9 @@ const LeaderModeStage: React.FC<{
           </button>
           <button
             type="button"
-            onClick={onExit}
+            onClick={handleExit}
             aria-label={t("serviceDetail.leaderExit")}
+            title={t("serviceDetail.leaderExit")}
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text md:hidden"
           >
             <X className="h-4 w-4" aria-hidden="true" />
@@ -851,7 +866,18 @@ const LeaderModeStage: React.FC<{
               touchStartX.current = null;
             }}
           >
-            {current.type === "song" ? (
+            {!current ? (
+              <div className="custom-scrollbar flex h-full min-h-0 flex-col overflow-y-auto p-4 sm:p-8">
+                <EmptyState
+                  icon={<ListMusic className="h-6 w-6" aria-hidden="true" />}
+                  title={t("serviceDetail.leaderEmptyTitle")}
+                  description={t("serviceDetail.leaderEmptyDescription")}
+                  actionLabel={t("serviceDetail.leaderEmptyAction")}
+                  onAction={handleExit}
+                  className="my-0 h-auto min-h-48 flex-1"
+                />
+              </div>
+            ) : current.type === "song" ? (
               <div className="flex h-full min-h-0 flex-col">
                 {current.notes && (
                   <p className="shrink-0 border-b border-m3-border bg-m3-sidebar/30 px-4 py-2 text-sm text-m3-secondary">
@@ -890,53 +916,57 @@ const LeaderModeStage: React.FC<{
           {notesOpen && (
             <ServiceLeaderNotes
               serviceId={serviceId}
-              activeElementId={current.id}
-              activeElementTitle={current.title || t("serviceDetailPage.untitledElement")}
+              activeElementId={current?.id ?? null}
+              activeElementTitle={
+                current ? current.title || t("serviceDetailPage.untitledElement") : null
+              }
               elementLabels={elementLabels}
               onClose={() => setNotesOpen(false)}
             />
           )}
         </div>
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-m3-border px-2 py-2 sm:px-4">
-          <button
-            type="button"
-            disabled={!previous}
-            onClick={() => previous && onSelect(previous)}
-            aria-label={t("serviceDetail.leaderPrevious")}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden sm:inline">{t("serviceDetail.leaderPrevious")}</span>
-          </button>
-          <div className="min-w-0 flex-1">
-            <div className="mb-1 text-center text-caption tabular-nums">
-              {activeIndex + 1} / {elements.length}
-            </div>
-            <div
-              className="h-1 overflow-hidden rounded-full bg-m3-sidebar"
-              role="progressbar"
-              aria-label={t("serviceDetail.leaderProgress")}
-              aria-valuemin={0}
-              aria-valuemax={elements.length}
-              aria-valuenow={activeIndex + 1}
+        {current && (
+          <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-m3-border px-2 py-2 sm:px-4">
+            <button
+              type="button"
+              disabled={!previous}
+              onClick={() => previous && onSelect(previous)}
+              aria-label={t("serviceDetail.leaderPrevious")}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
             >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{t("serviceDetail.leaderPrevious")}</span>
+            </button>
+            <div className="min-w-0 flex-1">
+              <div className="mb-1 text-center text-caption tabular-nums">
+                {activeIndex + 1} / {elements.length}
+              </div>
               <div
-                className="h-full bg-m3-primary"
-                style={{ width: `${((activeIndex + 1) / elements.length) * 100}%` }}
-              />
+                className="h-1 overflow-hidden rounded-full bg-m3-sidebar"
+                role="progressbar"
+                aria-label={t("serviceDetail.leaderProgress")}
+                aria-valuemin={0}
+                aria-valuemax={elements.length}
+                aria-valuenow={activeIndex + 1}
+              >
+                <div
+                  className="h-full bg-m3-primary"
+                  style={{ width: `${((activeIndex + 1) / elements.length) * 100}%` }}
+                />
+              </div>
             </div>
-          </div>
-          <button
-            type="button"
-            disabled={!next}
-            onClick={() => next && onSelect(next)}
-            aria-label={t("serviceDetail.leaderNext")}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
-          >
-            <span className="hidden sm:inline">{t("serviceDetail.leaderNext")}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </footer>
+            <button
+              type="button"
+              disabled={!next}
+              onClick={() => next && onSelect(next)}
+              aria-label={t("serviceDetail.leaderNext")}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md px-2 text-sm text-m3-text hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+            >
+              <span className="hidden sm:inline">{t("serviceDetail.leaderNext")}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </footer>
+        )}
       </div>
     </div>
   );
@@ -1000,23 +1030,77 @@ export const ServiceDetailPage: React.FC = () => {
     typeof window === "undefined" ? true : window.matchMedia("(min-width: 1280px)").matches,
   );
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const [inspectorSession, setInspectorSession] = useState({ token: 0, startInEdit: false });
+  const [inspectorSession, setInspectorSession] = useState({
+    token: 0,
+    startInEdit: false,
+    closeOnDone: false,
+  });
+  const inspectorAsideRef = useRef<HTMLElement>(null);
 
-  const openInspectorFor = (elementId: string, startInEdit: boolean) => {
+  const openInspectorFor = (
+    elementId: string,
+    options: { startInEdit?: boolean; closeOnDone?: boolean } = {},
+  ) => {
+    const { startInEdit = false, closeOnDone = false } = options;
     setSelectedId(elementId);
     setInspectorOpen(true);
-    setInspectorSession((current) => ({ token: current.token + 1, startInEdit }));
+    setInspectorSession((current) => ({
+      token: current.token + 1,
+      startInEdit,
+      closeOnDone,
+    }));
+    if (!isWide) setLibraryOpen(false);
+  };
+
+  const closeInspector = () => {
+    const activeElement = document.activeElement;
+    const focusInsideInspector =
+      activeElement instanceof HTMLElement &&
+      Boolean(inspectorAsideRef.current?.contains(activeElement));
+    setInspectorOpen(false);
+    if (focusInsideInspector && selectedId) {
+      const targetId = selectedId;
+      requestAnimationFrame(() => {
+        const buttons =
+          dropContainerRef.current?.querySelectorAll<HTMLElement>("[data-element-select]");
+        if (!buttons) return;
+        for (const button of buttons) {
+          if (button.dataset.elementSelect === targetId) {
+            button.focus({ preventScroll: true });
+            break;
+          }
+        }
+      });
+    }
+  };
+
+  const toggleLibrary = () => {
+    const next = !libraryOpen;
+    setLibraryOpen(next);
+    if (next && !isWide) setInspectorOpen(false);
+  };
+
+  const toggleInspector = () => {
+    if (inspectorOpen) {
+      closeInspector();
+      return;
+    }
+    setInspectorOpen(true);
     if (!isWide) setLibraryOpen(false);
   };
 
   const toggleInspectorFor = (elementId: string) => {
     if (selectedId === elementId && inspectorOpen) {
-      setInspectorOpen(false);
+      closeInspector();
       return;
     }
-    openInspectorFor(elementId, false);
+    openInspectorFor(elementId);
   };
-  const [readingMode, setReadingMode] = useState(() => searchParams.get("leader") === "1");
+  const leaderParam = searchParams.get("leader") === "1";
+  const [readingMode, setReadingMode] = useState(() => leaderParam);
+  useEffect(() => {
+    if (leaderParam) setReadingMode(true);
+  }, [leaderParam]);
   const [readingRoleApplied, setReadingRoleApplied] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [isDropTargetActive, setIsDropTargetActive] = useState(false);
@@ -1402,7 +1486,7 @@ export const ServiceDetailPage: React.FC = () => {
 
     track("service_element_added", { element_type: type });
     setAnnouncement(t("serviceDetail.addedAnnouncement", { title: created.title }));
-    openInspectorFor(created.id, true);
+    openInspectorFor(created.id, { startInEdit: true, closeOnDone: true });
   };
 
   if (isLoading) {
@@ -1817,16 +1901,17 @@ export const ServiceDetailPage: React.FC = () => {
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
                 <h1 className="min-w-0 truncate text-title text-m3-text">{service.name}</h1>
-                <Badge
-                  className="sr-only shrink-0 sm:not-sr-only sm:inline-flex"
-                  variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}
-                >
-                  {service.archived
-                    ? t("serviceDetailPage.statusArchived")
-                    : service.draft
-                      ? t("serviceDetailPage.statusDraft")
-                      : t("serviceDetailPage.statusPublished")}
-                </Badge>
+                <span className="sr-only shrink-0 sm:not-sr-only sm:inline-flex">
+                  <Badge
+                    variant={service.archived ? "neutral" : service.draft ? "warning" : "success"}
+                  >
+                    {service.archived
+                      ? t("serviceDetailPage.statusArchived")
+                      : service.draft
+                        ? t("serviceDetailPage.statusDraft")
+                        : t("serviceDetailPage.statusPublished")}
+                  </Badge>
+                </span>
               </div>
               <p
                 className="sr-only mt-0.5 min-w-0 items-center gap-x-1.5 text-[10px] leading-4 text-caption sm:not-sr-only sm:flex sm:text-caption"
@@ -2017,30 +2102,30 @@ export const ServiceDetailPage: React.FC = () => {
         {announcement}
       </span>
 
-      {tab === "service" &&
-        (readingMode ? (
-          <div className="flex min-h-0 flex-1 overflow-hidden">
-            <LeaderModeStage
-              serviceId={service.id}
-              serviceName={service.name}
-              elements={elements}
-              activeId={selectedId ?? elements[0]?.id ?? null}
-              onSelect={(element) => setSelectedId(element.id)}
-              onPatchElement={handlePatchElement}
-              onExit={() => {
-                setReadingMode(false);
-                setSearchParams(
-                  (previous) => {
-                    const params = new URLSearchParams(previous);
-                    params.delete("leader");
-                    return params;
-                  },
-                  { replace: true },
-                );
-              }}
-            />
-          </div>
-        ) : (
+      {readingMode ? (
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <LeaderModeStage
+            serviceId={service.id}
+            serviceName={service.name}
+            elements={elements}
+            activeId={selectedId ?? elements[0]?.id ?? null}
+            onSelect={(element) => setSelectedId(element.id)}
+            onPatchElement={handlePatchElement}
+            onExit={() => {
+              setReadingMode(false);
+              setSearchParams(
+                (previous) => {
+                  const params = new URLSearchParams(previous);
+                  params.delete("leader");
+                  return params;
+                },
+                { replace: true },
+              );
+            }}
+          />
+        </div>
+      ) : (
+        tab === "service" && (
           <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
             <SegmentedControl
               aria-label={t("serviceDetailPage.songsLibrary")}
@@ -2098,18 +2183,15 @@ export const ServiceDetailPage: React.FC = () => {
               </aside>
 
               <main
-                className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
+                className={`@container flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${
                   isPhone && libraryOpen ? "hidden" : ""
                 }`}
               >
-                <div className="flex h-12 shrink-0 flex-wrap items-center justify-between gap-1 border-b border-m3-border bg-m3-sidebar/30 px-2 py-1 sm:h-auto sm:gap-2 sm:px-3 sm:py-2">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                <div className="flex h-12 shrink-0 flex-nowrap items-center justify-between gap-1 overflow-hidden border-b border-m3-border bg-m3-sidebar/30 px-2 py-1 sm:h-auto sm:gap-2 sm:px-3 sm:py-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                     <button
                       type="button"
-                      onClick={() => {
-                        setLibraryOpen((current) => !current);
-                        if (!libraryOpen && !isWide) setInspectorOpen(false);
-                      }}
+                      onClick={toggleLibrary}
                       aria-pressed={libraryOpen}
                       aria-label={
                         libraryOpen
@@ -2121,19 +2203,19 @@ export const ServiceDetailPage: React.FC = () => {
                           ? t("serviceDetailPage.hideLibrary")
                           : t("serviceDetailPage.viewLibrary")
                       }
-                      className="hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text md:inline-flex"
+                      className={panelToggleClass(libraryOpen)}
                     >
                       <PanelLeft className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <h2 className="hidden text-label md:inline">
+                    <h2 className="hidden whitespace-nowrap text-label @min-[26rem]:inline">
                       {t("serviceDetailPage.serviceOrder")}
                     </h2>
-                    <span className="hidden items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary sm:inline-flex">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-m3-secondary">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {formatClockDuration(timing.totalSeconds)}
                     </span>
                     {linkedEvent && timing.endTime && (
-                      <span className="hidden text-caption tabular-nums sm:inline">
+                      <span className="hidden whitespace-nowrap text-caption tabular-nums @min-[32rem]:inline">
                         {t("serviceDetail.clockRange", {
                           start: linkedEvent.time,
                           end: timing.endTime,
@@ -2141,17 +2223,17 @@ export const ServiceDetailPage: React.FC = () => {
                       </span>
                     )}
                     {timing.untimedCount > 0 && (
-                      <span className="rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-medium text-m3-secondary">
+                      <span className="hidden whitespace-nowrap rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] font-medium text-m3-secondary @min-[34rem]:inline">
                         {t("serviceDetail.untimedItems", { count: timing.untimedCount })}
                       </span>
                     )}
                     {timing.overrunMinutes > 0 && (
-                      <Badge className="hidden sm:inline-flex" variant="warning">
+                      <Badge className="hidden shrink-0 @min-[34rem]:inline-flex" variant="warning">
                         {t("serviceDetail.overrun", { minutes: timing.overrunMinutes })}
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <Button
                       variant="primary"
                       size="sm"
@@ -2159,7 +2241,7 @@ export const ServiceDetailPage: React.FC = () => {
                       aria-haspopup="menu"
                       aria-expanded={Boolean(addMenu)}
                       aria-label={t("serviceDetail.addItem")}
-                      className="h-10 min-h-10 min-w-10 justify-center px-0 sm:min-w-0 sm:px-3"
+                      className="h-10 min-h-10 min-w-10 shrink-0 justify-center px-0 @min-[28rem]:min-w-0 @min-[28rem]:px-3"
                       icon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       onClick={(clickEvent) => {
                         const rect = clickEvent.currentTarget.getBoundingClientRect();
@@ -2170,7 +2252,9 @@ export const ServiceDetailPage: React.FC = () => {
                         );
                       }}
                     >
-                      <span className="hidden sm:inline">{t("serviceDetail.addItem")}</span>
+                      <span className="hidden whitespace-nowrap @min-[28rem]:inline">
+                        {t("serviceDetail.addItem")}
+                      </span>
                     </Button>
                     {orgSettings.services.showNotes && (
                       <button
@@ -2185,13 +2269,7 @@ export const ServiceDetailPage: React.FC = () => {
                     )}
                     <button
                       type="button"
-                      onClick={() => {
-                        setInspectorOpen((current) => {
-                          const next = !current;
-                          if (next && !isWide) setLibraryOpen(false);
-                          return next;
-                        });
-                      }}
+                      onClick={toggleInspector}
                       aria-pressed={inspectorOpen}
                       aria-label={
                         inspectorOpen
@@ -2203,11 +2281,7 @@ export const ServiceDetailPage: React.FC = () => {
                           ? t("serviceDetail.closeInspector")
                           : t("serviceDetail.openInspector")
                       }
-                      className={`hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex ${
-                        inspectorOpen
-                          ? "bg-m3-primary/10 text-m3-primary"
-                          : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-                      }`}
+                      className={panelToggleClass(inspectorOpen)}
                     >
                       <PanelRight className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -2354,6 +2428,7 @@ export const ServiceDetailPage: React.FC = () => {
               </main>
 
               <aside
+                ref={inspectorAsideRef}
                 aria-label={t("serviceDetail.inspector")}
                 aria-hidden={!inspectorOpen}
                 inert={!inspectorOpen}
@@ -2386,16 +2461,18 @@ export const ServiceDetailPage: React.FC = () => {
                     }
                     sessionToken={inspectorSession.token}
                     startInEdit={inspectorSession.startInEdit}
-                    onClose={() => setInspectorOpen(false)}
+                    closeOnDone={inspectorSession.closeOnDone}
+                    onClose={closeInspector}
                     onSave={handlePatchElement}
                   />
                 </div>
               </aside>
             </div>
           </div>
-        ))}
+        )
+      )}
 
-      {tab === "responsibilities" && (
+      {!readingMode && tab === "responsibilities" && (
         <ServiceResponsibilitiesPanel
           event={linkedEvent}
           categories={categoriesById}
@@ -2448,10 +2525,11 @@ export const ServiceDetailPage: React.FC = () => {
             navigate(`${slugPrefix}/events/${linkedEvent.id}`);
           }}
           onOpenEventTab={() => setTab("event")}
+          notifications={notifications}
         />
       )}
 
-      {tab === "event" && (
+      {!readingMode && tab === "event" && (
         <ServiceEventPanel
           service={service}
           event={linkedEvent}

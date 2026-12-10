@@ -2,7 +2,7 @@
 import { analyzeSong } from "./analysis";
 import type { ChordProVersion, LineAST, SectionAST, SegmentAST, SongAST } from "./parser";
 import { scoreSong } from "./score";
-import { transposeChord } from "./transpose";
+import { transposeChord, transposeKey } from "./transpose";
 
 export type SimplifyLevel = 0 | 1 | 2 | 3;
 
@@ -62,15 +62,21 @@ function forEachVersion(song: SongAST, callback: (version: ChordProVersion) => v
   for (const variant of song.variants ?? []) callback(variant);
 }
 
-function forEachSegment(song: SongAST, callback: (segment: SegmentAST) => void) {
-  forEachVersion(song, (version) => {
-    for (const section of version.body) {
-      for (const line of section.lines) {
-        line.segments?.forEach(callback);
-        line.measures?.forEach((measure) => measure.chords.forEach(callback));
-      }
+function forEachVersionSegment(version: ChordProVersion, callback: (segment: SegmentAST) => void) {
+  for (const section of version.body) {
+    for (const line of section.lines) {
+      line.segments?.forEach(callback);
+      line.measures?.forEach((measure) => measure.chords.forEach(callback));
     }
-  });
+  }
+}
+
+function forEachSegment(song: SongAST, callback: (segment: SegmentAST) => void) {
+  forEachVersion(song, (version) => forEachVersionSegment(version, callback));
+}
+
+function metadataKey(version: ChordProVersion): string | null {
+  return typeof version.metadata.key === "string" ? version.metadata.key : null;
 }
 
 function cleanLyrics(text: string): string {
@@ -124,12 +130,13 @@ export function attachSongTransformations(song: SongAST): SongAST {
   const target = song as SongAST & SongTransformations;
   target.transpose = (semitones) =>
     updateSong(song, (next) => {
-      forEachSegment(next, (segment) => {
-        segment.chord = transposeChord(segment.chord, semitones);
-      });
       forEachVersion(next, (version) => {
-        if (version.metadata.key)
-          version.metadata.key = transposeChord(version.metadata.key as string, semitones);
+        const fromKey = metadataKey(version);
+        const toKey = fromKey ? transposeKey(fromKey, semitones) : null;
+        forEachVersionSegment(version, (segment) => {
+          segment.chord = transposeChord(segment.chord, semitones, { fromKey, key: toKey });
+        });
+        if (toKey) version.metadata.key = toKey;
       });
     });
   target.withCapo = (capo) =>

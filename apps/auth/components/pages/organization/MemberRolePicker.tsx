@@ -7,6 +7,7 @@ import {
   ROLE_GROUPS,
   availablePresets,
   grantableRoles,
+  inheritedRoles,
   matchingPreset,
   memberRoleIds,
   presetRoles,
@@ -50,6 +51,7 @@ export function MemberRolePicker({
 }: MemberRolePickerProps) {
   const { t } = useI18n();
   const selected = new Set(memberRoleIds(value));
+  const inherited = inheritedRoles(value);
   const grantable = new Set(grantableRoles(actorRoles));
   const presets = showPresets ? availablePresets(actorRoles) : [];
   const activePreset = matchingPreset(value);
@@ -102,9 +104,10 @@ export function MemberRolePicker({
               </header>
               <div className="space-y-1.5">
                 {roles.map((role) => {
-                  const checked = selected.has(role);
+                  const isInherited = inherited.has(role);
+                  const checked = selected.has(role) || isInherited;
                   const locked = role === "org.member";
-                  const held = locked || (checked && kept.has(role));
+                  const held = locked || isInherited || (checked && kept.has(role));
                   const allowed = locked || grantable.has(role);
                   const roleDisabled = disabled || held || !allowed;
                   return (
@@ -117,11 +120,13 @@ export function MemberRolePicker({
                       aria-disabled={roleDisabled}
                       disabled={roleDisabled}
                       title={
-                        !allowed
-                          ? t("settings.members.cannotGrant")
-                          : checked && kept.has(role)
-                            ? t("settings.members.lastManager")
-                            : undefined
+                        isInherited
+                          ? t("settings.members.inheritedRole")
+                          : !allowed
+                            ? t("settings.members.cannotGrant")
+                            : checked && kept.has(role)
+                              ? t("settings.members.lastManager")
+                              : undefined
                       }
                       onClick={() => onChange(toggleRole(value, role, !checked))}
                       className={cn(
@@ -154,6 +159,10 @@ export function MemberRolePicker({
                           {locked ? (
                             <span className="text-[10px] font-medium uppercase tracking-wide text-m3-secondary">
                               {t("settings.members.baselineIncluded")}
+                            </span>
+                          ) : isInherited ? (
+                            <span className="text-[10px] font-medium uppercase tracking-wide text-m3-secondary">
+                              {t("settings.members.inheritedRole")}
                             </span>
                           ) : !allowed || (checked && kept.has(role)) ? (
                             <Lock className="h-3 w-3 text-m3-secondary" aria-hidden="true" />

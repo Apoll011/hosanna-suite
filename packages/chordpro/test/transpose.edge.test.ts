@@ -14,7 +14,7 @@ describe("getNoteValue edge cases", () => {
   it("resolves uppercase, lowercase, and solfege spellings", () => {
     assert.equal(getNoteValue("c"), 0);
     assert.equal(getNoteValue("Db"), 1);
-    assert.equal(getNoteValue("dó"), 2);
+    assert.equal(getNoteValue("dó"), 0);
     assert.equal(getNoteValue("RÉ"), 2);
     assert.equal(getNoteValue("SOL"), 7);
     assert.equal(getNoteValue("FA"), 5);
@@ -25,12 +25,18 @@ describe("getNoteValue edge cases", () => {
     assert.equal(getNoteValue("C#m7"), 1);
   });
 
-  it("rejects unknown, incomplete, and leading-space input", () => {
+  it("rejects unknown and incomplete input", () => {
     assert.equal(getNoteValue(""), undefined);
     assert.equal(getNoteValue("H"), undefined);
-    assert.equal(getNoteValue("cb"), undefined);
-    assert.equal(getNoteValue("B#"), undefined);
     assert.equal(getNoteValue("  C"), undefined);
+  });
+
+  it("reads enharmonic spellings that are not part of the 12-name table", () => {
+    assert.equal(getNoteValue("B#"), 0);
+    assert.equal(getNoteValue("E#"), 5);
+    assert.equal(getNoteValue("Cb"), 11);
+    assert.equal(getNoteValue("Fb"), 4);
+    assert.equal(getNoteValue("cb"), 11);
   });
 });
 
@@ -65,11 +71,17 @@ describe("transposeChord edge cases", () => {
     assert.equal(transposeChord("C", 0), "C");
   });
 
-  it("transposes both slash components", () => {
+  it("transposes both slash components with chord-tone basses", () => {
     assert.equal(transposeChord("C/E", 2), "D/F#");
     assert.equal(transposeChord("C/G", -7), "F/C");
-    assert.equal(transposeChord("F#m7/A", 1), "Gm7/A#");
-    assert.equal(transposeChord("Am/G", 3), "Cm/A#");
+    assert.equal(transposeChord("F#m7/A", 1), "Gm7/Bb");
+    assert.equal(transposeChord("Am/G", 3), "Cm/Bb");
+  });
+
+  it("transposes legacy enharmonic roots instead of leaving them alone", () => {
+    assert.equal(transposeChord("B#", 2), "D");
+    assert.equal(transposeChord("E#m", 1), "F#m");
+    assert.equal(transposeChord("Cb", 2), "Db");
   });
 
   it("only transposes uppercase roots", () => {
@@ -121,10 +133,10 @@ describe("transposeChordProSource: semitone mode", () => {
 
   it("rewrites key directives and reports the applied interval", () => {
     const result = transposeChordProSource("{key: C}\n[C]Hi", 13);
-    assert.equal(result.content, "{key: C#}\n[C#]Hi");
+    assert.equal(result.content, "{key: Db}\n[Db]Hi");
     assert.equal(result.semitones, 1);
     assert.equal(result.fromKey, "C");
-    assert.equal(result.toKey, "C#");
+    assert.equal(result.toKey, "Db");
   });
 
   it("normalizes intervals into -11..11", () => {
@@ -216,7 +228,7 @@ describe("transposeChordProSource: target key mode", () => {
 
   it("accepts an options object with semitones", () => {
     const result = transposeChordProSource("{key: C}\n[C]x", { semitones: 3 });
-    assert.equal(result.content, "{key: D#}\n[D#]x");
+    assert.equal(result.content, "{key: Eb}\n[Eb]x");
     assert.equal(result.semitones, 3);
   });
 });

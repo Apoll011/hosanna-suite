@@ -11,51 +11,41 @@ import {
   defineAppSettingsScope,
   registerAppSettingsScope,
 } from "@hosanna/auth";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import {
+  DEFAULT_STUDIO_SETTINGS,
+  isEditorTheme,
+  normalizeEditorFontSize,
+  sanitizeStudioSettings,
+  type StudioSettings,
+} from "./studioSettingsSchema";
+
+export {
+  DEFAULT_STUDIO_SETTINGS,
+  EDITOR_FONT_SIZE_MAX,
+  EDITOR_FONT_SIZE_MIN,
+  EDITOR_LAYOUT_VALUES,
+  EDITOR_THEME_VALUES,
+  LIBRARY_PAGE_SIZES,
+  SORT_BY_VALUES,
+  isEditorLayout,
+  isEditorTheme,
+  isLibraryPageSize,
+  isSortBy,
+  isSortOrder,
+  normalizeEditorFontSize,
+  sanitizeStudioSettings,
+  type EditorLayout,
+  type EditorTheme,
+  type LibraryPageSize,
+  type StudioSettings,
+  type StudioSortOrder,
+} from "./studioSettingsSchema";
 
 export type ViewMode = "grid" | "list";
 export type ExplorerDensity = "comfortable" | "compact";
 export type ExplorerOpenBehavior = "single" | "double";
 export type SongScoreLayout = "ring" | "bar" | "dots" | "badge";
-
-export type StudioSettings = {
-  showFolderTree: boolean;
-  showChordsDefault: boolean;
-  sidebarCollapsed: boolean;
-  viewMode: ViewMode;
-  explorerDensity: ExplorerDensity;
-  explorerOpenBehavior: ExplorerOpenBehavior;
-  /** Selection checkboxes on item cards when items open on double click. */
-  showCheckboxInDoubleClickMode: boolean;
-  showSongScore: boolean;
-  songScoreLayout: SongScoreLayout;
-  /**
-   * Product tour state.
-   * - `null` — legacy user (flag never written) → offer “missed tour” once
-   * - `false` — new user / not completed → auto-start when eligible
-   * - `true` — finished the product tour
-   */
-  productTourCompleted: boolean | null;
-  /** ISO timestamp when the user dismissed/skipped the product tour offer. */
-  productTourDismissedAt: string | null;
-  /** Interactive (sandbox) onboarding completed. */
-  interactiveOnboardingCompleted: boolean;
-};
-
-export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
-  showFolderTree: true,
-  showChordsDefault: true,
-  sidebarCollapsed: false,
-  viewMode: "grid",
-  explorerDensity: "comfortable",
-  explorerOpenBehavior: "single",
-  showCheckboxInDoubleClickMode: false,
-  showSongScore: true,
-  songScoreLayout: "ring",
-  productTourCompleted: null,
-  productTourDismissedAt: null,
-  interactiveOnboardingCompleted: false,
-};
 
 /** New accounts start with an explicit pending tour (not the legacy `null`). */
 export const NEW_USER_TOUR_SETTINGS: Pick<
@@ -73,6 +63,8 @@ const LEGACY_LOCAL_KEYS = {
   viewMode: "viewMode",
   explorerDensity: "explorer_density",
 } as const;
+
+const LEGACY_EDITOR_KEY = "chordpro-editor-settings";
 
 const FLAT_ROOT_KEYS = [
   "showFolderTree",
@@ -106,6 +98,31 @@ function readLegacyLocal(): Partial<StudioSettings> {
   return out;
 }
 
+function readLegacyEditorLocal(): Partial<StudioSettings> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(LEGACY_EDITOR_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    const out: Partial<StudioSettings> = {};
+    if (parsed && typeof parsed === "object") {
+      const values = parsed as Record<string, unknown>;
+      if (isEditorTheme(values.theme)) out.editorTheme = values.theme;
+      if (typeof values.fontSize === "number") {
+        out.editorFontSize = normalizeEditorFontSize(values.fontSize);
+      }
+      if (typeof values.wordWrap === "boolean") out.editorWordWrap = values.wordWrap;
+      if (typeof values.showLineNumbers === "boolean") {
+        out.editorLineNumbers = values.showLineNumbers;
+      }
+    }
+    localStorage.removeItem(LEGACY_EDITOR_KEY);
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 function clearLegacyLocal(): void {
   if (typeof window === "undefined") return;
   try {
@@ -123,7 +140,8 @@ function migrateFromRoot(root: Record<string, unknown>): Partial<StudioSettings>
     }
   }
   const fromLocal = readLegacyLocal();
-  const merged = { ...fromLocal, ...fromFlat };
+  const fromEditor = readLegacyEditorLocal();
+  const merged = { ...fromEditor, ...fromLocal, ...fromFlat };
   if (Object.keys(merged).length > 0) {
     clearLegacyLocal();
   }
@@ -162,11 +180,12 @@ export function shouldShowCardCheckbox(
 
 export function useStudioSettings() {
   ensureStudioSettingsRegistered();
-  const settings = useSyncExternalStore(
+  const stored = useSyncExternalStore(
     studioSettings.subscribe,
     studioSettings.get,
     () => DEFAULT_STUDIO_SETTINGS,
   );
+  const settings = useMemo(() => sanitizeStudioSettings(stored), [stored]);
 
   const updateSetting = useCallback(
     <K extends keyof StudioSettings>(key: K, value: StudioSettings[K]) => {

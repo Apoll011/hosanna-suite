@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { resolveDemoRedirectPath } from "@/src/lib/demoRedirect";
 import { Spinner } from "@hosanna/ui";
 import { DEMO_ORG_SLUG, isDemoMode, isDemoSeeded, startDemoSession } from "@hosanna/demo";
 import React, { useEffect, useRef, useState } from "react";
@@ -17,14 +18,17 @@ export const DemoPage: React.FC = () => {
 
     const params = new URLSearchParams(window.location.search);
     const keepExisting = params.get("keep") === "1" && isDemoMode() && isDemoSeeded();
+    const target =
+      resolveDemoRedirectPath(params.get("redirect"), window.location.origin) ??
+      `/${DEMO_ORG_SLUG}/folders`;
     if (keepExisting) {
-      window.location.replace(`/${DEMO_ORG_SLUG}/folders`);
+      window.location.replace(target);
       return;
     }
 
     const locale = (typeof navigator !== "undefined" && navigator.language) || "pt";
     void startDemoSession(locale, window.location.search, { app: "studio" })
-      .then(() => window.location.replace(`/${DEMO_ORG_SLUG}/folders`))
+      .then(() => window.location.replace(target))
       .catch((error: unknown) => {
         console.error("[Studio demo] Failed to start:", error);
         setFailure(error instanceof Error ? error.message : String(error));

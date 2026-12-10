@@ -53,7 +53,7 @@ describe("transformations across versions", () => {
     const transposed = original.transpose(3);
     assert.equal(original.metadata.key, "G");
     assert.equal(original.variants?.[0].metadata.key, "D");
-    assert.equal(transposed.metadata.key, "A#");
+    assert.equal(transposed.metadata.key, "Bb");
   });
 
   it("applies the capo to every version body", () => {

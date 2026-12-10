@@ -14,8 +14,8 @@ type ServiceNote = {
 
 type ServiceLeaderNotesProps = {
   serviceId: string;
-  activeElementId: string;
-  activeElementTitle: string;
+  activeElementId: string | null;
+  activeElementTitle: string | null;
   elementLabels: ReadonlyMap<string, string>;
   onClose: () => void;
 };
@@ -35,6 +35,8 @@ export const ServiceLeaderNotes: React.FC<ServiceLeaderNotesProps> = ({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
+  const hasActiveElement = activeElementId !== null;
+  const effectiveServiceWide = !hasActiveElement || serviceWide;
 
   const refresh = useCallback(
     async (showLoading = false) => {
@@ -81,7 +83,7 @@ export const ServiceLeaderNotes: React.FC<ServiceLeaderNotesProps> = ({
         method: "POST",
         body: JSON.stringify({
           body: trimmed,
-          elementId: serviceWide ? null : activeElementId,
+          elementId: effectiveServiceWide ? null : activeElementId,
           private: privateNote,
         }),
       });
@@ -96,7 +98,7 @@ export const ServiceLeaderNotes: React.FC<ServiceLeaderNotesProps> = ({
   };
 
   const visibleNotes = notes.filter((note) =>
-    serviceWide ? note.elementId === null : note.elementId === activeElementId,
+    effectiveServiceWide ? note.elementId === null : note.elementId === activeElementId,
   );
   const locale = language === "pt" ? "pt-PT" : language;
 
@@ -109,7 +111,7 @@ export const ServiceLeaderNotes: React.FC<ServiceLeaderNotesProps> = ({
             {t("serviceDetail.leaderNotes")}
           </h2>
           <p className="truncate text-caption">
-            {serviceWide ? t("serviceDetail.leaderGeneralNotes") : activeElementTitle}
+            {effectiveServiceWide ? t("serviceDetail.leaderGeneralNotes") : activeElementTitle}
           </p>
         </div>
         <button
@@ -130,19 +132,21 @@ export const ServiceLeaderNotes: React.FC<ServiceLeaderNotesProps> = ({
         </button>
       </header>
       <div className="flex gap-1 border-b border-m3-border px-3 py-2">
+        {hasActiveElement && (
+          <button
+            type="button"
+            aria-pressed={!effectiveServiceWide}
+            onClick={() => setServiceWide(false)}
+            className={`min-h-9 rounded-md px-3 text-sm ${!effectiveServiceWide ? "bg-m3-primary/10 font-medium text-m3-primary" : "text-m3-secondary hover:bg-m3-hover"}`}
+          >
+            {activeElementTitle}
+          </button>
+        )}
         <button
           type="button"
-          aria-pressed={!serviceWide}
-          onClick={() => setServiceWide(false)}
-          className={`min-h-9 rounded-md px-3 text-sm ${!serviceWide ? "bg-m3-primary/10 font-medium text-m3-primary" : "text-m3-secondary hover:bg-m3-hover"}`}
-        >
-          {activeElementTitle}
-        </button>
-        <button
-          type="button"
-          aria-pressed={serviceWide}
+          aria-pressed={effectiveServiceWide}
           onClick={() => setServiceWide(true)}
-          className={`min-h-9 rounded-md px-3 text-sm ${serviceWide ? "bg-m3-primary/10 font-medium text-m3-primary" : "text-m3-secondary hover:bg-m3-hover"}`}
+          className={`min-h-9 rounded-md px-3 text-sm ${effectiveServiceWide ? "bg-m3-primary/10 font-medium text-m3-primary" : "text-m3-secondary hover:bg-m3-hover"}`}
         >
           {t("serviceDetail.leaderGeneralNotes")}
         </button>
@@ -176,7 +180,7 @@ export const ServiceLeaderNotes: React.FC<ServiceLeaderNotesProps> = ({
             <div className="mb-2 flex items-center justify-between gap-3 text-caption">
               <span className="truncate font-medium text-m3-text">
                 {note.author?.name || t("serviceDetail.leaderUnknownAuthor")}
-                {note.elementId && serviceWide
+                {note.elementId && effectiveServiceWide
                   ? ` · ${elementLabels.get(note.elementId) || ""}`
                   : ""}
               </span>

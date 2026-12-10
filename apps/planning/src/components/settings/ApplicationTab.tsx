@@ -61,7 +61,7 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
 
   return (
     <div className="w-full space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Surface>
           <div className="flex items-start justify-between gap-4 mb-6">
             <div>
@@ -96,6 +96,27 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
               <p className="text-caption mt-1">{t("settings.app.sidebarCollapsedDesc")}</p>
             </div>
           </label>
+          <div className="mt-5 border-t border-m3-border pt-5">
+            <label className="flex items-start gap-4 p-4 border border-m3-border rounded-md cursor-pointer hover:bg-m3-sidebar/80 transition-colors">
+              <div className="flex items-center h-5 mt-0.5">
+                <input
+                  type="checkbox"
+                  checked={settings.showEventsInSidebar}
+                  onChange={(e) => {
+                    updateSetting("showEventsInSidebar", e.target.checked);
+                    save();
+                  }}
+                  className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
+                />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-m3-text">
+                  {t("settings.app.showEventsInSidebar")}
+                </span>
+                <p className="text-caption mt-1">{t("settings.app.showEventsInSidebarDesc")}</p>
+              </div>
+            </label>
+          </div>
         </Surface>
 
         <Surface>
@@ -152,7 +173,7 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
         </Surface>
 
         {canAutomateServiceCreation ? (
-          <Surface>
+          <Surface className="xl:col-span-2">
             <div className="flex items-start justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-title text-m3-text flex items-center gap-2">

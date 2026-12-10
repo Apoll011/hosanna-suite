@@ -360,7 +360,10 @@ export function SpringDropdown<T extends string>(props: SpringDropdownProps<T>) 
             setOpen(false);
           }
         }}
-        className={`inline-flex h-8 min-w-0 items-center gap-2 rounded-lg border border-m3-control-border bg-m3-card px-2.5 text-xs font-medium text-m3-text shadow-xs transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none ${className}`}
+        className={cn(
+          "inline-flex h-8 min-w-0 items-center gap-2 rounded-lg border border-m3-control-border bg-m3-card px-2.5 text-xs font-medium text-m3-text shadow-xs transition-colors hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-m3-primary disabled:pointer-events-none disabled:opacity-50 cursor-pointer select-none",
+          className,
+        )}
       >
         {props.mode === "multiple" ? (
           <span className="flex shrink-0 items-center -space-x-1">

@@ -83,7 +83,7 @@ describe("withCapo", () => {
 
   it("truncates fractional capo values", () => {
     const result = song.withCapo(2.9);
-    assert.deepEqual(chordsOf(result), ["A#", "F", "Gm7"]);
+    assert.deepEqual(chordsOf(result), ["Bb", "F", "Gm7"]);
     assert.equal(result.metadata.capo, "2");
   });
 
@@ -92,7 +92,7 @@ describe("withCapo", () => {
     const measureChords = result.sections[0].lines[0].measures?.flatMap((measure) =>
       measure.chords.map((chord) => chord.chord),
     );
-    assert.deepEqual(measureChords, ["A#", "F"]);
+    assert.deepEqual(measureChords, ["Bb", "F"]);
   });
 });
 

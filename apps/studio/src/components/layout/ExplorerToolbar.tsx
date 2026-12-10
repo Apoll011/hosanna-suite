@@ -30,9 +30,12 @@ export interface CollectionToolbarActions {
 interface ExplorerToolbarProps {
   view: ViewName;
   activeFiltersCount: number;
-  sortBy: "title" | "artist" | "updatedAt" | "number";
+  sortBy: "relevance" | "title" | "artist" | "updatedAt" | "number";
   sortOrder: "asc" | "desc";
-  onSortChange: (sb: "title" | "artist" | "updatedAt" | "number", so: "asc" | "desc") => void;
+  onSortChange: (
+    sb: "relevance" | "title" | "artist" | "updatedAt" | "number",
+    so: "asc" | "desc",
+  ) => void;
   viewMode: "grid" | "list";
   onViewModeChange: (mode: "grid" | "list") => void;
   density: "comfortable" | "compact";
@@ -64,6 +67,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
   const sortOptions = useMemo<SpringDropdownOption<string>[]>(() => {
     if (view === "collections") {
       return [
+        { id: "relevance-asc", label: t("toolbar.relevance") },
         { id: "number-asc", label: t("toolbar.songNumberAsc") },
         { id: "number-desc", label: t("toolbar.songNumberDesc") },
         { id: "title-asc", label: t("toolbar.nameAsc") },
@@ -73,6 +77,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
       ];
     }
     return [
+      { id: "relevance-asc", label: t("toolbar.relevance") },
       { id: "number-asc", label: t("toolbar.numberAsc") },
       { id: "number-desc", label: t("toolbar.numberDesc") },
       { id: "title-asc", label: t("toolbar.nameAsc") },
@@ -134,7 +139,8 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
           onChange={(value) => {
             const [sortField, order] = value.split("-");
             if (
-              (sortField === "title" ||
+              (sortField === "relevance" ||
+                sortField === "title" ||
                 sortField === "artist" ||
                 sortField === "updatedAt" ||
                 sortField === "number") &&

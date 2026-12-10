@@ -28,12 +28,17 @@ export function useMarqueeSelection({
   const isMouseDownRef = useRef(false);
   const startPosRef = useRef<{ x: number; y: number } | null>(null);
   const initialSelectionRef = useRef<Set<string>>(new Set());
+  const previousUserSelectRef = useRef("");
 
   const handleMouseDown = useCallback(
     (event: MouseEvent) => {
       if (!enabled || event.button !== 0) return;
       const target = event.target as HTMLElement;
       if (target.closest('button, input, a, [role="dialog"], [data-item-id]')) return;
+
+      event.preventDefault();
+      previousUserSelectRef.current = document.body.style.userSelect;
+      document.body.style.userSelect = "none";
 
       isMouseDownRef.current = true;
       startPosRef.current = { x: event.clientX, y: event.clientY };
@@ -48,12 +53,27 @@ export function useMarqueeSelection({
     [enabled, onClearSelection, selectedIds],
   );
 
+  const stopMarquee = useCallback(() => {
+    if (!isMouseDownRef.current) return;
+    isMouseDownRef.current = false;
+    startPosRef.current = null;
+    setSelectionBox(null);
+    document.body.style.userSelect = previousUserSelectRef.current;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      document.body.style.userSelect = previousUserSelectRef.current;
+    };
+  }, []);
+
   useEffect(() => {
     if (!enabled) return;
 
     const handleMouseMove = (event: globalThis.MouseEvent) => {
       if (!isMouseDownRef.current || !startPosRef.current || !containerRef.current) return;
 
+      event.preventDefault();
       const { x: startX, y: startY } = startPosRef.current;
       const left = Math.min(startX, event.clientX);
       const top = Math.min(startY, event.clientY);
@@ -83,10 +103,7 @@ export function useMarqueeSelection({
     };
 
     const handleMouseUp = () => {
-      if (!isMouseDownRef.current) return;
-      isMouseDownRef.current = false;
-      startPosRef.current = null;
-      setSelectionBox(null);
+      stopMarquee();
     };
 
     window.addEventListener("mousemove", handleMouseMove);
@@ -94,8 +111,14 @@ export function useMarqueeSelection({
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
+      if (isMouseDownRef.current) {
+        isMouseDownRef.current = false;
+        startPosRef.current = null;
+        setSelectionBox(null);
+        document.body.style.userSelect = previousUserSelectRef.current;
+      }
     };
-  }, [containerRef, enabled, onSelectionChange]);
+  }, [containerRef, enabled, onSelectionChange, stopMarquee]);
 
   return { selectionBox, handleMouseDown };
 }

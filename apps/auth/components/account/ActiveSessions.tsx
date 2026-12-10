@@ -130,7 +130,7 @@ export function ActiveSessionsSection({
           {t("settings.account.activeSessions.loading")}
         </div>
       ) : sessions && sessions.length > 0 ? (
-        <div className="space-y-3">
+        <div className="max-h-[26rem] space-y-3 overflow-y-auto pr-1">
           {sessions.map((sess, idx) => {
             const info = parseUserAgent(sess.userAgent);
             const DeviceIcon = DEVICE_ICONS[info.deviceType];

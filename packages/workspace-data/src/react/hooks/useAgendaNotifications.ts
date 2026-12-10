@@ -479,3 +479,5 @@ export function useAgendaNotifications(options: {
     notifyEventCancelled,
   };
 }
+
+export type UseAgendaNotificationsReturn = ReturnType<typeof useAgendaNotifications>;

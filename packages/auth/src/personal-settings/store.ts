@@ -206,7 +206,22 @@ function loadSettings(): PersonalSettings {
 }
 
 async function syncMetadataToServer(settingsToSave: PersonalSettings) {
-  const serialized = JSON.stringify(settingsToSave);
+  let preserved: Record<string, unknown> = {};
+
+  if (host?.cachedUserKey) {
+    try {
+      const cachedUserStr = localStorage.getItem(host.cachedUserKey);
+      if (cachedUserStr) {
+        const cachedUser = JSON.parse(cachedUserStr) as Record<string, unknown>;
+        preserved =
+          (parseSettingsJson(cachedUser.metadata) as Record<string, unknown> | null) ?? {};
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const serialized = JSON.stringify({ ...preserved, ...settingsToSave });
 
   if (host?.cachedUserKey) {
     try {

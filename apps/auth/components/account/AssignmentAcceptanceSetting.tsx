@@ -79,8 +79,8 @@ export function AssignmentAcceptanceSetting({
           aria-label={t("account.assignmentPreference.ariaLabel")}
           disabled={!user || saving}
           onClick={() => void change(!enabled)}
-          className={`relative mt-1 inline-flex h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-            enabled ? "bg-m3-primary" : "bg-m3-outline-variant"
+          className={`relative mt-1 inline-flex h-6 w-11 shrink-0 rounded-full ring-1 ring-inset ring-black/10 transition-colors disabled:opacity-50 ${
+            enabled ? "bg-m3-primary" : "bg-m3-secondary/60"
           }`}
         >
           <span

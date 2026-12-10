@@ -3,3 +3,4 @@ export * from "./ExplorerItemCards";
 export * from "./ExplorerItemRows";
 export * from "./FolderTreeItemNode";
 export * from "./SelectionCheckbox";
+export * from "./SearchMatchHint";

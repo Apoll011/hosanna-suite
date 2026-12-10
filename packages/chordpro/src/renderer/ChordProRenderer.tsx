@@ -21,7 +21,7 @@ import React, { useMemo, useState } from "react";
 import "../instruments"; // ensure built-in instruments are registered
 import { instrumentRegistry } from "../instruments/registry";
 import { LineAST, SegmentAST, SongAST } from "../parser/parser";
-import { transposeChord } from "../parser/transpose";
+import { normalizeChordSpelling, transposeChord } from "../parser/transpose";
 import { ChordRoll } from "./ChordRoll";
 
 function getDuration(duration: string): string {
@@ -33,6 +33,27 @@ function getDuration(duration: string): string {
 
   const whole = Math.trunc(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+}
+
+function normalizeLineChords(line: LineAST, key: string | null): LineAST {
+  if (!line.segments && !line.measures) return line;
+  const spell = (segment: SegmentAST): SegmentAST =>
+    segment.chord ? { ...segment, chord: normalizeChordSpelling(segment.chord, key) } : segment;
+  return {
+    ...line,
+    segments: line.segments?.map(spell),
+    measures: line.measures?.map((measure) => ({ ...measure, chords: measure.chords.map(spell) })),
+  };
+}
+
+function normalizeSongChords(song: SongAST, key: string | null): SongAST {
+  return {
+    ...song,
+    sections: song.sections.map((section) => ({
+      ...section,
+      lines: section.lines.map((line) => normalizeLineChords(line, key)),
+    })),
+  };
 }
 
 function songHasChords(song: SongAST): boolean {
@@ -66,8 +87,10 @@ const ChordProRenderer = React.memo(
     capoLabel,
   }: ChordProPreviewProps) => {
     const { metadata } = song;
+    const keyName = typeof metadata.key === "string" ? metadata.key : null;
+    const displaySong = useMemo(() => normalizeSongChords(song, keyName), [song, keyName]);
     const instrument = (metadata.instrument as string | undefined) ?? "guitar";
-    const showChords = songHasChords(song);
+    const showChords = songHasChords(displaySong);
     const effectiveCapo = Number(metadata.capo ?? 0);
     const soundingKey = useMemo(() => {
       return metadata.key || "C";
@@ -79,7 +102,7 @@ const ChordProRenderer = React.memo(
 
     const resolvedUniqueChords = useMemo(() => {
       const chords = new Set<string>();
-      for (const section of song.sections) {
+      for (const section of displaySong.sections) {
         for (const line of section.lines) {
           if (line.segments) {
             for (const seg of line.segments) {
@@ -96,7 +119,7 @@ const ChordProRenderer = React.memo(
         }
       }
       return Array.from(chords);
-    }, [song]);
+    }, [displaySong]);
 
     const [selectedChord, setSelectedChord] = useState<string | null>(null);
     const [modalInstrument, setModalInstrument] = useState<string>(instrument);
@@ -294,7 +317,7 @@ const ChordProRenderer = React.memo(
               }`}
               style={fontSize ? { fontSize: `${fontSize}px` } : undefined}
             >
-              {song.sections.map((section, secIdx) => {
+              {displaySong.sections.map((section, secIdx) => {
                 const isChorus = section.type === "chorus";
                 const isBridge = section.type === "bridge";
 

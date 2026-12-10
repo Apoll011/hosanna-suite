@@ -36,9 +36,42 @@ export function CalendarWeekView({
   multiDayEvents,
   fillAvailableSpace = false,
 }: IProps) {
-  const { selectedDate, workingHours, visibleHours, locale, weekStartsOn } = useCalendar();
+  const {
+    selectedDate,
+    workingHours,
+    visibleHours,
+    locale,
+    weekStartsOn,
+    onRequestCreateEvent,
+    canCreate,
+  } = useCalendar();
   const t = sharedUiT();
   const dateLocale = calendarDateLocale(locale);
+
+  const createSlot = (day: Date, hour: number, minute: number, top: string, height: string) => {
+    if (!canCreate) return null;
+
+    const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+    const date = format(day, "yyyy-MM-dd");
+    const className = `absolute inset-x-0 ${top} ${height} cursor-pointer transition-colors hover:bg-m3-hover`;
+
+    if (onRequestCreateEvent) {
+      return (
+        <button
+          type="button"
+          aria-label={`${t("calendar.addEvent")} ${time}`}
+          onClick={(event) => onRequestCreateEvent({ date, time, anchor: event.currentTarget })}
+          className={className}
+        />
+      );
+    }
+
+    return (
+      <AddEventDialog startDate={day} startTime={{ hour, minute }}>
+        <div className={className} />
+      </AddEventDialog>
+    );
+  };
 
   const { hours, earliestEventHour, latestEventHour } = getVisibleHours(
     visibleHours,
@@ -141,29 +174,21 @@ export function CalendarWeekView({
                             )}
 
                             <DroppableTimeBlock date={day} hour={hour} minute={0}>
-                              <AddEventDialog startDate={day} startTime={{ hour, minute: 0 }}>
-                                <div className="absolute inset-x-0 top-0 h-[24px] cursor-pointer transition-colors hover:bg-m3-hover" />
-                              </AddEventDialog>
+                              {createSlot(day, hour, 0, "top-0", "h-[24px]")}
                             </DroppableTimeBlock>
 
                             <DroppableTimeBlock date={day} hour={hour} minute={15}>
-                              <AddEventDialog startDate={day} startTime={{ hour, minute: 15 }}>
-                                <div className="absolute inset-x-0 top-[24px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover" />
-                              </AddEventDialog>
+                              {createSlot(day, hour, 15, "top-[24px]", "h-[24px]")}
                             </DroppableTimeBlock>
 
                             <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-m3-border/30"></div>
 
                             <DroppableTimeBlock date={day} hour={hour} minute={30}>
-                              <AddEventDialog startDate={day} startTime={{ hour, minute: 30 }}>
-                                <div className="absolute inset-x-0 top-[48px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover" />
-                              </AddEventDialog>
+                              {createSlot(day, hour, 30, "top-[48px]", "h-[24px]")}
                             </DroppableTimeBlock>
 
                             <DroppableTimeBlock date={day} hour={hour} minute={45}>
-                              <AddEventDialog startDate={day} startTime={{ hour, minute: 45 }}>
-                                <div className="absolute inset-x-0 top-[72px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover" />
-                              </AddEventDialog>
+                              {createSlot(day, hour, 45, "top-[72px]", "h-[24px]")}
                             </DroppableTimeBlock>
                           </div>
                         );

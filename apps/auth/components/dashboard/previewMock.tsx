@@ -128,23 +128,93 @@ export function WidgetPreviewProvider({
         id: "svc-1",
         name: isPt ? "Culto de Domingo" : isEs ? "Culto Dominical" : "Sunday Morning",
         date: addDaysYmd(3),
+        draft: false,
         notes: isPt ? "Ensaio às 09:00" : isEs ? "Ensayo a las 09:00" : "Rehearsal at 09:00",
         elementCount: 6,
         hasSongs: true,
+        elements: [
+          {
+            id: "e0",
+            type: "welcome",
+            title: isPt ? "Boas-vindas" : isEs ? "Bienvenida" : "Welcome",
+            duration: 300,
+          },
+          {
+            id: "e1",
+            type: "song",
+            songId: "s1",
+            song: { id: "s1", title: "Amazing Grace" },
+            duration: 240,
+          },
+          {
+            id: "e2",
+            type: "song",
+            songId: "s2",
+            song: { id: "s2", title: "10,000 Reasons" },
+            duration: 270,
+          },
+          {
+            id: "e3",
+            type: "song",
+            songId: "s3",
+            song: { id: "s3", title: "Great Are You Lord" },
+            duration: 260,
+          },
+          {
+            id: "e4",
+            type: "song",
+            songId: "s4",
+            song: { id: "s4", title: "Build My Life" },
+            duration: 300,
+          },
+          {
+            id: "e5",
+            type: "message",
+            title: isPt ? "Mensagem" : isEs ? "Mensaje" : "Message",
+            duration: 1800,
+          },
+        ],
       },
       {
         id: "svc-2",
         name: isPt ? "Noite de Oração" : isEs ? "Noche de Oración" : "Midweek Prayer",
         date: addDaysYmd(6),
+        draft: true,
         elementCount: 4,
         hasSongs: true,
+        elements: [
+          {
+            id: "e2-1",
+            type: "song",
+            songId: "s2",
+            song: { id: "s2", title: "10,000 Reasons" },
+            duration: 240,
+          },
+          {
+            id: "e2-2",
+            type: "song",
+            songId: "s5",
+            song: { id: "s5", title: "Holy Forever" },
+            duration: 260,
+          },
+        ],
       },
       {
         id: "svc-3",
         name: isPt ? "Encontro de Jovens" : isEs ? "Reunión de Jóvenes" : "Youth Night",
         date: addDaysYmd(10),
+        draft: false,
         elementCount: 5,
         hasSongs: true,
+        elements: [
+          {
+            id: "e3-1",
+            type: "song",
+            songId: "s3",
+            song: { id: "s3", title: "Great Are You Lord" },
+            duration: 260,
+          },
+        ],
       },
     ];
 
@@ -238,8 +308,10 @@ export function WidgetPreviewProvider({
           services: [],
         },
         "services-full": [
+          ...mockServices,
           {
             id: "past-1",
+            name: "Past Service 1",
             date: addDaysYmd(-7),
             elements: [
               { type: "song", songId: "s1" },
@@ -249,6 +321,7 @@ export function WidgetPreviewProvider({
           },
           {
             id: "past-2",
+            name: "Past Service 2",
             date: addDaysYmd(-14),
             elements: [
               { type: "song", songId: "s1" },
@@ -257,8 +330,26 @@ export function WidgetPreviewProvider({
           },
           {
             id: "past-3",
+            name: "Past Service 3",
             date: addDaysYmd(-70),
             elements: [{ type: "song", songId: "s4" }],
+          },
+        ],
+        responsibilities: [
+          {
+            id: "r1",
+            label: isPt ? "Direção de Louvor" : isEs ? "Dirección de Alabanza" : "Worship Lead",
+            teamIds: ["t1"],
+          },
+          {
+            id: "r2",
+            label: isPt ? "Mesa de Som" : isEs ? "Consola de Audio" : "Sound Engineer",
+            teamIds: [],
+          },
+          {
+            id: "r3",
+            label: isPt ? "Projeção" : isEs ? "Proyección" : "Projection",
+            teamIds: [],
           },
         ],
         collections: [
@@ -282,12 +373,31 @@ export function WidgetPreviewProvider({
           {
             id: "ag1",
             title: isPt ? "Ensaio Geral" : isEs ? "Ensayo General" : "Full Band Rehearsal",
-            date: addDaysYmd(0),
+            date: addDaysYmd(1),
             time: "19:30",
             type: isPt ? "Ensaio" : isEs ? "Ensayo" : "Rehearsal",
             color: "blue",
             location: isPt ? "Auditório" : isEs ? "Auditorio" : "Main Hall",
-            responsibilities: [{ assignees: [{ id: "u1" }, { id: "u2" }, { id: "u3" }] }],
+            notes: isPt
+              ? "Passagem de som às 19:00."
+              : isEs
+                ? "Prueba de sonido a las 19:00."
+                : "Sound check starts at 19:00.",
+            responsibilities: [
+              {
+                id: "ar1",
+                definitionId: "r1",
+                assignees: [
+                  { type: "member", memberId: "m1" },
+                  { type: "member", memberId: "m2" },
+                ],
+              },
+              {
+                id: "ar2",
+                definitionId: "r2",
+                assignees: [],
+              },
+            ],
           },
           {
             id: "ag2",
@@ -296,9 +406,19 @@ export function WidgetPreviewProvider({
             time: "10:00",
             type: isPt ? "Culto" : isEs ? "Culto" : "Service",
             color: "green",
+            location: isPt ? "Santuário" : isEs ? "Santuario" : "Main Sanctuary",
             linkedServiceId: "svc-1",
             responsibilities: [
-              { assignees: [{ id: "u1" }, { id: "u2" }, { id: "u3" }, { id: "u4" }] },
+              {
+                id: "ar3",
+                definitionId: "r1",
+                assignees: [{ type: "member", memberId: "m1" }],
+              },
+              {
+                id: "ar4",
+                definitionId: "r3",
+                assignees: [],
+              },
             ],
           },
           {
@@ -308,7 +428,13 @@ export function WidgetPreviewProvider({
             time: "18:30",
             type: isPt ? "Reunião" : isEs ? "Reunión" : "Meeting",
             color: "purple",
-            responsibilities: [{ assignees: [{ id: "u1" }, { id: "u5" }] }],
+            responsibilities: [
+              {
+                id: "ar5",
+                definitionId: "r1",
+                assignees: [{ type: "member", memberId: "m3" }],
+              },
+            ],
           },
         ],
       },

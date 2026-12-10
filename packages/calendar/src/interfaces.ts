@@ -80,6 +80,12 @@ export interface EventFormValue {
   linkedServiceId: string | null;
 }
 
+export interface EventCreateRequest {
+  date?: string;
+  time?: string;
+  anchor?: HTMLElement | null;
+}
+
 export interface ReminderSettings {
   enabled: boolean;
   label: string;

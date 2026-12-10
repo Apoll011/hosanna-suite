@@ -21,7 +21,7 @@ describe("transposeChordProSource", () => {
     assert.equal(result.direction, "up");
     assert.equal(result.fromKey, "G");
     assert.equal(result.toKey, "Bb");
-    assert.equal(result.content, "{key: Bb}\n[A#]Hello [D#]world");
+    assert.equal(result.content, "{key: Bb}\n[Bb]Hello [Eb]world");
   });
 
   it("works without a key directive", () => {
@@ -54,8 +54,8 @@ describe("transposeChordProSource", () => {
   it("supports the k alias and minor keys", () => {
     const result = transposeChordProSource("{k: Am}\n[Am]x", 1);
     assert.equal(result.fromKey, "Am");
-    assert.equal(result.toKey, "A#m");
-    assert.equal(result.content, "{k: A#m}\n[A#m]x");
+    assert.equal(result.toKey, "Bbm");
+    assert.equal(result.content, "{k: Bbm}\n[Bbm]x");
   });
 
   it("rewrites every key directive occurrence", () => {

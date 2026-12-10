@@ -6,7 +6,11 @@ import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { usePendingInvitations } from "@/hooks/usePendingInvitations";
 import { homeSettings, migrateLegacyFavorites } from "@/lib/dashboard/settings";
-import { buildAuthDashboardPreset, dashboardPresetsForRoles } from "@/lib/dashboard/presets";
+import {
+  buildAuthDashboardPreset,
+  dashboardPresetsForRoles,
+  type AuthDashboardPresetGroup,
+} from "@/lib/dashboard/presets";
 import { useI18n } from "@/lib/ui/i18n";
 import { resolveEffectivePermissions } from "@hosanna/auth";
 import {
@@ -16,7 +20,9 @@ import {
   mergeNewEligibleWidgets,
   normalizeLayout,
   removeWidget,
+  updateWidget,
   type DashboardLayout,
+  type WidgetInstance,
 } from "@hosanna/dashboard/core";
 import { Dashboard, listRenderableWidgets } from "@hosanna/dashboard/react";
 import {
@@ -36,6 +42,36 @@ const GridstackAdapter = dynamic(
   { ssr: false },
 );
 const APPS_URL = "/api/suite/apps";
+
+const PRESET_GROUP_ORDER: AuthDashboardPresetGroup[] = [
+  "organization",
+  "planning",
+  "personal",
+  "worship",
+];
+
+function PresetPreview({ layout }: { layout: DashboardLayout }) {
+  const rows = Math.max(1, ...layout.items.map((item) => item.y + item.h));
+  const scale = rows > 8 ? 8 / rows : 1;
+  return (
+    <div
+      className="grid h-28 grid-cols-12 grid-rows-[repeat(8,minmax(0,1fr))] gap-1 rounded-lg bg-m3-sidebar/30 p-2"
+      aria-hidden="true"
+    >
+      {layout.items.map((item) => (
+        <div
+          key={item.instanceId}
+          className="min-h-1 rounded-[3px] border border-m3-border bg-m3-sidebar"
+          style={{
+            gridColumn: `${item.x + 1} / span ${Math.min(item.w, 12)}`,
+            gridRowStart: Math.round(item.y * scale) + 1,
+            gridRowEnd: `span ${Math.max(1, Math.round(item.h * scale))}`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function HomePage() {
   const { t } = useI18n();
@@ -131,16 +167,9 @@ export function HomePage() {
       return;
     }
     setPresetSelectionRequired(false);
-    const initial = mergeNewEligibleWidgets(
-      normalizeLayout(saved, authDashboardRegistry),
-      context,
-      authDashboardRegistry,
-    );
-    if (initial.items.length === 0) {
-      setLayout(null);
-      setPresetSelectionRequired(true);
-      return;
-    }
+    const base = normalizeLayout(saved, authDashboardRegistry);
+    const initial =
+      base.items.length > 0 ? mergeNewEligibleWidgets(base, context, authDashboardRegistry) : base;
     setLayout(initial);
     if (JSON.stringify(saved) !== JSON.stringify(initial)) {
       homeSettings.set({ layouts: { ...settings.layouts, [orgId]: initial } });
@@ -185,6 +214,20 @@ export function HomePage() {
   const handleRemove = useCallback((instanceId: string) => {
     setDraft((current) => (current ? removeWidget(current, instanceId) : current));
   }, []);
+  const handleWidgetUpdate = useCallback(
+    (instanceId: string, update: Partial<Pick<WidgetInstance, "config" | "data">>) => {
+      const base = editing ? draft : layout;
+      if (!base) return;
+      const next = updateWidget(base, instanceId, update, authDashboardRegistry);
+      if (editing) {
+        setDraft(next);
+      } else if (orgId) {
+        setLayout(next);
+        homeSettings.set({ layouts: { ...homeSettings.get().layouts, [orgId]: next } });
+      }
+    },
+    [draft, editing, layout, orgId],
+  );
   const handleAddWidget = useCallback((widgetId: string) => {
     setDraft((current) =>
       current
@@ -279,41 +322,72 @@ export function HomePage() {
             </h2>
             <p className="mt-1 text-muted">{t("home.dashboard.choosePresetDescription")}</p>
           </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {rolePresets.map((preset) => (
-              <Surface key={preset.id} className="flex min-h-44 flex-col">
-                <div className="mb-4 flex-1">
-                  <h3 className="text-title text-m3-text">
-                    {t(preset.titleKey as Parameters<typeof t>[0])}
+          <div className="space-y-6">
+            {PRESET_GROUP_ORDER.map((group) => {
+              const presets = rolePresets.filter((preset) => preset.group === group);
+              if (presets.length === 0) return null;
+              return (
+                <section key={group} className="space-y-3">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-m3-secondary">
+                    {t(`home.dashboard.sections.${group}` as Parameters<typeof t>[0])}
                   </h3>
-                  <p className="mt-1 text-sm text-m3-secondary">
-                    {t(preset.descriptionKey as Parameters<typeof t>[0])}
-                  </p>
-                  <p className="mt-3 text-caption">
-                    {t("home.dashboard.presetWidgetCount", {
-                      count: preset.widgets.filter((id) => {
-                        const definition = authDashboardRegistry.get(id);
-                        return definition && isWidgetEligible(definition, context);
-                      }).length,
-                    })}
-                  </p>
-                </div>
-                <Button onClick={() => chooseDashboardPreset(preset.id)}>
-                  {t("home.dashboard.usePreset")}
-                </Button>
-              </Surface>
-            ))}
+                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    {presets.map((preset) => (
+                      <Surface key={preset.id} className="flex min-h-44 flex-col">
+                        <PresetPreview layout={buildAuthDashboardPreset(preset, context)} />
+                        <div className="mt-4 mb-4 flex-1">
+                          <h4 className="text-title text-m3-text">
+                            {t(preset.titleKey as Parameters<typeof t>[0])}
+                          </h4>
+                          <p className="mt-1 text-sm text-m3-secondary">
+                            {t(preset.descriptionKey as Parameters<typeof t>[0])}
+                          </p>
+                          <p className="mt-3 text-caption">
+                            {t("home.dashboard.presetWidgetCount", {
+                              count: preset.widgets.filter((id) => {
+                                const definition = authDashboardRegistry.get(id);
+                                return definition && isWidgetEligible(definition, context);
+                              }).length,
+                            })}
+                          </p>
+                        </div>
+                        <Button onClick={() => chooseDashboardPreset(preset.id)}>
+                          {t("home.dashboard.usePreset")}
+                        </Button>
+                      </Surface>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         </section>
       ) : (
         <div className="min-w-0 w-full">
-          {editing && !mobile ? (
+          {renderLayout!.items.length === 0 ? (
+            <Surface className="flex flex-col items-center gap-3 py-12 text-center">
+              <p className="text-title text-m3-text">{t("home.dashboard.emptyTitle")}</p>
+              <p className="max-w-md text-sm text-m3-secondary">
+                {t("home.dashboard.emptyDescription")}
+              </p>
+              <Button
+                onClick={() => {
+                  if (!editing) beginEditing();
+                  setGalleryOpen(true);
+                }}
+                icon={<Plus className="h-4 w-4" aria-hidden />}
+              >
+                {t("home.dashboard.addWidget")}
+              </Button>
+            </Surface>
+          ) : editing && !mobile ? (
             <GridstackAdapter
               layout={renderLayout!}
               registry={authDashboardRegistry}
               renderers={authDashboardRenderers}
               onChange={setDraft}
               onRemove={handleRemove}
+              onUpdate={handleWidgetUpdate}
               removeLabel={t("home.dashboard.remove")}
               getTitle={(definition) => t(definition.title as Parameters<typeof t>[0])}
             />
@@ -327,6 +401,7 @@ export function HomePage() {
               errorLabel={t("home.widgets.error")}
               getTitle={(definition) => t(definition.title as Parameters<typeof t>[0])}
               onRemove={handleRemove}
+              onUpdate={handleWidgetUpdate}
             />
           )}
         </div>

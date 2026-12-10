@@ -52,6 +52,15 @@ describe("database schema contract", () => {
     }
   });
 
+  it("contains the CCLI reporting settings, usage ledger, and export batches", () => {
+    for (const model of ["OrganizationReportingSettings", "SongUsageRecord", "CcliReportBatch"]) {
+      assert.match(schema, new RegExp(`model ${model}\\s*\\{`));
+    }
+    assert.match(modelBody("SongUsageRecord")!, /idempotencyKey\s+String\s+@unique/);
+    assert.match(modelBody("SongUsageRecord")!, /@@index\(\[orgId, usageCategory, occurredOn\]\)/);
+    assert.match(modelBody("CcliReportBatch")!, /@@index\(\[orgId, generatedAt\]\)/);
+  });
+
   it("keeps tenant scoped uniqueness, replication indexes, and soft deletion fields", () => {
     assert.match(schema, /@@unique\(\[orgId, path\]\)/);
     assert.match(schema, /map: "songs_replication_idx"/);
@@ -73,7 +82,7 @@ describe("database schema contract", () => {
   });
 
   it("maps every model to a unique database table", () => {
-    assert.equal(models.size, 38);
+    assert.equal(models.size, 42);
     assert.equal(mappedTables.length, models.size);
     assert.equal(new Set(mappedTables).size, mappedTables.length);
     for (const table of mappedTables) {

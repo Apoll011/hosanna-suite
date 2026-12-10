@@ -15,7 +15,6 @@ import {
   CreditCard,
   Mail,
   Moon,
-  Save,
   Smartphone,
   Users,
 } from "lucide-react";
@@ -79,8 +78,8 @@ function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-        checked ? "bg-m3-primary" : "bg-m3-border"
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full ring-1 ring-inset ring-black/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        checked ? "bg-m3-primary" : "bg-m3-secondary/60"
       }`}
     >
       <span
@@ -182,12 +181,12 @@ export function NotificationSettingsSection({
   );
   const [dirty, setDirty] = useState(false);
   const [openSections, setOpenSections] = useState<Record<SectionId, boolean>>({
-    channels: true,
+    channels: false,
     categories: false,
     quiet: false,
   });
   const [openCategories, setOpenCategories] = useState<Record<CategoryKey, boolean>>({
-    agenda: true,
+    agenda: false,
     billing: false,
     org: false,
     product: false,
@@ -337,9 +336,10 @@ export function NotificationSettingsSection({
             type="button"
             variant="primary"
             size="sm"
+            className="min-w-24"
             disabled={isLoading || isSaving || !dirty}
+            isLoading={isSaving}
             onClick={() => void handleSave()}
-            icon={isSaving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
           >
             {isSaving ? t("common.saving") : t("common.save")}
           </Button>

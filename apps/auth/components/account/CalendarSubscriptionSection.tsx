@@ -9,7 +9,6 @@ import {
 import { useI18n } from "@/lib/ui/i18n";
 import { Button, Modal, Spinner, Surface } from "@hosanna/ui";
 import {
-  Apple,
   CalendarPlus,
   Check,
   Copy,
@@ -35,6 +34,58 @@ function maskUrl(url: string): string {
   } catch {
     return "••••••••••••";
   }
+}
+
+function GoogleCalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <path
+        fill="#fff"
+        d="M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z"
+      />
+      <path fill="#4285f4" d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v3H3V6Z" />
+      <path fill="#34a853" d="M3 18a3 3 0 0 0 3 3h4v-6H3v3Z" />
+      <path fill="#fbbc05" d="M21 18a3 3 0 0 1-3 3h-4v-6h7v3Z" />
+      <path fill="#ea4335" d="M3 9h18v6H3z" />
+      <path
+        fill="#fff"
+        d="M7 12.6h2.2v1.1H8.4v2.2H7v-3.3Zm4.2-1.2h3.9v1.1h-2.6v.7h2.3v1.1h-2.3v.8h2.7v1.1h-4v-4.8Z"
+      />
+    </svg>
+  );
+}
+
+function AppleCalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="17" rx="3" fill="#fff" stroke="#111" strokeWidth="1.2" />
+      <path fill="#e63b3b" d="M3 7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3V7Z" />
+      <path fill="#111" d="M8 2.5h1.4v3H8zM14.6 2.5H16v3h-1.4z" />
+      <text
+        x="12"
+        y="17.4"
+        textAnchor="middle"
+        fontFamily="ui-sans-serif, system-ui, sans-serif"
+        fontSize="7"
+        fontWeight="700"
+        fill="#111"
+      >
+        17
+      </text>
+    </svg>
+  );
+}
+
+function OutlookCalendarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+      <rect x="9" y="4" width="12" height="16" rx="1.6" fill="#0f6cbd" />
+      <path fill="#fff" d="M10.6 6.4h8.8v1.4h-8.8zm0 3.4h8.8V11h-8.8zm0 3.4h8.8v1.2h-8.8z" />
+      <path fill="#0a5ca8" d="M9 4h3v16H4.6a1.6 1.6 0 0 1-1.6-1.6V7.6L9 4Z" />
+      <ellipse cx="7" cy="12" rx="3.2" ry="3.8" fill="#fff" />
+      <ellipse cx="7" cy="12" rx="1.8" ry="2.4" fill="#0a5ca8" />
+    </svg>
+  );
 }
 
 function ProviderCard({ title, steps, icon }: { title: string; steps: string; icon: ReactNode }) {
@@ -338,28 +389,21 @@ export function CalendarSubscriptionSection({
           <ProviderCard
             title={t("account.calendar.subscription.googleTitle")}
             steps={t("account.calendar.subscription.googleSteps")}
-            icon={<CalendarPlus className="h-4 w-4" />}
+            icon={<GoogleCalendarIcon />}
           />
           <ProviderCard
             title={t("account.calendar.subscription.appleTitle")}
             steps={t("account.calendar.subscription.appleSteps")}
-            icon={<Apple className="h-4 w-4" />}
+            icon={<AppleCalendarIcon />}
           />
           <ProviderCard
             title={t("account.calendar.subscription.outlookTitle")}
             steps={t("account.calendar.subscription.outlookSteps")}
-            icon={<CalendarPlus className="h-4 w-4" />}
+            icon={<OutlookCalendarIcon />}
           />
         </div>
 
-        <Surface variant="inset" padding="sm" className="space-y-1.5">
-          <h3 className="text-sm font-semibold text-m3-text">
-            {t("account.calendar.subscription.differenceTitle")}
-          </h3>
-          <p className="text-caption">{t("account.calendar.subscription.differenceBody")}</p>
-          <p className="text-caption">{t("account.calendar.subscription.refreshNote")}</p>
-          <p className="text-caption">{t("account.calendar.subscription.multiOrgNote")}</p>
-        </Surface>
+        <p className="text-caption">{t("account.calendar.subscription.refreshNote")}</p>
       </section>
 
       <Modal

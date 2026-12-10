@@ -150,17 +150,6 @@ const FontSizeControl: React.FC<{
           </button>
         </div>
       </div>
-      <input
-        type="range"
-        min={FONT_SIZE_MIN}
-        max={FONT_SIZE_MAX}
-        step={1}
-        value={value}
-        disabled={disabled}
-        onInput={(e) => onChange(clampFontSize(Number((e.target as HTMLInputElement).value)))}
-        aria-label={t("print.options.fontSize")}
-        className="w-full accent-(--m3-primary) cursor-pointer disabled:cursor-not-allowed"
-      />
       {value !== DEFAULT_PRINT_OPTIONS.fontSize && !disabled && (
         <button
           type="button"

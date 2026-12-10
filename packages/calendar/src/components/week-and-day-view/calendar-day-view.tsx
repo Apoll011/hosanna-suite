@@ -189,11 +189,11 @@ export function CalendarDayView({
 
   const selectedResponsibilities = currentSelectedEvent?.responsibilities ?? [];
 
-  const handleOpenCreateModal = (time?: string) => {
+  const handleOpenCreateModal = (time?: string, anchor?: HTMLElement | null) => {
     if (!canCreate) return;
     const dateStr = format(selectedDate, "yyyy-MM-dd");
     if (onRequestCreateEvent) {
-      onRequestCreateEvent({ date: dateStr, time: time ?? "10:00" });
+      onRequestCreateEvent({ date: dateStr, time: time ?? "10:00", anchor });
     } else {
       setModalInitial({ date: dateStr, time: time ?? "10:00" });
       setIsNewEventOpen(true);
@@ -346,7 +346,7 @@ export function CalendarDayView({
                     variant="outline"
                     size="sm"
                     className="gap-1 text-xs cursor-pointer h-7"
-                    onClick={() => handleOpenCreateModal()}
+                    onClick={(event) => handleOpenCreateModal(undefined, event.currentTarget)}
                   >
                     <Plus className="size-3" />
                     {t("calendar.addEvent")}
@@ -462,8 +462,11 @@ export function CalendarDayView({
                         <button
                           type="button"
                           aria-label={`Create event at ${String(hour).padStart(2, "0")}:00`}
-                          onClick={() =>
-                            handleOpenCreateModal(`${String(hour).padStart(2, "0")}:00`)
+                          onClick={(event) =>
+                            handleOpenCreateModal(
+                              `${String(hour).padStart(2, "0")}:00`,
+                              event.currentTarget,
+                            )
                           }
                           className="absolute inset-x-0 top-0 h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
                         />
@@ -473,8 +476,11 @@ export function CalendarDayView({
                         <button
                           type="button"
                           aria-label={`Create event at ${String(hour).padStart(2, "0")}:15`}
-                          onClick={() =>
-                            handleOpenCreateModal(`${String(hour).padStart(2, "0")}:15`)
+                          onClick={(event) =>
+                            handleOpenCreateModal(
+                              `${String(hour).padStart(2, "0")}:15`,
+                              event.currentTarget,
+                            )
                           }
                           className="absolute inset-x-0 top-[24px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
                         />
@@ -486,8 +492,11 @@ export function CalendarDayView({
                         <button
                           type="button"
                           aria-label={`Create event at ${String(hour).padStart(2, "0")}:30`}
-                          onClick={() =>
-                            handleOpenCreateModal(`${String(hour).padStart(2, "0")}:30`)
+                          onClick={(event) =>
+                            handleOpenCreateModal(
+                              `${String(hour).padStart(2, "0")}:30`,
+                              event.currentTarget,
+                            )
                           }
                           className="absolute inset-x-0 top-[48px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
                         />
@@ -497,8 +506,11 @@ export function CalendarDayView({
                         <button
                           type="button"
                           aria-label={`Create event at ${String(hour).padStart(2, "0")}:45`}
-                          onClick={() =>
-                            handleOpenCreateModal(`${String(hour).padStart(2, "0")}:45`)
+                          onClick={(event) =>
+                            handleOpenCreateModal(
+                              `${String(hour).padStart(2, "0")}:45`,
+                              event.currentTarget,
+                            )
                           }
                           className="absolute inset-x-0 top-[72px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
                         />
@@ -883,7 +895,6 @@ export function CalendarDayView({
         title={t("agenda.newEvent")}
         submitLabel={t("agenda.createEvent")}
         locale={locale}
-        services={services}
         onSubmit={(formVal) => {
           createEvent({
             id: `evt-${Date.now()}`,
@@ -902,7 +913,6 @@ export function CalendarDayView({
           title={t("agenda.editEvent")}
           submitLabel={t("common.save")}
           locale={locale}
-          services={services}
           onDelete={
             canDelete && deleteEvent
               ? () => {

@@ -24,9 +24,12 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
     .click();
   await page.waitForURL("**/hosanna-demo/events");
 
-  await expect(page.getByText("Sunday Service").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /home|início/i })).toBeVisible();
-  await page.getByRole("button", { name: /home|início/i }).click();
+  await expect(page.locator('[data-item-type="event"]').first()).toBeVisible();
+  const homeNav = page
+    .getByTestId("planning-sidebar")
+    .getByRole("button", { name: /home|início/i });
+  await expect(homeNav).toBeVisible();
+  await homeNav.click();
   await page.waitForURL("**/hosanna-demo/home");
   await page.goBack();
   await page.waitForURL("**/hosanna-demo/events");
@@ -41,7 +44,7 @@ test("Planning demo opens its shared seeded calendar", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
 });
 
-test("Planning Trash is available from the sidebar and shows its empty state", async ({ page }) => {
+test("Planning Trash lists the seeded soft-deleted records", async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "language", { get: () => "pt-PT" });
     Object.defineProperty(navigator, "languages", { get: () => ["pt-PT"] });
@@ -52,8 +55,10 @@ test("Planning Trash is available from the sidebar and shows its empty state", a
   await expect(page.getByRole("button", { name: "Lixo" })).toBeVisible();
   await page.getByRole("button", { name: "Lixo" }).click();
   await page.waitForURL("**/hosanna-demo/trash");
-  await expect(page.getByRole("heading", { name: "Lixeira" })).toBeVisible();
-  await expect(page.getByText("O lixo está vazio")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lixeira" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Nome" })).toBeVisible();
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await expect(page.getByText("O lixo está vazio")).toHaveCount(0);
 });
 
 test("Planning keeps collapsed sidebar state and mounted layout across page transitions", async ({

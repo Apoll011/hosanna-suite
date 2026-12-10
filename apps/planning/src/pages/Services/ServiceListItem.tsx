@@ -15,16 +15,20 @@ import {
   MapPin,
   MoreHorizontal,
   Music,
-  Users,
 } from "lucide-react";
 import React from "react";
+import {
+  EditorialAgendaDateRail,
+  EditorialAgendaProgress,
+} from "../../components/lists/EditorialAgenda";
 
 interface ServiceListItemProps {
   entry: ServiceListEntry;
   locale?: string;
   selected: boolean;
-  selectable: boolean;
-  onToggleSelect: () => void;
+  isFirst?: boolean;
+  isLast?: boolean;
+  onItemClick: (event: React.MouseEvent<HTMLDivElement>) => void;
   onOpen: () => void;
   onOpenMenu: (position: { x: number; y: number }) => void;
 }
@@ -34,11 +38,12 @@ const STATUS_META: Record<
   {
     variant: "warning" | "success" | "neutral";
     icon: React.ComponentType<{ className?: string }>;
+    dot: string;
   }
 > = {
-  draft: { variant: "warning", icon: FileText },
-  published: { variant: "success", icon: CheckCircle2 },
-  archived: { variant: "neutral", icon: Archive },
+  draft: { variant: "warning", icon: FileText, dot: "bg-m3-warning" },
+  published: { variant: "success", icon: CheckCircle2, dot: "bg-m3-success" },
+  archived: { variant: "neutral", icon: Archive, dot: "bg-m3-secondary" },
 };
 
 function formatClock(time: string, locale?: string): string {
@@ -60,8 +65,9 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
   entry,
   locale,
   selected,
-  selectable,
-  onToggleSelect,
+  isFirst = false,
+  isLast = false,
+  onItemClick,
   onOpen,
   onOpenMenu,
 }) => {
@@ -69,18 +75,11 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
   const { service } = entry;
 
   const openMenuAt = (x: number, y: number) => {
-    const menuWidth = 240;
-    const menuHeight = 300;
-    const left = Math.min(Math.max(8, x), window.innerWidth - menuWidth - 8);
-    const top = y + menuHeight > window.innerHeight - 8 ? Math.max(8, y - menuHeight - 8) : y;
-    onOpenMenu({ x: left, y: top });
+    onOpenMenu({ x, y });
   };
   const statusMeta = STATUS_META[entry.status];
   const StatusIcon = statusMeta.icon;
   const date = new Date(`${entry.dateKey}T00:00:00`);
-  const weekday = date.toLocaleDateString(locale, { weekday: "short" });
-  const day = date.toLocaleDateString(locale, { day: "numeric" });
-  const month = date.toLocaleDateString(locale, { month: "short" });
   const shortDate = date.toLocaleDateString(locale, {
     weekday: "short",
     day: "numeric",
@@ -108,6 +107,12 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
     entry.responsibilityCount > 0
       ? Math.round((entry.assignedResponsibilityCount / entry.responsibilityCount) * 100)
       : 0;
+  const assignmentsComplete =
+    entry.responsibilityCount > 0 && entry.assignedResponsibilityCount >= entry.responsibilityCount;
+  const assignmentLabel = t("servicesList.assignments", {
+    filled: entry.assignedResponsibilityCount,
+    total: entry.responsibilityCount,
+  });
 
   const handleRowKeyDown = (keyEvent: React.KeyboardEvent<HTMLDivElement>) => {
     if (keyEvent.target !== keyEvent.currentTarget) return;
@@ -120,47 +125,36 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
   return (
     <li
       data-item-type="service"
+      data-item-id={service.id}
       data-service-id={service.id}
       onContextMenu={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         openMenuAt(event.clientX, event.clientY);
       }}
-      className={`group flex gap-2.5 px-3 py-3.5 transition-colors sm:gap-3 sm:px-4 ${
-        selected ? "bg-m3-primary/5" : "hover:bg-m3-hover/40"
-      }`}
+      className={`group relative flex gap-2 px-1 py-3 transition-colors sm:gap-3 sm:px-2 ${
+        isFirst ? "rounded-t-lg" : ""
+      } ${isLast ? "rounded-b-lg" : ""} ${selected ? "bg-m3-primary/5" : "hover:bg-m3-hover/40"}`}
     >
-      {selectable ? (
-        <label className="flex min-h-10 min-w-8 shrink-0 cursor-pointer items-center justify-center self-start">
-          <input
-            type="checkbox"
-            checked={selected}
-            onChange={onToggleSelect}
-            aria-label={t("servicesList.selectService", { name: service.name })}
-            className="h-4 w-4 cursor-pointer accent-m3-primary"
-          />
-        </label>
-      ) : null}
-
       <div
         role="button"
         tabIndex={0}
-        onClick={onOpen}
+        onClick={onItemClick}
         onKeyDown={handleRowKeyDown}
         aria-label={t("servicesList.openServiceNamed", { name: service.name })}
-        className="flex min-w-0 flex-1 cursor-pointer gap-2.5 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary sm:gap-3"
+        className="flex min-w-0 flex-1 cursor-pointer gap-0 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
       >
-        <div
-          className="hidden w-18 shrink-0 flex-col items-center self-start border-r border-m3-border/50 pt-0.5 pr-2.5 sm:flex"
-          aria-hidden="true"
-        >
-          <span className="text-caption uppercase">{weekday}</span>
-          <span className="text-title leading-none tabular-nums">{day}</span>
-          <span className="text-caption">{month}</span>
-        </div>
+        <EditorialAgendaDateRail
+          dateKey={entry.dateKey}
+          locale={locale}
+          dotClassName={statusMeta.dot}
+          isFirst={isFirst}
+          isLast={isLast}
+        />
 
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="min-w-0 max-w-full truncate text-left text-sm font-semibold text-m3-text">
+        <div className="min-w-0 flex-1 pl-3 sm:pl-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-0 max-w-full truncate text-sm font-semibold text-m3-text transition-colors group-hover:text-m3-primary">
               {service.name}
             </span>
             <Badge variant={statusMeta.variant} className="shrink-0 gap-1">
@@ -184,13 +178,13 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
               </span>
             ) : null}
             {entry.eventType ? (
-              <span className="truncate">{entry.eventType}</span>
+              <span className="max-w-48 truncate">{entry.eventType}</span>
             ) : (
               <span>{t("servicesList.noEvent")}</span>
             )}
           </div>
 
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-m3-secondary">
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-m3-secondary">
             {entry.elementCount > 0 ? (
               <>
                 <span className="inline-flex items-center gap-1">
@@ -212,34 +206,11 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
             )}
 
             {entry.responsibilityCount > 0 ? (
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span
-                  className={
-                    entry.assignedResponsibilityCount < entry.responsibilityCount
-                      ? "text-m3-warning"
-                      : "text-m3-success"
-                  }
-                >
-                  {entry.assignedResponsibilityCount < entry.responsibilityCount
-                    ? t("servicesList.assignments", {
-                        filled: entry.assignedResponsibilityCount,
-                        total: entry.responsibilityCount,
-                      })
-                    : t("servicesList.assignmentsComplete")}
-                </span>
-                <span
-                  className="hidden h-1 w-14 overflow-hidden rounded-full bg-m3-hover sm:block"
-                  aria-hidden="true"
-                >
-                  <span
-                    className={`block h-full rounded-full ${
-                      assignmentPercent === 100 ? "bg-m3-success" : "bg-m3-warning"
-                    }`}
-                    style={{ width: `${assignmentPercent}%` }}
-                  />
-                </span>
-              </span>
+              <EditorialAgendaProgress
+                label={assignmentLabel}
+                percent={assignmentPercent}
+                complete={assignmentsComplete}
+              />
             ) : null}
 
             {updated ? (
@@ -257,10 +228,7 @@ export const ServiceListItem: React.FC<ServiceListItemProps> = ({
           onClick={(event) => {
             event.stopPropagation();
             const rect = event.currentTarget.getBoundingClientRect();
-            const below = rect.bottom + 6;
-            const above = rect.top - 306;
-            const y = below + 300 > window.innerHeight - 8 ? Math.max(8, above) : below;
-            openMenuAt(rect.right - 240, y);
+            openMenuAt(rect.right, rect.bottom + 6);
           }}
           aria-label={t("servicesList.moreActions", { name: service.name })}
           aria-haspopup="menu"

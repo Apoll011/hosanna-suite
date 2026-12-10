@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Badge, Button, EmptyState, PageHeader, Spinner, useCan, useCanAny } from "@hosanna/ui";
+import { Badge, Button, EmptyState, Spinner, useCan, useCanAny } from "@hosanna/ui";
 import { Calendar, CalendarClock, RotateCcw, ShieldAlert, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useAppNavigate } from "../hooks/useAppNavigate";
@@ -62,7 +62,6 @@ export function TrashPage() {
   if (isError) {
     return (
       <div className="flex w-full flex-1 flex-col p-4 sm:p-8">
-        <PageHeader title={t("common.trash")} />
         <EmptyState
           icon={<ShieldAlert className="h-12 w-12 text-m3-primary opacity-40" />}
           title={t("trashPage.errorTitle")}
@@ -77,7 +76,6 @@ export function TrashPage() {
   if (items.length === 0) {
     return (
       <div className="flex w-full flex-1 flex-col p-4 sm:p-8">
-        <PageHeader title={t("common.trash")} />
         <EmptyState
           icon={<Trash2 className="h-12 w-12 text-m3-primary opacity-40" />}
           title={t("trashPage.emptyTitle")}
@@ -89,7 +87,6 @@ export function TrashPage() {
 
   return (
     <div className="flex-1 overflow-y-auto p-6">
-      <PageHeader title={t("common.trash")} description={t("trashPage.emptyDesc")} />
       <div className="overflow-x-auto rounded-xl border border-m3-border/40 bg-m3-card shadow-sm">
         <table className="w-full border-collapse text-left">
           <thead>

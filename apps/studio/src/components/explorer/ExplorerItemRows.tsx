@@ -2,10 +2,12 @@
 import { Button } from "@hosanna/ui";
 import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
+import type { SongSearchMatch } from "@hosanna/workspace-data/search";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusic, MoreVertical } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
+import { SearchMatchHint } from "./SearchMatchHint";
 import { SelectionCheckbox } from "./SelectionCheckbox";
 import { SongScoreVisualizer } from "./SongScoreVisualizer";
 
@@ -201,6 +203,7 @@ export interface SongTableRowProps {
   showSongScore?: boolean;
   /** Which layout to use for the score visualizer */
   songScoreLayout?: SongScoreLayout;
+  searchMatch?: SongSearchMatch;
   onClick: (e: React.MouseEvent) => void;
   onOpen: () => void;
   onToggleSelect: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -220,6 +223,7 @@ export const SongTableRow: React.FC<SongTableRowProps> = React.memo(
     density = "comfortable",
     showSongScore = false,
     songScoreLayout = "ring",
+    searchMatch,
     onClick,
     onOpen,
     onToggleSelect,
@@ -279,6 +283,7 @@ export const SongTableRow: React.FC<SongTableRowProps> = React.memo(
             />
             <span className="truncate font-medium">{song.title}</span>
           </button>
+          {isSearchingOrFiltering && <SearchMatchHint match={searchMatch} />}
         </td>
         <td className={`${cellPadding} text-m3-secondary opacity-70`}>{t("explorer.cifra")}</td>
         {isSearchingOrFiltering && getFolderPathString && (

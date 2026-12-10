@@ -6,7 +6,11 @@ import { useMemo } from "react";
 import type { ComponentType } from "react";
 import type { DashboardLayout, WidgetDefinition, WidgetInstance } from "../../core/types.js";
 import type { WidgetRegistry } from "../../core/registry.js";
-import type { WidgetRendererProps, WidgetRenderers } from "../../react/Dashboard.js";
+import type {
+  WidgetRendererProps,
+  WidgetRendererUpdate,
+  WidgetRenderers,
+} from "../../react/Dashboard.js";
 
 function CloseIcon() {
   return (
@@ -33,6 +37,7 @@ export function GridstackAdapter({
   renderers,
   onChange,
   onRemove,
+  onUpdate,
   removeLabel = "Remove",
   getTitle,
 }: {
@@ -41,6 +46,7 @@ export function GridstackAdapter({
   renderers: WidgetRenderers;
   onChange: (layout: DashboardLayout) => void;
   onRemove?: (instanceId: string) => void;
+  onUpdate?: (instanceId: string, update: WidgetRendererUpdate) => void;
   removeLabel?: string;
   getTitle?: (definition: WidgetDefinition) => string;
 }) {
@@ -71,14 +77,17 @@ export function GridstackAdapter({
               </button>
             ) : null}
             <div className="pointer-events-none h-full overflow-hidden select-none">
-              <Renderer instance={instance} />
+              <Renderer
+                instance={instance}
+                onUpdate={onUpdate ? (update) => onUpdate(instance.instanceId, update) : undefined}
+              />
             </div>
           </div>
         );
       };
     }
     return output;
-  }, [renderers, registry, onRemove, removeLabel, getTitle]);
+  }, [renderers, registry, onRemove, onUpdate, removeLabel, getTitle]);
   const options: GridStackOptions = useMemo(
     () => ({
       column: 12,
@@ -151,15 +160,16 @@ export function gridstackLayout(
   );
   return {
     ...layout,
-    items: layout.items.map((item) => {
-      const saved = byId.get(item.instanceId);
-      return saved &&
-        typeof saved.x === "number" &&
-        typeof saved.y === "number" &&
-        typeof saved.w === "number" &&
-        typeof saved.h === "number"
-        ? { ...item, x: saved.x, y: saved.y, w: saved.w, h: saved.h }
-        : item;
-    }),
+    items: layout.items
+      .filter((item) => byId.has(item.instanceId))
+      .map((item) => {
+        const saved = byId.get(item.instanceId)!;
+        return typeof saved.x === "number" &&
+          typeof saved.y === "number" &&
+          typeof saved.w === "number" &&
+          typeof saved.h === "number"
+          ? { ...item, x: saved.x, y: saved.y, w: saved.w, h: saved.h }
+          : item;
+      }),
   };
 }

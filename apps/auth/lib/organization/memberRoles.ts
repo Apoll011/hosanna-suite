@@ -5,6 +5,7 @@ import {
   canAssignRole,
   isOwner,
   normalizeAssignedRoles,
+  permissionsForRole,
   serializeAssignedRoles,
   type RoleId,
   type RolePresetId,
@@ -67,6 +68,33 @@ export function availablePresets(actor: MemberRoleSource): RolePresetId[] {
   return PRESET_IDS.filter((id) =>
     presetRoles(id).every((role) => role === "org.member" || isGrantable(actor, role)),
   );
+}
+
+/**
+ * Roles whose permissions are fully covered by roles already selected. They
+ * are display-only (checked + disabled) because the higher role grants them.
+ */
+export function inheritedRoles(source: MemberRoleSource): Set<RoleId> {
+  const selected = new Set(memberRoleIds(source));
+  const inherited = new Set<RoleId>();
+  if (selected.has("owner")) {
+    for (const role of INVITE_ROLE_IDS) if (role !== "owner") inherited.add(role);
+    return inherited;
+  }
+
+  const covered = new Set<string>();
+  for (const role of selected) {
+    for (const permission of permissionsForRole(role)) covered.add(permission);
+  }
+
+  for (const role of INVITE_ROLE_IDS) {
+    if (role === "owner" || role === "org.member" || selected.has(role)) continue;
+    const permissions = permissionsForRole(role);
+    if (permissions.length > 0 && permissions.every((permission) => covered.has(permission))) {
+      inherited.add(role);
+    }
+  }
+  return inherited;
 }
 
 export function matchingPreset(source: MemberRoleSource): RolePresetId | null {

@@ -87,7 +87,7 @@ const song = parseChordPro(source)
 
 | Operation                  | Description                                                                                                                        |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `.transpose(semitones)`    | Transposes every chord, key, and bass note by the requested interval.                                                              |
+| `.transpose(semitones)`    | Transposes every chord, key, and bass note by the requested interval, spelling the result for the new key.                         |
 | `.withCapo(position)`      | Stores the capo and moves chord shapes into capo-relative notation. `0` disables it.                                               |
 | `.simplifyChords(level)`   | Simplifies chord qualities. `0` original, `1` slightly simplified, `2` beginner, `3` basic triads only.                            |
 | `.removeChords(cleanText)` | Removes chord annotations from every variant. With `true`, also joins display-only hyphenation such as `Halle---lu---jha`.         |
@@ -155,9 +155,26 @@ import { transposeChordProSource } from "@hosanna/chordpro/parser";
 
 const { content, semitones, fromKey, toKey } = transposeChordProSource(source, { toKey: "A" });
 // or: transposeChordProSource(source, 2)
+// text without a key directive: transposeChordProSource(source, { toKey: "A", fromKey: "G" })
 ```
 
 This rewrites `[chords]` and `{key:}` / `{original_key:}` while preserving lyrics, variants, comments, and unknown directives.
+
+## Enharmonic spelling
+
+Transposition and display pick enharmonic spellings from the musical key instead of a fixed sharp or flat table. Flat keys get flats, sharp keys get sharps, and borrowed chords keep their function (a flat sixth in G stays a flat sixth when the song moves to D). Key names follow the same rule: a C song moved up a semitone becomes Db, not C#. `B#`, `Cb`, `Fb`, and double accidentals are reduced to the common enharmonic (`C`, `B`, `E`) unless they are the target key's own scale spelling, such as the leading tone `E#` in F#.
+
+Slash basses that are chord tones follow the chord root's spelling, so `E/Ab` displays as `E/G#` and a transposed `Am/G` becomes `Cm/Bb` rather than `Cm/A#`.
+
+```ts
+import { normalizeChordSpelling, transposeKey, transposeChord } from "@hosanna/chordpro/parser";
+
+normalizeChordSpelling("B#", "C"); // "C"
+transposeKey("C", 3); // "Eb"
+transposeChord("Am/G", 3, { fromKey: "C", key: "Eb" }); // "Cm/Bb"
+```
+
+The AST transposition, `transposeChordProSource`, `resolveChords`, and `ChordProRenderer` all use the same rules. Renderer normalization is display-only and never rewrites the source. `normalizeChordSpelling` is exported for other renderers, including the mobile client, that need the same output.
 
 ## Capability manifest
 

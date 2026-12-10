@@ -131,6 +131,19 @@ export interface BuildPlanningAnalyticsInput {
   range: PlanningAnalyticsRange;
   now?: Date;
   organizationId?: string;
+  memberNamesById?: ReadonlyMap<string, string> | Record<string, string>;
+}
+
+function resolveMemberName(
+  memberNamesById: BuildPlanningAnalyticsInput["memberNamesById"],
+  memberId: string,
+): string {
+  if (!memberNamesById || !memberId) return "";
+  const raw =
+    typeof (memberNamesById as ReadonlyMap<string, string>).get === "function"
+      ? (memberNamesById as ReadonlyMap<string, string>).get(memberId)
+      : (memberNamesById as Record<string, string | undefined>)[memberId];
+  return typeof raw === "string" ? raw.trim() : "";
 }
 
 function monthStartKey(dateKey: string, offsetMonths: number): string {
@@ -208,6 +221,7 @@ export function buildPlanningAnalytics({
   range,
   now = new Date(),
   organizationId,
+  memberNamesById,
 }: BuildPlanningAnalyticsInput): PlanningAnalyticsSummary {
   const today = toDateKey(now);
   const nowMs = now.getTime();
@@ -319,17 +333,23 @@ export function buildPlanningAnalytics({
       categoryMap.set(responsibility.definitionId, category);
 
       for (const assignee of assignees) {
-        const name = assignee.name?.trim() || "";
-        const key = assignee.memberId || (name ? `name:${name.toLowerCase()}` : "");
+        const memberId = assignee.memberId?.trim() || "";
+        const explicitName = assignee.name?.trim() || "";
+        const resolvedName =
+          (memberId ? resolveMemberName(memberNamesById, memberId) : "") || explicitName;
+        const key = memberId || (explicitName ? `name:${explicitName.toLowerCase()}` : "");
         if (!key) continue;
         const person = personMap.get(key) ?? {
           key,
-          memberId: assignee.memberId ?? null,
-          name: name || assignee.memberId || "",
+          memberId: memberId || null,
+          name: resolvedName,
           assignments: 0,
           events: 0,
           eventIds: new Set<string>(),
         };
+        if (!person.name && resolvedName) {
+          person.name = resolvedName;
+        }
         person.assignments += 1;
         person.eventIds.add(event.id);
         personMap.set(key, person);
@@ -358,7 +378,11 @@ export function buildPlanningAnalytics({
       assignments: person.assignments,
       events: person.eventIds.size,
     }))
-    .sort((a, b) => b.assignments - a.assignments || a.name.localeCompare(b.name));
+    .sort((a, b) => {
+      if (b.assignments !== a.assignments) return b.assignments - a.assignments;
+      if (Boolean(a.name) !== Boolean(b.name)) return a.name ? -1 : 1;
+      return a.name.localeCompare(b.name) || a.key.localeCompare(b.key);
+    });
   const byType = Array.from(eventTypes.entries())
     .map(([type, count]) => ({ type, count }))
     .sort((a, b) => b.count - a.count || a.type.localeCompare(b.type));

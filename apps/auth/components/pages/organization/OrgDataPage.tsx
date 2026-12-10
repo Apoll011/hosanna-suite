@@ -16,7 +16,6 @@ import {
   Clock,
   Download,
   ExternalLink,
-  Printer,
   ShieldCheck,
   Upload,
 } from "lucide-react";
@@ -756,16 +755,7 @@ export function OrgDataPage() {
               </div>
             ) : null}
 
-            <div className="flex items-center justify-between pt-3 border-t border-m3-border">
-              <Button
-                variant="outline"
-                size="sm"
-                icon={<Printer className="w-3.5 h-3.5" />}
-                onClick={() => window.print()}
-              >
-                {t("org.dpa.printBtn")}
-              </Button>
-
+            <div className="flex items-center justify-end pt-3 border-t border-m3-border">
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={() => setDpaModalOpen(false)}>
                   {t("common.back")}

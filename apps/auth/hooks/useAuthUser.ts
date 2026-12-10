@@ -26,6 +26,18 @@ import {
   type SetStateAction,
 } from "react";
 
+function parseMetadata(value: string | null | undefined): Record<string, unknown> {
+  if (!value) return {};
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 type UseAuthUserOptions = {
   /** User from a server session — skips the cold-load spinner. */
   initialUser?: CachedAuthUser | null;
@@ -117,15 +129,16 @@ export function useAuthUser(options: UseAuthUserOptions = {}): UseAuthUserResult
         }
       }
 
-      // Prefer local personal-settings when caching so a lagging metadata
-      // round-trip cannot regress an optimistic edit made on this origin.
-      const localSettingsJson = getPersistedSettingsJson();
-      const userToCache: CachedAuthUser = localSettingsJson
-        ? { ...next, metadata: localSettingsJson }
-        : next;
-
-      // Always reconcile cross-app theme/language from server metadata.
       syncSettingsFromMetadata(rawUser?.metadata ?? next.metadata);
+
+      // Local settings win without dropping metadata keys this store does not own.
+      const localSettingsJson = getPersistedSettingsJson();
+      const serverMetadata = parseMetadata(rawUser?.metadata ?? next.metadata);
+      const localMetadata = parseMetadata(localSettingsJson);
+      const mergedMetadata = localSettingsJson
+        ? JSON.stringify({ ...serverMetadata, ...localMetadata })
+        : next.metadata;
+      const userToCache: CachedAuthUser = { ...next, metadata: mergedMetadata };
 
       writeCachedUser(userToCache);
       identify(userToCache.id, {

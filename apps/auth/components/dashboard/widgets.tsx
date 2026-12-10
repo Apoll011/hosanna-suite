@@ -10,7 +10,6 @@ export {
   LibraryHealthWidget,
   LibrarySummaryWidget,
   MostPlayedSongsWidget,
-  NextServiceWidget,
   RecentSongsWidget,
   RepertoireKeysWidget,
   RestingSongsWidget,
@@ -23,6 +22,7 @@ export {
   TrashWidget,
   UpcomingServicesWidget,
 } from "./worshipWidgets";
+export { NextServiceWidget } from "./planningWidgets";
 export {
   InvitationsWidget,
   MembersWidget,

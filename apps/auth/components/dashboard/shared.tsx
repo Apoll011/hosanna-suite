@@ -139,6 +139,7 @@ export function useOrganizationLoader<T>(
 ) {
   const { organization } = useActiveOrganization();
   const orgId = organization?.id ?? null;
+  const [reloadToken, setReloadToken] = useState(0);
   const [state, setState] = useState<{
     organizationId: string | null;
     value: T | null;
@@ -169,11 +170,19 @@ export function useOrganizationLoader<T>(
     return () => {
       active = false;
     };
-  }, [orgId, key, loader, enabled]);
+  }, [orgId, key, loader, enabled, reloadToken]);
 
-  return state.organizationId === orgId
-    ? state
-    : { organizationId: orgId, value: null, error: false, loading: enabled };
+  const reload = useCallback(() => {
+    if (orgId) invalidateOrgCache(orgId, key);
+    setReloadToken((token) => token + 1);
+  }, [orgId, key]);
+
+  const current =
+    state.organizationId === orgId
+      ? state
+      : { organizationId: orgId, value: null, error: false, loading: enabled };
+
+  return { ...current, reload };
 }
 
 export function useOrganizationData<T>(key: string, path: string, enabled = true) {
@@ -195,6 +204,7 @@ export function useOrganizationData<T>(key: string, path: string, enabled = true
       value: (matched ?? null) as T | null,
       loading: false,
       error: false,
+      reload: () => {},
     };
   }
   return live;
@@ -234,6 +244,16 @@ export function useApps() {
 export function useMusicHomeUrl(): string | null {
   const { apps } = useApps();
   return apps.find((app) => app.id === "music")?.homeUrl ?? null;
+}
+
+export function usePlanningHomeUrl(): string | null {
+  const preview = useWidgetPreview();
+  const { organization } = useActiveOrganization();
+  const { apps } = useApps();
+  const baseUrl = apps.find((app) => app.id === "planning")?.homeUrl?.replace(/\/+$/, "") ?? null;
+  const slug = preview ? preview.organization.slug : organization?.slug;
+  if (!baseUrl || !slug) return null;
+  return `${baseUrl}/${slug}`;
 }
 
 export function useHomeSettings() {
@@ -278,9 +298,15 @@ export function WidgetHeaderLink({ href, label }: { href: string; label: string 
 
 export {
   SkeletonLine,
+  WidgetActionControl,
+  WidgetDataError,
   WidgetEmptyBox,
+  WidgetEmptyState,
   WidgetErrorBox,
   WidgetHeader,
+  WidgetLoadingChart,
+  WidgetLoadingRows,
+  WidgetLoadingStats,
 } from "@hosanna/dashboard/react";
 
 export type WidgetDensity = "compact" | "standard" | "expanded";

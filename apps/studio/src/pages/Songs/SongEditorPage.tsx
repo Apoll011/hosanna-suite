@@ -6,6 +6,7 @@
 import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
+import { useStudioSettings, type EditorLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
 import { emitOnboardingEvent } from "@/src/lib/tour";
 import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
@@ -27,7 +28,7 @@ import {
   resolveChords,
   resolveVariantDefaults,
 } from "@hosanna/chordpro";
-import { Editor } from "@hosanna/chordpro/editor";
+import { Editor, type EditorDirectiveFocus } from "@hosanna/chordpro/editor";
 import { ChordProDiffEditor } from "@hosanna/chordpro/diff";
 import {
   DIFF_THEME_STYLE,
@@ -59,6 +60,7 @@ import { HelpModal } from "../../components/modals/HelpModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 import { track } from "../../lib/posthog";
+import { songRowMetadataFromContent } from "../../lib/songRowMetadata";
 import { getAutoFixForCriterion } from "../../lib/libraryHealth/autoFixes/registry";
 import {
   clearSongConflict,
@@ -69,12 +71,26 @@ import { getDatabase } from "@hosanna/workspace-data/db";
 
 type LayoutMode = "editor" | "split" | "preview";
 
-function defaultLayoutMode(canUpdate: boolean): LayoutMode {
+const METADATA_DIRECTIVE_BY_CRITERION: Partial<Record<string, string>> = {
+  title: "title",
+  artist: "artist",
+  key: "key",
+  tempo: "tempo",
+  songNumber: "song_number",
+  youtube: "youtube",
+  duration: "duration",
+};
+
+function resolveEditorLayout(canUpdate: boolean, preferred: EditorLayout): LayoutMode {
   if (!canUpdate) return "preview";
-  if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+  if (
+    preferred === "split" &&
+    typeof window !== "undefined" &&
+    window.matchMedia("(max-width: 767px)").matches
+  ) {
     return "editor";
   }
-  return "split";
+  return preferred;
 }
 
 export const SongEditorPage: React.FC = () => {
@@ -91,7 +107,7 @@ export const SongEditorPage: React.FC = () => {
   const { printSong } = usePrint();
   const { showToast } = useSync();
 
-  const [content, setContent] = useState("");
+  const [content, setContent] = useState(() => song?.content ?? "");
   // Pending AI edit for this song (lives in a global store, so it is here
   // even if the AI proposed it while the user was somewhere else).
   const aiProposal = useSongProposal(canUpdateSong ? id : null);
@@ -99,18 +115,14 @@ export const SongEditorPage: React.FC = () => {
 
   const deferredContent = useDeferredValue(content);
 
-  const [layoutMode, setLayoutMode] = useState<LayoutMode>(() => defaultLayoutMode(canUpdateSong));
-  const [layoutModeChosen, setLayoutModeChosen] = useState(false);
-  const setUserLayoutMode = useCallback((mode: LayoutMode) => {
-    setLayoutModeChosen(true);
-    setLayoutMode(mode);
-  }, []);
+  const { settings: studioPrefs } = useStudioSettings();
 
-  const [prevCanUpdate, setPrevCanUpdate] = useState(canUpdateSong);
-  if (canUpdateSong !== prevCanUpdate) {
-    setPrevCanUpdate(canUpdateSong);
-    if (!layoutModeChosen) setLayoutMode(defaultLayoutMode(canUpdateSong));
-  }
+  const [chosenLayoutMode, setChosenLayoutMode] = useState<LayoutMode | null>(null);
+  const layoutMode =
+    chosenLayoutMode ?? resolveEditorLayout(canUpdateSong, studioPrefs.defaultEditorLayout);
+  const setUserLayoutMode = useCallback((mode: LayoutMode) => {
+    setChosenLayoutMode(mode);
+  }, []);
 
   const [showEditorSettings, setShowEditorSettings] = useState(false);
   const [showPreviewSettings, setShowPreviewSettings] = useState(false);
@@ -118,10 +130,24 @@ export const SongEditorPage: React.FC = () => {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showScoreDrawer, setShowScoreDrawer] = useState(false);
+  const [initializedSongId, setInitializedSongId] = useState<string | null>(song?.id ?? null);
+  const [directiveFocus, setDirectiveFocus] = useState<EditorDirectiveFocus | null>(null);
+  const directiveFocusTokenRef = useRef(0);
   const [songConflicts, setSongConflicts] = useState<SongConflict[]>([]);
   const songConflict = songConflicts.find((conflict) => conflict.server.id === song?.id) ?? null;
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [resolvingConflict, setResolvingConflict] = useState(false);
+
+  if (song && song.id !== initializedSongId) {
+    setInitializedSongId(song.id);
+    setContent(song.content);
+    setHasUnsavedChanges(false);
+  }
+
+  const requestDirectiveFocus = useCallback((name: string) => {
+    directiveFocusTokenRef.current += 1;
+    setDirectiveFocus({ name, token: directiveFocusTokenRef.current });
+  }, []);
 
   useEffect(() => subscribeSongConflict(setSongConflicts), []);
 
@@ -131,7 +157,8 @@ export const SongEditorPage: React.FC = () => {
     resetSettings: resetEditorSettings,
   } = useEditorSettings();
 
-  const parsedSong = useMemo(() => parseChordPro(deferredContent), [deferredContent]);
+  const renderContent = deferredContent || content;
+  const parsedSong = useMemo(() => parseChordPro(renderContent), [renderContent]);
   const songScore = parsedSong.score();
   const missingCriteria = new Set(songScore.missing);
 
@@ -165,6 +192,11 @@ export const SongEditorPage: React.FC = () => {
     selectedVariant,
   );
   const { fontSize, showDiagrams } = settings;
+
+  useEffect(() => {
+    if (!song?.id) return;
+    updateSetting("showChords", studioPrefs.showChordsDefault);
+  }, [song?.id, studioPrefs.showChordsDefault, updateSetting]);
 
   const isSavingRef = useRef(false);
 
@@ -212,8 +244,6 @@ export const SongEditorPage: React.FC = () => {
     if (song.id !== currentSongIdRef.current) {
       currentSongIdRef.current = song.id;
       appliedUpdatedAtRef.current = song.updatedAt;
-      setContent(song.content);
-      setHasUnsavedChanges(false);
       return;
     }
 
@@ -236,7 +266,7 @@ export const SongEditorPage: React.FC = () => {
   if (aiProposal !== prevAiProposal) {
     setPrevAiProposal(aiProposal);
     if (aiProposal) {
-      setLayoutMode((mode) => (mode === "preview" ? "split" : mode));
+      setUserLayoutMode(layoutMode === "preview" ? "split" : layoutMode);
     }
   }
 
@@ -305,23 +335,10 @@ export const SongEditorPage: React.FC = () => {
       try {
         if (!song) return;
 
-        const parsed = parseChordPro(updatedContent);
-        const meta = parsed.metadata;
-
         const updates: Partial<Song> = {
           content: updatedContent,
+          ...songRowMetadataFromContent(updatedContent),
         };
-
-        if (meta.title) updates.title = meta.title;
-        if (meta.artist) updates.artist = meta.artist;
-
-        updates.song_number =
-          meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null;
-        if (meta.ccli && /^\d{1,10}$/.test(meta.ccli.trim())) {
-          updates.ccliSongNumber = meta.ccli.trim();
-        }
-
-        updates.tags = meta.tags;
 
         const updated = await updateSong({ id: song.id, data: updates });
         if (updated?.updatedAt) {
@@ -355,18 +372,12 @@ export const SongEditorPage: React.FC = () => {
           setHasUnsavedChanges(false);
         } else {
           const source = merged ?? songConflict.local.content;
-          const parsed = parseChordPro(source);
-          const meta = parsed.metadata;
+          const meta = songRowMetadataFromContent(source);
           const data: Partial<Song> = {
             content: source,
+            ...meta,
             title: meta.title || songConflict.local.title,
             artist: meta.artist || songConflict.local.artist,
-            song_number:
-              meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null,
-            ...(meta.ccli && /^\d{1,10}$/.test(meta.ccli.trim())
-              ? { ccliSongNumber: meta.ccli.trim() }
-              : {}),
-            tags: meta.tags,
           };
           const updated = await updateSong({ id: songConflict.server.id, data });
           if (updated?.updatedAt) appliedUpdatedAtRef.current = updated.updatedAt;
@@ -598,6 +609,7 @@ export const SongEditorPage: React.FC = () => {
               readOnly={!canUpdateSong || songConflict?.server.id === song.id}
               onSave={handleSave}
               proposal={editorProposal}
+              focusDirective={directiveFocus}
               mode="chordpro"
               language={language}
               fallback={
@@ -787,6 +799,8 @@ export const SongEditorPage: React.FC = () => {
                             onClick={() => {
                               setShowScoreDrawer(false);
                               setUserLayoutMode("editor");
+                              const directive = METADATA_DIRECTIVE_BY_CRITERION[criterion];
+                              if (directive) requestDirectiveFocus(directive);
                             }}
                           >
                             {t("songEditor.scoreEdit")}

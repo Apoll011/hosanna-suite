@@ -1,22 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Button, Input, Modal, SpringDropdown } from "@hosanna/ui";
-import {
-  Calendar,
-  Clock,
-  Clock3,
-  FileText,
-  Info,
-  Layers,
-  MapPin,
-  Minus,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Calendar, Clock, Clock3, FileText, Info, MapPin, Minus, Plus, Trash2 } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import type { EventFormValue, Service } from "../../interfaces";
+import type { EventFormValue } from "../../interfaces";
 import type { TEventColor } from "../../types";
 import { calendarT } from "../../utils/locale";
-import { ServiceLinkField, serviceTotalMinutes } from "./service-link-field";
 
 const SectionHeader: React.FC<{
   icon: React.ReactNode;
@@ -102,8 +90,6 @@ export interface EventFormModalProps {
   initial?: Partial<EventFormValue>;
   title?: string;
   submitLabel?: string;
-  services?: Service[];
-  servicesLoading?: boolean;
   usualStartTime?: string;
   defaultType?: string;
   eventTypes?: string[];
@@ -136,8 +122,6 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
   initial,
   title,
   submitLabel,
-  services = [],
-  servicesLoading = false,
   usualStartTime = "10:00",
   defaultType: configuredDefaultType,
   eventTypes: configuredEventTypes,
@@ -183,33 +167,6 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
     }
   };
 
-  const handleSelectService = (serviceId: string | null) => {
-    if (!serviceId) {
-      setForm((f) => ({ ...f, linkedServiceId: null }));
-      return;
-    }
-    const service = services.find((s) => s.id === serviceId);
-    if (!service) {
-      setForm((f) => ({ ...f, linkedServiceId: serviceId }));
-      return;
-    }
-    setForm((f) => {
-      const nextTitle = f.title.trim().length === 0 ? service.name : f.title;
-      const nextDate = service.date ? service.date.slice(0, 10) : f.date;
-      const nextDuration = service.elements?.length
-        ? serviceTotalMinutes(service)
-        : f.durationMinutes;
-      return {
-        ...f,
-        linkedServiceId: serviceId,
-        type: configuredDefaultType || f.type,
-        title: nextTitle,
-        date: nextDate,
-        durationMinutes: nextDuration,
-      };
-    });
-  };
-
   const adjustDuration = (delta: number) => {
     setForm((f) => ({
       ...f,
@@ -232,22 +189,6 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
         aria-busy={isSubmitting}
         className="space-y-7 pt-1"
       >
-        {/* Linked Service */}
-        <section className="space-y-2.5">
-          <SectionHeader
-            icon={<Layers className="w-3.5 h-3.5" />}
-            title={t("agenda.linkedService")}
-            hint={t("agenda.linkedServiceHint")}
-          />
-          <ServiceLinkField
-            services={services}
-            isLoading={servicesLoading}
-            value={form.linkedServiceId}
-            onChange={handleSelectService}
-            locale={locale}
-          />
-        </section>
-
         {/* Basic Information */}
         <section className="space-y-2.5">
           <SectionHeader

@@ -183,3 +183,71 @@ test("New planner adds an item, reorders it and toggles the library pane", async
     page.getByRole("button", { name: /esconder biblioteca|hide library/i }).last(),
   ).toHaveAttribute("aria-pressed", "true");
 });
+
+test("New planner closes the drawer after saving a newly created item and keeps context", async ({
+  page,
+}) => {
+  await openDemoService(page);
+
+  await page.getByRole("button", { name: /adicionar item|add item/i }).click();
+  await page.getByRole("menuitem", { name: /personalizado|custom/i }).click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+
+  const titleInput = inspector.getByLabel(/^(título|title)$/i);
+  await titleInput.fill("   ");
+  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
+
+  await expect(inspector).toBeVisible();
+  await expect(inspector.getByRole("alert")).toContainText(/título|title/i);
+  await expect(titleInput).toHaveValue("   ");
+
+  await titleInput.fill("Opening Prayer");
+  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
+  await expect(inspector).toBeHidden();
+
+  const firstCreatedRow = page.locator("[data-element-select]", { hasText: "Opening Prayer" });
+  await expect(firstCreatedRow).toBeVisible();
+  await expect(firstCreatedRow).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: /adicionar item|add item/i }).click();
+  await page.getByRole("menuitem", { name: /boas-vindas|bienvenida|welcome/i }).click();
+  await expect(inspector).toBeVisible();
+
+  await inspector.getByLabel(/^(título|title)$/i).fill("Warm Welcome");
+  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
+  await expect(inspector).toBeHidden();
+
+  const secondCreatedRow = page.locator("[data-element-select]", { hasText: "Warm Welcome" });
+  await expect(secondCreatedRow).toBeVisible();
+  await expect(secondCreatedRow).toHaveAttribute("aria-pressed", "true");
+});
+
+test("New planner closes the created-item drawer on tablet viewports", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await openDemoService(page);
+
+  await page.getByRole("button", { name: /adicionar item|add item/i }).click();
+  await page.getByRole("menuitem", { name: /personalizado|custom/i }).click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+
+  await inspector.getByLabel(/^(título|title)$/i).fill("Tablet service item");
+  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
+  await expect(inspector).toBeHidden();
+
+  const createdRow = page.locator("[data-element-select]", { hasText: "Tablet service item" });
+  await expect(createdRow).toBeVisible();
+  await expect(createdRow).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ).toBe(false);
+});

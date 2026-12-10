@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
 import type { ExplorerOpenBehavior, SongScoreLayout } from "@/src/lib/studioSettings";
-import { Button } from "@hosanna/ui";
+import { Button, activateOnKey } from "@hosanna/ui";
+import type { SongSearchMatch } from "@hosanna/workspace-data/search";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { FileMusicIcon, MoreVertical } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
+import { SearchMatchHint } from "./SearchMatchHint";
 import { SelectionCheckbox } from "./SelectionCheckbox";
 import { SongScoreVisualizer } from "./SongScoreVisualizer";
 
@@ -63,8 +65,11 @@ export const FolderGridCard: React.FC<FolderGridCardProps> = React.memo(
       <div
         data-item-id={folder.id}
         data-item-type="folder"
+        role="button"
+        tabIndex={0}
         draggable={Boolean(onDragStart)}
         onClick={onClick}
+        onKeyDown={activateOnKey}
         onDoubleClick={(e) => {
           e.stopPropagation();
           if (openBehavior === "double") onOpen();
@@ -179,6 +184,7 @@ export interface SongGridCardProps {
   showSongScore?: boolean;
   /** Which layout to use for the score visualizer */
   songScoreLayout?: SongScoreLayout;
+  searchMatch?: SongSearchMatch;
   onClick: (e: React.MouseEvent) => void;
   onOpen: () => void;
   onToggleSelect: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -199,6 +205,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
     density = "comfortable",
     showSongScore = false,
     songScoreLayout = "ring",
+    searchMatch,
     onClick,
     onOpen,
     onToggleSelect,
@@ -210,14 +217,16 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
     const isCompact = density === "compact";
     const scoreValue = (song as { score?: { score: number } }).score?.score;
     const hasScore = showSongScore && scoreValue !== undefined;
-    const scoreCorner = hasScore && (songScoreLayout === "ring" || songScoreLayout === "badge");
 
     return (
       <div
         data-item-id={song.id}
         data-item-type="song"
+        role="button"
+        tabIndex={0}
         draggable={Boolean(onDragStart)}
         onClick={onClick}
+        onKeyDown={activateOnKey}
         onDoubleClick={(e) => {
           e.stopPropagation();
           if (openBehavior === "double") onOpen();
@@ -276,7 +285,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
               onOpen();
             }
           }}
-          className="w-full flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          className="w-full flex-1 flex flex-col items-center text-center cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
         >
           <div
             className={`${isCompact ? "w-9 h-9 mb-2" : "w-11 h-11 mb-2.5"} rounded-md bg-m3-primary/10 border border-m3-primary/20 flex items-center justify-center text-m3-primary`}
@@ -297,27 +306,28 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
                 ? ` · ${t("explorer.songNumber", { number: song.song_number })}`
                 : ""}
             </span>
-            {scoreCorner && (
-              <span className="shrink-0">
-                <SongScoreVisualizer score={scoreValue!} layout={songScoreLayout} compact />
-              </span>
-            )}
           </div>
 
-          {hasScore && (songScoreLayout === "bar" || songScoreLayout === "dots") && (
-            <div className="w-full px-1">
-              <SongScoreVisualizer
-                score={scoreValue!}
-                layout={songScoreLayout}
-                compact={isCompact}
-              />
-            </div>
+          {isSearchingOrFiltering && searchMatch && (
+            <span className="w-full px-1 text-left">
+              <SearchMatchHint match={searchMatch} />
+            </span>
           )}
 
           {isSearchingOrFiltering && getFolderPathString && (
             <span className="text-caption text-m3-secondary bg-m3-bg px-2 py-0.5 rounded-md mt-2 truncate max-w-full border border-m3-border/50">
               {getFolderPathString(song.folderId)}
             </span>
+          )}
+
+          {hasScore && (
+            <div className="mt-auto flex w-full justify-center px-1 pt-2">
+              <SongScoreVisualizer
+                score={scoreValue!}
+                layout={songScoreLayout}
+                compact={isCompact}
+              />
+            </div>
           )}
         </button>
       </div>

@@ -4,6 +4,7 @@
  */
 
 import { Song } from "@hosanna/workspace-data/types";
+import { songRowMetadataFromContent } from "../songRowMetadata";
 import { readFileTextWithProgress } from "./readFile";
 import type { ProviderImportResult, SongImportContext, SongImportProvider } from "./types";
 
@@ -58,11 +59,14 @@ export class ChordProImportProvider implements SongImportProvider {
       const artistMatch = fileText.match(/\{artist\s*:\s*([^}]+)\}/i);
       if (artistMatch?.[1]) artist = artistMatch[1].trim();
 
+      const metadata = songRowMetadataFromContent(finalContent);
+
       songPayloads.push({
         title: cleanTitle,
         artist,
         content: finalContent,
-        tags: ["ChordPro"],
+        ccliSongNumber: metadata.ccliSongNumber,
+        tags: [...new Set(["ChordPro", ...metadata.tags])],
         ...ctx.songData,
       });
 

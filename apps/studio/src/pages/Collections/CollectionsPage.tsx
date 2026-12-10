@@ -11,6 +11,7 @@ import {
   Badge,
   EmptyState,
   MarqueeSelectionBox,
+  activateOnKey,
   useCan,
   useMarqueeSelection,
   Can,
@@ -50,7 +51,34 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 
-type CollectionSortBy = "updatedAt" | "title" | "number";
+type CollectionSortBy = "relevance" | "updatedAt" | "title" | "number";
+
+function normalizeCollectionText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function collectionRelevance(
+  collection: { name: string; description?: string | null },
+  query: string,
+): number {
+  const normalizedQuery = normalizeCollectionText(query);
+  if (!normalizedQuery) return 0;
+
+  const name = normalizeCollectionText(collection.name);
+  if (name === normalizedQuery) return 3;
+  if (name.startsWith(normalizedQuery)) return 2;
+  if (name.includes(normalizedQuery)) return 1;
+  if (
+    collection.description &&
+    normalizeCollectionText(collection.description).includes(normalizedQuery)
+  ) {
+    return 0.5;
+  }
+  return 0;
+}
 
 const MENU_ITEM =
   "w-full flex items-center gap-2.5 px-3 py-2 min-h-10 rounded-md text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer";
@@ -149,6 +177,15 @@ export const CollectionsPage: React.FC = () => {
     }
 
     result.sort((a, b) => {
+      if (sortBy === "relevance") {
+        if (!searchQuery.trim()) {
+          const cmp =
+            (b.songCount ?? b.songIds?.length ?? 0) - (a.songCount ?? a.songIds?.length ?? 0);
+          return cmp || a.name.localeCompare(b.name);
+        }
+        const cmp = collectionRelevance(b, searchQuery) - collectionRelevance(a, searchQuery);
+        return cmp || a.name.localeCompare(b.name);
+      }
       if (sortBy === "title") {
         const cmp = a.name.localeCompare(b.name);
         return order === "asc" ? cmp : -cmp;
@@ -641,7 +678,10 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
   return (
     <div
       data-item-id={collection.id}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={activateOnKey}
       onDoubleClick={(e) => {
         e.stopPropagation();
         if (openBehavior === "double") onOpen("collections");
@@ -773,7 +813,10 @@ const CollectionRow: React.FC<CollectionItemProps> = ({
   return (
     <div
       data-item-id={collection.id}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={activateOnKey}
       onDoubleClick={(e) => {
         e.stopPropagation();
         if (openBehavior === "double") onOpen("collections");

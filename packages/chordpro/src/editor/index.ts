@@ -3,6 +3,7 @@ export {
   Editor,
   default as default,
   preloadEditor,
+  type EditorDirectiveFocus,
   type EditorProps,
   type EditorProposal,
   type EditorSettings,

@@ -213,9 +213,22 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({
   }, [apps, demoMode]);
 
   const gridEmpty = liveApps.length === 0 && !hasComingSoon;
+  const logoUrls = useMemo(
+    () => [
+      ...new Set(
+        apps.map((app) => app.logoUrl?.trim()).filter((url): url is string => Boolean(url)),
+      ),
+    ],
+    [apps],
+  );
 
   return (
     <div ref={rootRef} className={cn("relative", className)}>
+      <div aria-hidden="true" className="pointer-events-none absolute h-0 w-0 overflow-hidden">
+        {logoUrls.map((url) => (
+          <img key={url} src={url} alt="" loading="eager" decoding="async" />
+        ))}
+      </div>
       <button
         type="button"
         data-testid="app-switcher-trigger"

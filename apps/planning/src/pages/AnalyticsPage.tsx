@@ -3,13 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { getPersonalSettings, writeThemeCookie } from "@hosanna/auth";
+import { isDemoMode } from "@hosanna/demo";
+import { warmHosannaAppOrigin } from "@hosanna/logos-ai";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
 import { Spinner, Tabs, useCanAny } from "@hosanna/ui";
 import { useAgenda, useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import { BarChart3, ListMusic, Users } from "lucide-react";
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { AnalyticsRangeFilter } from "@/src/components/analytics/AnalyticsFilters";
 import { AnalyticsOverviewTab } from "@/src/components/analytics/AnalyticsOverviewTab";
@@ -23,6 +26,7 @@ import {
   type PlanningAnalyticsRangeId,
 } from "@/src/utils/planningAnalytics";
 import { PLANNING_ANALYTICS_PERMISSIONS } from "@/src/utils/planningAnalyticsAccess";
+import { buildStudioSongUrl, resolveStudioOrigin } from "@/src/utils/studioLinks";
 
 type AnalyticsTab = "overview" | "participation" | "setlist";
 
@@ -59,6 +63,15 @@ export const AnalyticsPage: React.FC = () => {
   const services = useMemo(() => servicesQuery.data ?? [], [servicesQuery.data]);
   const songs = useMemo(() => songsQuery.data?.songs ?? [], [songsQuery.data]);
 
+  const memberNamesById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of organization?.members ?? []) {
+      const name = member.user?.name?.trim() || member.user?.email?.trim() || "";
+      if (member.id && name) map.set(member.id, name);
+    }
+    return map;
+  }, [organization?.members]);
+
   const summary = useMemo(
     () =>
       buildPlanningAnalytics({
@@ -67,8 +80,9 @@ export const AnalyticsPage: React.FC = () => {
         range,
         now,
         organizationId: organization?.id,
+        memberNamesById,
       }),
-    [events, now, organization?.id, range, services],
+    [events, memberNamesById, now, organization?.id, range, services],
   );
 
   const categoriesById = useMemo(
@@ -79,6 +93,16 @@ export const AnalyticsPage: React.FC = () => {
   const slugPrefix = organization?.slug ? `/${organization.slug}` : "";
   const openService = (id: string) => navigate(`${slugPrefix}/services/${id}`);
   const openEvent = (id: string) => navigate(`${slugPrefix}/events/${id}`);
+  const demoMode = isDemoMode();
+  const studioOrigin = useMemo(() => resolveStudioOrigin(), []);
+  const getSongHref = useCallback(
+    (songId: string) => buildStudioSongUrl(songId, organization?.slug, studioOrigin, { demoMode }),
+    [demoMode, organization?.slug, studioOrigin],
+  );
+  const prepareSongOpen = useCallback(() => {
+    warmHosannaAppOrigin(studioOrigin);
+    writeThemeCookie(getPersonalSettings().theme);
+  }, [studioOrigin]);
 
   const updateParams = (patch: Record<string, string | null>) => {
     setSearchParams(
@@ -92,18 +116,6 @@ export const AnalyticsPage: React.FC = () => {
       },
       { replace: true },
     );
-  };
-
-  const formatPeriod = () => {
-    const formatter = new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-    return t("analytics.period", {
-      start: formatter.format(new Date(`${range.start}T00:00:00`)),
-      end: formatter.format(new Date(`${range.end}T00:00:00`)),
-    });
   };
 
   if (permissionsLoading) {
@@ -143,13 +155,16 @@ export const AnalyticsPage: React.FC = () => {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col bg-m3-bg">
-      <div className="shrink-0 border-b border-m3-border/60 px-4 pb-2 pt-3 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <h1 className="text-title text-m3-text">{t("analytics.title")}</h1>
-            <p className="mt-1 max-w-2xl text-caption">{t("analytics.desc")}</p>
-            <p className="mt-1 text-caption text-m3-secondary">{formatPeriod()}</p>
-          </div>
+      <div className="shrink-0 border-b border-m3-border/60 px-4 pb-2 pt-2 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Tabs
+            aria-label={t("analytics.title")}
+            items={tabItems}
+            value={activeTab}
+            onChange={(value) => updateParams({ tab: value === "overview" ? null : value })}
+            className="min-w-0 max-w-full"
+          />
+
           <AnalyticsRangeFilter
             value={rangeId}
             onChange={(value) => updateParams({ range: value })}
@@ -157,14 +172,6 @@ export const AnalyticsPage: React.FC = () => {
             t={t}
           />
         </div>
-
-        <Tabs
-          aria-label={t("analytics.title")}
-          items={tabItems}
-          value={activeTab}
-          onChange={(value) => updateParams({ tab: value === "overview" ? null : value })}
-          className="mt-3"
-        />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 pb-12 sm:px-6 lg:px-8">
@@ -195,7 +202,8 @@ export const AnalyticsPage: React.FC = () => {
             services={services}
             range={range}
             locale={locale}
-            onOpenService={openService}
+            getSongHref={getSongHref}
+            onPrepareSong={prepareSongOpen}
           />
         )}
       </div>

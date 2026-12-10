@@ -3,6 +3,7 @@
 import { parseRoles } from "@hosanna/auth";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { authClient } from "@/lib/auth/client";
+import { roleLabel } from "@/lib/organization/ui";
 import { ensureActiveOrganizationSession } from "@/lib/services/api";
 import { useI18n } from "@/lib/ui/i18n";
 import { resolveEffectivePermissions } from "@hosanna/auth";
@@ -11,6 +12,7 @@ import { Badge } from "@hosanna/ui";
 import {
   Building2,
   CalendarRange,
+  Check,
   ChevronRight,
   CreditCard,
   HardDrive,
@@ -25,15 +27,17 @@ import {
   getOrgCache,
   getListRowLimit,
   getWidgetDensity,
+  invalidateOrgCache,
   setOrgCache,
-  SkeletonLine,
   useOrganizationData,
   useOrganizationLoader,
   useWidgetPreview,
-  WidgetEmptyBox,
-  WidgetErrorBox,
+  WidgetDataError,
+  WidgetEmptyState,
   WidgetHeader,
   WidgetHeaderLink,
+  WidgetLoadingRows,
+  WidgetLoadingStats,
   type FolderRow,
   type SongsResponse,
 } from "./shared";
@@ -58,6 +62,7 @@ export function SubscriptionWidget({ instance }: WidgetRendererProps) {
   const preview = useWidgetPreview();
   const { organization } = useActiveOrganization();
   const density = getWidgetDensity(instance);
+  const [reloadToken, setReloadToken] = useState(0);
   const [state, setState] = useState<{
     organizationId: string | null;
     value: SubscriptionWidgetState | null;
@@ -107,7 +112,12 @@ export function SubscriptionWidget({ instance }: WidgetRendererProps) {
     return () => {
       active = false;
     };
-  }, [organization?.id, preview]);
+  }, [organization?.id, preview, reloadToken]);
+
+  const reload = useCallback(() => {
+    if (organization?.id) invalidateOrgCache(organization.id, "subscription-details");
+    setReloadToken((token) => token + 1);
+  }, [organization?.id]);
 
   const currentState = preview
     ? {
@@ -176,7 +186,7 @@ export function SubscriptionWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.subscription.title")}
         action={
@@ -188,13 +198,13 @@ export function SubscriptionWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-3">
-          <SkeletonLine className="h-5 w-32" />
-          <SkeletonLine className="h-4 w-44" />
-          <SkeletonLine className="h-8 w-28 rounded-md" />
-        </div>
+        <WidgetLoadingRows count={2} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={reload}
+        />
       ) : value?.entitled ? (
         <div className="space-y-3">
           <div className="surface-inset flex items-center justify-between gap-3 px-3 py-2.5">
@@ -234,21 +244,22 @@ export function SubscriptionWidget({ instance }: WidgetRendererProps) {
           </Link>
         </div>
       ) : (
-        <WidgetEmptyBox
-          icon={<CreditCard className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<CreditCard className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.subscription.inactive")}
           description={t("home.widgets.subscription.inactiveHint")}
           action={
             <Link
               href="/account/organization/billing"
-              className="inline-flex items-center gap-1.5 rounded-md bg-m3-primary px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-m3-primary-dark"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-m3-primary px-3 py-1.5 text-xs font-semibold text-m3-on-primary shadow-sm transition-colors hover:bg-m3-primary-dark"
             >
               {t("home.widgets.subscription.manage")}
             </Link>
           }
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -265,7 +276,13 @@ export function OrganizationOverviewWidget({ instance }: WidgetRendererProps) {
 
   if (!organization) {
     return (
-      <WidgetEmptyBox icon={<Building2 className="h-5 w-5" />} title={t("home.widgets.error")} />
+      <div className="flex h-full min-h-0 flex-col">
+        <WidgetEmptyState
+          icon={<Building2 className="h-4 w-4" />}
+          size="sm"
+          title={t("home.widgets.error")}
+        />
+      </div>
     );
   }
 
@@ -402,7 +419,7 @@ export function TeamsWidget({ instance }: WidgetRendererProps) {
   const teams = (value?.teams ?? []).slice(0, rowLimit);
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.teams.title")}
         action={
@@ -413,21 +430,22 @@ export function TeamsWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2.5">
-          {[0, 1, 2].map((item) => (
-            <SkeletonLine key={item} className="h-10 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingRows count={3} avatar />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={live.reload}
+        />
       ) : teams.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<Users className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Users className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.teams.empty")}
           description={t("home.widgets.teams.emptyHint")}
         />
       ) : (
-        <ul className="divide-y divide-m3-border/60">
+        <ul className="min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto overscroll-contain">
           {teams.map((team) => (
             <li key={team.id} className="flex items-center justify-between gap-2.5 py-1.5">
               <div className="min-w-0 flex-1">
@@ -461,7 +479,7 @@ export function TeamsWidget({ instance }: WidgetRendererProps) {
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -541,7 +559,7 @@ export function MembersWidget({ instance }: WidgetRendererProps) {
         <div className="flex flex-wrap gap-1.5">
           {roleCounts.slice(0, roleLimit).map(([role, count]) => (
             <Badge key={role} variant="neutral" size="sm" className="tabular-nums">
-              {role} · {count}
+              {roleLabel(role, t)} · {count}
             </Badge>
           ))}
         </div>
@@ -633,7 +651,7 @@ export function InvitationsWidget({ instance }: WidgetRendererProps) {
   }
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.invitations.title")}
         action={
@@ -644,33 +662,37 @@ export function InvitationsWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="space-y-2">
-          <SkeletonLine className="h-9 w-full rounded-md" />
-          <SkeletonLine className="h-9 w-full rounded-md" />
-        </div>
+        <WidgetLoadingRows count={2} />
       ) : error ? (
-        <WidgetErrorBox message={t("home.widgets.error")} />
+        <WidgetDataError
+          message={t("home.widgets.error")}
+          retryLabel={t("home.dashboard.retry")}
+          onRetry={live.reload}
+        />
       ) : invites.length === 0 ? (
-        <WidgetEmptyBox
-          icon={<Mail className="h-5 w-5" />}
+        <WidgetEmptyState
+          icon={<Mail className="h-4 w-4" />}
+          badgeIcon={<Check className="h-3.5 w-3.5" />}
+          tone="success"
+          size={instance.h <= 2 ? "sm" : "md"}
           title={t("home.widgets.invitations.empty")}
           description={t("home.widgets.invitations.emptyHint")}
         />
       ) : (
-        <ul className="divide-y divide-m3-border/60">
+        <ul className="min-h-0 flex-1 divide-y divide-m3-border/60 overflow-y-auto overscroll-contain">
           {invites.slice(0, rowLimit).map((inv) => (
             <li key={inv.id} className="flex items-center justify-between gap-2 py-1.5">
               <span className="truncate text-sm text-m3-text">{inv.email}</span>
               {inv.role ? (
                 <Badge variant="neutral" size="sm">
-                  {inv.role}
+                  {roleLabel(inv.role, t)}
                 </Badge>
               ) : null}
             </li>
           ))}
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
@@ -754,7 +776,7 @@ export function WorkspaceUsageWidget({ instance }: WidgetRendererProps) {
   const gridCols = instance.w <= 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3";
 
   return (
-    <>
+    <div className="flex h-full min-h-0 flex-col">
       <WidgetHeader
         title={t("home.widgets.workspaceUsage.title")}
         action={
@@ -767,13 +789,13 @@ export function WorkspaceUsageWidget({ instance }: WidgetRendererProps) {
         }
       />
       {loading ? (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((item) => (
-            <SkeletonLine key={item} className="h-14 w-full rounded-md" />
-          ))}
-        </div>
+        <WidgetLoadingStats count={6} columns={instance.w <= 2 ? 2 : 3} />
       ) : visibleItems.length === 0 ? (
-        <WidgetEmptyBox icon={<HardDrive className="h-5 w-5" />} title={t("home.widgets.error")} />
+        <WidgetEmptyState
+          icon={<HardDrive className="h-4 w-4" />}
+          size={instance.h <= 2 ? "sm" : "md"}
+          title={t("home.widgets.error")}
+        />
       ) : (
         <div className={`grid gap-2 ${density === "compact" ? "grid-cols-3" : gridCols}`}>
           {visibleItems.map((item) => (
@@ -784,6 +806,6 @@ export function WorkspaceUsageWidget({ instance }: WidgetRendererProps) {
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

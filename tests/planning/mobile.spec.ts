@@ -76,6 +76,34 @@ test("Service planner switches between order and library on phone", async ({ pag
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("Service planner closes the created-item drawer on phone and returns to order", async ({
+  page,
+}) => {
+  await openDemoService(page);
+
+  await page.getByRole("button", { name: /adicionar item|add item/i }).click();
+  await page.getByRole("menuitem", { name: /personalizado|custom/i }).click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+
+  await inspector.getByLabel(/^(título|title)$/i).fill("Mobile service item");
+  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
+  await expect(inspector).toBeHidden();
+
+  const createdRow = page.locator("[data-element-select]", { hasText: "Mobile service item" });
+  await expect(createdRow).toBeVisible();
+  await expect(createdRow).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: /adicionar item|add item/i })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
 test("Leader mode keeps the order available and focuses the current item", async ({ page }) => {
   await openDemoService(page);
 
@@ -108,6 +136,79 @@ test("Leader mode keeps the order available and focuses the current item", async
 
   await page.getByRole("button", { name: /exit leader mode|sair do modo de líder/i }).click();
   await expect(page).not.toHaveURL(/leader=1/);
+});
+
+test("Leader mode remains exitable and shows an empty state when a service has no items", async ({
+  page,
+}) => {
+  await page.goto("/demo");
+  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+
+  await page.getByRole("button", { name: /^(create|criar)$/i }).click();
+  await page
+    .getByRole("menu", { name: /create new|criar novo/i })
+    .getByRole("menuitem", { name: /new service plan|novo plano de culto/i })
+    .click();
+
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel(/service title|título do culto/i).fill("Empty Leader Service");
+  await dialog.getByRole("button", { name: /save|guardar|salvar/i }).click();
+  await page.waitForURL(/\/hosanna-demo\/services\/[^/]+$/);
+
+  await page
+    .getByRole("button", { name: /enter leader view|entrar (en|no) modo de líder/i })
+    .click();
+  await expect(page).toHaveURL(/leader=1/);
+
+  const emptyHeading = page.getByRole("heading", {
+    name: /this service has no items yet|este culto ainda não tem momentos|este culto aún no tiene momentos/i,
+  });
+  await expect(emptyHeading).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(
+      page.getByRole("button", {
+        name: /exit leader mode|sair do modo de líder|salir del modo de líder/i,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: /back to service plan|voltar ao plano do culto|volver al plan del culto/i,
+      }),
+    ).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(false);
+  }
+
+  await page.getByRole("button", { name: /team notes|notas da equipa|notas del equipo/i }).click();
+  await expect(
+    page.getByRole("button", { name: /whole service|todo o culto|todo el servicio/i }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /close notes|fechar notas|cerrar notas/i }).click();
+
+  await page
+    .getByRole("button", {
+      name: /back to service plan|voltar ao plano do culto|volver al plan del culto/i,
+    })
+    .click();
+  await expect(page).not.toHaveURL(/leader=1/);
+  await expect(page.getByRole("heading", { name: /ordem do culto|service order/i })).toBeVisible();
+
+  await page
+    .getByRole("button", { name: /enter leader view|entrar (en|no) modo de líder/i })
+    .click();
+  await expect(page).toHaveURL(/leader=1/);
+  await page
+    .getByRole("button", {
+      name: /exit leader mode|sair do modo de líder|salir del modo de líder/i,
+    })
+    .click();
+  await expect(page).not.toHaveURL(/leader=1/);
+  await expect(page.getByRole("heading", { name: /ordem do culto|service order/i })).toBeVisible();
 });
 
 test("Leader order rail collapses on desktop", async ({ page }) => {

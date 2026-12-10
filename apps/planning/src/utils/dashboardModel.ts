@@ -58,18 +58,4 @@ export function buildPlanningDashboardPreset(preset: PlanningDashboardPreset): D
   return { version: 1, items, hidden: [], seen: planningDashboardRegistry.list().map((w) => w.id) };
 }
 
-export function readTodoItems(data: Record<string, unknown> | undefined): TodoItem[] {
-  const items = data?.items;
-  if (!Array.isArray(items)) return [];
-  return items.filter(
-    (item): item is TodoItem =>
-      typeof item === "object" &&
-      item !== null &&
-      !Array.isArray(item) &&
-      typeof (item as Record<string, unknown>).id === "string" &&
-      typeof (item as Record<string, unknown>).title === "string" &&
-      typeof (item as Record<string, unknown>).done === "boolean",
-  );
-}
-
-export type TodoItem = { id: string; title: string; done: boolean };
+export { readTodoItems, type TodoItem } from "@hosanna/dashboard/react";

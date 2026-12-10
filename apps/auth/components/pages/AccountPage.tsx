@@ -314,20 +314,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
 
   return (
     <AccountCenter toast={toast}>
-      <PageHeader
-        title={t("account.title")}
-        description={t("account.subtitle")}
-        actions={
-          <button
-            type="button"
-            onClick={() => void logout()}
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-m3-secondary hover:text-m3-text transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>{t("account.signOut")}</span>
-          </button>
-        }
-      />
+      <PageHeader title={t("account.title")} description={t("account.subtitle")} />
 
       <Tabs
         aria-label={t("account.tabs.ariaLabel")}
@@ -370,7 +357,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
             <Surface>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="flex items-center gap-4">
-                  <div className="relative">
+                  <div className="group/avatar relative">
                     <div className="w-16 h-16 rounded-full bg-linear-to-tr from-sky-600 to-cyan-500 flex items-center justify-center font-semibold text-white text-xl overflow-hidden shadow-sm">
                       {user.image ? (
                         <img src={user.image} alt="" className="w-full h-full object-cover" />
@@ -394,6 +381,17 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
                     >
                       <Camera className="w-3.5 h-3.5" />
                     </button>
+                    {user.image ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveAvatar()}
+                        aria-label={t("settings.account.profile.removeAvatar")}
+                        title={t("settings.account.profile.removeAvatar")}
+                        className="absolute -top-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border border-m3-border bg-m3-card text-m3-danger opacity-0 shadow-sm transition-opacity hover:bg-m3-danger hover:text-white focus-visible:opacity-100 group-hover/avatar:opacity-100 [@media(hover:none)]:opacity-100 cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    ) : null}
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-title text-m3-text truncate">
@@ -402,16 +400,14 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
                     <p className="text-caption mt-0.5 truncate">{user.email}</p>
                   </div>
                 </div>
-                {user.image ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleRemoveAvatar()}
-                    className="text-xs font-semibold text-m3-danger hover:opacity-80 flex items-center gap-1 self-start sm:self-center cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    {t("settings.account.profile.removeAvatar")}
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  onClick={() => void logout()}
+                  className="inline-flex items-center gap-1.5 self-start sm:self-center text-xs sm:text-sm font-semibold text-m3-secondary hover:text-m3-text transition-colors cursor-pointer"
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span>{t("account.signOut")}</span>
+                </button>
               </div>
             </Surface>
 
@@ -668,7 +664,12 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
             <AssignmentAcceptanceSetting
               user={user}
               onSaved={(metadata) => {
-                setUser((previous) => (previous ? { ...previous, metadata } : previous));
+                setUser((previous) => {
+                  if (!previous) return previous;
+                  const next = { ...previous, metadata };
+                  writeCachedUser(toCachedUser(next));
+                  return next;
+                });
                 showToast(t("account.assignmentPreference.saved"), "success");
               }}
               onError={(message) => showToast(message, "error")}

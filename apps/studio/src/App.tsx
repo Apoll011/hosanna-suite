@@ -39,10 +39,18 @@ function PageviewTracker() {
 
 export default function App() {
   useEffect(() => {
-    const id = setTimeout(() => {
-      void preloadEditor();
-    }, 3000);
-    return () => clearTimeout(id);
+    const ric = (
+      window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+        cancelIdleCallback?: (id: number) => void;
+      }
+    ).requestIdleCallback;
+    if (typeof ric === "function") {
+      const id = ric(() => void preloadEditor(), { timeout: 1500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(() => void preloadEditor(), 1500);
+    return () => window.clearTimeout(id);
   }, []);
 
   // Single idle warm for auth origin (TLS only — see authAccountHandoff).

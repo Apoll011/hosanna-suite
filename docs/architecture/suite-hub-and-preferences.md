@@ -46,7 +46,7 @@ Product copy for the grid / switcher lives in `@hosanna/i18n` under `suite.*`.
 
 Auth registers widgets separately from their renderers in apps/auth/components/dashboard/. Widget ownership is the suite app ID (auth or music), while the dashboard itself belongs to Auth. Registry entries for unimplemented or coming-soon apps stay unavailable until the suite catalog marks the owner live. The reusable `WidgetGallery` in `@hosanna/dashboard/react` provides the searchable, previewable widget picker to Auth and Planning; each host supplies its translations, eligible widgets, renderers, and preview context.
 
-On first use, Auth presents three curated dashboard starting layouts for the member's highest organization role (owner, admin, or member). Choosing one stores the resulting organization-scoped layout in the same home settings scope as later edits. An empty saved layout reopens this choice; existing non-empty layouts load unchanged and remain customizable.
+On first use, Auth presents three curated dashboard starting layouts for the member's highest organization role (owner, admin, or member), grouped by organization, planning, personal, and worship views. Each choice renders a scaled layout preview. Choosing one stores the resulting organization-scoped layout in the same home settings scope as later edits. Existing layouts load and remain customizable, including a deliberately empty saved layout, which shows an empty-state prompt instead of reopening the preset chooser. Auth and Planning both render the shared `TodoWidget` from `@hosanna/dashboard/react`.
 
 Layouts and favorites are stored in the registered apps.home personal-settings scope. Layouts are keyed by organization ID, normalized when loaded, and saved only when customization is committed. Layouts use a versioned 12-column desktop grid; mobile renders one column in stored vertical/horizontal order and uses keyboard controls instead of drag editing.
 
@@ -194,8 +194,12 @@ export const planningSettings = createAppSettingsAccessor(myScope);
 [`apps/studio/src/lib/studioSettings.ts`](../../apps/studio/src/lib/studioSettings.ts) registers `id: "studio"` with:
 
 - Explorer: `viewMode`, `explorerDensity`, `explorerOpenBehavior`, `showSongScore`, `songScoreLayout`
+- Library defaults: `defaultSortBy`, `defaultSortOrder`, `libraryPageSize`
+- Editor: `defaultEditorLayout`, `editorTheme`, `editorFontSize`, `editorWordWrap`, `editorLineNumbers`
 - Chrome: `showFolderTree`, `showChordsDefault`, `sidebarCollapsed`
 - Tours: `productTourCompleted`, `productTourDismissedAt`, `interactiveOnboardingCompleted`
+
+Types, defaults, and read-time normalization live in `studioSettingsSchema.ts`; `studioSettings.ts` owns registration, migration, and the React binding. Legacy `chordpro-editor-settings` localStorage is lifted into the scope once.
 
 React: `useStudioSettings()` (also re-exported from `hooks/usePersonalSettings` for convenience).  
 Core theme/language: keep using `usePersonalSettings()` / Auth `ThemeProvider` + `I18nProvider`.
@@ -216,6 +220,14 @@ Example stored blob after Studio has run:
       "showFolderTree": true,
       "showChordsDefault": true,
       "sidebarCollapsed": false,
+      "defaultSortBy": "relevance",
+      "defaultSortOrder": "asc",
+      "libraryPageSize": 50,
+      "defaultEditorLayout": "split",
+      "editorTheme": "textmate",
+      "editorFontSize": 14,
+      "editorWordWrap": true,
+      "editorLineNumbers": true,
       "productTourCompleted": true,
       "productTourDismissedAt": null,
       "interactiveOnboardingCompleted": false

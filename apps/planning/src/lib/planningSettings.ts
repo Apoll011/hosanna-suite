@@ -12,6 +12,7 @@ export type CalendarView = TCalendarView;
 
 export type PlanningSettings = {
   sidebarCollapsed: boolean;
+  showEventsInSidebar: boolean;
   calendarView: CalendarView;
   weekStartsOn: number;
   autoCreateEventOnServiceCreate: boolean;
@@ -21,6 +22,7 @@ export type PlanningSettings = {
 
 export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
   sidebarCollapsed: false,
+  showEventsInSidebar: true,
   calendarView: "month",
   weekStartsOn: 1,
   autoCreateEventOnServiceCreate: false,

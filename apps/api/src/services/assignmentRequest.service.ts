@@ -303,7 +303,7 @@ export class AssignmentRequestService {
     if (assigneeIndex < 0) throw AppError.forbidden();
     const assignee = object(assignees[assigneeIndex]);
     const current = readResponseStatus(assignee.responseStatus);
-    if (current !== "pending") return { eventId, responsibilityId, responseStatus: current };
+    if (current === responseStatus) return { eventId, responsibilityId, responseStatus: current };
     assignees[assigneeIndex] = {
       ...assignee,
       responseStatus,
