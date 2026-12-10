@@ -949,8 +949,8 @@ export const es: typeof pt = {
       emptyRecent: "Ninguna canción usada en las últimas dos semanas.",
       emptyOverdue: "Ninguna canción sin uso durante 28+ días.",
       emptyNever: "Todas las canciones ya aparecieron en un culto.",
-      openService: "Abrir el culto donde {name} se usó por última vez",
-      drillDownHint: "Selecciona una canción para abrir el culto donde se usó por última vez.",
+      openSong: "Abrir {name} en Hosanna Music",
+      drillDownHint: "Selecciona una canción para abrirla en Hosanna Music.",
       sort: {
         frequency: "Frecuencia",
         lastPlayed: "Último uso",

@@ -11,6 +11,7 @@ import {
   type AnalyticsServiceInput,
 } from "../src/utils/planningAnalytics";
 import { canViewPlanningAnalytics } from "../src/utils/planningAnalyticsAccess";
+import { buildStudioSongUrl, resolveStudioOrigin } from "../src/utils/studioLinks";
 
 const now = new Date("2026-06-15T12:00:00");
 
@@ -265,4 +266,84 @@ test("planning analytics access follows service or agenda access", () => {
   assert.equal(canViewPlanningAnalytics("owner"), true);
   assert.equal(canViewPlanningAnalytics("org.member-viewer"), false);
   assert.equal(canViewPlanningAnalytics("music.contributor"), false);
+});
+
+test("participation resolves member names and hides raw IDs when members are missing", () => {
+  const events: AnalyticsEventInput[] = [
+    event({
+      id: "event-1",
+      date: "2026-05-03",
+      title: "Sunday",
+      responsibilities: [
+        {
+          definitionId: "leader",
+          assignees: [{ memberId: "member-1" }, { memberId: "member-deleted-1" }],
+        },
+        {
+          definitionId: "sound",
+          assignees: [{ memberId: "member-2" }, { memberId: "member-deleted-2" }],
+        },
+      ],
+    }),
+    event({
+      id: "event-2",
+      date: "2026-05-10",
+      title: "Midweek",
+      responsibilities: [
+        {
+          definitionId: "leader",
+          assignees: [{ memberId: "member-1" }, { name: "Guest Vocal" }],
+        },
+      ],
+    }),
+  ];
+
+  const summary = buildPlanningAnalytics({
+    services: [],
+    events,
+    range: resolvePlanningAnalyticsRange("last90", now),
+    now,
+    memberNamesById: new Map([
+      ["member-1", "Maria Santos"],
+      ["member-2", "  "],
+    ]),
+  });
+
+  assert.deepEqual(summary.participation.byPerson, [
+    { key: "member-1", memberId: "member-1", name: "Maria Santos", assignments: 2, events: 2 },
+    { key: "name:guest vocal", memberId: null, name: "Guest Vocal", assignments: 1, events: 1 },
+    { key: "member-2", memberId: "member-2", name: "", assignments: 1, events: 1 },
+    { key: "member-deleted-1", memberId: "member-deleted-1", name: "", assignments: 1, events: 1 },
+    { key: "member-deleted-2", memberId: "member-deleted-2", name: "", assignments: 1, events: 1 },
+  ]);
+});
+
+test("studio song links target the canonical Studio song route across hosts", () => {
+  assert.equal(
+    resolveStudioOrigin({ currentHost: "planning.hosanna.live" }),
+    "https://studio.hosanna.live",
+  );
+  assert.equal(
+    resolveStudioOrigin({ currentHost: "dev.planning.hosanna.live" }),
+    "https://dev.studio.hosanna.live",
+  );
+  assert.equal(resolveStudioOrigin({ currentHost: "localhost" }), "http://localhost:5173");
+  assert.equal(resolveStudioOrigin({ currentHost: "127.0.0.1" }), "http://127.0.0.1:5173");
+
+  assert.equal(
+    buildStudioSongUrl("demo-song-1", "hosanna-demo", "https://studio.hosanna.live"),
+    "https://studio.hosanna.live/hosanna-demo/songs/demo-song-1",
+  );
+  assert.equal(
+    buildStudioSongUrl("song/abc", "my org", "http://localhost:5173/"),
+    "http://localhost:5173/my%20org/songs/song%2Fabc",
+  );
+  assert.equal(
+    buildStudioSongUrl("song-1", null, "https://studio.hosanna.live"),
+    "https://studio.hosanna.live/songs/song-1",
+  );
+  assert.equal(
+    buildStudioSongUrl("demo-song-1", "hosanna-demo", "http://127.0.0.1:5173", { demoMode: true }),
+    "http://127.0.0.1:5173/demo?keep=1&redirect=%2Fhosanna-demo%2Fsongs%2Fdemo-song-1",
+  );
 });

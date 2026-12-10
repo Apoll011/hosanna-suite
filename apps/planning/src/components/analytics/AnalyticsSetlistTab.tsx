@@ -7,7 +7,6 @@ import { Input, Surface } from "@hosanna/ui";
 import type { Service, Song } from "@hosanna/workspace-data/types";
 import {
   CalendarClock,
-  ChevronRight,
   Clock3,
   ExternalLink,
   ListMusic,
@@ -50,7 +49,8 @@ export interface AnalyticsSetlistTabProps {
   services: readonly Service[];
   range: PlanningAnalyticsRange;
   locale: string;
-  onOpenService: (id: string) => void;
+  getSongHref: (songId: string) => string;
+  onPrepareSong?: () => void;
 }
 
 export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
@@ -58,7 +58,8 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
   services,
   range,
   locale,
-  onOpenService,
+  getSongHref,
+  onPrepareSong,
 }) => {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
@@ -188,7 +189,8 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
           empty={t("analytics.setlist.emptyPlays")}
           formatLastPlayed={formatLastPlayed}
           formatPlays={formatPlays}
-          onOpenService={onOpenService}
+          getSongHref={getSongHref}
+          onPrepareSong={onPrepareSong}
         />
         <InsightSection
           title={t("analytics.setlist.sections.recent")}
@@ -199,7 +201,8 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
           empty={t("analytics.setlist.emptyRecent")}
           formatLastPlayed={formatLastPlayed}
           formatPlays={formatPlays}
-          onOpenService={onOpenService}
+          getSongHref={getSongHref}
+          onPrepareSong={onPrepareSong}
         />
         <InsightSection
           title={t("analytics.setlist.sections.overdue")}
@@ -210,7 +213,8 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
           empty={t("analytics.setlist.emptyOverdue")}
           formatLastPlayed={formatLastPlayed}
           formatPlays={formatPlays}
-          onOpenService={onOpenService}
+          getSongHref={getSongHref}
+          onPrepareSong={onPrepareSong}
         />
         <InsightSection
           title={
@@ -229,7 +233,8 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
           empty={t("analytics.setlist.emptyNever")}
           formatLastPlayed={formatLastPlayed}
           formatPlays={formatPlays}
-          onOpenService={onOpenService}
+          getSongHref={getSongHref}
+          onPrepareSong={onPrepareSong}
         />
       </div>
 
@@ -279,10 +284,16 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
               {t("analytics.setlist.noMatch")}
             </p>
           ) : (
-            filteredSongs.map((song) => {
-              const canOpenService = Boolean(song.lastServiceId);
-              const content = (
-                <>
+            filteredSongs.map((song) => (
+              <div key={song.songId} className="px-2 py-1 sm:px-3">
+                <a
+                  href={getSongHref(song.songId)}
+                  onPointerEnter={onPrepareSong}
+                  onFocus={onPrepareSong}
+                  onClick={onPrepareSong}
+                  aria-label={t("analytics.setlist.openSong", { name: song.title })}
+                  className="group flex w-full items-center gap-3 rounded-md px-3 py-3 text-left transition-colors hover:bg-m3-sidebar/80"
+                >
                   <div className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-m3-text">
                       {song.title}
@@ -309,31 +320,13 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
                     </span>
                   </div>
                   <FrequencyBar count={song.playCount} max={maxPlays || 1} />
-                  {canOpenService ? (
-                    <ExternalLink className="h-4 w-4 shrink-0 text-m3-secondary/50 group-hover:text-m3-primary" />
-                  ) : (
-                    <span className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  )}
-                </>
-              );
-
-              return (
-                <div key={song.songId} className="px-2 py-1 sm:px-3">
-                  {canOpenService ? (
-                    <button
-                      type="button"
-                      onClick={() => onOpenService(song.lastServiceId as string)}
-                      aria-label={t("analytics.setlist.openService", { name: song.title })}
-                      className="group flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-3 text-left transition-colors hover:bg-m3-sidebar/80"
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div className="flex w-full items-center gap-3 px-3 py-3">{content}</div>
-                  )}
-                </div>
-              );
-            })
+                  <ExternalLink
+                    className="h-4 w-4 shrink-0 text-m3-secondary/50 group-hover:text-m3-primary"
+                    aria-hidden="true"
+                  />
+                </a>
+              </div>
+            ))
           )}
         </div>
       </Surface>
@@ -352,7 +345,8 @@ function InsightSection({
   empty,
   formatLastPlayed,
   formatPlays,
-  onOpenService,
+  getSongHref,
+  onPrepareSong,
 }: {
   title: string;
   desc: string;
@@ -362,7 +356,8 @@ function InsightSection({
   empty: string;
   formatLastPlayed: (song: SongPlayStat) => string;
   formatPlays: (count: number) => string;
-  onOpenService: (id: string) => void;
+  getSongHref: (songId: string) => string;
+  onPrepareSong?: () => void;
 }) {
   const { t } = useI18n();
   return (
@@ -378,53 +373,41 @@ function InsightSection({
         {songs.length === 0 ? (
           <p className="px-3 py-8 text-center text-sm text-m3-secondary">{empty}</p>
         ) : (
-          songs.map((song) => {
-            const canOpenService = Boolean(song.lastServiceId);
-            const content = (
-              <>
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-m3-sidebar group-hover:bg-m3-primary/10">
-                  <Music2 className="h-4 w-4 text-m3-secondary group-hover:text-m3-primary" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-m3-text">
-                    {song.title}
-                  </span>
-                  <span className="block truncate text-xs text-m3-secondary">
-                    {song.artist || "—"}
-                    {" · "}
-                    {formatLastPlayed(song)}
-                  </span>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <FrequencyBar count={song.playCount} max={maxPlays || 1} />
-                  <span className="w-10 text-right text-xs font-semibold tabular-nums text-m3-text">
-                    {formatPlays(song.playCount)}
-                  </span>
-                  {canOpenService ? (
-                    <ChevronRight className="h-4 w-4 text-m3-secondary/50 group-hover:text-m3-primary" />
-                  ) : (
-                    <span className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </div>
-              </>
-            );
-
-            return canOpenService ? (
-              <button
-                key={song.songId}
-                type="button"
-                onClick={() => onOpenService(song.lastServiceId as string)}
-                aria-label={t("analytics.setlist.openService", { name: song.title })}
-                className="group flex w-full cursor-pointer items-center gap-3 rounded-md border border-transparent px-3 py-2.5 text-left transition-colors hover:border-m3-primary/20 hover:bg-m3-primary/5"
-              >
-                {content}
-              </button>
-            ) : (
-              <div key={song.songId} className="flex w-full items-center gap-3 px-3 py-2.5">
-                {content}
+          songs.map((song) => (
+            <a
+              key={song.songId}
+              href={getSongHref(song.songId)}
+              onPointerEnter={onPrepareSong}
+              onFocus={onPrepareSong}
+              onClick={onPrepareSong}
+              aria-label={t("analytics.setlist.openSong", { name: song.title })}
+              className="group flex w-full items-center gap-3 rounded-md border border-transparent px-3 py-2.5 text-left transition-colors hover:border-m3-primary/20 hover:bg-m3-primary/5"
+            >
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-m3-sidebar group-hover:bg-m3-primary/10">
+                <Music2 className="h-4 w-4 text-m3-secondary group-hover:text-m3-primary" />
               </div>
-            );
-          })
+              <div className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-m3-text">
+                  {song.title}
+                </span>
+                <span className="block truncate text-xs text-m3-secondary">
+                  {song.artist || "—"}
+                  {" · "}
+                  {formatLastPlayed(song)}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <FrequencyBar count={song.playCount} max={maxPlays || 1} />
+                <span className="w-10 text-right text-xs font-semibold tabular-nums text-m3-text">
+                  {formatPlays(song.playCount)}
+                </span>
+                <ExternalLink
+                  className="h-4 w-4 text-m3-secondary/50 group-hover:text-m3-primary"
+                  aria-hidden="true"
+                />
+              </div>
+            </a>
+          ))
         )}
       </div>
     </Surface>

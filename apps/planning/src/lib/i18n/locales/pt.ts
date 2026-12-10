@@ -946,8 +946,8 @@ export const pt = {
       emptyRecent: "Nenhum cântico usado nas últimas duas semanas.",
       emptyOverdue: "Nenhum cântico sem uso há 28+ dias.",
       emptyNever: "Todos os cânticos já apareceram num culto.",
-      openService: "Abrir o culto onde {name} foi usado pela última vez",
-      drillDownHint: "Seleciona um cântico para abrir o culto onde foi usado pela última vez.",
+      openSong: "Abrir {name} no Hosanna Music",
+      drillDownHint: "Seleciona um cântico para o abrir no Hosanna Music.",
       sort: {
         frequency: "Frequência",
         lastPlayed: "Última utilização",
