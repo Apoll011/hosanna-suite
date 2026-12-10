@@ -60,6 +60,7 @@ import { HelpModal } from "../../components/modals/HelpModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 import { track } from "../../lib/posthog";
+import { songRowMetadataFromContent } from "../../lib/songRowMetadata";
 import { getAutoFixForCriterion } from "../../lib/libraryHealth/autoFixes/registry";
 import {
   clearSongConflict,
@@ -311,23 +312,10 @@ export const SongEditorPage: React.FC = () => {
       try {
         if (!song) return;
 
-        const parsed = parseChordPro(updatedContent);
-        const meta = parsed.metadata;
-
         const updates: Partial<Song> = {
           content: updatedContent,
+          ...songRowMetadataFromContent(updatedContent),
         };
-
-        if (meta.title) updates.title = meta.title;
-        if (meta.artist) updates.artist = meta.artist;
-
-        updates.song_number =
-          meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null;
-        if (meta.ccli && /^\d{1,10}$/.test(meta.ccli.trim())) {
-          updates.ccliSongNumber = meta.ccli.trim();
-        }
-
-        updates.tags = meta.tags;
 
         const updated = await updateSong({ id: song.id, data: updates });
         if (updated?.updatedAt) {
@@ -361,18 +349,12 @@ export const SongEditorPage: React.FC = () => {
           setHasUnsavedChanges(false);
         } else {
           const source = merged ?? songConflict.local.content;
-          const parsed = parseChordPro(source);
-          const meta = parsed.metadata;
+          const meta = songRowMetadataFromContent(source);
           const data: Partial<Song> = {
             content: source,
+            ...meta,
             title: meta.title || songConflict.local.title,
             artist: meta.artist || songConflict.local.artist,
-            song_number:
-              meta.songNumber && Number(meta.songNumber) ? Number(meta.songNumber) : null,
-            ...(meta.ccli && /^\d{1,10}$/.test(meta.ccli.trim())
-              ? { ccliSongNumber: meta.ccli.trim() }
-              : {}),
-            tags: meta.tags,
           };
           const updated = await updateSong({ id: songConflict.server.id, data });
           if (updated?.updatedAt) appliedUpdatedAtRef.current = updated.updatedAt;
