@@ -3,6 +3,7 @@ export type WidgetRegistry = {
   definitions: readonly WidgetDefinition[];
   get: (id: string) => WidgetDefinition | undefined;
   list: () => readonly WidgetDefinition[];
+  isRetired: (id: string) => boolean;
 };
 export function createWidgetRegistry(...groups: readonly WidgetDefinition[][]): WidgetRegistry {
   const definitions = groups.flat();
@@ -10,6 +11,8 @@ export function createWidgetRegistry(...groups: readonly WidgetDefinition[][]): 
   for (const definition of definitions) {
     if (!definition.id.trim() || !definition.app.trim())
       throw new Error("Widget id and app must be non-empty");
+    if (!definition.title.trim() || !definition.description.trim())
+      throw new Error("Widget title and description must be non-empty");
     const sizes = [definition.minSize, definition.defaultSize, definition.maxSize].filter(
       (size): size is NonNullable<WidgetDefinition["maxSize"]> => size !== undefined,
     );
@@ -35,7 +38,14 @@ export function createWidgetRegistry(...groups: readonly WidgetDefinition[][]): 
     if (byId.has(definition.id)) throw new Error("Duplicate widget id: " + definition.id);
     byId.set(definition.id, definition);
   }
-  return { definitions, get: (id) => byId.get(id), list: () => definitions };
+  return { definitions, get: (id) => byId.get(id), list: () => definitions, isRetired: () => false };
+}
+export function withRetiredWidgets(
+  registry: WidgetRegistry,
+  ids: readonly string[],
+): WidgetRegistry {
+  const retired = new Set(ids);
+  return { ...registry, isRetired: (id) => retired.has(id) };
 }
 export function isWidgetEligible(
   definition: WidgetDefinition,

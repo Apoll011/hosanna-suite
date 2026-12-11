@@ -282,6 +282,10 @@ export function WidgetPreviewProvider({
           total: 124,
           songs: mockSongs,
         },
+        "songs-recent": {
+          total: 124,
+          songs: mockSongs,
+        },
         "folders-summary": [
           {
             id: "f1",

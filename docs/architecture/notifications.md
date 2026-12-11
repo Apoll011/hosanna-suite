@@ -1,6 +1,6 @@
 # Notifications (inbox · push · email)
 
-Hosanna’s notification system is a **unified multi-channel dispatcher** hosted on the **auth app** (`auth.hosanna.live`). Producers (Studio, auth UI, Flutter, Stripe hooks, agenda cron, domain events) call one API; delivery fans out through **inbox**, **push (FCM)**, and **email** according to type defaults, caller overrides, and per-user preferences.
+Hosanna’s notification system is a **unified multi-channel dispatcher** hosted on the **auth app** (`auth.hosanna.live`). Producers (Studio, Planning, auth UI, Flutter, Stripe hooks, agenda cron, domain events) call one API; delivery fans out through **inbox**, **push (FCM)**, and **email** according to type defaults, caller overrides, and per-user preferences.
 
 Package: [`packages/notifications`](../../packages/notifications) (`@hosanna/notifications`).
 

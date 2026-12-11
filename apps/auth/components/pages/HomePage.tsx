@@ -15,6 +15,7 @@ import { useI18n } from "@/lib/ui/i18n";
 import { resolveEffectivePermissions } from "@hosanna/auth";
 import {
   addWidget,
+  applyWidgetGeometry,
   buildDefaultLayout,
   isWidgetEligible,
   mergeNewEligibleWidgets,
@@ -235,6 +236,9 @@ export function HomePage() {
         : current,
     );
   }, []);
+  const handleLayoutChange = useCallback((next: DashboardLayout) => {
+    setDraft((current) => (current ? applyWidgetGeometry(current, next.items) : current));
+  }, []);
 
   const currentLayout = editing ? draft : layout;
   const renderLayout = currentLayout
@@ -385,7 +389,7 @@ export function HomePage() {
               layout={renderLayout!}
               registry={authDashboardRegistry}
               renderers={authDashboardRenderers}
-              onChange={setDraft}
+              onChange={handleLayoutChange}
               onRemove={handleRemove}
               onUpdate={handleWidgetUpdate}
               removeLabel={t("home.dashboard.remove")}

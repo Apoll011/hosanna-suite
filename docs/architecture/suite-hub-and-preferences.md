@@ -1,6 +1,6 @@
 # Suite hub and personal preferences
 
-Cross-app chrome and user preferences shared by Auth, Studio, and future suite apps. Implementation lives mainly in `@hosanna/auth`, `@hosanna/ui`, and `apps/auth`.
+Cross-app chrome and user preferences shared by Auth, Studio, Planning, and future suite apps. Implementation lives mainly in `@hosanna/auth`, `@hosanna/ui`, and `apps/auth`.
 
 ## Mental model
 
@@ -14,18 +14,20 @@ flowchart LR
   Catalog --> Registry["SUITE_APP_REGISTRY\n@hosanna/auth"]
   Account --> CorePrefs["theme + language"]
   StudioUI[Studio UI] --> StudioScope["apps.studio"]
+  PlanningUI[Planning UI] --> PlanningScope["apps.planning"]
   CorePrefs --> Store["personal-settings store"]
   StudioScope --> Store
+  PlanningScope --> Store
   Store --> LS[localStorage]
   Store --> Meta["user.metadata"]
 ```
 
-| Concern                                | Where it lives                                               | Persisted how                                              |
-| -------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
-| Suite product catalog                  | `@hosanna/auth` `SUITE_APP_REGISTRY` + `GET /api/suite/apps` | Server registry; clients SWR-cache the DTO                 |
-| Home + App Switcher + AccountMenu      | Auth chrome + `@hosanna/ui`                                  | Session-gated catalog fetch                                |
-| Theme + language                       | Core personal settings                                       | `user.metadata` + per-origin `localStorage` + theme cookie |
-| App-only prefs (e.g. Studio view mode) | Registered `apps.<id>` scopes                                | Same blob; unknown scopes always preserved                 |
+| Concern                                                    | Where it lives                                               | Persisted how                                              |
+| ---------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------- |
+| Suite product catalog                                      | `@hosanna/auth` `SUITE_APP_REGISTRY` + `GET /api/suite/apps` | Server registry; clients SWR-cache the DTO                 |
+| Home + App Switcher + AccountMenu                          | Auth chrome + `@hosanna/ui`                                  | Session-gated catalog fetch                                |
+| Theme + language                                           | Core personal settings                                       | `user.metadata` + per-origin `localStorage` + theme cookie |
+| App-only prefs (e.g. Studio view mode, Planning dashboard) | Registered `apps.<id>` scopes                                | Same blob; unknown scopes always preserved                 |
 
 ---
 
@@ -44,7 +46,7 @@ Product copy for the grid / switcher lives in `@hosanna/i18n` under `suite.*`.
 
 @hosanna/dashboard is the reusable engine. Its core export owns serializable widget definitions, registry composition, layout normalization, defaults, configuration schemas, and persistence contracts without React or Hosanna application imports. The react export renders CSS Grid view mode and widget configuration. The gridstack export is loaded only when Auth enters desktop customization; Gridstack positions outer shells and React renders widget contents.
 
-Auth registers widgets separately from their renderers in apps/auth/components/dashboard/. Widget ownership is the suite app ID (auth or music), while the dashboard itself belongs to Auth. Registry entries for unimplemented or coming-soon apps stay unavailable until the suite catalog marks the owner live. The reusable `WidgetGallery` in `@hosanna/dashboard/react` provides the searchable, previewable widget picker to Auth and Planning; each host supplies its translations, eligible widgets, renderers, and preview context.
+Auth registers widgets separately from their renderers in apps/auth/components/dashboard/. Widget ownership is the suite app ID (auth, music, or planning), while the dashboard itself is composed by each host. Registry entries for unimplemented or coming-soon apps stay unavailable until the suite catalog marks the owner live. The reusable `WidgetGallery` in `@hosanna/dashboard/react` provides the searchable, previewable widget picker to Auth and Planning; each host supplies its translations, eligible widgets, renderers, and preview context.
 
 On first use, Auth presents three curated dashboard starting layouts for the member's highest organization role (owner, admin, or member), grouped by organization, planning, personal, and worship views. Each choice renders a scaled layout preview. Choosing one stores the resulting organization-scoped layout in the same home settings scope as later edits. Existing layouts load and remain customizable, including a deliberately empty saved layout, which shows an empty-state prompt instead of reopening the preset chooser. Auth and Planning both render the shared `TodoWidget` from `@hosanna/dashboard/react`.
 
@@ -62,7 +64,7 @@ For adding consumer-owned widgets, see [Creating dashboard widgets](./dashboard-
 
 **Source of truth:** `packages/auth/src/suite/apps.ts` (`SUITE_APP_REGISTRY`, `listSuiteApps`, `getSuiteApp`, `getSuiteAppUrl`).
 
-**HTTP:** `GET /api/suite/apps` on the auth app — session-gated, CORS via `withAuthCors` so Studio (and other origins) can call it with credentials.
+**HTTP:** `GET /api/suite/apps` on the auth app — session-gated, CORS via `withAuthCors` so Studio, Planning, and other origins can call it with credentials.
 
 Each DTO includes id, status (`live` | `coming_soon`), URLs, logo (resolved via per-app `logoHost`), **accent**, and i18n keys. Clients must not hardcode the product list.
 
@@ -79,7 +81,7 @@ Shared Google-style waffle in `@hosanna/ui`:
 - Popover with greeting + app grid (same catalog as home)
 - Link back to auth **home**
 - Square cropped logos (`SuiteAppIcon` / brand marks) so mark artwork does not letterbox oddly
-- Mounted on Auth headers and Studio address-bar chrome (AI then grid); reusable by any suite web app against the same API
+- Mounted on Auth headers and on the Studio and Planning workspace chrome (AI then grid); reusable by any suite web app against the same API
 
 ---
 

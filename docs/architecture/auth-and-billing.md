@@ -4,8 +4,7 @@
 
 Shared factory: `createAuth()` in `@hosanna/auth/server`.  
 **HTTP + UI:** `apps/auth` (`auth.hosanna.live`).  
-**Session validation:** `apps/api` imports the same factory (resource server).  
-See [auth-app-migration.md](./auth-app-migration.md).
+**Session validation:** `apps/api` imports the same factory (resource server).
 
 ### Sign-in methods
 
@@ -19,7 +18,7 @@ See [auth-app-migration.md](./auth-app-migration.md).
 
 | Mechanism                                                   | Used by                           |
 | ----------------------------------------------------------- | --------------------------------- |
-| Cookie prefix `hosanna` (cross-subdomain on `hosanna.live`) | Studio (primary), Flutter         |
+| Cookie prefix `hosanna` (cross-subdomain on `hosanna.live`) | Studio, Planning, and the auth UI |
 | `Authorization: Bearer <session token>`                     | Flutter, MCP, API clients         |
 | `set-auth-token` response header                            | Flutter TokenStore / SessionStore |
 | JWE cookie cache (~15 min)                                  | Performance                       |
@@ -135,7 +134,7 @@ Auth also hosts the post-login **home** (`/home`), session-gated **suite app cat
 
 See [suite-hub-and-preferences.md](./suite-hub-and-preferences.md) for App Switcher, AccountMenu, caching, and how to `registerAppSettingsScope` for a new suite app.
 
-Account and organization deletion state, intended full-erasure workflow, and store coverage are documented in [data-erasure.md](./data-erasure.md). The official Hosanna Cloud provider list and configured regions are in [subprocessors-draft.md](../subprocessors-draft.md).
+Account and organization deletion state, intended full-erasure workflow, and store coverage are documented in [data-erasure.md](./data-erasure.md). The official Hosanna Cloud provider list and configured regions are in [subprocessors-draft.md](../legal/subprocessors-draft.md).
 
 Expected `hosanna-cloud` Global Config JSON:
 

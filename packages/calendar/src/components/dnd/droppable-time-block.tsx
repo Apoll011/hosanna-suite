@@ -61,7 +61,7 @@ export function DroppableTimeBlock({ date, hour, minute, children }: DroppableTi
   return (
     <div
       ref={canUpdate ? (drop as unknown as React.RefObject<HTMLDivElement>) : undefined}
-      className={cn("h-[24px]", canUpdate && isOver && canDrop && "bg-m3-hover/50")}
+      className={cn("relative h-1/4", canUpdate && isOver && canDrop && "bg-m3-hover/50")}
     >
       {children}
     </div>

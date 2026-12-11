@@ -1,27 +1,21 @@
-# Hosanna Studio Backend
+# Hosanna API
 
-> Part of the **hosanna-suite** monorepo (`apps/api`). Prisma lives in `@hosanna/db`. MCP docs stay in `docs/mcp/` (shipped with the build). See the [root README](../../README.md).
+> Part of the **hosanna-suite** monorepo (`apps/api`). Prisma lives in `@hosanna/db`. MCP docs stay in `docs/mcp/` and ship with the build. See the [root README](../../README.md).
 
-Production REST API for Hosanna Studio and the Flutter musician app: songs,
-folders, collections, worship services, agenda, replication sync, AI, and MCP.
-Backed by PostgreSQL (Supabase) via Prisma. Auth is **Better Auth** (cookies +
-Bearer), not legacy JWT admin tokens.
+Production REST API for Hosanna Music (Studio), Planning, and the Flutter musician app: songs, folders, collections, worship services, agenda events, availability, replication sync, AI, storage, and MCP. Backed by PostgreSQL (Supabase) via Prisma. Auth is **Better Auth** (cookies and Bearer), not legacy JWT admin tokens.
 
-This project is API-only — no frontend assets are served. Studio
-(`studio.hosanna.live`) and the Flutter app talk to this server over HTTP.
+This project is API-only. No frontend assets are served. Studio, Planning, and the Flutter app talk to this server over HTTP.
 
 ## Architecture
 
-End-to-end system docs (Studio, Flutter, marketing, sync, auth, integrations):
+End-to-end system docs:
 
-- **[Architecture docs](../../docs/architecture/README.md)** — index
-- [System overview](../../docs/architecture/system-overview.md)
-- [Mermaid diagrams](../../docs/architecture/diagram.md)
+- **[Architecture docs](../../docs/architecture/README.md)**: index
+- [System diagrams](../../docs/architecture/diagram.md)
 - [Clients](../../docs/architecture/clients.md) · [Backend internals](../../docs/architecture/backend-internals.md)
-- [Data & sync](../../docs/architecture/data-and-sync.md) · [Auth & billing](../../docs/architecture/auth-and-billing.md)
-- [External integrations](../../docs/architecture/external-integrations.md)
-- [Improvements / TODOs / bugs](../../docs/architecture/improvements.md)
-- [Deploy report (Vercel / Cloudflare)](../../docs/architecture/deploy-report.md)
+- [Data and sync](../../docs/architecture/data-and-sync.md) · [Auth and billing](../../docs/architecture/auth-and-billing.md)
+- [Availability](../../docs/architecture/availability.md) · [Service responsibilities](../../docs/architecture/service-responsibilities.md)
+- [External integrations](../../docs/architecture/external-integrations.md) · [Object storage](../../docs/architecture/storage.md)
 
 ## Stack
 
@@ -93,18 +87,17 @@ Important optional: `STUDIO_URL`, `MCP_RESOURCE_URL`, `CRON_SECRET`, `FCM_*`,
 
 For live note pings and **song annotation sync**, set `FCM_PROJECT_ID`,
 `FCM_CLIENT_EMAIL`, and `FCM_PRIVATE_KEY`, enable Firestore, and deploy
-`firestore.rules` (see
-[docs/ANNOTATIONS_FIREBASE.md](../../docs/ANNOTATIONS_FIREBASE.md)). Firebase Storage
-is not required.
+`firestore.rules`. Firebase Storage is not required. See
+[data and sync](../../docs/architecture/data-and-sync.md#annotations-and-notes-live-path).
 
 ## Scripts
 
-- `pnpm run dev` — watch mode (tsx)
-- `pnpm run build` / `pnpm start` — compile to `dist/` and run
-- `pnpm test` — unit / contract tests
-- `pnpm run prisma:migrate:dev` — create/apply a migration in development
-- `pnpm run prisma:migrate` — apply pending migrations (production)
-- `pnpm run typecheck` — `tsc --noEmit`
+- `pnpm run dev`: watch mode (tsx)
+- `pnpm run build` / `pnpm start`: compile to `dist/` and run
+- `pnpm test`: unit / contract tests
+- `pnpm run prisma:migrate:dev`: create/apply a migration in development
+- `pnpm run prisma:migrate`: apply pending migrations (production)
+- `pnpm run typecheck`: `tsc --noEmit`
 
 ## License
 

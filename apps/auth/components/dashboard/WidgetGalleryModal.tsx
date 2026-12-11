@@ -27,7 +27,10 @@ export function WidgetGalleryModal(props: WidgetGalleryModalProps) {
         all: t("home.dashboard.allSections"),
         search: t("home.dashboard.searchWidgets"),
         noResults: t("home.dashboard.noMatchingWidgets"),
+        description: t("home.dashboard.galleryDescription"),
         previewHint: t("home.dashboard.previewHint"),
+        preview: t("home.dashboard.previewLabel"),
+        close: t("home.dashboard.close"),
         add: t("home.dashboard.addWidget"),
         added: t("home.dashboard.added"),
       }}

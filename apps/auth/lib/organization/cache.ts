@@ -28,6 +28,8 @@ export type CachedOrgMember = {
 export type CachedActiveOrganization = CachedOrgSummary & {
   metadata?: unknown;
   members?: CachedOrgMember[];
+  /** Signed-in member snapshot, kept so permission gates hydrate before refresh. */
+  viewer?: CachedOrgMember;
 };
 
 const ORG_KEY = "hosanna.auth.cached_active_org";
@@ -37,15 +39,31 @@ export function readCachedActiveOrg(): CachedActiveOrganization | null {
   const parsed = readJson<CachedActiveOrganization>(ORG_KEY);
   if (!parsed || typeof parsed.id !== "string" || typeof parsed.slug !== "string") return null;
   delete parsed.members;
+  if (
+    parsed.viewer &&
+    (typeof parsed.viewer.userId !== "string" || typeof parsed.viewer.role !== "string")
+  ) {
+    delete parsed.viewer;
+  }
   return parsed;
 }
 
-export function writeCachedActiveOrg(org: CachedActiveOrganization | null): void {
+export function writeCachedActiveOrg(
+  org: CachedActiveOrganization | null,
+  viewer?: CachedOrgMember | null,
+): void {
   if (!org) {
     removeKey(ORG_KEY);
     return;
   }
-  writeJson(ORG_KEY, { ...org, members: undefined });
+  writeJson(ORG_KEY, {
+    id: org.id,
+    name: org.name,
+    slug: org.slug,
+    logo: org.logo ?? null,
+    metadata: org.metadata,
+    ...(viewer ? { viewer } : {}),
+  });
 }
 
 export function readCachedOrgList(): CachedOrgSummary[] | null {

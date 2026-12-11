@@ -25,7 +25,7 @@ A **domain** is one product surface. It is registered in three places that share
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**Hosts** (Studio, Auth, future Finance app) only declare:
+**Hosts** (Studio, Planning, Auth, future Finance app) only declare:
 
 - a **profile** (capabilities: navigate, print, …)
 - a **catalog** (how to load/patch songs, services, …)

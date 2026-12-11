@@ -56,15 +56,19 @@ describe("org-cache", () => {
       writeCachedOrgList,
     } = await import("../lib/organization/cache");
 
-    writeCachedActiveOrg({
-      id: "o1",
-      name: "Grace",
-      slug: "grace",
-      logo: null,
-      members: [{ id: "m1", userId: "u1", role: "owner" }],
-    });
+    writeCachedActiveOrg(
+      {
+        id: "o1",
+        name: "Grace",
+        slug: "grace",
+        logo: null,
+        members: [{ id: "m1", userId: "u1", role: "owner" }],
+      },
+      { id: "m1", userId: "u1", role: "owner" },
+    );
     assert.equal(readCachedActiveOrg()?.slug, "grace");
     assert.equal(readCachedActiveOrg()?.members, undefined);
+    assert.equal(readCachedActiveOrg()?.viewer?.role, "owner");
 
     writeCachedOrgList([
       { id: "o1", name: "Grace", slug: "grace" },
@@ -88,5 +92,25 @@ describe("org-cache", () => {
       JSON.stringify({ id: "o1", name: "Missing slug" }),
     );
     assert.equal(readCachedActiveOrg(), null);
+  });
+
+  it("drops malformed viewer snapshots and clears a viewer on org switch", async () => {
+    const { readCachedActiveOrg, writeCachedActiveOrg } = await import(
+      "../lib/organization/cache"
+    );
+    localStorage.setItem(
+      "hosanna.auth.cached_active_org",
+      JSON.stringify({ id: "o1", name: "Grace", slug: "grace", viewer: { userId: "u1" } }),
+    );
+    assert.equal(readCachedActiveOrg()?.viewer, undefined);
+
+    writeCachedActiveOrg(
+      { id: "o1", name: "Grace", slug: "grace", logo: null },
+      { id: "m1", userId: "u1", role: "org.member,music.editor" },
+    );
+    assert.equal(readCachedActiveOrg()?.viewer?.role, "org.member,music.editor");
+
+    writeCachedActiveOrg({ id: "o2", name: "Hope", slug: "hope", logo: null });
+    assert.equal(readCachedActiveOrg()?.viewer, undefined);
   });
 });

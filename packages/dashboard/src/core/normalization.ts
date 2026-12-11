@@ -101,6 +101,7 @@ export function normalizeLayout(value: unknown, registry: WidgetRegistry): Dashb
     )
       continue;
     if (ids.has(raw.instanceId)) continue;
+    if (registry.isRetired(raw.widget)) continue;
     const definition = registry.get(raw.widget);
     if (definition?.singleton && singletonWidgets.has(definition.id)) continue;
     ids.add(raw.instanceId);
@@ -135,8 +136,8 @@ export function normalizeLayout(value: unknown, registry: WidgetRegistry): Dashb
         ? integer(value.version, DASHBOARD_LAYOUT_VERSION)
         : DASHBOARD_LAYOUT_VERSION,
     items: placed,
-    hidden: [...new Set(stringList(value.hidden))],
-    seen: [...new Set(stringList(value.seen))],
+    hidden: [...new Set(stringList(value.hidden))].filter((id) => !registry.isRetired(id)),
+    seen: [...new Set(stringList(value.seen))].filter((id) => !registry.isRetired(id)),
   } as DashboardLayout;
 }
 export function serializeLayout(layout: DashboardLayout): string {

@@ -2,135 +2,83 @@
 
 > Part of the **hosanna-suite** monorepo (`apps/studio`). Brand assets live in `apps/studio/public`. Architecture docs: [docs/architecture](../../docs/architecture/README.md). See the [root README](../../README.md).
 
-**Hosanna Studio** is the web dashboard for [Hosanna](https://hosanna.live) — the ChordPro songbook and worship planning platform for churches.
+**Hosanna Studio** is the Music web app for [Hosanna](https://hosanna.live), the ChordPro songbook and worship platform for churches. Leaders build the church song library and plan services here. Musicians play from the [Hosanna mobile app](https://github.com/Apoll011/Hosanna) with the same library and setlists, offline on stage.
 
-Leaders plan here. Musicians play from the [Hosanna mobile app](https://github.com/Apoll011/Hosanna). Same library, same services, offline on stage.
+The suite catalog calls this product **Music**. It still serves from the Studio origin while the rename ships.
 
-Live: [studio.hosanna.live](https://studio.hosanna.live)
+Live: [studio.hosanna.live](https://studio.hosanna.live)  
+Preview (`develop`): [dev.studio.hosanna.live](https://dev.studio.hosanna.live), Worker `studio-preview`  
+Production (`main`): [studio.hosanna.live](https://studio.hosanna.live), Worker `studio`
 
-**Preview (develop):** [dev.studio.hosanna.live](https://dev.studio.hosanna.live) — Worker `studio-preview`  
-**Production (main):** [studio.hosanna.live](https://studio.hosanna.live) — Worker `studio`
+## What Studio does
 
-### Deploy (Cloudflare Workers)
+- Build the church **ChordPro song library**: create, edit, import, and export songs
+- Organize songs in **folders** and **collections** (a song can sit in several collections)
+- Plan **services**: date, title, song order, notes, announcements, and scripture cues
+- Manage **teams**, roles, and permissions so the right people can edit or only view
+- Work with the **agenda** for upcoming gatherings and responsibilities
+- Recover deleted items from **trash**
+- Run **organization** settings, onboarding, subscriptions, billing, and Logos AI
+- Search and navigate with a **command palette**
+- Install as a **PWA** and try it at `/demo` without registering
+
+Studio is a static Vite frontend. It talks to the Hosanna API for all data; the API owns persistence, sync, and business rules.
+
+## Local data and auth
+
+- `@hosanna/workspace-data` over `@hosanna/replication` stores songs, folders, collections, services, and agenda events in IndexedDB.
+- Replication runs push then pull on an interval, on `online`, and on local changes.
+- Sessions and organizations come from the auth app (`VITE_AUTH_URL`). Suite chrome (App Switcher and AccountMenu) and personal settings come from `@hosanna/ui` and `@hosanna/auth`.
+- Demo mode seeds a local-only database and keeps remote replication off.
+
+## Stack
+
+Preact, TypeScript, Vite, React Router, Tailwind CSS, Lucide, React Hook Form, Better Auth, PostHog, Ace editor, `@hosanna/chordpro`, and Atlassian pragmatic drag-and-drop.
+
+```text
+Hosanna Studio (Preact + Vite) --> Hosanna API (auth, sync, domain rules)
+```
+
+## Develop
+
+```bash
+pnpm --filter @hosanna/studio dev        # http://localhost:5173
+pnpm --filter @hosanna/studio typecheck
+pnpm --filter @hosanna/studio lint
+pnpm --filter @hosanna/studio test
+pnpm --filter @hosanna/studio build
+```
+
+Copy `apps/studio/.env.example` to `apps/studio/.env` and set:
+
+- `VITE_API_URL`, for example `http://localhost:3000/api`
+- `VITE_AUTH_URL`, for example `http://localhost:5174`
+- `VITE_TURNSTILE_SITE_KEY` for the login captcha
+- Optional PostHog keys; analytics only initialize in production unless `VITE_PUBLIC_POSTHOG_DEV=true`
+
+## Deploy
 
 ```bash
 pnpm turbo run build --filter=@hosanna/studio
-pnpm --filter @hosanna/studio deploy:preview      # → studio-preview / dev.studio.hosanna.live
-pnpm --filter @hosanna/studio deploy:production   # → studio / studio.hosanna.live
+pnpm --filter @hosanna/studio deploy:preview      # studio-preview / dev.studio.hosanna.live
+pnpm --filter @hosanna/studio deploy:production   # studio / studio.hosanna.live
 ```
 
-CI: `.github/workflows/deploy.yml` + `.github/deploy-apps.json` — develop → GitHub Environment `Preview`, main/master → `Production`.
+CI uses `.github/workflows/deploy.yml` and `.github/deploy-apps.json`: `develop` targets the GitHub `Preview` environment, `main` and `master` target `Production`.
 
-### SEO / Search Console
+## SEO
 
-- `public/sitemap.xml` → https://studio.hosanna.live/sitemap.xml (demo, signup, login)
-- `public/robots.txt` — allows those public pages; discourages crawling private `/:slug/*` workspaces
-- Also linked from the marketing site robots: https://hosanna.live/robots.txt  
-  In Google Search Console, prefer a **Domain** property for `hosanna.live` and submit **both** sitemaps (marketing + Studio).
+- `public/sitemap.xml` covers the demo, signup, and login pages.
+- `public/robots.txt` allows those public pages and discourages crawling private `/:slug/*` workspaces.
+- For Search Console, use a `hosanna.live` domain property and submit both the marketing and Studio sitemaps.
 
----
+## Related
 
-## What Studio is for
-
-Studio is the admin and planning surface of Hosanna. Use it to:
-
-- Build and maintain the church **ChordPro song library** (create, edit, import, export)
-- Organize songs in **folders** and **collections** (a song can sit in multiple collections)
-- Plan **services**: date, title, song order, team notes, announcements, scripture cues
-- Manage **teams**, roles, and permissions so the right people can edit vs. only view
-- Work with **agendas** for upcoming gatherings and responsibilities
-- Search and jump around with a **command palette**
-- Handle **organization** settings, onboarding, subscriptions/billing, and trash recovery
-
-It talks to the Hosanna API for all data. This repo is a static frontend (Vite); the API owns persistence and business rules.
-
----
-
-## Product features (shipped)
-
-| Area                | Details                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| **Library**         | ChordPro songs with structured metadata (key, capo, tempo, artist, CCLI, song number, …) |
-| **Editor**          | ChordPro editing with Hosanna’s chord tooling (`@hosanna` / hosanna-chordpro)            |
-| **Drive / folders** | Familiar folder browsing for large repertoires                                           |
-| **Collections**     | Cross-cutting groupings (unlike folders, membership is many-to-many)                     |
-| **Services**        | Drag-and-drop order, notes, and sharing with the whole worship team                      |
-| **Print**           | Print templates for **song**, **songbook**, **service**, and **agenda event**            |
-| **Teams**           | People, roles, and access control for the org                                            |
-| **Agendas**         | Scheduling and reminders around services and duties                                      |
-| **AI**              | Org AI settings, song import from photo/PDF, Studio AI assistant                         |
-| **Imports**         | ChordPro + third-party chord sources (e.g. CifraClub-style providers)                    |
-| **Library health**  | Admin insights and auto-fixes (duration, YouTube id, …)                                  |
-| **Auth**            | Better Auth — email, social sign-in, 2FA, org management                                 |
-| **Search**          | Fast find + keyboard command palette                                                     |
-| **PWA**             | Installable progressive web app                                                          |
-| **Demo**            | Try Studio without registering (`/demo`)                                                 |
-| **Analytics**       | Usage, setlist insights, library health (PostHog + in-app)                               |
-| **Backups**         | Organization library backup download                                                     |
-
-Mobile companions (separate repo): per-musician transpose/capo, metronome, auto-scroll, **song** PDF, AI chart import, offline sync.
-
----
-
-## Tech stack
-
-**Frontend:** Preact, TypeScript, Vite, React Router, Tailwind CSS, Lucide, React Hook Form
-
-**App services:** Better Auth, PostHog, [Hosanna ChordPro](https://github.com/Apoll011/hosanna-chordpro), Ace editor, TanStack Markdown, LIQE query/filter, QRCode.react, Atlassian pragmatic drag-and-drop
-
-```text
-┌─────────────────────┐
-│    Hosanna Studio   │  Preact + TypeScript + Vite
-└──────────┬──────────┘
-           │ HTTP/API
-           ▼
-┌─────────────────────┐
-│     Hosanna API     │  Auth, business logic, database
-└─────────────────────┘
-```
-
-## Project structure
-
-```text
-src/
-├── api/          # API communication
-├── components/   # Reusable UI
-├── contexts/
-├── hooks/
-├── layouts/
-├── lib/
-├── pages/        # Songs, Services, Teams, Agenda, Collections, …
-├── routes/
-├── types/
-├── App.tsx
-└── main.tsx
-```
-
-## Getting started
-
-```bash
-git clone https://github.com/Apoll011/hosanna-studio.git
-cd hosanna-studio
-npm install
-npm run dev
-```
-
-| Command                             | Description              |
-| ----------------------------------- | ------------------------ |
-| `npm run dev`                       | Vite dev server          |
-| `npm run build`                     | Production build         |
-| `npm run preview` / `npm run start` | Preview production build |
-| `npm run typecheck`                 | TypeScript               |
-| `npm run lint`                      | ESLint                   |
-| `npm run clean`                     | Remove build output      |
-
-Environment variables go in a local Vite `.env` (API URL, auth, analytics). Do not commit secrets.
-
-## Related projects
-
-- **Product site:** https://hosanna.live
-- **Mobile app:** https://github.com/Apoll011/Hosanna
-- **ChordPro tooling:** https://github.com/Apoll011/hosanna-chordpro
+- Product site: https://hosanna.live
+- Planning app: `apps/planning`
+- Account and auth: `apps/auth`
+- Mobile app: https://github.com/Apoll011/Hosanna
+- ChordPro tooling: `packages/chordpro`
 
 ## License
 

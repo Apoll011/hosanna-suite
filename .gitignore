@@ -48,7 +48,8 @@ skills-lock.json
 *.sw?
 .DS_Store
 
-*/.obsidian/*
+.freebuff/
+*/.obsidian
 .vscode
 .vercel
 .env*

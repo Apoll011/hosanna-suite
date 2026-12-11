@@ -54,7 +54,6 @@ const PRODUCTION_DEPENDENCIES: SettingsAboutDependency[] = [
     license: "MIT",
     type: "Tratamento de Erros UI",
   },
-  { name: "react-hook-form", license: "MIT", type: "Gestão de Formulários" },
   { name: "tailwindcss", license: "MIT", type: "Estilização" },
 ];
 

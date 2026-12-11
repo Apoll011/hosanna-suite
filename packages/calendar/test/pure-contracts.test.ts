@@ -2,55 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { cn } from "../src/lib/cn.js";
-import { eventSchema } from "../src/schemas.js";
 import { COLOR_MAP, ICON_MAP, getAvatarGradient, getInitials } from "../src/utils/icon-map.js";
-
-describe("calendar event validation", () => {
-  it("applies defaults while preserving optional nullable fields", () => {
-    assert.deepEqual(eventSchema.parse({ title: "Service", date: "2026-12-01" }), {
-      title: "Service",
-      date: "2026-12-01",
-      type: "Culto Dominical",
-      time: "10:00",
-      durationMinutes: 90,
-      color: "blue",
-    });
-    assert.deepEqual(
-      eventSchema.parse({
-        title: "Service",
-        date: "2026-12-01",
-        location: null,
-        notes: "",
-        color: "purple",
-      }),
-      {
-        title: "Service",
-        date: "2026-12-01",
-        type: "Culto Dominical",
-        time: "10:00",
-        durationMinutes: 90,
-        location: null,
-        notes: "",
-        color: "purple",
-      },
-    );
-  });
-
-  it("rejects blank required values, short durations, fractions, and unknown colors", () => {
-    const base = { title: "Service", date: "2026-12-01" };
-    for (const input of [
-      { ...base, title: "" },
-      { ...base, date: "" },
-      { ...base, type: "" },
-      { ...base, time: "" },
-      { ...base, durationMinutes: 14 },
-      { ...base, durationMinutes: 15.5 },
-      { ...base, color: "magenta" },
-    ]) {
-      assert.equal(eventSchema.safeParse(input).success, false, JSON.stringify(input));
-    }
-  });
-});
 
 describe("calendar responsibility icon and color maps", () => {
   it("maps each supported icon key to a component and each color to all tokens", () => {

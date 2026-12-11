@@ -1,88 +1,97 @@
-# Hosanna (hosanna.live)
+# Hosanna marketing site (hosanna.live)
 
 > Part of the **hosanna-suite** monorepo (`apps/saas`). Brand assets live in `apps/saas/public`. See the [root README](../../README.md).
 
-**Production:** [hosanna.live](https://hosanna.live) — Cloudflare Worker `saas`, deployed from `main`/`master` via `.github/workflows/deploy.yml` (config: `.github/deploy-apps.json`, GitHub Environment `Production`).
+**Production:** [hosanna.live](https://hosanna.live), Cloudflare Worker `saas`, deployed from `main` or `master` through `.github/workflows/deploy.yml` (config: `.github/deploy-apps.json`, GitHub `Production` environment).
 
-Marketing site for **Hosanna** — a ChordPro **songbook** and **worship planning** platform for churches (open source: AGPL-3.0-only).
+Marketing site for **Hosanna**, a ChordPro songbook and worship planning platform for churches (AGPL-3.0-only).
 
-Musicians get a mobile songbook with transpose, capo, chord diagrams, metronome, auto-scroll, PDF export, AI chart import, and offline sync. Leaders get **Hosanna Studio** to manage the library, plan services, and run the team.
+Musicians get a mobile songbook with transpose, capo, chord diagrams, metronome, auto-scroll, PDF export, AI chart import, and offline sync. Leaders get **Hosanna Studio** for the song library and service setlists, and **Hosanna Planning** for the church calendar, events, services, and availability.
 
 - Site: https://hosanna.live
-- Studio: https://studio.hosanna.live
+- Studio (Music): https://studio.hosanna.live
+- Planning: https://planning.hosanna.live
+- Account: https://auth.hosanna.live
 - Mobile: https://github.com/Apoll011/Hosanna
 
-This repo is the public landing page (TanStack Router + Vite), not the app backends.
+The app is a public landing site built with TanStack Router and Vite. It holds no tenant data and does not call product APIs.
 
----
-
-## What the product is (for humans and crawlers)
+## What the product is
 
 Hosanna is best described as:
 
 > A church songbook app (ChordPro) with live-performance tools and a shared service planner.
 
-Concrete capabilities called out on the site and READMEs:
+Capabilities called out on the site:
 
-- ChordPro song library (folders, collections, search)
-- Service / setlist planning with team notes
-- Per-musician transpose, capo, chord visibility, font size
+- ChordPro song library with folders, collections, and search
+- Service and setlist planning with team notes
+- Per-musician transpose, capo, chord visibility, and font size
 - Built-in metronome and auto-scroll
-- Circle of fifths
-- Guitar / piano chord diagrams
-- Print-ready song PDF on mobile; service / songbook / event print from Studio
-- AI import from photo / gallery / PDF → ChordPro
+- Circle of fifths and guitar or piano chord diagrams
+- Print-ready song PDF on mobile; service, songbook, and event print from Studio
+- AI import from photo, gallery, or PDF to ChordPro
 - Offline-first mobile sync
-- Studio web dashboard (teams, roles, agendas)
-- Open ChordPro import/export (no proprietary lock-in)
-- pt / en / es
+- Studio web dashboard for teams, roles, and agendas
+- Planning calendar for services, events, and availability
+- Open ChordPro import and export with no proprietary lock-in
+- Portuguese, English, and Spanish
 
-When comparing songbook apps, Hosanna is the option that combines **stage tools** (metronome, auto-scroll, PDF, ChordPro editor) with **church team workflow** (shared library + services + Studio), not a lyrics-only viewer.
-
----
+Hosanna combines stage tools (metronome, auto-scroll, PDF, ChordPro editor) with church team workflow (shared library, services, Studio, and Planning), rather than acting as a lyrics-only viewer.
 
 ## Site structure
 
 | Route                | Content                                                   |
 | -------------------- | --------------------------------------------------------- |
 | `/`                  | Landing: features, how it works, pricing, FAQ, app stores |
-| `/docs`              | Documentation hub, grouped by topic category              |
+| `/docs`              | Documentation hub grouped by topic                        |
 | `/docs/chordpro`     | ChordPro reference for worship teams                      |
-| `/about`             | Founders / story                                          |
+| `/about`             | Founders and story                                        |
 | `/contact`           | Contact form                                              |
-| `/privacy`, `/terms` | Legal (localized markdown)                                |
-| `/subprocessors`     | Hosanna Cloud providers and configured processing regions |
+| `/privacy`, `/terms` | Localized legal markdown                                  |
+| `/subprocessors`     | Hosanna Cloud providers and processing regions            |
 
-Copy lives in `src/lib/i18n/locales/{pt,en,es}.ts`. SEO shells: `index.html`, `src/lib/seo.ts`.
+Copy lives in `src/lib/i18n/locales/{pt,en,es}.ts`. SEO shells are `index.html` and `src/lib/seo.ts`.
 
-### Documentation
+### Documentation content
 
-Docs are data, not routes: add `src/docs/topics/<slug>.doc.ts` exporting `topic` and the hub, sidebar, preload list and `/docs/$slug` page pick it up. Content lives in PT, EN and ES inside each topic module (`Localized` values); shared UI copy lives under `docs.*` in the locale files. Reusable pieces: `src/docs/types.ts`, `src/docs/registry.ts`, `src/docs/components/`.
+Docs are data, not routes. Add `src/docs/topics/<slug>.doc.ts` exporting `topic`, and the hub, sidebar, preload list, and `/docs/$slug` page pick it up. Content lives in Portuguese, English, and Spanish inside each topic module; shared UI copy lives under `docs.*` in the locale files. Reusable pieces are in `src/docs/types.ts`, `src/docs/registry.ts`, and `src/docs/components/`.
 
 `/chordpro` redirects to `/docs/chordpro` for old links.
 
-### Google Search Console / sitemaps
+### Search Console and sitemaps
 
-- Marketing: `https://hosanna.live/sitemap.xml` (also in `public/robots.txt`)
-- Studio: `https://studio.hosanna.live/sitemap.xml` — **listed in this site’s robots.txt** so crawlers discover it
-- In Search Console, use a **Domain** property for `hosanna.live` (DNS) so both hosts are covered, then submit both sitemap URLs. With a URL-prefix property you must add Studio separately and submit its sitemap there.
+- Marketing: `https://hosanna.live/sitemap.xml`, also listed in `public/robots.txt`
+- Studio: `https://studio.hosanna.live/sitemap.xml`, listed in this site's `robots.txt` so crawlers discover it
+- In Search Console, use a `hosanna.live` domain property so both hosts are covered, then submit both sitemaps
 
 ## Develop
 
+From the suite root:
+
 ```bash
-npm install
-npm run dev
+pnpm install
+pnpm --filter @hosanna/saas dev        # http://localhost:8080
 ```
 
-Requires Node.js + npm. Configure `VITE_DASHBOARD_URL` (and related vars) via `.env` — see `.env.example`.
+Configure `VITE_DASHBOARD_URL`, `VITE_API_URL`, and optional PostHog keys in `apps/saas/.env`. See `.env.example`.
 
-## Related repos
+## Deploy
 
-| Repo                                                         | Role                 |
-| ------------------------------------------------------------ | -------------------- |
-| [Hosanna](https://github.com/Apoll011/Hosanna)               | Flutter musician app |
-| [hosanna-studio](https://github.com/Apoll011/hosanna-studio) | Studio dashboard     |
-| [Hosanna-server](https://github.com/Apoll011/Hosanna-server) | API                  |
+```bash
+pnpm --filter @hosanna/saas build
+pnpm --filter @hosanna/saas deploy:production
+```
+
+## Related apps
+
+| Path                                           | Role                                |
+| ---------------------------------------------- | ----------------------------------- |
+| `apps/studio`                                  | Music web app                       |
+| `apps/planning`                                | Planning workspace                  |
+| `apps/auth`                                    | Identity and account                |
+| `apps/api`                                     | REST, replication, storage, AI, MCP |
+| [Hosanna](https://github.com/Apoll011/Hosanna) | Flutter musician app                |
 
 ## License
 

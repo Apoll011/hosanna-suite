@@ -1,8 +1,8 @@
 # Clients
 
-## Hosanna Studio (`hosanna-suite`)
+## Hosanna Music (Studio)
 
-**What it is:** Preact + Vite PWA for worship leaders and staff. Local-first; talks to the API with cookies.
+**What it is:** Preact + Vite PWA for worship leaders and staff. Local-first; talks to the API with cookies. The suite catalog calls this product **Music**; it still serves from the Studio origin.
 
 **Key capabilities**
 
@@ -42,10 +42,12 @@ implementations. It uses `@hosanna/ui` for workspace chrome,
 `@hosanna/workspace-data` for the shared IndexedDB schema, API client, domain
 types, and replication configuration.
 
-**Initial routes:** `/:org/calendar` is the landing page, `/:org/events` is the
-agenda/events view, and `/:org/services` plus `/:org/services/:id` provide the
-service list and editor. Legacy `/:org/agenda` redirects to Events. `/demo`
-starts the shared local demo fixture and lands on the Planning Calendar.
+**Routes:** `/:org/home` is the per-user dashboard, `/:org/calendar` is the
+calendar, `/:org/events` is the agenda/events view, and `/:org/services` plus
+`/:org/services/:id` provide the service list and planner. Planning also has
+`/:org/availability`, `/:org/analytics`, `/:org/trash`, and `/:org/settings`.
+Legacy `/:org/agenda` redirects to Events. `/demo` starts the shared local demo
+fixture and lands on the Planning dashboard.
 
 Studio and Planning share the workspace schema, organization-scope rules,
 replication protocol, and API infrastructure. Browser origin isolation gives
@@ -110,7 +112,7 @@ Songs → Services → Metronome → Circle of fifths → Folders → Settings
 
 ## Marketing (`hosanna-saas`)
 
-Static Vite/React site. CTAs point at `VITE_DASHBOARD_URL` (Studio). Vercel Analytics. No product API calls. ChordPro **guide** page is narrative only.
+Static Vite/React site. CTAs point at the auth app (`VITE_DASHBOARD_URL`). Vercel Analytics. No product API calls. ChordPro **guide** page is narrative only.
 
 ## Blog (`hosanna-blog`)
 
@@ -132,11 +134,11 @@ ChordPro tools can work without org context; library/service tools need session 
 
 ## Client comparison
 
-| Concern        | Studio                    | Planning                    | Flutter                            | MCP                 |
-| -------------- | ------------------------- | --------------------------- | ---------------------------------- | ------------------- |
-| Primary UX     | Library & edit            | Calendar, events & services | Perform & read                     | Automate via AI     |
-| Local store    | IndexedDB                 | Shared Studio IndexedDB     | Drift/SQLite                       | None                |
-| Sync           | Full 5 collections        | Shared Studio replication   | songs/folders/collections/services | N/A                 |
-| Auth transport | Cookies                   | Shared Studio Better Auth   | Cookies + Bearer                   | OAuth / Bearer      |
-| ChordPro       | `@hosanna/chordpro`       | Shared service/song data    | Dart port                          | Server-side package |
-| AI             | Logos UI → `/api/ai/chat` | Logos UI → `/api/ai/chat`   | —                                  | MCP tools           |
+| Concern        | Studio                    | Planning                       | Flutter                            | MCP                 |
+| -------------- | ------------------------- | ------------------------------ | ---------------------------------- | ------------------- |
+| Primary UX     | Library & edit            | Calendar, events & services    | Perform & read                     | Automate via AI     |
+| Local store    | IndexedDB                 | Own IndexedDB on its origin    | Drift/SQLite                       | None                |
+| Sync           | Full 5 collections        | Services, agenda, song catalog | songs/folders/collections/services | N/A                 |
+| Auth transport | Cookies                   | Shared Better Auth client      | Cookies + Bearer                   | OAuth / Bearer      |
+| ChordPro       | `@hosanna/chordpro`       | Shared service/song data       | Dart port                          | Server-side package |
+| AI             | Logos UI → `/api/ai/chat` | Logos UI → `/api/ai/chat`      | —                                  | MCP tools           |

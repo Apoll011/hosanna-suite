@@ -53,9 +53,11 @@ function layout(overrides: Partial<DashboardLayout> = {}): DashboardLayout {
 }
 
 describe("widget registry validation", () => {
-  it("rejects blank widget ids and apps", () => {
+  it("rejects blank widget ids, apps, titles, and descriptions", () => {
     assert.throws(() => createWidgetRegistry([widget({ id: "   " })]), /non-empty/);
     assert.throws(() => createWidgetRegistry([widget({ app: "" })]), /non-empty/);
+    assert.throws(() => createWidgetRegistry([widget({ title: "  " })]), /non-empty/);
+    assert.throws(() => createWidgetRegistry([widget({ description: "" })]), /non-empty/);
   });
 
   it("rejects non-positive, fractional, and oversized grid units", () => {

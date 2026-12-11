@@ -1,4 +1,4 @@
-import { createWidgetRegistry } from "../core/registry.js";
+import { createWidgetRegistry, withRetiredWidgets } from "../core/registry.js";
 
 export const authDashboardWidgets = [
   {
@@ -319,19 +319,6 @@ export const authDashboardWidgets = [
     defaultSize: { w: 4, h: 3 },
     maxSize: { w: 8, h: 6 },
     requires: ["collection.access"],
-    singleton: true,
-  },
-  {
-    id: "music.collection-checklist",
-    app: "music",
-    group: "home.dashboard.sections.worship",
-    title: "home.widgets.collectionChecklist.title",
-    description: "home.widgets.collectionChecklist.description",
-    searchPatterns: ["home.widgets.collectionChecklist.keywords"],
-    icon: "list-checks",
-    minSize: { w: 2, h: 2 },
-    defaultSize: { w: 4, h: 3 },
-    maxSize: { w: 6, h: 4 },
     singleton: true,
   },
   {
@@ -675,4 +662,9 @@ export const authDashboardWidgets = [
   },
 ] as const;
 
-export const authDashboardRegistry = createWidgetRegistry([...authDashboardWidgets]);
+export const authRetiredWidgetIds = ["music.collection-checklist"] as const;
+
+export const authDashboardRegistry = withRetiredWidgets(
+  createWidgetRegistry([...authDashboardWidgets]),
+  authRetiredWidgetIds,
+);

@@ -6,7 +6,6 @@ export {
   type CalendarProviderProps,
 } from "./contexts/calendar-context";
 export { useUpdateEvent } from "./hooks/use-update-event";
-export { eventSchema, type TEventFormData } from "./schemas";
 export * from "./helpers";
 export * from "./interfaces";
 export * from "./types";
