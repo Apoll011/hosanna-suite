@@ -4,22 +4,42 @@
 import { AccountCenter } from "@/components/account/AccountCenter";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import type { TranslationKey } from "@/lib/ui/i18n";
-import { useI18n } from "@/lib/ui/i18n";
+import { useI18n, type TranslateFn } from "@/lib/ui/i18n";
+import {
+  hasInlineServiceNotes,
+  plannedServiceWarnings,
+  visibleReviewIssues,
+} from "@/lib/organization/reporting-view";
 import {
   reportingApi,
   type CcliReport,
   type ManualUsageInput,
   type PlannedService,
+  type PlannedSong,
   type ReportExport,
+  type ReportRow,
   type ReportingSettings,
   type UsageCategory,
 } from "@/lib/services/reporting-api";
-import { Button, Modal, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
+import {
+  Badge,
+  Button,
+  Modal,
+  PageHeader,
+  SegmentedControl,
+  Spinner,
+  Surface,
+  useCan,
+} from "@hosanna/ui";
 import {
   AlertTriangle,
+  CalendarDays,
   CheckCircle2,
+  ChevronDown,
   Download,
   FileSpreadsheet,
+  Hash,
+  ListMusic,
   Plus,
   ShieldCheck,
 } from "lucide-react";
@@ -71,6 +91,82 @@ function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+function ccliStatusKey(status: ReportRow["ccliNumberStatus"]): TranslationKey {
+  if (status === "missing") return "accountOrg.reports.missingCcli";
+  if (status === "partial") return "accountOrg.reports.partialCcli";
+  if (status === "conflict") return "accountOrg.reports.conflictCcli";
+  return "accountOrg.reports.ccliNumber";
+}
+
+function ReportStat({ label, value, hint }: { label: string; value: number; hint?: string }) {
+  return (
+    <div className="py-3 first:pt-0 last:pb-0 sm:px-5 sm:py-0 sm:first:pl-0 sm:last:pr-0">
+      <dt className="text-label">{label}</dt>
+      <dd className="mt-1 text-2xl font-semibold leading-none text-m3-text tabular-nums">
+        {value}
+      </dd>
+      {hint ? <p className="mt-1.5 text-xs text-m3-secondary">{hint}</p> : null}
+    </div>
+  );
+}
+
+function ReportCcli({ row, t }: { row: ReportRow; t: TranslateFn }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {row.ccliSongNumber ? (
+        <span className="inline-flex items-center gap-1 rounded-sm border border-m3-border bg-m3-card px-1.5 py-0.5 text-[11px] text-m3-secondary">
+          <Hash className="h-3 w-3" aria-hidden="true" />
+          <span className="font-mono text-m3-text tabular-nums">{row.ccliSongNumber}</span>
+          <span className="sr-only">{t("accountOrg.reports.ccliNumber")}</span>
+        </span>
+      ) : null}
+      {row.ccliNumberStatus !== "present" ? (
+        <Badge
+          variant={row.ccliNumberStatus === "conflict" ? "danger" : "warning"}
+          className="gap-1"
+        >
+          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+          {t(ccliStatusKey(row.ccliNumberStatus))}
+        </Badge>
+      ) : null}
+    </div>
+  );
+}
+
+function PlannedSongRow({ song, index, t }: { song: PlannedSong; index: number; t: TranslateFn }) {
+  return (
+    <li className="flex items-center gap-3 px-4 py-2.5">
+      <span
+        className="w-5 shrink-0 text-right text-[11px] font-medium text-m3-secondary tabular-nums"
+        aria-hidden="true"
+      >
+        {index + 1}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm text-m3-text">{song.title}</p>
+        {!song.songFound ? (
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-m3-warning">
+            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+            {t("accountOrg.reports.songUnavailable")}
+          </p>
+        ) : null}
+      </div>
+      {song.ccliSongNumber ? (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-m3-border bg-m3-card px-1.5 py-0.5 text-[11px] text-m3-secondary">
+          <Hash className="h-3 w-3" aria-hidden="true" />
+          <span className="font-mono text-m3-text tabular-nums">{song.ccliSongNumber}</span>
+          <span className="sr-only">{t("accountOrg.reports.ccliNumber")}</span>
+        </span>
+      ) : (
+        <Badge variant="warning" className="shrink-0 gap-1">
+          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+          {t("accountOrg.reports.noCcli")}
+        </Badge>
+      )}
+    </li>
+  );
+}
+
 interface ManualDraft {
   songTitle: string;
   songAuthors: string;
@@ -94,7 +190,7 @@ const EMPTY_MANUAL: ManualDraft = {
 };
 
 export function OrgReportsPage() {
-  const { t, locale } = useI18n();
+  const { t, tc, locale } = useI18n();
   const { organization, isLoading: orgLoading } = useActiveOrganization();
   const canAccess = useCan("reporting.access");
   const canManage = useCan("reporting.manage");
@@ -104,6 +200,7 @@ export function OrgReportsPage() {
   const [settings, setSettings] = useState<ReportingSettings | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<ReportingSettings | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const [mode, setMode] = useState<"month" | "range">("month");
   const [month, setMonth] = useState(() => todayKey().slice(0, 7));
@@ -185,12 +282,29 @@ export function OrgReportsPage() {
     };
   }, [organisationId, loadReport, loadExports]);
 
+  useEffect(() => {
+    if (settings && !settings.persisted) setSettingsOpen(true);
+  }, [settings]);
+
   const confirmCategories = useMemo(() => {
     if (!settings) return [] as UsageCategory[];
     return settings.enabledCategories.filter((category) =>
       settings.serviceConfirmableCategories.includes(category),
     );
   }, [settings]);
+
+  const reviewIssues = useMemo(
+    () => (report ? visibleReviewIssues(report.issues, report.plannedServices) : []),
+    [report],
+  );
+
+  const inlineServiceNotes = report
+    ? hasInlineServiceNotes(report.issues, report.plannedServices)
+    : false;
+
+  const confirmedPlannedCount = report
+    ? report.plannedServices.filter((service) => service.confirmedCategories.length > 0).length
+    : 0;
 
   const handleSaveSettings = async () => {
     if (!organisationId || !settingsDraft || !canManage.granted) return;
@@ -339,6 +453,8 @@ export function OrgReportsPage() {
       timeZone: "UTC",
     }).format(new Date(`${date.slice(0, 10)}T00:00:00.000Z`));
 
+  const settingsSummary = settingsDraft ?? settings;
+
   if (orgLoading || canAccess.loading) {
     return (
       <AccountCenter>
@@ -383,199 +499,81 @@ export function OrgReportsPage() {
     <AccountCenter toast={toast}>
       <div className="space-y-6">
         <PageHeader
+          className="mb-0"
           title={t("accountOrg.reports.title")}
           description={t("accountOrg.reports.description")}
           actions={
-            <span className="rounded-full border border-m3-border bg-m3-sidebar px-3 py-1 text-xs font-medium text-m3-secondary">
+            <Badge variant="neutral" size="md">
               {t("accountOrg.reports.notSubmitted")}
-            </span>
+            </Badge>
           }
         />
 
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-m3-text">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <p>{t("accountOrg.reports.disclaimer")}</p>
+        <div className="flex items-start gap-2.5 rounded-lg border border-m3-border bg-m3-sidebar/60 p-3.5 text-sm text-m3-secondary">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-m3-primary" aria-hidden="true" />
+          <p className="text-pretty">{t("accountOrg.reports.disclaimer")}</p>
         </div>
 
         <Surface className="space-y-5">
-          <div>
-            <h2 className="text-base font-semibold text-m3-text">
-              {t("accountOrg.reports.settingsTitle")}
-            </h2>
-            <p className="mt-1 text-sm text-m3-secondary">
-              {t("accountOrg.reports.settingsDescription")}
-            </p>
-          </div>
-
-          {settingsDraft ? (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="reporting-territory" className="text-label">
-                    {t("accountOrg.reports.territory")}
-                  </label>
-                  <input
-                    id="reporting-territory"
-                    className={inputClass}
-                    maxLength={2}
-                    disabled={!canManage.granted || savingSettings}
-                    value={settingsDraft.territory}
-                    onChange={(event) =>
-                      setSettingsDraft({
-                        ...settingsDraft,
-                        territory: event.target.value.toUpperCase(),
-                      })
-                    }
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="reporting-timezone" className="text-label">
-                    {t("accountOrg.reports.timezone")}
-                  </label>
-                  <input
-                    id="reporting-timezone"
-                    className={inputClass}
-                    list="reporting-timezones"
-                    disabled={!canManage.granted || savingSettings}
-                    value={settingsDraft.timezone}
-                    onChange={(event) =>
-                      setSettingsDraft({ ...settingsDraft, timezone: event.target.value })
-                    }
-                  />
-                  <datalist id="reporting-timezones">
-                    {TIMEZONE_OPTIONS.map((timezone) => (
-                      <option key={timezone} value={timezone} />
-                    ))}
-                  </datalist>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="reporting-reference" className="text-label">
-                  {t("accountOrg.reports.ccliReference")}
-                </label>
-                <input
-                  id="reporting-reference"
-                  className={inputClass}
-                  disabled={!canManage.granted || savingSettings}
-                  value={settingsDraft.ccliAccountReference ?? ""}
-                  onChange={(event) =>
-                    setSettingsDraft({
-                      ...settingsDraft,
-                      ccliAccountReference: event.target.value,
-                    })
-                  }
-                />
-                <p className="text-xs text-m3-secondary">
-                  {t("accountOrg.reports.ccliReferenceHint")}
-                </p>
-              </div>
-
-              <fieldset className="space-y-2">
-                <legend className="text-label">{t("accountOrg.reports.categoriesLabel")}</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {CATEGORY_OPTIONS.map((category) => {
-                    const checked = settingsDraft.enabledCategories.includes(category);
-                    return (
-                      <label
-                        key={category}
-                        className="flex items-start gap-2 rounded-md border border-m3-border p-3 text-sm"
-                      >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5"
-                          checked={checked}
-                          disabled={!canManage.granted || savingSettings}
-                          onChange={(event) => {
-                            const next = event.target.checked
-                              ? [...settingsDraft.enabledCategories, category]
-                              : settingsDraft.enabledCategories.filter(
-                                  (value) => value !== category,
-                                );
-                            setSettingsDraft({ ...settingsDraft, enabledCategories: next });
-                          }}
-                        />
-                        <span>{categoryLabel(category)}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              {canManage.granted ? (
-                <div className="flex justify-end">
-                  <Button onClick={() => void handleSaveSettings()} isLoading={savingSettings}>
-                    {savingSettings
-                      ? t("accountOrg.reports.savingSettings")
-                      : t("accountOrg.reports.saveSettings")}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <Spinner size="sm" />
-          )}
-        </Surface>
-
-        <Surface className="space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="text-base font-semibold text-m3-text">
-                {t("accountOrg.reports.periodTitle")}
-              </h2>
+              <h2 className="text-title text-m3-text">{t("accountOrg.reports.periodTitle")}</h2>
               {report ? (
-                <p className="mt-1 text-sm text-m3-secondary">
+                <p className="mt-1 text-muted">
                   {formatDate(report.period.from)} – {formatDate(report.period.to)} ·{" "}
-                  {report.timezone}
+                  {report.timezone} · {report.territory}
                 </p>
               ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-lg border border-m3-border p-0.5">
-                <button
-                  type="button"
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                    mode === "month" ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary"
-                  }`}
-                  onClick={() => setMode("month")}
-                >
-                  {t("accountOrg.reports.month")}
-                </button>
-                <button
-                  type="button"
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium ${
-                    mode === "range" ? "bg-m3-primary/10 text-m3-primary" : "text-m3-secondary"
-                  }`}
-                  onClick={() => setMode("range")}
-                >
-                  {t("accountOrg.reports.customRange")}
-                </button>
-              </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Download className="h-4 w-4" />}
+              disabled={!canExport.granted || !report || report.rows.length === 0}
+              isLoading={exporting}
+              onClick={() => void handleExport()}
+            >
+              {exporting ? t("accountOrg.reports.exporting") : t("accountOrg.reports.exportCsv")}
+            </Button>
+          </div>
+
+          <div className="flex flex-col gap-3 border-y border-m3-border/60 py-4 lg:flex-row lg:items-center lg:justify-between">
+            <SegmentedControl
+              items={[
+                { value: "month", label: t("accountOrg.reports.month") },
+                { value: "range", label: t("accountOrg.reports.customRange") },
+              ]}
+              value={mode}
+              onChange={setMode}
+              aria-label={t("accountOrg.reports.periodTitle")}
+              className="w-full sm:w-auto"
+            />
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               {mode === "month" ? (
                 <input
                   type="month"
                   aria-label={t("accountOrg.reports.month")}
-                  className={`${inputClass} w-auto`}
+                  className={`${inputClass} sm:w-auto`}
                   value={month}
                   onChange={(event) => setMonth(event.target.value)}
                 />
               ) : (
-                <div className="flex items-center gap-2">
+                <>
                   <input
                     type="date"
                     aria-label={t("accountOrg.reports.from")}
-                    className={`${inputClass} w-auto`}
+                    className={`${inputClass} sm:w-auto`}
                     value={from}
                     onChange={(event) => setFrom(event.target.value)}
                   />
                   <input
                     type="date"
                     aria-label={t("accountOrg.reports.to")}
-                    className={`${inputClass} w-auto`}
+                    className={`${inputClass} sm:w-auto`}
                     value={to}
                     onChange={(event) => setTo(event.target.value)}
                   />
-                </div>
+                </>
               )}
               <Button
                 variant="secondary"
@@ -588,7 +586,10 @@ export function OrgReportsPage() {
           </div>
 
           {reportError ? (
-            <p className="rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-600">
+            <p
+              role="alert"
+              className="rounded-md border border-m3-danger/30 bg-m3-danger/10 p-3 text-sm text-m3-danger"
+            >
               {reportError}
             </p>
           ) : null}
@@ -599,253 +600,256 @@ export function OrgReportsPage() {
             </div>
           ) : report ? (
             <>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-m3-border p-4">
-                  <p className="text-xs text-m3-secondary">{t("accountOrg.reports.totals.uses")}</p>
-                  <p className="mt-1 text-2xl font-semibold text-m3-text">
-                    {report.totals.totalQuantity}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-m3-border p-4">
-                  <p className="text-xs text-m3-secondary">
-                    {t("accountOrg.reports.totals.songs")}
-                  </p>
-                  <p className="mt-1 text-2xl font-semibold text-m3-text">
-                    {report.totals.songCount}
-                  </p>
-                </div>
-                <div className="flex flex-col justify-between rounded-lg border border-m3-border p-4">
-                  <p className="text-xs text-m3-secondary">
-                    {report.territory} · {report.timezone}
-                  </p>
-                  <Button
-                    className="mt-2"
-                    size="sm"
-                    icon={<Download className="h-4 w-4" />}
-                    disabled={!canExport.granted || report.rows.length === 0}
-                    isLoading={exporting}
-                    onClick={() => void handleExport()}
-                  >
-                    {exporting
-                      ? t("accountOrg.reports.exporting")
-                      : t("accountOrg.reports.exportCsv")}
-                  </Button>
-                </div>
-              </div>
+              <dl className="grid grid-cols-1 divide-y divide-m3-border/70 rounded-lg border border-m3-border px-4 py-2 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:py-4">
+                <ReportStat
+                  label={t("accountOrg.reports.totals.uses")}
+                  value={report.totals.totalQuantity}
+                />
+                <ReportStat
+                  label={t("accountOrg.reports.totals.songs")}
+                  value={report.totals.songCount}
+                />
+                <ReportStat
+                  label={t("accountOrg.reports.totals.planned")}
+                  value={report.plannedServices.length}
+                  hint={
+                    report.plannedServices.length > 0
+                      ? t("accountOrg.reports.totals.confirmedOf", {
+                          confirmed: confirmedPlannedCount,
+                          total: report.plannedServices.length,
+                        })
+                      : undefined
+                  }
+                />
+              </dl>
 
               <div>
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                  <h3 className="text-sm font-semibold text-m3-text">
-                    {t("accountOrg.reports.issuesTitle")}
-                  </h3>
-                  <p className="text-xs text-m3-secondary">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-m3-text">
+                      {t("accountOrg.reports.issuesTitle")}
+                    </h3>
+                    {reviewIssues.length > 0 ? (
+                      <Badge variant="warning">{reviewIssues.length}</Badge>
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-m3-secondary sm:text-right">
                     {t("accountOrg.reports.issuesDescription")}
                   </p>
                 </div>
-                {report.issues.length === 0 ? (
-                  <p className="mt-2 flex items-center gap-2 text-sm text-emerald-600">
-                    <CheckCircle2 className="h-4 w-4" />
-                    {t("accountOrg.reports.noIssues")}
-                  </p>
+                {reviewIssues.length === 0 ? (
+                  inlineServiceNotes ? (
+                    <p className="mt-2 flex items-start gap-2 text-sm text-m3-secondary">
+                      <ListMusic className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      {t("accountOrg.reports.issuesInline")}
+                    </p>
+                  ) : (
+                    <p className="mt-2 flex items-center gap-2 text-sm text-m3-success">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      {t("accountOrg.reports.noIssues")}
+                    </p>
+                  )
                 ) : (
-                  <ul className="mt-2 space-y-1.5">
-                    {report.issues.map((issue, index) => (
+                  <ul className="mt-3 space-y-1.5">
+                    {reviewIssues.map((issue, index) => (
                       <li
                         key={`${issue.code}-${issue.serviceId ?? issue.title ?? index}`}
-                        className={`flex items-start gap-2 rounded-md border p-2.5 text-sm ${
+                        className={`flex items-start gap-2 rounded-md border p-3 text-sm ${
                           issue.severity === "warning"
-                            ? "border-amber-500/30 bg-amber-500/10 text-m3-text"
-                            : "border-m3-border bg-m3-sidebar text-m3-secondary"
+                            ? "border-m3-warning/25 bg-m3-warning/10 text-m3-text"
+                            : "border-m3-border bg-m3-sidebar/50 text-m3-secondary"
                         }`}
                       >
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>{issue.message}</span>
+                        {issue.severity === "warning" ? (
+                          <AlertTriangle
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-m3-warning"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <ListMusic className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="text-pretty">{issue.message}</span>
                       </li>
                     ))}
                   </ul>
-                )}
-              </div>
-
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-m3-text">
-                      {t("accountOrg.reports.confirmedTitle")}
-                    </h3>
-                    <p className="mt-1 text-xs text-m3-secondary">
-                      {t("accountOrg.reports.confirmedDescription")}
-                    </p>
-                  </div>
-                  {canManage.granted ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      icon={<Plus className="h-4 w-4" />}
-                      onClick={openManual}
-                    >
-                      {t("accountOrg.reports.manualTitle")}
-                    </Button>
-                  ) : null}
-                </div>
-
-                {report.rows.length === 0 ? (
-                  <p className="mt-3 rounded-md border border-dashed border-m3-border p-4 text-sm text-m3-secondary">
-                    {t("accountOrg.reports.emptyConfirmed")}
-                  </p>
-                ) : (
-                  <div className="mt-3 overflow-x-auto">
-                    <table className="w-full min-w-[720px] text-left text-sm">
-                      <thead className="text-xs uppercase tracking-wide text-m3-secondary">
-                        <tr className="border-b border-m3-border">
-                          <th className="py-2 pr-3 font-medium">{t("accountOrg.reports.song")}</th>
-                          <th className="py-2 pr-3 font-medium">
-                            {t("accountOrg.reports.ccliNumber")}
-                          </th>
-                          <th className="py-2 pr-3 font-medium">
-                            {t("accountOrg.reports.category")}
-                          </th>
-                          <th className="py-2 pr-3 font-medium">
-                            {t("accountOrg.reports.quantity")}
-                          </th>
-                          <th className="py-2 pr-3 font-medium">{t("accountOrg.reports.dates")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {report.rows.map((row) => (
-                          <tr
-                            key={`${row.usageCategory}-${row.ccliSongNumber ?? row.songTitle}-${row.songAuthors ?? ""}`}
-                            className="border-b border-m3-border/60 align-top"
-                          >
-                            <td className="py-2.5 pr-3">
-                              <p className="font-medium text-m3-text">{row.songTitle}</p>
-                              {row.songAuthors ? (
-                                <p className="text-xs text-m3-secondary">{row.songAuthors}</p>
-                              ) : null}
-                            </td>
-                            <td className="py-2.5 pr-3">
-                              {row.ccliSongNumber ? (
-                                <span className="font-mono text-xs">{row.ccliSongNumber}</span>
-                              ) : (
-                                <span className="text-xs font-medium text-amber-600">
-                                  {t("accountOrg.reports.missingCcli")}
-                                </span>
-                              )}
-                              {row.ccliNumberStatus === "partial" ? (
-                                <p className="text-xs text-amber-600">
-                                  {t("accountOrg.reports.partialCcli")}
-                                </p>
-                              ) : null}
-                              {row.ccliNumberStatus === "conflict" ? (
-                                <p className="text-xs text-red-600">
-                                  {t("accountOrg.reports.conflictCcli")}
-                                </p>
-                              ) : null}
-                            </td>
-                            <td className="py-2.5 pr-3 text-xs">
-                              {categoryLabel(row.usageCategory)}
-                            </td>
-                            <td className="py-2.5 pr-3 font-semibold">{row.quantity}</td>
-                            <td className="py-2.5 pr-3 text-xs text-m3-secondary">
-                              {row.occurrences
-                                .map((occurrence) =>
-                                  occurrence.serviceName
-                                    ? `${formatDate(occurrence.date)} · ${occurrence.serviceName}`
-                                    : formatDate(occurrence.date),
-                                )
-                                .join(" | ")}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
                 )}
               </div>
             </>
           ) : null}
         </Surface>
 
-        <Surface className="space-y-4">
+        <Surface className="space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="text-title text-m3-text">{t("accountOrg.reports.confirmedTitle")}</h2>
+              <p className="mt-1 text-muted">{t("accountOrg.reports.confirmedDescription")}</p>
+            </div>
+            {canManage.granted ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Plus className="h-4 w-4" />}
+                onClick={openManual}
+              >
+                {t("accountOrg.reports.manualTitle")}
+              </Button>
+            ) : null}
+          </div>
+
+          {!report || report.rows.length === 0 ? (
+            <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-m3-border bg-m3-sidebar/30 p-4 text-sm text-m3-secondary">
+              <ListMusic className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t("accountOrg.reports.emptyConfirmed")}
+            </div>
+          ) : (
+            <ul className="divide-y divide-m3-border/70">
+              {report.rows.map((row) => (
+                <li
+                  key={`${row.usageCategory}-${row.ccliSongNumber ?? row.songTitle}-${row.songAuthors ?? ""}`}
+                  className="py-4 first:pt-0 last:pb-0"
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium text-m3-text">{row.songTitle}</p>
+                        <Badge variant="neutral">{categoryLabel(row.usageCategory)}</Badge>
+                      </div>
+                      {row.songAuthors ? (
+                        <p className="text-xs text-m3-secondary">{row.songAuthors}</p>
+                      ) : null}
+                      <ReportCcli row={row} t={t} />
+                      <div className="flex flex-wrap gap-1.5">
+                        {row.occurrences.map((occurrence) => (
+                          <span
+                            key={occurrence.recordId}
+                            className="inline-flex max-w-full items-center gap-1 rounded-sm bg-m3-sidebar px-1.5 py-0.5 text-[11px] text-m3-secondary"
+                          >
+                            <CalendarDays className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">
+                              {formatDate(occurrence.date)}
+                              {occurrence.serviceName
+                                ? ` · ${occurrence.serviceName}`
+                                : occurrence.reference
+                                  ? ` · ${occurrence.reference}`
+                                  : ""}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-baseline gap-1.5 sm:flex-col sm:items-end sm:gap-0">
+                      <span className="text-lg font-semibold text-m3-text tabular-nums">
+                        {row.quantity}
+                      </span>
+                      <span className="text-xs text-m3-secondary">
+                        {t("accountOrg.reports.quantity")}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Surface>
+
+        <Surface className="space-y-5">
           <div>
-            <h2 className="text-base font-semibold text-m3-text">
-              {t("accountOrg.reports.plannedTitle")}
-            </h2>
-            <p className="mt-1 text-sm text-m3-secondary">
-              {t("accountOrg.reports.plannedDescription")}
-            </p>
+            <h2 className="text-title text-m3-text">{t("accountOrg.reports.plannedTitle")}</h2>
+            <p className="mt-1 text-muted">{t("accountOrg.reports.plannedDescription")}</p>
           </div>
 
           {!report || report.plannedServices.length === 0 ? (
-            <p className="rounded-md border border-dashed border-m3-border p-4 text-sm text-m3-secondary">
+            <div className="flex items-center gap-2.5 rounded-lg border border-dashed border-m3-border bg-m3-sidebar/30 p-4 text-sm text-m3-secondary">
+              <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
               {t("accountOrg.reports.emptyPlanned")}
-            </p>
+            </div>
           ) : (
             <ul className="space-y-3">
               {report.plannedServices.map((planned) => {
-                const isConfirmed = planned.confirmedCategories.length > 0;
+                const { missingCcli, isConfirmed } = plannedServiceWarnings(planned);
                 return (
-                  <li key={planned.id} className="rounded-lg border border-m3-border p-4">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="font-medium text-m3-text">{planned.name}</p>
-                        <p className="text-xs text-m3-secondary">
-                          {formatDate(planned.date)} · {planned.songs.length}{" "}
-                          {t("accountOrg.reports.totals.songs").toLowerCase()}
+                  <li
+                    key={planned.id}
+                    className="overflow-hidden rounded-lg border border-m3-border"
+                  >
+                    <div className="flex flex-col gap-3 border-b border-m3-border/60 bg-m3-sidebar/40 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-m3-text">{planned.name}</p>
+                          <Badge variant={isConfirmed ? "success" : "neutral"} className="gap-1">
+                            {isConfirmed ? (
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            ) : null}
+                            {isConfirmed
+                              ? t("accountOrg.reports.confirmed")
+                              : t("accountOrg.reports.notConfirmed")}
+                          </Badge>
+                          {missingCcli > 0 ? (
+                            <Badge variant="warning" className="gap-1">
+                              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                              {t("accountOrg.reports.missingCcliCount", {
+                                count: missingCcli,
+                              })}
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-m3-secondary">
+                          <span className="inline-flex items-center gap-1">
+                            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                            {formatDate(planned.date)}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{tc("accountOrg.reports.songCount", planned.songs.length)}</span>
                         </p>
                       </div>
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium ${
-                          isConfirmed
-                            ? "bg-emerald-500/10 text-emerald-700"
-                            : "bg-m3-sidebar text-m3-secondary"
-                        }`}
-                      >
-                        {isConfirmed
-                          ? t("accountOrg.reports.confirmed")
-                          : t("accountOrg.reports.notConfirmed")}
-                      </span>
-                    </div>
-
-                    <ul className="mt-3 divide-y divide-m3-border/60">
-                      {planned.songs.map((song, index) => (
-                        <li
-                          key={song.elementId ?? `${song.songId}-${index}`}
-                          className="flex items-center justify-between gap-3 py-2 text-sm"
-                        >
-                          <span className="text-m3-text">{song.title}</span>
-                          <span
-                            className={`font-mono text-xs ${
-                              song.ccliSongNumber ? "text-m3-secondary" : "text-amber-600"
-                            }`}
-                          >
-                            {song.ccliSongNumber ?? t("accountOrg.reports.missingCcli")}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    {canManage.granted ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <Button
-                          size="sm"
-                          disabled={confirmCategories.length === 0 || busyServiceId !== null}
-                          isLoading={busyServiceId === planned.id}
-                          onClick={() => void handleConfirm(planned)}
-                        >
-                          {busyServiceId === planned.id
-                            ? t("accountOrg.reports.confirming")
-                            : t("accountOrg.reports.confirm")}
-                        </Button>
-                        {isConfirmed ? (
+                      {canManage.granted ? (
+                        <div className="flex shrink-0 flex-wrap items-center gap-2">
                           <Button
                             size="sm"
-                            variant="ghost"
-                            disabled={busyServiceId !== null}
-                            onClick={() => void handleUnconfirm(planned)}
+                            variant={isConfirmed ? "secondary" : "primary"}
+                            disabled={confirmCategories.length === 0 || busyServiceId !== null}
+                            isLoading={busyServiceId === planned.id}
+                            onClick={() => void handleConfirm(planned)}
                           >
-                            {t("accountOrg.reports.removeConfirmation")}
+                            {busyServiceId === planned.id
+                              ? t("accountOrg.reports.confirming")
+                              : t("accountOrg.reports.confirm")}
                           </Button>
-                        ) : null}
+                          {isConfirmed ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busyServiceId !== null}
+                              onClick={() => void handleUnconfirm(planned)}
+                            >
+                              {t("accountOrg.reports.removeConfirmation")}
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <ol className="divide-y divide-m3-border/50">
+                      {planned.songs.map((song, index) => (
+                        <PlannedSongRow
+                          key={song.elementId ?? `${song.songId}-${index}`}
+                          song={song}
+                          index={index}
+                          t={t}
+                        />
+                      ))}
+                    </ol>
+
+                    {isConfirmed ? (
+                      <div className="flex flex-wrap items-center gap-1.5 border-t border-m3-border/60 px-4 py-2.5">
+                        <span className="text-xs font-medium text-m3-secondary">
+                          {t("accountOrg.reports.confirmedCategories")}
+                        </span>
+                        {planned.confirmedCategories.map((category) => (
+                          <Badge key={category} variant="success">
+                            {categoryLabel(category)}
+                          </Badge>
+                        ))}
                       </div>
                     ) : null}
                   </li>
@@ -855,54 +859,203 @@ export function OrgReportsPage() {
           )}
         </Surface>
 
-        <Surface className="space-y-4">
+        <Surface className="space-y-5">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-m3-text">
-              <FileSpreadsheet className="h-4 w-4" />
+            <h2 className="flex items-center gap-2 text-title text-m3-text">
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
               {t("accountOrg.reports.exportHistory")}
             </h2>
-            <p className="mt-1 text-sm text-m3-secondary">{t("accountOrg.reports.exportNote")}</p>
+            <p className="mt-1 text-muted">{t("accountOrg.reports.exportNote")}</p>
           </div>
 
           {exports.length === 0 ? (
-            <p className="text-sm text-m3-secondary">{t("accountOrg.reports.noExports")}</p>
+            <p className="rounded-lg border border-dashed border-m3-border bg-m3-sidebar/30 p-4 text-sm text-m3-secondary">
+              {t("accountOrg.reports.noExports")}
+            </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="text-xs uppercase tracking-wide text-m3-secondary">
-                  <tr className="border-b border-m3-border">
-                    <th className="py-2 pr-3 font-medium">{t("accountOrg.reports.periodTitle")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("accountOrg.reports.quantity")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("accountOrg.reports.category")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("accountOrg.reports.source")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {exports.map((item) => (
-                    <tr key={item.id} className="border-b border-m3-border/60">
-                      <td className="py-2.5 pr-3">
-                        {item.periodStart.slice(0, 10)} – {item.periodEnd.slice(0, 10)}
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        {item.totalQuantity} / {item.rowCount}
-                      </td>
-                      <td className="py-2.5 pr-3 text-xs text-m3-secondary">
-                        {item.categories.map(categoryLabel).join(", ")}
-                      </td>
-                      <td className="py-2.5 pr-3 text-xs">
-                        <span className="rounded-full bg-m3-sidebar px-2 py-0.5">
-                          {t("accountOrg.reports.notSubmitted")}
-                        </span>
-                        <span className="ml-2 font-mono text-[10px] text-m3-secondary">
-                          {item.contentHash.slice(0, 10)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ul className="divide-y divide-m3-border/70">
+              {exports.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-m3-text tabular-nums">
+                      {formatDate(item.periodStart.slice(0, 10))} –{" "}
+                      {formatDate(item.periodEnd.slice(0, 10))}
+                    </p>
+                    <p className="mt-0.5 text-xs text-m3-secondary">
+                      {tc("accountOrg.reports.usageCount", item.totalQuantity)} ·{" "}
+                      {tc("accountOrg.reports.rowCount", item.rowCount)} ·{" "}
+                      {item.categories.map(categoryLabel).join(", ")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="neutral">{t("accountOrg.reports.notSubmitted")}</Badge>
+                    <span
+                      className="rounded-sm border border-m3-border bg-m3-card px-1.5 py-0.5 font-mono text-[10px] text-m3-secondary"
+                      title={item.contentHash}
+                    >
+                      {item.contentHash.slice(0, 10)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
+        </Surface>
+
+        <Surface padding="none" className="overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setSettingsOpen((open) => !open)}
+            aria-expanded={settingsOpen}
+            aria-controls="reporting-settings-panel"
+            className="flex w-full cursor-pointer items-center justify-between gap-4 p-5 text-left transition-colors hover:bg-m3-hover/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-m3-primary sm:p-6"
+          >
+            <div className="min-w-0">
+              <h2 className="text-title text-m3-text">{t("accountOrg.reports.settingsTitle")}</h2>
+              <p className="mt-1 text-muted">
+                {settingsSummary
+                  ? `${settingsSummary.territory} · ${settingsSummary.timezone}`
+                  : t("accountOrg.reports.settingsDescription")}
+              </p>
+            </div>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 text-m3-secondary transition-transform duration-200 motion-reduce:transition-none ${
+                settingsOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+
+          {settingsOpen ? (
+            <div
+              id="reporting-settings-panel"
+              className="space-y-5 border-t border-m3-border/70 p-5 sm:p-6"
+            >
+              <p className="text-sm text-m3-secondary">
+                {t("accountOrg.reports.settingsDescription")}
+              </p>
+
+              {settingsDraft ? (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="reporting-territory" className="text-label">
+                        {t("accountOrg.reports.territory")}
+                      </label>
+                      <input
+                        id="reporting-territory"
+                        className={inputClass}
+                        maxLength={2}
+                        disabled={!canManage.granted || savingSettings}
+                        value={settingsDraft.territory}
+                        onChange={(event) =>
+                          setSettingsDraft({
+                            ...settingsDraft,
+                            territory: event.target.value.toUpperCase(),
+                          })
+                        }
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="reporting-timezone" className="text-label">
+                        {t("accountOrg.reports.timezone")}
+                      </label>
+                      <input
+                        id="reporting-timezone"
+                        className={inputClass}
+                        list="reporting-timezones"
+                        disabled={!canManage.granted || savingSettings}
+                        value={settingsDraft.timezone}
+                        onChange={(event) =>
+                          setSettingsDraft({ ...settingsDraft, timezone: event.target.value })
+                        }
+                      />
+                      <datalist id="reporting-timezones">
+                        {TIMEZONE_OPTIONS.map((timezone) => (
+                          <option key={timezone} value={timezone} />
+                        ))}
+                      </datalist>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="reporting-reference" className="text-label">
+                      {t("accountOrg.reports.ccliReference")}
+                    </label>
+                    <input
+                      id="reporting-reference"
+                      className={inputClass}
+                      disabled={!canManage.granted || savingSettings}
+                      value={settingsDraft.ccliAccountReference ?? ""}
+                      onChange={(event) =>
+                        setSettingsDraft({
+                          ...settingsDraft,
+                          ccliAccountReference: event.target.value,
+                        })
+                      }
+                    />
+                    <p className="text-xs text-m3-secondary">
+                      {t("accountOrg.reports.ccliReferenceHint")}
+                    </p>
+                  </div>
+
+                  <fieldset className="space-y-2">
+                    <legend className="text-label">
+                      {t("accountOrg.reports.categoriesLabel")}
+                    </legend>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {CATEGORY_OPTIONS.map((category) => {
+                        const checked = settingsDraft.enabledCategories.includes(category);
+                        return (
+                          <label
+                            key={category}
+                            className={`flex items-start gap-2.5 rounded-md border p-3 text-sm transition-colors ${
+                              checked ? "border-m3-primary/40 bg-m3-primary/5" : "border-m3-border"
+                            } ${
+                              !canManage.granted || savingSettings
+                                ? "opacity-60"
+                                : "cursor-pointer hover:bg-m3-hover/40"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              className="mt-0.5"
+                              checked={checked}
+                              disabled={!canManage.granted || savingSettings}
+                              onChange={(event) => {
+                                const next = event.target.checked
+                                  ? [...settingsDraft.enabledCategories, category]
+                                  : settingsDraft.enabledCategories.filter(
+                                      (value) => value !== category,
+                                    );
+                                setSettingsDraft({ ...settingsDraft, enabledCategories: next });
+                              }}
+                            />
+                            <span className="text-m3-text">{categoryLabel(category)}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+
+                  {canManage.granted ? (
+                    <div className="flex justify-end border-t border-m3-border/60 pt-4">
+                      <Button onClick={() => void handleSaveSettings()} isLoading={savingSettings}>
+                        {savingSettings
+                          ? t("accountOrg.reports.savingSettings")
+                          : t("accountOrg.reports.saveSettings")}
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                <Spinner size="sm" />
+              )}
+            </div>
+          ) : null}
         </Surface>
       </div>
 

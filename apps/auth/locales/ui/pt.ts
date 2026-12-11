@@ -1619,12 +1619,29 @@ export const pt = {
       totals: {
         uses: "Utilizações reportáveis",
         songs: "Cânticos",
+        planned: "Alinhamentos planeados",
+        confirmedOf: "{confirmed} de {total} confirmados",
+      },
+      songCount: {
+        one: "{count} cântico",
+        other: "{count} cânticos",
+      },
+      usageCount: {
+        one: "{count} utilização",
+        other: "{count} utilizações",
+      },
+      rowCount: {
+        one: "{count} linha",
+        other: "{count} linhas",
       },
       confirmedTitle: "Utilização confirmada",
       confirmedDescription:
         "Apenas registos confirmados são contados. Cada linha indica os cultos e datas que a originaram.",
       emptyConfirmed: "Não existe utilização confirmada neste período.",
       missingCcli: "Falta o número CCLI",
+      missingCcliCount: "{count} sem CCLI",
+      noCcli: "Sem CCLI",
+      songUnavailable: "Já não está na biblioteca",
       partialCcli: "Alguns registos não têm número CCLI",
       conflictCcli: "Números CCLI em conflito",
       category: "Categoria",
@@ -1641,6 +1658,7 @@ export const pt = {
       confirming: "A confirmar…",
       removeConfirmation: "Remover confirmação",
       confirmed: "Confirmado",
+      confirmedCategories: "Categorias confirmadas",
       notConfirmed: "Não confirmado",
       draft: "Rascunho",
       archived: "Arquivado",
@@ -1651,6 +1669,7 @@ export const pt = {
       issuesTitle: "Antes de exportar",
       issuesDescription: "Os avisos permanecem visíveis na exportação em vez de serem ignorados.",
       noIssues: "Sem avisos para este período.",
+      issuesInline: "As notas de cada culto aparecem nos alinhamentos planeados abaixo.",
       manualTitle: "Adicionar utilização manual",
       manualDescription:
         "Use para atividade que um alinhamento não prova, como cópias de ensaio ou detalhes de Streaming Plus.",

@@ -1614,12 +1614,29 @@ export const en: typeof pt = {
       totals: {
         uses: "Reportable uses",
         songs: "Songs",
+        planned: "Planned setlists",
+        confirmedOf: "{confirmed} of {total} confirmed",
+      },
+      songCount: {
+        one: "{count} song",
+        other: "{count} songs",
+      },
+      usageCount: {
+        one: "{count} use",
+        other: "{count} uses",
+      },
+      rowCount: {
+        one: "{count} row",
+        other: "{count} rows",
       },
       confirmedTitle: "Confirmed usage",
       confirmedDescription:
         "Only confirmed records are counted. Each row links back to the services and dates that produced it.",
       emptyConfirmed: "No confirmed usage in this period.",
       missingCcli: "Missing CCLI number",
+      missingCcliCount: "{count} missing CCLI",
+      noCcli: "No CCLI",
+      songUnavailable: "Not in library",
       partialCcli: "Some records have no CCLI number",
       conflictCcli: "Conflicting CCLI numbers",
       category: "Category",
@@ -1636,6 +1653,7 @@ export const en: typeof pt = {
       confirming: "Confirming…",
       removeConfirmation: "Remove confirmation",
       confirmed: "Confirmed",
+      confirmedCategories: "Confirmed categories",
       notConfirmed: "Not confirmed",
       draft: "Draft",
       archived: "Archived",
@@ -1646,6 +1664,7 @@ export const en: typeof pt = {
       issuesTitle: "Before you export",
       issuesDescription: "Warnings stay visible in the export rather than being silently dropped.",
       noIssues: "No warnings for this period.",
+      issuesInline: "Service notes appear on each planned setlist below.",
       manualTitle: "Add manual usage",
       manualDescription:
         "Use this for activity a setlist cannot prove, such as rehearsal copies or Streaming Plus details.",

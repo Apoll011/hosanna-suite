@@ -1629,12 +1629,29 @@ export const es: typeof pt = {
       totals: {
         uses: "Usos reportables",
         songs: "Canciones",
+        planned: "Listados planificados",
+        confirmedOf: "{confirmed} de {total} confirmados",
+      },
+      songCount: {
+        one: "{count} canción",
+        other: "{count} canciones",
+      },
+      usageCount: {
+        one: "{count} uso",
+        other: "{count} usos",
+      },
+      rowCount: {
+        one: "{count} fila",
+        other: "{count} filas",
       },
       confirmedTitle: "Uso confirmado",
       confirmedDescription:
         "Solo se cuentan los registros confirmados. Cada fila enlaza los servicios y fechas que la originaron.",
       emptyConfirmed: "No hay uso confirmado en este periodo.",
       missingCcli: "Falta el número CCLI",
+      missingCcliCount: "{count} sin CCLI",
+      noCcli: "Sin CCLI",
+      songUnavailable: "Ya no está en la biblioteca",
       partialCcli: "Algunos registros no tienen número CCLI",
       conflictCcli: "Números CCLI en conflicto",
       category: "Categoría",
@@ -1651,6 +1668,7 @@ export const es: typeof pt = {
       confirming: "Confirmando…",
       removeConfirmation: "Quitar confirmación",
       confirmed: "Confirmado",
+      confirmedCategories: "Categorías confirmadas",
       notConfirmed: "No confirmado",
       draft: "Borrador",
       archived: "Archivado",
@@ -1661,6 +1679,7 @@ export const es: typeof pt = {
       issuesTitle: "Antes de exportar",
       issuesDescription: "Los avisos permanecen visibles en la exportación en lugar de omitirse.",
       noIssues: "Sin avisos para este periodo.",
+      issuesInline: "Las notas de cada servicio aparecen en los listados planificados.",
       manualTitle: "Añadir uso manual",
       manualDescription:
         "Úsalo para actividad que un listado no demuestra, como copias de ensayo o detalles de Streaming Plus.",
