@@ -14,6 +14,14 @@ allowBuilds:
 
 overrides:
   better-call: 1.4.5
+  cross-spawn: 7.1.2
+  dompurify: 3.5.1
+  effect: 3.22.1
+  postcss: 8.5.34
+  postcss-selector-parser: 6.1.5
+  terser: 5.51.4
+  websocket-driver: 0.8.3
+  ws: 8.23.2
 
 catalog:
   "@types/node": ^22.20.5
