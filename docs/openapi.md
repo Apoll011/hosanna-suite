@@ -3,7 +3,7 @@
 OpenAPI 3.1 contract of the production REST APIs under `/api`.
 
 - Spec: [`packages/types/openapi.yaml`](../packages/types/openapi.yaml) (published as `@hosanna/types`)
-- Regenerator: [`generate-openapi.mjs`](./generate-openapi.mjs) (composes the contract from domain Zod definitions and regenerates TypeScript types)
+- Regenerator: [`scripts/generate-openapi.mjs`](../scripts/generate-openapi.mjs) (composes the contract from domain Zod definitions and regenerates TypeScript types)
 
 ```bash
 pnpm openapi:generate                    # rebuild OpenAPI spec and @hosanna/types

@@ -4,7 +4,7 @@ Package: `@hosanna/backend`. Entry: `src/index.mts`.
 
 ## Request pipeline
 
-1. **Helmet**, **CORS** (Studio + `*.hosanna.live` + AI host origins), optional **compression** (skipped on Vercel)
+1. **Helmet**, **CORS** (Studio, Planning, `*.hosanna.live` + AI host origins), optional **compression** (skipped on Vercel)
 2. HTTPS redirect in production when not on Vercel
 3. **Better Auth** mounted at `/api/auth/*` (+ OAuth well-known aliases)
 4. Body parsers (JSON / urlencoded, **5mb** for replication batches)

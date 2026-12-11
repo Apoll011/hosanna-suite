@@ -51,9 +51,7 @@ See [docs/architecture/notifications.md](../../docs/architecture/notifications.m
 
 ## Deploy
 
-Vercel project rooted at `apps/auth` (see `.github/workflows/deploy-auth.yml`). Domain: `auth.hosanna.live`.
-
-Cutover notes: [docs/architecture/auth-app-migration.md](../../docs/architecture/auth-app-migration.md).
+Vercel project rooted at `apps/auth`. Domain: `auth.hosanna.live`.
 
 ## License
 

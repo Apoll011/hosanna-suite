@@ -98,15 +98,17 @@ Restore: `POST /api/trash/{songs|folders|services}/:id/restore` (then sync).
 
 ## Backup
 
-`GET /api/backup` / `POST /api/backup/restore` on **auth.hosanna.live** export or restore folders + songs + services + collections + agenda (format v2.2). Complements replication for migrations and disaster recovery — not a substitute for continuous sync.
+`GET /api/backup` / `POST /api/backup/restore` on **auth.hosanna.live** export or restore folders, songs, services, collections, and agenda (format v2.2). It complements replication for migrations and disaster recovery; it is not a substitute for continuous sync.
 
-## Annotations + notes (live path)
+## Annotations and notes (live path)
 
 ```
-Client ──PUT/GET──► API ──persist──► Postgres
-                      └──signal──► Firestore
-Client ◄──snapshot── Firestore
-Client ◄──poll REST── API (fallback)
+Client --PUT/GET--> API --persist--> Postgres
+                      |--signal--> Firestore
+Client <--snapshot-- Firestore
+Client <--poll REST-- API (fallback)
 ```
 
-Details: [ANNOTATIONS_FIREBASE.md](../ANNOTATIONS_FIREBASE.md).
+Song annotations live in `services/{serviceId}/annotations/{songId}` in Firestore. Small canvases (up to roughly 700KB) inline `canvasDataBase64` in the document so clients can apply them from a snapshot. Larger payloads stay in Postgres (`ServiceSongAnnotation`) and Firestore stores metadata only, with clients loading bytes from the REST route. Team text notes stay in Postgres; only a small ping at `services/{serviceId}/realtime/notes` uses Firestore for presence.
+
+Clients read annotation documents but do not write them. Better Auth, not Firebase Auth, is the identity layer, so Firestore rules allow open read with admin-only writes. This is the same pragmatic model as note pings and can be tightened with Firebase custom tokens later. Flutter keeps a local `.fcv` cache for offline annotations, loads Firestore first when `syncAnnotations` is enabled, and pushes through the API.

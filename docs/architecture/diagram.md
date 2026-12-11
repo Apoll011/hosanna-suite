@@ -1,201 +1,259 @@
 # System diagrams
 
-## Full system
+Current diagrams for the `hosanna-suite` monorepo. They describe the shipped web apps, the separate Flutter musician app, the shared packages, and the services the apps depend on.
+
+## Runtime overview
 
 ```mermaid
 flowchart TB
-  subgraph CLIENTS["Clients"]
-    direction TB
-    STUDIO["Hosanna Studio<br/>hosanna-suite · Preact/Vite PWA<br/>studio.hosanna.live"]
-    FLUTTER["Hosanna Musician App<br/>Flutter · Riverpod · Drift/SQLite<br/>iOS / Android / Desktop"]
-    SAAS["Marketing Site<br/>hosanna-saas · Vite/React<br/>hosanna.live"]
-    BLOG["Blog<br/>hosanna-blog · Astro<br/>blog.hosanna.live"]
-    MCP_CLI["MCP Clients<br/>Claude · ChatGPT · Cursor"]
+  subgraph WEB["Suite web apps"]
+    SAAS["Marketing<br/>apps/saas<br/>hosanna.live"]
+    STUDIO["Music (Studio)<br/>apps/studio<br/>studio.hosanna.live"]
+    PLANNING["Planning<br/>apps/planning<br/>planning.hosanna.live"]
+    AUTHAPP["Account and Auth<br/>apps/auth<br/>auth.hosanna.live"]
   end
 
-  subgraph SHARED["Shared ChordPro"]
-    CHORDPRO["@hosanna/chordpro<br/>hosanna-shared<br/>parser · renderer · editor<br/>formatter · instruments · diff"]
-    DART_CP["Dart ChordPro port<br/>Flutter songs/domain/chordpro"]
+  subgraph LOCAL["Client storage"]
+    IDB_STUDIO[("Studio IndexedDB<br/>songs, folders, collections,<br/>services, agendaEvents")]
+    IDB_PLANNING[("Planning IndexedDB<br/>services, agendaEvents,<br/>read-only song catalog")]
+    COOKIE["Session and theme cookies<br/>.hosanna.live"]
   end
 
-  subgraph API["Hosanna-server · api.hosanna.live<br/>Express · Prisma · Better Auth · Vercel"]
-    direction TB
+  subgraph SEPARATE["Separate repositories"]
+    FLUTTER["Hosanna Musician<br/>Flutter, Riverpod, Drift"]
+    BLOG["Hosanna blog<br/>Astro"]
+  end
 
-    subgraph ENTRY["Entry"]
-      EXPRESS["Express App<br/>Helmet · CORS · Rate limits<br/>/api · /mcp · /api/auth"]
-      MCP_HTTP["MCP HTTP /mcp<br/>OAuth 2.1 + tools"]
-      CRON["Vercel Cron<br/>purge-trash · agenda-reminders"]
-    end
-
-    subgraph AUTH_LAYER["Auth · Better Auth"]
-      BA["Email/Password · Google OAuth<br/>2FA · Turnstile · Org/Teams<br/>Bearer + Cookies · JWT/JWKS"]
-      RBAC["RBAC<br/>owner · admin · teamLeader<br/>editor · musician · guest"]
-      SUB_GATE["Subscription Gate<br/>Stripe plan: cloud"]
-    end
-
-    subgraph DOMAIN_API["REST Domain"]
-      SONGS["/api/songs"]
-      FOLDERS["/api/folders"]
-      SERVICES["/api/services + notes"]
-      ANNOT["/api/annotation"]
-      TRASH["/api/trash"]
-      BACKUP["/api/backup"]
-      BILLING["/api/billing/entitlement"]
-      YT_API["/api/youtube"]
-      CIFRA["/api/cifra"]
-      AI_API["/api/ai<br/>chat stream · settings · memory"]
-      NOTIF["/api/notifications"]
-    end
-
-    subgraph SYNC["Replication · RxDB-style"]
-      REPL["/api/replication/{collection}/pull|push<br/>songs · folders · collections<br/>services · agendaEvents"]
-      CACHE["syncCache<br/>per-tenant checkpoints"]
-    end
-
-    subgraph SVCS["Services"]
-      S_SONG["Song / Folder / Service"]
-      S_REPL["ReplicationService"]
-      S_AI["AiChat + Memory + BYOK"]
-      S_ANN["AnnotationService"]
-      S_AGENDA["AgendaReminders"]
-      S_EMAIL["Email · Handlebars"]
-      S_BACKUP["BackupService"]
+  subgraph SUITE["hosanna-suite monorepo"]
+    API["apps/api<br/>api.hosanna.live<br/>Express, Prisma, MCP"]
+    AUTHSERVER["apps/auth server routes<br/>Better Auth, notifications,<br/>billing, suite catalog, backup"]
+    subgraph PACKAGES["Shared packages"]
+      CHORDPRO["@hosanna/chordpro"]
+      WORKSPACEDATA["@hosanna/workspace-data"]
+      REPLICATION["@hosanna/replication"]
+      DASHBOARD["@hosanna/dashboard"]
+      CALENDAR["@hosanna/calendar"]
+      PRINT["@hosanna/print"]
+      UI["@hosanna/ui"]
+      AUTHPKG["@hosanna/auth"]
+      STORAGE["@hosanna/storage"]
+      NOTIFICATIONS["@hosanna/notifications"]
+      LOGOSAI["@hosanna/logos-ai"]
     end
   end
 
-  subgraph DATA["Data Plane"]
-    PG[("PostgreSQL<br/>Supabase Pooler :6543<br/>Prisma models + soft-delete")]
-    SUPA_STOR["Supabase Storage S3 API<br/>@hosanna/storage · avatars bucket"]
-    FS[("Cloud Firestore<br/>notes ping · annotation docs")]
-    IDB[("Studio IndexedDB<br/>local-first collections")]
-    SQLITE[("Flutter Drift/SQLite<br/>songs · folders · collections · services")]
+  subgraph DATA["Data plane"]
+    PG[("PostgreSQL<br/>Supabase pooler and direct URL<br/>Prisma models, soft delete")]
+    OBJECTS[("Object storage<br/>S3 compatible bucket<br/>avatars, church logos")]
+    FIRESTORE[("Cloud Firestore<br/>annotation docs, note pings")]
+    REDIS[("Redis or in-memory cache<br/>rate limits, secondary storage")]
   end
 
-  subgraph EXT["External Services"]
-    STRIPE["Stripe<br/>org subscriptions · webhooks · trial"]
-    RESEND["Resend<br/>auth · org · billing emails"]
-    FCM["Firebase FCM<br/>push notifications"]
-    TURNSTILE["Cloudflare Turnstile<br/>captcha"]
-    GOOGLE["Google OAuth"]
-    YT["YouTube Data API v3"]
-    AI_PROV["LLM BYOK<br/>OpenAI · Anthropic · Google · DeepSeek"]
-    SCRAPE["Cifra Club / Ultimate Guitar"]
-    META["MusicBrainz · DuckDuckGo"]
-    POSTHOG["PostHog<br/>Studio analytics"]
+  subgraph EXTERNAL["External services"]
+    OAUTH["Google OAuth"]
+    TURNSTILE["Cloudflare Turnstile"]
+    STRIPE["Stripe<br/>subscriptions, portal, webhooks"]
+    RESEND["Resend<br/>transactional email"]
+    FCM["Firebase Cloud Messaging"]
+    LLM["LLM providers<br/>BYOK via Vercel AI SDK"]
+    YOUTUBE["YouTube Data API"]
+    SEARCH["MusicBrainz, web search"]
+    SCRAPERS["Cifra Club, Ultimate Guitar"]
+    POSTHOG["PostHog"]
+    AI_CLIENTS["MCP clients<br/>Claude, ChatGPT, Cursor"]
   end
 
-  SAAS -->|"CTA → Studio signup"| STUDIO
+  SAAS -->|"signup and login CTAs"| AUTHAPP
   SAAS -->|"footer link"| BLOG
-  STUDIO -->|"cookies · /api/auth/*"| BA
-  STUDIO -->|"REST CRUD · AI stream · backup"| DOMAIN_API
-  STUDIO -->|"15s + online + local changes"| REPL
-  FLUTTER -->|"Dio cookies + Bearer"| BA
-  FLUTTER -->|"pull-first sync"| REPL
-  FLUTTER -->|"notes · annotations · entitlement"| DOMAIN_API
-  MCP_CLI -->|"OAuth consent via Studio"| STUDIO
-  MCP_CLI -->|"POST /mcp"| MCP_HTTP
-  CRON -->|"Bearer CRON_SECRET"| EXPRESS
+  STUDIO -->|"cookies"| AUTHSERVER
+  PLANNING -->|"cookies"| AUTHSERVER
+  STUDIO -->|"REST, replication, AI, backup"| API
+  PLANNING -->|"REST, replication, AI"| API
+  FLUTTER -->|"cookies and Bearer"| AUTHSERVER
+  FLUTTER -->|"pull-first replication"| API
+  AI_CLIENTS -->|"OAuth consent in auth"| AUTHAPP
+  AI_CLIENTS -->|"POST /mcp"| API
+
+  STUDIO <--> IDB_STUDIO
+  PLANNING <--> IDB_PLANNING
+  AUTHAPP -.-> COOKIE
+  STUDIO -.-> COOKIE
+  PLANNING -.-> COOKIE
+
+  IDB_STUDIO <-->|"push and pull"| API
+  IDB_PLANNING <-->|"push and pull"| API
 
   STUDIO --> CHORDPRO
-  EXPRESS --> CHORDPRO
-  FLUTTER --> DART_CP
-  DART_CP -.->|"ported from"| CHORDPRO
+  PLANNING --> DASHBOARD
+  PLANNING --> CALENDAR
+  PLANNING --> PRINT
+  STUDIO --> WORKSPACEDATA
+  PLANNING --> WORKSPACEDATA
+  WORKSPACEDATA --> REPLICATION
+  STUDIO --> UI
+  PLANNING --> UI
+  AUTHAPP --> UI
+  AUTHSERVER --> AUTHPKG
+  API --> AUTHPKG
 
-  EXPRESS --> BA
-  BA --> RBAC
-  BA --> SUB_GATE
-  BA --> GOOGLE
-  BA --> TURNSTILE
-  BA --> STRIPE
-  BA --> RESEND
-  S_EMAIL --> RESEND
+  API --> PG
+  AUTHSERVER --> PG
+  API --> OBJECTS
+  AUTHSERVER --> OBJECTS
+  API --> FIRESTORE
+  API --> REDIS
+  AUTHSERVER --> REDIS
 
-  DOMAIN_API --> SVCS
-  REPL --> S_REPL
-  S_REPL --> CACHE
-  SVCS --> PG
-  S_REPL --> PG
-  BA --> PG
-  EXPRESS --> SUPA_STOR
-
-  STUDIO <-->|"read/write UI"| IDB
-  IDB <-->|"push/pull"| REPL
-  FLUTTER <-->|"Drift watch"| SQLITE
-  SQLITE <-->|"push/pull"| REPL
-
-  S_ANN --> FS
-  S_ANN --> PG
-  STUDIO -.->|"AI mutates → studio_sync"| REPL
-  FLUTTER -->|"listen annotations/notes"| FS
-  NOTIF --> FCM
-  S_AGENDA --> FCM
-  FLUTTER -->|"register FID"| NOTIF
-  STUDIO -->|"inbox + FCM"| NOTIF
-
-  AI_API --> S_AI
-  S_AI --> AI_PROV
-  MCP_HTTP --> SVCS
-  MCP_HTTP --> CHORDPRO
-  MCP_HTTP --> YT
-  MCP_HTTP --> META
-  YT_API --> YT
-  CIFRA --> SCRAPE
-
+  AUTHSERVER --> OAUTH
+  AUTHSERVER --> TURNSTILE
+  AUTHSERVER --> STRIPE
+  AUTHSERVER --> RESEND
+  AUTHSERVER --> FCM
+  AUTHSERVER --> NOTIFICATIONS
+  API --> NOTIFICATIONS
+  API --> LLM
+  API --> LOGOSAI
+  API --> YOUTUBE
+  API --> SEARCH
+  API --> SCRAPERS
   STUDIO --> POSTHOG
+  PLANNING --> POSTHOG
+  FCM -->|"push"| FLUTTER
 ```
 
-## Auth + sync sequence
+## Auth, catalog, and session bootstrap
 
 ```mermaid
 sequenceDiagram
   participant U as User
-  participant C as Studio / Flutter
-  participant BA as Better Auth
-  participant NOTIF as Auth Notifications
-  participant API as Domain + Replication
+  participant APP as Studio or Planning
+  participant AUTH as apps/auth
+  participant API as apps/api
   participant PG as Postgres
-  participant FS as Firestore
-  participant FCM as FCM
 
-  U->>C: Sign in (email+Turnstile / Google)
-  C->>BA: /api/auth/sign-in/*
-  BA->>PG: session + org
-  BA-->>C: cookie + set-auth-token
-  C->>BA: set-active organization
-  C->>API: GET /billing/entitlement
-
-  Note over C,PG: Local-first library sync
-  C->>API: POST /replication/*/pull checkpoint
-  API->>PG: org-scoped changes since checkpoint
-  API-->>C: docs + tombstones → IndexedDB / Drift
-  C->>API: POST /replication/*/push dirty rows
-  API->>PG: optimistic lock / conflicts
-
-  Note over C,FS: Live collaboration (not RxDB)
-  C->>API: PUT annotation / service notes
-  API->>PG: persist
-  API->>FS: realtime signal / canvas
-  FS-->>C: snapshot → refresh UI
-
-  Note over C,FCM: Push
-  C->>NOTIF: POST /api/notifications/devices {fid, enabled}
-  NOTIF->>PG: upsert PushDevice
-  NOTIF->>FCM: Admin SDK send(fid)
-  FCM-->>C: deep link → song/service
+  U->>APP: Open the app
+  APP->>AUTH: GET /api/auth/get-session (cookies)
+  AUTH->>PG: session, user, organization, member role
+  AUTH-->>APP: session payload
+  APP->>AUTH: GET /api/suite/apps (session gated)
+  AUTH-->>APP: catalog with live and coming-soon apps
+  APP->>API: GET /api/billing/entitlement
+  API->>AUTH: validate session with shared factory
+  API-->>APP: plan and subscription state
+  APP->>APP: open the organization scoped local database
+  APP->>API: POST /api/replication/{collection}/pull
 ```
 
-## Ecosystem funnel (marketing → product)
+## Local-first replication
+
+```mermaid
+sequenceDiagram
+  participant APP as Studio or Planning
+  participant IDB as IndexedDB
+  participant API as apps/api
+  participant PG as Postgres
+
+  APP->>IDB: read the local collection
+  APP->>API: POST /replication/{collection}/pull { checkpoint, orgId }
+  API->>PG: changes since checkpoint, tombstones included
+  API-->>APP: documents and new checkpoint
+  APP->>IDB: apply documents, update checkpoint
+
+  APP->>IDB: collect dirty rows
+  APP->>API: POST /replication/{collection}/push { rows }
+  API->>PG: optimistic lock on updatedAt
+  alt accepted
+    API-->>APP: master documents
+    APP->>IDB: mark clean and apply server values
+  else conflict
+    API-->>APP: server documents
+    APP->>IDB: keep local copy for the editor to resolve
+  end
+
+  Note over APP,API: Studio syncs songs, folders, collections, services, and agenda events.<br/>Planning syncs services and agenda events, plus a read-only song catalog.
+```
+
+Planning also uses the local database for its dashboard, services list, and calendar, so counts and rows follow workspace switches and mutations without refetching each record.
+
+## Live annotations and notes
+
+```mermaid
+sequenceDiagram
+  participant C as Studio or Flutter
+  participant API as apps/api
+  participant PG as Postgres
+  participant FS as Firestore
+
+  C->>API: PUT annotation or service note
+  API->>PG: persist payload
+  API->>FS: write metadata or inline canvas signal
+  FS-->>C: snapshot or ping
+  C->>API: GET payload when Firestore stores metadata only
+  API-->>C: canvas bytes from Postgres
+```
+
+Small canvases are inlined in the Firestore document. Large canvases stay in Postgres (`ServiceSongAnnotation`) and clients load bytes through the API. Team text notes stay in Postgres, with only a small Firestore ping for presence.
+
+## Notifications
 
 ```mermaid
 flowchart LR
-  M[hosanna.live saas] -->|CTA| S[studio.hosanna.live]
-  M -->|link| B[blog.hosanna.live]
-  S -->|/api/* cookies| A[api.hosanna.live]
-  F[Flutter app] -->|Bearer + cookies| A
-  AI[Claude / Cursor MCP] -->|OAuth via Studio| S
-  AI -->|POST /mcp| A
-  A --> DB[(Supabase Postgres)]
-  A --> FB[Firebase FCM + Firestore]
-  CP[hosanna/chordpro] --> S
-  CP --> A
+  STUDIO["Studio"] --> DISPATCH["apps/auth<br/>POST /api/notifications"]
+  PLANNING["Planning"] --> DISPATCH
+  FLUTTER["Flutter"] --> DISPATCH
+  AUTHUI["Auth UI"] --> DISPATCH
+  STRIPE["Stripe webhooks"] --> DISPATCH
+  CRON["Agenda reminder cron<br/>apps/auth"] --> DISPATCH
+  API["apps/api domain events"] --> DISPATCH
+
+  DISPATCH --> INBOX[("Notification rows<br/>Postgres")]
+  DISPATCH --> FCM["Firebase Cloud Messaging"]
+  DISPATCH --> EMAIL["Resend"]
+  INBOX --> CLIENT["Inbox bell in suite apps"]
+  FCM --> CLIENT
+  EMAIL --> CLIENT
 ```
+
+## Suite hub and App Switcher
+
+```mermaid
+flowchart LR
+  USER([Signed-in user]) --> HOME["auth.hosanna.live/home"]
+  USER --> SWITCHER["App Switcher"]
+  HOME --> CATALOG["GET /api/suite/apps"]
+  SWITCHER --> CATALOG
+  CATALOG --> REGISTRY["SUITE_APP_REGISTRY<br/>apps/auth, music, planning,<br/>presenter, community, finance"]
+  HOME --> DASH["Dashboard engine<br/>@hosanna/dashboard"]
+  DASH --> WIDGETS["Auth and Planning widgets"]
+  HOME --> PREFS["Personal settings<br/>theme, language, apps.* scopes"]
+  PREFS --> META[("user.metadata")]
+  PREFS --> LS["localStorage per origin"]
+  REGISTRY --> LINKS["Studio, Planning, and future app URLs"]
+```
+
+## Deployment topology
+
+```mermaid
+flowchart LR
+  subgraph CF["Cloudflare"]
+    SAAS_W["Worker saas<br/>hosanna.live"]
+    STUDIO_W["Worker studio<br/>studio.hosanna.live"]
+    PLANNING_W["Worker planning<br/>planning.hosanna.live"]
+  end
+
+  subgraph VERCEL["Vercel"]
+    AUTH_V["apps/auth<br/>auth.hosanna.live"]
+    API_V["apps/api<br/>api.hosanna.live"]
+  end
+
+  subgraph MANAGED["Managed data"]
+    SUPA[("Supabase Postgres and Storage")]
+    FIREBASE[("Firebase FCM and Firestore")]
+    UPSTASH[("Redis provider")]
+  end
+
+  CF --> VERCEL
+  VERCEL --> MANAGED
+```
+
+CI uses `.github/workflows/deploy.yml` with `.github/deploy-apps.json`: `develop` targets the `Preview` environment and `main` or `master` targets `Production`. The API and auth app run as Vercel projects rooted at `apps/api` and `apps/auth`.
