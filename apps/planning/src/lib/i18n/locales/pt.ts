@@ -25,6 +25,7 @@ export const pt = {
     cancel: "Cancelar",
     reset: "Repor",
     addWidget: "Adicionar widget",
+    galleryDescription: "Explore os widgets e adicione-os ao seu painel.",
     removeWidget: "Remover",
     add: "Adicionar",
     added: "Adicionado",
@@ -32,6 +33,7 @@ export const pt = {
     searchWidgets: "Pesquisar widgets",
     noMatchingWidgets: "Nenhum widget corresponde à pesquisa.",
     previewHint: "Pré-visualização deste widget",
+    preview: "Pré-visualização",
     sections: {
       schedule: "Agenda",
       personal: "Pessoal",

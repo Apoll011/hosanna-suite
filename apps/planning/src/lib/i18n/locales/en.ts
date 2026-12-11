@@ -27,6 +27,7 @@ export const en: typeof pt = {
     cancel: "Cancel",
     reset: "Reset",
     addWidget: "Add widget",
+    galleryDescription: "Browse widgets and add them to your dashboard.",
     removeWidget: "Remove",
     add: "Add",
     added: "Added",
@@ -34,6 +35,7 @@ export const en: typeof pt = {
     searchWidgets: "Search widgets",
     noMatchingWidgets: "No widgets match this search.",
     previewHint: "Preview of this widget",
+    preview: "Preview",
     sections: {
       schedule: "Schedule",
       personal: "Personal",

@@ -1080,7 +1080,10 @@ export function HomePage() {
             all: t("planningDashboard.allWidgets"),
             search: t("planningDashboard.searchWidgets"),
             noResults: t("planningDashboard.noMatchingWidgets"),
+            description: t("planningDashboard.galleryDescription"),
             previewHint: t("planningDashboard.previewHint"),
+            preview: t("planningDashboard.preview"),
+            close: t("planningDashboard.close"),
             add: t("planningDashboard.add"),
             added: t("planningDashboard.added"),
           }}

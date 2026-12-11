@@ -27,6 +27,7 @@ export const es: typeof pt = {
     cancel: "Cancelar",
     reset: "Restablecer",
     addWidget: "Añadir widget",
+    galleryDescription: "Explora los widgets y añádelos a tu panel.",
     removeWidget: "Quitar",
     add: "Añadir",
     added: "Añadido",
@@ -34,6 +35,7 @@ export const es: typeof pt = {
     searchWidgets: "Buscar widgets",
     noMatchingWidgets: "Ningún widget coincide con esta búsqueda.",
     previewHint: "Vista previa de este widget",
+    preview: "Vista previa",
     sections: {
       schedule: "Agenda",
       personal: "Personal",
