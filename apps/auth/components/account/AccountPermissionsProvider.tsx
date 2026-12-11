@@ -14,7 +14,7 @@ function PreloadPermissions({ children }: { children: ReactNode }) {
 
 /** Bridges auth app active-org role + authClient into shared PermissionsProvider. */
 export function AccountPermissionsProvider({ children }: { children: ReactNode }) {
-  const { activeRoles, isLoading, isRefreshing, organization, user } = useActiveOrganization();
+  const { activeRoles, isRoleLoading, organization, user } = useActiveOrganization();
 
   const checkPermissions = useCallback(async (permissions: PermissionString[]) => {
     const { data, error } = await authClient.organization.hasPermission({
@@ -27,7 +27,7 @@ export function AccountPermissionsProvider({ children }: { children: ReactNode }
   return (
     <PermissionsProvider
       roles={activeRoles}
-      roleLoading={isLoading || isRefreshing}
+      roleLoading={isRoleLoading}
       cacheScope={`${user?.id ?? "anonymous"}:${organization?.id ?? "no-organization"}`}
       checkPermissions={checkPermissions}
     >

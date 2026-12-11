@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
-import { can, hasRole, primaryRole, resolveRoles } from "@hosanna/auth";
+import { can, hasRole, primaryRole } from "@hosanna/auth";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { authClient } from "@/lib/auth/client";
+import { activeRolesForMember, findViewerMember } from "@/lib/organization/activeRoles";
 import {
   clearCachedOrg,
   readCachedActiveOrg,
@@ -46,6 +47,8 @@ export type OrgMember = {
 export type ActiveOrganization = OrgSummary & {
   metadata?: unknown;
   members?: OrgMember[];
+  /** Cached signed-in membership used until the live member list arrives. */
+  viewer?: OrgMember;
 };
 
 function parseMetadata(raw: unknown): Record<string, unknown> {
@@ -138,6 +141,8 @@ export type ActiveOrganizationValue = {
   isLoading: boolean;
   /** Background refresh in flight (cache may already be showing). */
   isRefreshing: boolean;
+  /** True while the active org's member roles are still unknown. */
+  isRoleLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   setActive: (org: OrgSummary) => Promise<void>;
@@ -166,14 +171,18 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     if (cachedOrg) {
       setOrganization((prev) => prev ?? cachedOrg);
       setIsLoading(false);
+      if (!cachedOrg.viewer) setIsRefreshing(true);
     }
   }, []);
 
-  const applyOrg = useCallback((org: ActiveOrganization | null) => {
-    setOrganization(org);
-    writeCachedActiveOrg(org);
-    if (org?.slug) localStorage.setItem("active_org_slug", org.slug);
-  }, []);
+  const applyOrg = useCallback(
+    (org: ActiveOrganization | null) => {
+      setOrganization(org);
+      writeCachedActiveOrg(org, findViewerMember(org?.members, org?.viewer, user?.id));
+      if (org?.slug) localStorage.setItem("active_org_slug", org.slug);
+    },
+    [user?.id],
+  );
 
   const refresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -218,6 +227,7 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     if (userLoading) return;
     if (!user) {
       setIsLoading(false);
+      setIsRefreshing(false);
       clearCachedOrg();
       setOrganization(null);
       setOrganizations([]);
@@ -272,14 +282,22 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     [setActive],
   );
 
-  const activeMember = useMemo(() => {
-    if (!organization?.members || !user?.id) return null;
-    return organization.members.find((m) => m.userId === user.id) ?? null;
-  }, [organization?.members, user?.id]);
+  const activeMember = useMemo(
+    () => findViewerMember(organization?.members, organization?.viewer, user?.id),
+    [organization?.members, organization?.viewer, user?.id],
+  );
 
-  const activeRoles = useMemo(() => resolveRoles(activeMember?.role), [activeMember?.role]);
+  const activeRoles = useMemo(
+    () => activeRolesForMember(activeMember, Boolean(organization)),
+    [activeMember, organization],
+  );
   const activeRole = activeRoles.length > 0 ? primaryRole(activeRoles) : null;
   const capabilities = useMemo(() => capabilitiesForRoles(activeRoles), [activeRoles]);
+
+  const isRoleLoading =
+    Boolean(organization) &&
+    activeMember === null &&
+    (userLoading || !user || isLoading || isRefreshing);
 
   const metadata = useMemo(() => parseMetadata(organization?.metadata), [organization?.metadata]);
 
@@ -295,6 +313,7 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     capabilities,
     isLoading: (userLoading || isLoading) && !organization,
     isRefreshing: isRefreshing || (userLoading && Boolean(organization)),
+    isRoleLoading,
     error,
     refresh,
     setActive,
