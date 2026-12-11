@@ -190,6 +190,14 @@ test("catalogs expose all 10 planning widgets in both Planning and Auth", () => 
   assert.equal(authDashboardWidgets.length >= authPlanningIds.length, true);
 });
 
+test("every catalog widget carries selector metadata", () => {
+  for (const definition of [...authDashboardWidgets, ...planningDashboardWidgets]) {
+    assert.ok(definition.title.trim(), `${definition.id} is missing a title`);
+    assert.ok(definition.description.trim(), `${definition.id} is missing a description`);
+    assert.ok(definition.group?.trim(), `${definition.id} is missing a selector group`);
+  }
+});
+
 test("buildNextServiceWidgetData merges Planning rich fields with Auth setlist, count, and following", () => {
   const data = buildNextServiceWidgetData(sampleServices, sampleEvents, { now });
   assert.ok(data);

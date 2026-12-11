@@ -11,6 +11,8 @@ export function createWidgetRegistry(...groups: readonly WidgetDefinition[][]): 
   for (const definition of definitions) {
     if (!definition.id.trim() || !definition.app.trim())
       throw new Error("Widget id and app must be non-empty");
+    if (!definition.title.trim() || !definition.description.trim())
+      throw new Error("Widget title and description must be non-empty");
     const sizes = [definition.minSize, definition.defaultSize, definition.maxSize].filter(
       (size): size is NonNullable<WidgetDefinition["maxSize"]> => size !== undefined,
     );
