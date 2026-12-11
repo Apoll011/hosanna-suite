@@ -1,7 +1,7 @@
 "use client";
 import "gridstack/dist/gridstack.min.css";
 import { GridStack, type ComponentMap } from "gridstack/dist/react";
-import type { GridStackOptions, GridStackWidget } from "gridstack";
+import type { GridStackOptions } from "gridstack";
 import { useMemo } from "react";
 import type { ComponentType } from "react";
 import type { DashboardLayout, WidgetDefinition, WidgetInstance } from "../../core/types.js";
@@ -11,6 +11,7 @@ import type {
   WidgetRendererUpdate,
   WidgetRenderers,
 } from "../../react/Dashboard.js";
+import { gridstackLayout } from "./layout.js";
 
 function CloseIcon() {
   return (
@@ -147,29 +148,4 @@ function isWidgetInstance(value: unknown): value is WidgetInstance {
     "h" in value &&
     typeof value.h === "number"
   );
-}
-
-export function gridstackLayout(
-  items: readonly Pick<GridStackWidget, "id" | "x" | "y" | "w" | "h">[],
-  layout: DashboardLayout,
-): DashboardLayout {
-  const byId = new Map(
-    items
-      .filter((item): item is typeof item & { id: string } => typeof item.id === "string")
-      .map((item) => [item.id, item]),
-  );
-  return {
-    ...layout,
-    items: layout.items
-      .filter((item) => byId.has(item.instanceId))
-      .map((item) => {
-        const saved = byId.get(item.instanceId)!;
-        return typeof saved.x === "number" &&
-          typeof saved.y === "number" &&
-          typeof saved.w === "number" &&
-          typeof saved.h === "number"
-          ? { ...item, x: saved.x, y: saved.y, w: saved.w, h: saved.h }
-          : item;
-      }),
-  };
 }

@@ -4,6 +4,7 @@ import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { useI18n } from "@/src/lib/i18n";
 import {
   addWidget,
+  applyWidgetGeometry,
   buildEventDetailsWidgetData,
   buildMonthOverviewWidgetData,
   buildNextEventWidgetData,
@@ -972,16 +973,7 @@ export function HomePage() {
     else saveLayout(next);
   };
   const handleLayoutChange = (next: DashboardLayout) => {
-    setDraft((current) =>
-      current
-        ? {
-            ...next,
-            items: next.items.filter((item) =>
-              current.items.some((currentItem) => currentItem.instanceId === item.instanceId),
-            ),
-          }
-        : current,
-    );
+    setDraft((current) => (current ? applyWidgetGeometry(current, next.items) : current));
   };
 
   if (!orgId || serviceAccess.loading || agendaAccess.loading) {

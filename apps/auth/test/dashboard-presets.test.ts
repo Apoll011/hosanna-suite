@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { listMissingWidgetRenderers } from "@hosanna/dashboard/react";
-import { isWidgetEligible } from "@hosanna/dashboard/core";
+import { isWidgetEligible, normalizeLayout } from "@hosanna/dashboard/core";
 import { authDashboardRegistry, authDashboardRenderers } from "../components/dashboard/registry";
 import { dashboardPresetsForRoles, buildAuthDashboardPreset } from "../lib/dashboard/presets";
 
@@ -56,6 +56,28 @@ test("every role dashboard preset builds a valid non-overlapping layout", () => 
       }
     }
   }
+});
+
+test("retired widget instances are removed from saved dashboard layouts", () => {
+  assert.equal(authDashboardRegistry.get("music.collection-checklist"), undefined);
+  const layout = normalizeLayout(
+    {
+      version: 1,
+      items: [
+        { instanceId: "retired", widget: "music.collection-checklist", x: 0, y: 0, w: 4, h: 3 },
+        { instanceId: "active", widget: "auth.profile", x: 0, y: 3, w: 4, h: 3 },
+      ],
+      hidden: ["music.collection-checklist"],
+      seen: ["music.collection-checklist", "auth.profile"],
+    },
+    authDashboardRegistry,
+  );
+  assert.deepEqual(
+    layout.items.map((item) => item.widget),
+    ["auth.profile"],
+  );
+  assert.deepEqual(layout.hidden, []);
+  assert.deepEqual(layout.seen, ["auth.profile"]);
 });
 
 test("every widget in authDashboardRegistry has a renderer and exposes all 10 Planning widgets", () => {
