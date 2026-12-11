@@ -50,15 +50,17 @@ interface IProps
     HTMLAttributes<HTMLDivElement>,
     Omit<VariantProps<typeof calendarWeekEventCardVariants>, "color"> {
   event: AgendaEvent;
+  hourHeight?: number;
 }
 
-export function EventBlock({ event, className }: IProps) {
+export function EventBlock({ event, className, hourHeight = 96 }: IProps) {
   const { badgeVariant, selectEvent, selectedEventId } = useCalendar();
 
   const start = getEventStart(event);
   const end = getEventEnd(event);
   const durationInMinutes = Math.max(15, differenceInMinutes(end, start));
-  const heightInPixels = Math.max(22, (durationInMinutes / 60) * 96 - 8);
+  const heightInPixels = Math.max(16, (durationInMinutes / 60) * hourHeight - 8);
+  const showMeta = heightInPixels >= 38;
 
   const eventColor = getEventColor(event);
   const color = (badgeVariant === "dot" ? `${eventColor}-dot` : eventColor) as VariantProps<
@@ -68,7 +70,8 @@ export function EventBlock({ event, className }: IProps) {
   const isSelected = selectedEventId === event.id;
   const calendarWeekEventCardClasses = cn(
     calendarWeekEventCardVariants({ color, className }),
-    durationInMinutes < 35 && "py-0 justify-center",
+    !showMeta && "gap-0 justify-center",
+    heightInPixels < 48 && "py-0",
     isSelected && "ring-2 ring-m3-primary ring-offset-1 font-bold shadow-sm",
   );
 
@@ -104,7 +107,7 @@ export function EventBlock({ event, className }: IProps) {
           <p className="truncate font-semibold">{event.title}</p>
         </div>
 
-        {durationInMinutes > 25 && (
+        {showMeta && (
           <div className="flex items-center justify-between text-[11px] opacity-80 mt-0.5">
             <span>
               {format(start, "HH:mm")} - {format(end, "HH:mm")}

@@ -468,7 +468,7 @@ export function CalendarDayView({
                               event.currentTarget,
                             )
                           }
-                          className="absolute inset-x-0 top-0 h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
+                          className="absolute inset-0 cursor-pointer transition-colors hover:bg-m3-hover"
                         />
                       </DroppableTimeBlock>
 
@@ -482,7 +482,7 @@ export function CalendarDayView({
                               event.currentTarget,
                             )
                           }
-                          className="absolute inset-x-0 top-[24px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
+                          className="absolute inset-0 cursor-pointer transition-colors hover:bg-m3-hover"
                         />
                       </DroppableTimeBlock>
 
@@ -498,7 +498,7 @@ export function CalendarDayView({
                               event.currentTarget,
                             )
                           }
-                          className="absolute inset-x-0 top-[48px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
+                          className="absolute inset-0 cursor-pointer transition-colors hover:bg-m3-hover"
                         />
                       </DroppableTimeBlock>
 
@@ -512,7 +512,7 @@ export function CalendarDayView({
                               event.currentTarget,
                             )
                           }
-                          className="absolute inset-x-0 top-[72px] h-[24px] cursor-pointer transition-colors hover:bg-m3-hover"
+                          className="absolute inset-0 cursor-pointer transition-colors hover:bg-m3-hover"
                         />
                       </DroppableTimeBlock>
                     </div>

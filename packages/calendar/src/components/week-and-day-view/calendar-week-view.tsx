@@ -31,6 +31,8 @@ interface IProps {
   fillAvailableSpace?: boolean;
 }
 
+const HOUR_HEIGHT = 64;
+
 export function CalendarWeekView({
   singleDayEvents,
   multiDayEvents,
@@ -48,12 +50,12 @@ export function CalendarWeekView({
   const t = sharedUiT();
   const dateLocale = calendarDateLocale(locale);
 
-  const createSlot = (day: Date, hour: number, minute: number, top: string, height: string) => {
+  const createSlot = (day: Date, hour: number, minute: number) => {
     if (!canCreate) return null;
 
     const time = `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
     const date = format(day, "yyyy-MM-dd");
-    const className = `absolute inset-x-0 ${top} ${height} cursor-pointer transition-colors hover:bg-m3-hover`;
+    const className = "absolute inset-0 cursor-pointer transition-colors hover:bg-m3-hover";
 
     if (onRequestCreateEvent) {
       return (
@@ -133,7 +135,7 @@ export function CalendarWeekView({
             {/* Hours column */}
             <div className="relative w-18">
               {hours.map((hour, index) => (
-                <div key={hour} className="relative" style={{ height: "96px" }}>
+                <div key={hour} className="relative" style={{ height: HOUR_HEIGHT }}>
                   <div className="absolute -top-3 right-2 flex h-6 items-center">
                     {index !== 0 && (
                       <span className="text-xs text-m3-secondary">
@@ -167,28 +169,28 @@ export function CalendarWeekView({
                               isDisabled &&
                                 "bg-[repeating-linear-gradient(-60deg,var(--m3-border)_0_0.5px,transparent_0.5px_8px)]",
                             )}
-                            style={{ height: "96px" }}
+                            style={{ height: HOUR_HEIGHT }}
                           >
                             {index !== 0 && (
                               <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-m3-border/40"></div>
                             )}
 
                             <DroppableTimeBlock date={day} hour={hour} minute={0}>
-                              {createSlot(day, hour, 0, "top-0", "h-[24px]")}
+                              {createSlot(day, hour, 0)}
                             </DroppableTimeBlock>
 
                             <DroppableTimeBlock date={day} hour={hour} minute={15}>
-                              {createSlot(day, hour, 15, "top-[24px]", "h-[24px]")}
+                              {createSlot(day, hour, 15)}
                             </DroppableTimeBlock>
 
                             <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-m3-border/30"></div>
 
                             <DroppableTimeBlock date={day} hour={hour} minute={30}>
-                              {createSlot(day, hour, 30, "top-[48px]", "h-[24px]")}
+                              {createSlot(day, hour, 30)}
                             </DroppableTimeBlock>
 
                             <DroppableTimeBlock date={day} hour={hour} minute={45}>
-                              {createSlot(day, hour, 45, "top-[72px]", "h-[24px]")}
+                              {createSlot(day, hour, 45)}
                             </DroppableTimeBlock>
                           </div>
                         );
@@ -221,7 +223,7 @@ export function CalendarWeekView({
 
                           return (
                             <div key={event.id} className="absolute p-1" style={style}>
-                              <EventBlock event={event} />
+                              <EventBlock event={event} hourHeight={HOUR_HEIGHT} />
                             </div>
                           );
                         }),
