@@ -185,7 +185,7 @@ export const pt = {
       },
       planningCommon: {
         today: "Hoje",
-        tomorrow: "Amanhã",
+        tomorrow: "Amh",
         draft: "Rascunho",
         published: "Publicado",
         assignmentCount: "{assigned} de {total} atribuídas",
@@ -251,7 +251,7 @@ export const pt = {
         emptyHint: "Planeie o próximo culto no Music para o ver aqui.",
         upcomingCount: "{count} agendados",
         today: "Hoje",
-        tomorrow: "Amanhã",
+        tomorrow: "Amh",
         inDays: "Em {count} dias",
         elements: "{count} itens",
         songsCount: "{count} músicas",

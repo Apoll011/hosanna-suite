@@ -75,7 +75,7 @@ export const en: typeof pt = {
       other: "{count} items",
     },
     today: "Today",
-    tomorrow: "Tomorrow",
+    tomorrow: "Tmrw",
     emptyActivityTitle: "Nothing scheduled yet",
     emptyActivityDescription: "Create a service or event and it will appear here in date order.",
     emptyCreateService: "Create service",

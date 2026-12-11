@@ -189,7 +189,7 @@ export const es: typeof pt = {
       },
       planningCommon: {
         today: "Hoy",
-        tomorrow: "Mañana",
+        tomorrow: "Mñn",
         draft: "Borrador",
         published: "Publicado",
         assignmentCount: "{assigned} de {total} asignadas",
@@ -255,7 +255,7 @@ export const es: typeof pt = {
         emptyHint: "Planifica tu próximo servicio en Music para verlo aquí.",
         upcomingCount: "{count} programados",
         today: "Hoy",
-        tomorrow: "Mañana",
+        tomorrow: "Mñn",
         inDays: "En {count} días",
         elements: "{count} elementos",
         songsCount: "{count} canciones",

@@ -74,7 +74,7 @@ export const pt = {
       other: "{count} elementos",
     },
     today: "Hoje",
-    tomorrow: "Amanhã",
+    tomorrow: "Amh",
     emptyActivityTitle: "Ainda não há atividade agendada",
     emptyActivityDescription: "Os cultos e eventos que agendar aparecem aqui por ordem de data.",
     emptyCreateService: "Criar culto",

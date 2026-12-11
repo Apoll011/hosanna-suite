@@ -75,7 +75,7 @@ export const es: typeof pt = {
       other: "{count} elementos",
     },
     today: "Hoy",
-    tomorrow: "Mañana",
+    tomorrow: "Mñn",
     emptyActivityTitle: "Aún no hay actividad programada",
     emptyActivityDescription: "Los servicios y eventos que programes aparecerán aquí por fecha.",
     emptyCreateService: "Crear servicio",
