@@ -29,6 +29,10 @@ export interface StudioEventMap {
   collection_updated: { fields: string[] };
   collection_deleted: Record<string, never>;
   collection_restored: Record<string, never>;
+  trash_item_restored: {
+    item_type: "folder" | "song" | "collection" | "service" | "agenda";
+    outcome: "success" | "error";
+  };
   songs_added_to_collection: { count: number };
   songs_removed_from_collection: { count: number };
   service_created: { has_notes: boolean };
@@ -38,7 +42,7 @@ export interface StudioEventMap {
   service_duplicated: { element_count: number };
   service_saved: { element_count: number };
   service_element_added: { element_type?: string };
-  service_element_removed: Record<string, never>;
+  service_element_removed: { outcome: "success" | "error" };
   service_element_reordered: Record<string, never>;
   agenda_event_created: Record<string, never>;
   agenda_event_updated: Record<string, never>;
@@ -86,6 +90,7 @@ export const STUDIO_EVENT_NAMES = [
   "collection_updated",
   "collection_deleted",
   "collection_restored",
+  "trash_item_restored",
   "songs_added_to_collection",
   "songs_removed_from_collection",
   "service_created",
