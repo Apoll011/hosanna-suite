@@ -45,6 +45,7 @@ export interface ToastMessage {
 }
 
 interface ShowToastOptions {
+  id?: string;
   type?: ToastMessage["type"];
   title?: string;
   description?: string;
@@ -112,7 +113,9 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const showToast = useCallback(
     (textOrOptions: string | ShowToastOptions, type: ToastMessage["type"] = "info") => {
-      const id = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+      const generatedId = `toast-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+      const id =
+        typeof textOrOptions === "string" ? generatedId : (textOrOptions.id ?? generatedId);
       let toastItem: ToastMessage;
 
       if (typeof textOrOptions === "string") {
@@ -130,7 +133,11 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      setToasts((prev) => [...prev, toastItem]);
+      setToasts((prev) =>
+        prev.some((toast) => toast.id === id)
+          ? prev.map((toast) => (toast.id === id ? toastItem : toast))
+          : [...prev, toastItem],
+      );
       scheduleAutoDismiss(id, toastItem.duration !== undefined ? toastItem.duration : 4000);
       return id;
     },

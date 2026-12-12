@@ -139,6 +139,7 @@ export function PlanningLayout() {
   useEffect(() => {
     if (!needRefresh) return;
     showToast({
+      id: "pwa-update",
       type: "info",
       title: t("layout.newVersionTitle"),
       description: t("layout.newVersionDesc"),
