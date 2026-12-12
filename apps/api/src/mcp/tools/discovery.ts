@@ -307,15 +307,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
               {
                 types: serviceElementTypeSchema.options,
                 fields: {
-                  song: [
-                    "id",
-                    "type",
-                    "title",
-                    "songId",
-                    "variantId",
-                    "duration",
-                    "notes",
-                  ],
+                  song: ["id", "type", "title", "songId", "variantId", "duration", "notes"],
                   scripture: ["id", "type", "title", "passage", "content", "duration", "notes"],
                   other: ["id", "type", "title", "content", "duration", "notes"],
                 },

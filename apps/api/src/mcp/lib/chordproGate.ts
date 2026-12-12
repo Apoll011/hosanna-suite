@@ -28,9 +28,7 @@ export function validateChordProContent(content: string): ChordProValidationRepo
   };
 }
 
-export function songVersionSummaries(
-  content: string,
-): Array<{ id: string; name: string }> {
+export function songVersionSummaries(content: string): Array<{ id: string; name: string }> {
   return (parseChordPro(content).variants ?? []).map((version) => ({
     id: version.id,
     name: version.name,

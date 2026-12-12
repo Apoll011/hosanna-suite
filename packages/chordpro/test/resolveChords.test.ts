@@ -93,9 +93,9 @@ describe("variant directive defaults — shared fixtures", () => {
 });
 
 describe("variant fixture — main version keyshift", () => {
-  const signedFixtures = (
-    variantFixtures as Array<{ id: string; content: string }>
-  ).filter((fixture) => fixture.content.includes("{keyshift: +2}"));
+  const signedFixtures = (variantFixtures as Array<{ id: string; content: string }>).filter(
+    (fixture) => fixture.content.includes("{keyshift: +2}"),
+  );
 
   it("includes a main keyshift written with a plus sign", () => {
     assert.ok(signedFixtures.length > 0);

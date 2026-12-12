@@ -488,9 +488,7 @@ export function WidgetGallery<TApp extends { id: string }>({
                     {translate(selected.title)}
                   </h3>
                   <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
-                    <span className="truncate">
-                      {translate(widgetGroup(selected))}
-                    </span>
+                    <span className="truncate">{translate(widgetGroup(selected))}</span>
                     <span
                       className="h-1 w-1 shrink-0 rounded-full bg-m3-border"
                       aria-hidden="true"
