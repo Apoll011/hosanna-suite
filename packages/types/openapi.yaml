@@ -1002,6 +1002,10 @@ paths:
                         type: string
                         format: uuid
                         pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      variantId:
+                        description: "Song only: id of a named version ({start_of_version}) from the song's ChordPro. Omit for the default version."
+                        type: string
+                        minLength: 1
                       notes:
                         type: string
                       passage:
@@ -3824,6 +3828,11 @@ components:
           type:
             - string
             - "null"
+        variantId:
+          description: Named song version id when type is song; omit for default version
+          type:
+            - string
+            - "null"
         notes:
           description: Worship leader / musician notes
           type:
@@ -3897,6 +3906,11 @@ components:
                 maximum: 9007199254740991
               songId:
                 description: Associated song UUID when type is song
+                type:
+                  - string
+                  - "null"
+              variantId:
+                description: Named song version id when type is song; omit for default version
                 type:
                   - string
                   - "null"

@@ -164,10 +164,20 @@ export function registerResources(server: McpServer, _authInfo?: AuthInfo): void
           {
             types: serviceElementTypeSchema.options,
             fields: {
-              song: ["id", "type", "title", "songId", "duration", "notes"],
+              song: [
+                "id",
+                "type",
+                "title",
+                "songId",
+                "variantId",
+                "duration",
+                "notes",
+              ],
               scripture: ["id", "type", "title", "passage", "content", "duration", "notes"],
               other: ["id", "type", "title", "content", "duration", "notes"],
             },
+            variantId:
+              "Song only: id from songs_get variants[].id; omit for default. Unknown ids validate as warnings.",
           },
           null,
           2,

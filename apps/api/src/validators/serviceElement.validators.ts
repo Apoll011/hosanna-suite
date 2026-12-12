@@ -18,6 +18,14 @@ export const serviceElementSchema = z
     content: z.string().optional(),
     position: z.number().int().nonnegative().optional(),
     songId: z.string().uuid().optional(),
+    variantId: z
+      .string()
+      .trim()
+      .min(1)
+      .optional()
+      .describe(
+        "Song only: id of a named version ({start_of_version}) from the song's ChordPro. Omit for the default version.",
+      ),
     notes: z.string().optional(),
     passage: z.string().optional(),
     duration: z.number().nonnegative().optional(),

@@ -20,6 +20,7 @@ Hard rules:
 - Validate with services_validate before presenting a final proposal.
 - Persist only with services_save after explicit user approval.
 - Do not invent unavailable songs, scripture text, or elements the user did not request without confirmation.
+- For a song version, set element variantId to an id from that song's variants (songs_get); omit it for the default version.
 `;
 
 export function registerServicePrompts(server: McpServer): void {

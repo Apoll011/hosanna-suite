@@ -23,7 +23,7 @@ Build or modify worship service plans that validate against Hosanna’s element 
 
 | Type           | Required / typical fields                                                                         |
 | -------------- | ------------------------------------------------------------------------------------------------- |
-| `song`         | `id`, `type`, `title`, **`songId`** (UUID in library), optional `duration` (**seconds**), `notes` |
+| `song`         | `id`, `type`, `title`, **`songId`** (UUID in library), optional `variantId` (named version), `duration` (**seconds**), `notes` |
 | `welcome`      | `title`, optional `content`, `notes`, `duration` (seconds)                                        |
 | `scripture`    | `title`, preferably `passage` and/or `content`, `notes`, `duration`                               |
 | `message`      | `title`, `content`, `notes`, `duration`                                                           |
@@ -37,6 +37,14 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 - Song elements **must** point at a real library song via `songId`
 - Discover with `songs_search` / `songs_get` — never invent UUIDs or fake titles as if they were library songs
 - Prefer setting `title` to the song’s library title for readability
+
+## Song versions
+
+- A song can define named versions with `{start_of_version: Name}`. Each has a stable id.
+- `songs_get` returns them as `song.variants[].id` / `.name`; `services_get` with `expandSongs=true` also includes them.
+- To plan a specific version, set the element’s `variantId` to that id. Omit `variantId` to use the default version.
+- Never invent a version id. If the user names a version that does not exist, show the available ones and ask.
+- `variantId` is the service plan’s chosen version for everyone. The app may still let an individual device switch versions locally; that does not change the plan.
 
 ## Tools
 

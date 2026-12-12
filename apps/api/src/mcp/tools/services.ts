@@ -13,7 +13,7 @@ import {
   timedToolResult,
 } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
-import { durationSecondsFromChordPro } from "../lib/chordproGate.js";
+import { durationSecondsFromChordPro, songVersionSummaries } from "../lib/chordproGate.js";
 import { withClientRequestId } from "../lib/idempotency.js";
 import { createAgendaEvent } from "../lib/libraryCrud.js";
 import { resolveMembers } from "../lib/orgDirectory.js";
@@ -83,7 +83,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Get service",
       description:
-        "Retrieve a service plan including elements. Soft-deleted services return code TRASHED (not NOT_FOUND); pass includeTrashed=true for a read-only trash view. Set expandSongs=true to attach song metadata.",
+        "Retrieve a service plan including elements. Song elements may include variantId (a named version from the song). Soft-deleted services return code TRASHED (not NOT_FOUND); pass includeTrashed=true for a read-only trash view. Set expandSongs=true to attach song metadata including each song's available versions.",
       inputSchema: z.object({
         serviceId: z.string().uuid(),
         expandSongs: z.boolean().optional().default(false),
@@ -145,6 +145,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                 artist: song.artist,
                 updatedAt: song.updatedAt.toISOString(),
                 tags: song.tags,
+                variants: songVersionSummaries(song.content),
                 ...(includeSongContent
                   ? {
                       content: song.content.slice(0, 8_000),
@@ -248,6 +249,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                     id: song.id,
                     title: song.title,
                     artist: song.artist,
+                    variants: songVersionSummaries(song.content),
                     contentPreview: song.content.slice(0, 200),
                   });
                 } catch {
@@ -294,7 +296,8 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     "services_create_draft",
     {
       title: "Create service draft",
-      description: "Build and validate a service plan proposal without saving.",
+      description:
+        "Build and validate a service plan proposal without saving. Song elements may set variantId (id from songs_get variants) to plan a named version; omit for default.",
       inputSchema: z.object({
         name: z.string().min(1),
         date: dateOnlySchema,

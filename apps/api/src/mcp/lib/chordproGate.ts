@@ -28,6 +28,15 @@ export function validateChordProContent(content: string): ChordProValidationRepo
   };
 }
 
+export function songVersionSummaries(
+  content: string,
+): Array<{ id: string; name: string }> {
+  return (parseChordPro(content).variants ?? []).map((version) => ({
+    id: version.id,
+    name: version.name,
+  }));
+}
+
 /** Extract title/artist/song_number from ChordPro for song records. */
 export function metadataFromChordPro(content: string): {
   title?: string;

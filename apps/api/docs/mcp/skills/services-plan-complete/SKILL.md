@@ -29,7 +29,7 @@ Propose a coherent service plan grounded in the **organization’s real songs**,
    - Broaden search with `songs_search`
    - Ask the user for known titles
    - Do **not** fabricate songs
-5. Optionally refine elements (order, scripture/message titles the user supplied).
+5. Optionally refine elements (order, scripture/message titles the user supplied). When the user asks for a specific song version, set that element’s `variantId` from the song’s `variants`; otherwise omit it (default version).
 6. `services_validate` on the final draft.
 7. Present plan + reasoning; save only with `services_save` after approval. Saved plans start as drafts, so publish with `draft=false` when the user approves the plan for the team.
 
