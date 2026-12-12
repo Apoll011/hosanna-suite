@@ -1240,6 +1240,7 @@ export const ServiceDetailPage: React.FC = () => {
   const commitElements = async (
     next: ServiceElement[],
     fallback: ServiceElement[] = elementsRef.current,
+    options: { errorMessage?: string } = {},
   ): Promise<boolean> => {
     if (!service) return false;
     const positioned = withPositions(next);
@@ -1249,22 +1250,20 @@ export const ServiceDetailPage: React.FC = () => {
     if (!orgSettings.services.autoSave) return true;
     setSaveState("saving");
     try {
-      await updateElements({
-        serviceId: service.id,
-        data: { elements: positioned, updatedAt: service.updatedAt },
-      });
+      await updateElements(
+        {
+          serviceId: service.id,
+          data: { elements: positioned, updatedAt: service.updatedAt },
+        },
+        { silent: true },
+      );
       setSaveState("saved");
       return true;
-    } catch (error) {
+    } catch {
       setElements(fallback);
       elementsRef.current = fallback;
       setSaveState("error");
-      showToast(
-        t("serviceDetailPage.serviceSaveError", {
-          error: (error as { message?: string | null })?.message || "Save error",
-        }),
-        "error",
-      );
+      showToast(options.errorMessage ?? t("serviceDetail.itemSaveError"), "error");
       return false;
     }
   };
@@ -1583,12 +1582,36 @@ export const ServiceDetailPage: React.FC = () => {
   const handleRemoveElement = async (elementId: string) => {
     const current = elementsRef.current;
     const next = removeServiceElement(current, elementId);
-    if (selectedId === elementId) {
+    const wasSelected = selectedId === elementId;
+    const wasInspectorOpen = inspectorOpen;
+
+    if (next.length === current.length) {
+      track("service_element_removed", { outcome: "error" });
+      return;
+    }
+
+    if (wasSelected) {
       setSelectedId(null);
       setInspectorOpen(false);
     }
-    await commitElements(next, current);
-    track("service_element_removed");
+
+    try {
+      const saved = await commitElements(next, current, {
+        errorMessage: t("serviceDetail.removeError"),
+      });
+      track("service_element_removed", { outcome: saved ? "success" : "error" });
+      if (!saved && wasSelected) {
+        setSelectedId(elementId);
+        setInspectorOpen(wasInspectorOpen);
+      }
+    } catch {
+      track("service_element_removed", { outcome: "error" });
+      showToast(t("serviceDetail.removeError"), "error");
+      if (wasSelected) {
+        setSelectedId(elementId);
+        setInspectorOpen(wasInspectorOpen);
+      }
+    }
   };
 
   const handleMoveElement = async (elementId: string, direction: -1 | 1) => {

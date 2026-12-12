@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { useCollectionsData, useFolders, useSongs } from "@hosanna/workspace-data/react";
 import { getDatabase } from "@hosanna/workspace-data/db";
+import { track } from "../lib/posthog";
 
 export interface TrashItem {
   id: string;
@@ -121,9 +122,15 @@ export function useTrash() {
   }, []);
 
   const restoreItem = async (item: TrashItem) => {
-    if (item.type === "folder") await restoreFolder(item.id);
-    else if (item.type === "song") await restoreSong(item.id);
-    else await restoreCollection(item.id);
+    try {
+      if (item.type === "folder") await restoreFolder(item.id);
+      else if (item.type === "song") await restoreSong(item.id);
+      else await restoreCollection(item.id);
+      track("trash_item_restored", { item_type: item.type, outcome: "success" });
+    } catch (error) {
+      track("trash_item_restored", { item_type: item.type, outcome: "error" });
+      throw error;
+    }
   };
 
   return {

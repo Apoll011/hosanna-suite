@@ -765,6 +765,7 @@ export const es: typeof pt = {
     noItemNotes: "Sin notas en este elemento.",
     itemContent: "Contenido",
     itemSaveError: "No se pudieron guardar los cambios.",
+    removeError: "Lo sentimos, no pudimos quitar este elemento. Inténtalo de nuevo.",
     eventSectionIdentity: "Identidad",
     eventSectionSchedule: "Horario",
     eventSectionPlace: "Lugar y descripción",

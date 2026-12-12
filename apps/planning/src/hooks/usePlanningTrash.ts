@@ -6,6 +6,7 @@
 import { getDatabase } from "@hosanna/workspace-data/db";
 import { useAgenda, useServices } from "@hosanna/workspace-data/react";
 import { useEffect, useState } from "react";
+import { track } from "../lib/posthog";
 
 export interface PlanningTrashItem {
   id: string;
@@ -95,8 +96,14 @@ export function usePlanningTrash() {
   }, [reloadKey]);
 
   const restoreItem = async (item: PlanningTrashItem) => {
-    if (item.type === "service") await restoreService(item.id);
-    else await restoreEvent(item.id);
+    try {
+      if (item.type === "service") await restoreService(item.id);
+      else await restoreEvent(item.id);
+      track("trash_item_restored", { item_type: item.type, outcome: "success" });
+    } catch (error) {
+      track("trash_item_restored", { item_type: item.type, outcome: "error" });
+      throw error;
+    }
   };
 
   return {

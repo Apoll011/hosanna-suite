@@ -125,7 +125,9 @@ export const TrashPage: React.FC = () => {
                     size="sm"
                     disabled={isRestoring}
                     icon={<RotateCcw className="w-3.5 h-3.5" />}
-                    onClick={() => restoreItem(item)}
+                    onClick={() => {
+                      void restoreItem(item).catch(() => undefined);
+                    }}
                   >
                     {t("trashPage.restore")}
                   </Button>

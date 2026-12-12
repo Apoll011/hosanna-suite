@@ -235,13 +235,16 @@ export function useServices(includeArchived: boolean = false) {
   );
 
   const updateElements = useCallback(
-    async ({
-      serviceId,
-      data,
-    }: {
-      serviceId: string;
-      data: { elements: ServiceElement[]; updatedAt?: string };
-    }) => {
+    async (
+      {
+        serviceId,
+        data,
+      }: {
+        serviceId: string;
+        data: { elements: ServiceElement[]; updatedAt?: string };
+      },
+      options: { silent?: boolean } = {},
+    ) => {
       setIsUpdating(true);
       try {
         const db = await getDatabase();
@@ -254,7 +257,7 @@ export function useServices(includeArchived: boolean = false) {
           });
         }
       } catch (err: unknown) {
-        if (err && typeof err === "object" && "message" in err)
+        if (!options.silent && err && typeof err === "object" && "message" in err)
           showToast(
             t("hooks.services.saveError", {
               error: (err as Error).message || "",

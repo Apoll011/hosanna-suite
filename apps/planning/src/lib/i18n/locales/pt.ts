@@ -762,6 +762,7 @@ export const pt = {
     noItemNotes: "Sem notas neste item.",
     itemContent: "Conteúdo",
     itemSaveError: "Não foi possível guardar as alterações.",
+    removeError: "Lamentamos, mas não foi possível remover este elemento. Tente novamente.",
     eventSectionIdentity: "Identidade",
     eventSectionSchedule: "Horário",
     eventSectionPlace: "Local e descrição",

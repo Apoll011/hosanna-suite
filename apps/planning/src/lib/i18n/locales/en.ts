@@ -753,6 +753,7 @@ export const en: typeof pt = {
     noItemNotes: "No notes on this item.",
     itemContent: "Content",
     itemSaveError: "Could not save the changes.",
+    removeError: "Sorry, we couldn't remove this item. Please try again.",
     eventSectionIdentity: "Identity",
     eventSectionSchedule: "Schedule",
     eventSectionPlace: "Location and description",
