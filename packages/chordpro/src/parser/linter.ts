@@ -733,7 +733,7 @@ export function lintChordPro(content: string, options?: LintOptions): ChordProDi
           continue;
         }
         const n = parseInt(value, 10);
-        if (!/^-?[0-9]+$/.test(value.trim()) || !Number.isInteger(n)) {
+        if (!/^[+-]?[0-9]+$/.test(value.trim()) || !Number.isInteger(n)) {
           diagnostics.push({
             line: i,
             ...getValueRange(line, line.indexOf(":"), value),

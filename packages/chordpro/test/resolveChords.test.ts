@@ -55,9 +55,12 @@ describe("parseCapoValue", () => {
 });
 
 describe("parseKeyShiftValue", () => {
-  it("returns valid signed integers", () => {
+  it("accepts signed and unsigned integers", () => {
     assert.equal(parseKeyShiftValue("2"), 2);
     assert.equal(parseKeyShiftValue("-3"), -3);
+    assert.equal(parseKeyShiftValue("+2"), 2);
+    assert.equal(parseKeyShiftValue("+0"), 0);
+    assert.equal(parseKeyShiftValue(" +2 "), 2);
     assert.equal(parseKeyShiftValue(0), 0);
   });
 
@@ -66,6 +69,10 @@ describe("parseKeyShiftValue", () => {
     assert.equal(parseKeyShiftValue(undefined), 0);
     assert.equal(parseKeyShiftValue("2.5"), 0);
     assert.equal(parseKeyShiftValue(""), 0);
+    assert.equal(parseKeyShiftValue("++2"), 0);
+    assert.equal(parseKeyShiftValue("+-2"), 0);
+    assert.equal(parseKeyShiftValue("+"), 0);
+    assert.equal(parseKeyShiftValue("-"), 0);
   });
 });
 
@@ -81,6 +88,23 @@ describe("variant directive defaults — shared fixtures", () => {
       const variant = document.variants.find((item) => item.id === fixture.variant);
       assert.ok(variant);
       assert.deepEqual(resolveVariantDefaults(document.default, variant), fixture.expected);
+    });
+  }
+});
+
+describe("variant fixture — main version keyshift", () => {
+  const signedFixtures = (
+    variantFixtures as Array<{ id: string; content: string }>
+  ).filter((fixture) => fixture.content.includes("{keyshift: +2}"));
+
+  it("includes a main keyshift written with a plus sign", () => {
+    assert.ok(signedFixtures.length > 0);
+  });
+
+  for (const fixture of signedFixtures) {
+    it(`${fixture.id} — main keyshift +2 parses as 2`, () => {
+      const document = parseChordProDocument(fixture.content);
+      assert.equal(resolveVariantDefaults(document.default).keyShift, 2);
     });
   }
 });

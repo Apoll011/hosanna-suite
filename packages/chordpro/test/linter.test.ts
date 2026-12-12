@@ -69,6 +69,25 @@ describe("ChordPro linter — capo / keyshift validation", () => {
     assert.ok(!d.some((x) => x.code === "invalid-keyshift-value"));
   });
 
+  it("accepts keyshift with a leading plus", () => {
+    const d = lintChordPro("{keyshift: +2}");
+    assert.ok(!d.some((x) => x.code === "invalid-keyshift-value"));
+  });
+
+  it("accepts the transpose alias with a leading plus", () => {
+    assert.deepEqual(lintChordPro("{transpose: +2}"), []);
+  });
+
+  it("rejects malformed keyshift signs", () => {
+    for (const value of ["++2", "+-2", "+", "-"]) {
+      const d = lintChordPro(`{keyshift: ${value}}`);
+      assert.ok(
+        d.some((x) => x.code === "invalid-keyshift-value"),
+        `expected ${value} to be invalid`,
+      );
+    }
+  });
+
   it("accepts key_shift alias", () => {
     const d = lintChordPro("{key_shift: 2}");
     assert.ok(!d.some((x) => x.code === "invalid-keyshift-value"));
