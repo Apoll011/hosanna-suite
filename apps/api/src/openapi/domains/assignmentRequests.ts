@@ -18,6 +18,26 @@ export function getAssignmentRequestPaths() {
         responses: jsonResp(200, { type: "array", items: { type: "object" } }),
       }),
     },
+    "/assignment-requests/notify": {
+      post: op("Notify pending assignees through the canonical request workflow", {
+        tags: ["Assignment Requests"],
+        operationId: "notifyPendingAssignmentRequests",
+        security: sessionAuth,
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["eventId"],
+                properties: { eventId: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: jsonResp(200, { type: "object" }),
+      }),
+    },
     "/assignment-requests/{eventId}/{responsibilityId}/respond": {
       post: op("Respond to an assignment request", {
         tags: ["Assignment Requests"],

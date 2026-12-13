@@ -661,6 +661,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/assignment-requests/notify": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Notify pending assignees through the canonical request workflow */
+    post: operations["notifyPendingAssignmentRequests"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/assignment-requests/{eventId}/{responsibilityId}/respond": {
     parameters: {
       query?: never;
@@ -3638,6 +3655,32 @@ export interface operations {
         };
         content: {
           "application/json": Record<string, never>[];
+        };
+      };
+    };
+  };
+  notifyPendingAssignmentRequests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          eventId: string;
+        };
+      };
+    };
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": Record<string, never>;
         };
       };
     };

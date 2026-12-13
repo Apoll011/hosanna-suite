@@ -425,6 +425,7 @@ async function initializeResponsibilityAssignees(
 async function notifyNewAssignees(
   responsibilities: OrgResponsibility[],
   ctx: McpContext,
+  eventId: string,
   eventTitle: string,
   previous?: OrgResponsibility[],
 ) {
@@ -440,6 +441,8 @@ async function notifyNewAssignees(
       );
       return notifyPendingAssignees({
         organizationId: ctx.orgId,
+        eventId,
+        responsibilityId: responsibility.id,
         assignees: responsibility.assignees,
         responsibility:
           responsibility.definitionId ?? responsibility.categoryId ?? "Responsibility",
@@ -493,7 +496,7 @@ export async function createAgendaEvent(
     } as never,
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
-  await notifyNewAssignees(responsibilities, ctx, args.title.trim());
+  await notifyNewAssignees(responsibilities, ctx, String(created.id), args.title.trim());
   return {
     status: "saved" as const,
     created: true,
@@ -565,6 +568,7 @@ export async function updateAgendaEvent(
     await notifyNewAssignees(
       nextResponsibilities,
       ctx,
+      String(updated.id),
       String(updated.title),
       normalizeResponsibilities(current.responsibilities),
     );

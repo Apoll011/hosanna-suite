@@ -14,6 +14,7 @@ export interface OrgNotifyPayload {
   title: string;
   description?: string;
   href?: string;
+  data?: Record<string, string>;
 }
 
 export interface UserNotifyPayload {
@@ -22,6 +23,7 @@ export interface UserNotifyPayload {
   title: string;
   description?: string;
   href?: string;
+  data?: Record<string, string>;
 }
 
 const notifications = createNotificationService({
@@ -65,6 +67,7 @@ export async function notifyOrg(payload: OrgNotifyPayload): Promise<void> {
       title: payload.title,
       body: payload.description,
       href: payload.href,
+      ...(payload.data ? { data: payload.data } : {}),
     });
   } catch (err) {
     console.error("[notify] org notification failed:", err);
@@ -79,8 +82,31 @@ export async function notifyUser(payload: UserNotifyPayload): Promise<void> {
       title: payload.title,
       body: payload.description,
       href: payload.href,
+      ...(payload.data ? { data: payload.data } : {}),
     });
   } catch (err) {
     console.error("[notify] user notification failed:", err);
+  }
+}
+
+/**
+ * Like `notifyUser`, but rejects when no channel accepted the message. Used by
+ * the manual assignment-request flow so the caller can report a real failure
+ * instead of a silent no-op.
+ */
+export async function notifyUserStrict(payload: UserNotifyPayload): Promise<void> {
+  const result = await notifications.notifyUser({
+    userId: payload.userId,
+    type: payload.type,
+    title: payload.title,
+    body: payload.description,
+    href: payload.href,
+    ...(payload.data ? { data: payload.data } : {}),
+  });
+  const delivered =
+    result.recipientCount > 0 &&
+    result.inbox.created + result.push.sent + result.email.sent > 0;
+  if (!delivered) {
+    throw new Error("Assignment request could not be delivered to any channel.");
   }
 }

@@ -721,6 +721,21 @@ Assignment requests are only rendered in the auth app:
   `/account/assignment-requests`. Replication and MCP only notify members that
   were newly added to the responsibility, using `assumedMasterState` or the
   previous assignee set.
+- The Planning "Notify assignments" action calls
+  `POST /api/assignment-requests/notify` instead of sending `assignment_created`.
+  The server re-reads the event, filters pending and reachable assignees,
+  respects automatic acceptance, and dispatches the same canonical payload as
+  replication and MCP.
+- `notifyPendingAssignees()` claims a row in
+  `assignment_request_notifications` keyed by
+  `(eventId, responsibilityId, memberId)` before dispatch. Replication, MCP, and
+  the manual action therefore never double-send, while members still waiting on
+  their first request are notified normally. A failed dispatch releases the
+  claim so a later retry can send. Responding clears the member's claim so a
+  fresh re-assignment can start a new request.
+- Push payloads include `eventId` and `responsibilityId` when known. The Flutter
+  inbox uses them to highlight the matching request and falls back to the full
+  inbox otherwise.
 - A response sends `assignment.accepted` or `assignment.declined` to
   `planning.coordinator` and `planning.administrator` roles plus the original
   `assignedByUserId`. Elevated roles such as Owner or Admin are not targeted

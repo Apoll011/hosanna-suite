@@ -191,6 +191,8 @@ replicationRouter.post(
             });
             return notifyPendingAssignees({
               organizationId: req.orgId!,
+              eventId: String(stateRecord.id ?? ""),
+              responsibilityId: String(responsibility.id ?? ""),
               assignees: responsibility.assignees,
               responsibility:
                 definitionLabels.get(String(responsibility.definitionId ?? "")) ??

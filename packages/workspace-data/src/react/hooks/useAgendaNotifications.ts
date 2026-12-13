@@ -9,6 +9,7 @@ import {
   type AssignmentGroup,
 } from "../../agendaNotify";
 import {
+  assignmentRequestsApi,
   availabilityApi,
   notificationsApi,
   type NotificationType,
@@ -199,36 +200,53 @@ export function useAgendaNotifications(options: {
 
     setIsNotifying(true);
     try {
-      const outcome = await deliver({
-        type: "assignment_created",
-        targetEvent: event,
-        groups: pendingAssignments,
-        title: t("agenda.notify.assignmentTitle", { event: event.title }),
-        buildBody: (labels) =>
-          t("agenda.notify.assignmentBody", {
-            date: formatEventDate(event),
-            list: bulletList(labels),
-          }),
-        buildData: (labels) => ({ responsibilities: bulletList(labels) }),
-      });
+      const outcome = await assignmentRequestsApi.notify(event.id);
 
-      if (!outcome) {
+      if (outcome.requested > 0 && outcome.failed.length === 0) {
+        showToast(tc("agenda.notify.sentCount", outcome.requested), "success");
+      } else if (outcome.requested > 0) {
+        showToast(
+          t("agenda.notify.sentPartial", {
+            sent: outcome.requested,
+            failed: outcome.failed.length,
+          }),
+          "warning",
+        );
+      } else if (outcome.alreadyRequested > 0 && outcome.failed.length === 0) {
+        showToast(t("agenda.notify.assignmentAlreadySent"), "info");
+      } else if (outcome.failed.length > 0) {
+        showToast(
+          t("agenda.notify.sendError", {
+            error: outcome.failed[0]?.error || "",
+          }),
+          "error",
+        );
+      } else {
         showToast(t("agenda.notify.noRecipients"), "info");
         return;
       }
 
-      report(outcome.result);
-
-      if (outcome.succeededMemberIds.length > 0) {
+      const deliveredMemberIds = [
+        ...new Set(
+          [...outcome.notifiedAssignments, ...outcome.alreadyRequestedAssignments].map(
+            (entry) => entry.memberId,
+          ),
+        ),
+      ];
+      if (deliveredMemberIds.length > 0) {
         await store.setResponsibilities(
           event.id,
-          markMembersNotified(event.responsibilities, outcome.succeededMemberIds),
+          markMembersNotified(event.responsibilities, deliveredMemberIds),
         );
       }
 
-      const conflicted = outcome.succeededMemberIds.filter((memberId) =>
-        isUnavailable(memberId, event.date),
-      );
+      const conflicted = [
+        ...new Set(
+          outcome.notifiedAssignments
+            .map((entry) => entry.memberId)
+            .filter((memberId) => isUnavailable(memberId, event.date)),
+        ),
+      ];
       if (conflicted.length > 0) {
         const enabled = await Promise.all(
           conflicted.map(async (memberId) => {
@@ -276,10 +294,10 @@ export function useAgendaNotifications(options: {
     pendingAssignments,
     deliver,
     formatEventDate,
-    report,
     store,
     showToast,
     t,
+    tc,
     isUnavailable,
   ]);
 

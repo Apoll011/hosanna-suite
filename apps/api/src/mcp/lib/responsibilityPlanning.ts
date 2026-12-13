@@ -933,6 +933,8 @@ export async function applyAssignment(
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
   await notifyPendingAssignees({
     organizationId: ctx.orgId,
+    eventId: event.id,
+    responsibilityId: assignment.id,
     assignees,
     responsibility: definition.label,
     eventTitle: event.title,
@@ -1006,6 +1008,7 @@ export async function autoAssignEvent(
   const pendingNotifications: Array<{
     assignees: unknown[];
     responsibility: string;
+    responsibilityId: string;
     memberIds: string[];
   }> = [];
 
@@ -1087,6 +1090,7 @@ export async function autoAssignEvent(
       pendingNotifications.push({
         assignees,
         responsibility: definition.label,
+        responsibilityId: assignment.id,
         memberIds: suggestion.memberIds.filter((memberId) => !previousMemberIds.has(memberId)),
       });
     }
@@ -1104,6 +1108,8 @@ export async function autoAssignEvent(
     pendingNotifications.map((notification) =>
       notifyPendingAssignees({
         organizationId: ctx.orgId,
+        eventId: event.id,
+        responsibilityId: notification.responsibilityId,
         assignees: notification.assignees,
         responsibility: notification.responsibility,
         eventTitle: event.title,

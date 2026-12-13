@@ -21,12 +21,43 @@ export type AssignmentRequest = {
   assignedByName: string | null;
 };
 
+export type AssignmentRequestRef = {
+  eventId: string;
+  responsibilityId: string;
+  memberId: string;
+};
+
+export type NotifyPendingAssignmentsResult = {
+  eventId: string;
+  requested: number;
+  alreadyRequested: number;
+  failed: Array<{ responsibilityId: string; memberId: string; error: string }>;
+  notifiedAssignments: AssignmentRequestRef[];
+  alreadyRequestedAssignments: AssignmentRequestRef[];
+  responsibilities: Array<{
+    responsibilityId: string;
+    responsibilityName: string;
+    requested: number;
+    alreadyRequested: number;
+    failed: number;
+  }>;
+};
+
 export const assignmentRequestsApi = {
   list: async (): Promise<AssignmentRequest[]> => {
     const data = await unwrapApiResult(
       await getApiClient().openapi.GET("/assignment-requests", {}),
     );
     return (data ?? []) as unknown as AssignmentRequest[];
+  },
+
+  notify: async (eventId: string): Promise<NotifyPendingAssignmentsResult> => {
+    const data = await unwrapApiResult(
+      await getApiClient().openapi.POST("/assignment-requests/notify", {
+        body: { eventId },
+      }),
+    );
+    return data as unknown as NotifyPendingAssignmentsResult;
   },
 
   respond: async (

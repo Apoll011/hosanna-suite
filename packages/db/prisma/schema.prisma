@@ -184,6 +184,7 @@ model AgendaEvent {
   purgeAt   DateTime? @map("purge_at")
 
   reminderDispatches AgendaReminderDispatch[]
+  assignmentRequestNotifications AssignmentRequestNotification[]
 
   @@index([orgId])
   @@index([orgId, updatedAt, id], map: "agenda_events_replication_idx")
@@ -580,6 +581,28 @@ model NotificationDelivery {
   @@map("notification_delivery")
 }
 
+/// Canonical `assignment.requested` ledger: one row per member assignment.
+///
+/// Replication, MCP, and the manual Planning action all go through
+/// `notifyPendingAssignees()`, which claims a row here before dispatching.
+/// The unique key makes concurrent or repeated sends idempotent.
+model AssignmentRequestNotification {
+  id               String       @id @default(uuid())
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  eventId          String
+  event            AgendaEvent  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  responsibilityId String
+  memberId         String
+  member           Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  userId           String
+  createdAt        DateTime     @default(now())
+
+  @@unique([eventId, responsibilityId, memberId])
+  @@index([organizationId, createdAt])
+  @@map("assignment_request_notifications")
+}
+
 model TwoFactor {
   id                      String    @id
   secret                  String
@@ -621,6 +644,7 @@ model Organization {
   aiConfig               OrgAiConfig?
   aiMemory               OrgAiMemory[]
   agreements             OrganizationAgreement[]
+  assignmentRequestNotifications AssignmentRequestNotification[]
 
   stripeCustomerId String?
 
@@ -734,6 +758,7 @@ model Member {
   createdAt      DateTime
   availabilityBlockouts AvailabilityBlockout[]
   availabilitySettings  AvailabilitySettings?
+  assignmentRequestNotifications AssignmentRequestNotification[]
 
   @@unique([organizationId, userId])
   @@index([organizationId])
