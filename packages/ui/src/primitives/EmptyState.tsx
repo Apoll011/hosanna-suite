@@ -37,7 +37,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       <h3 className="text-title text-m3-text">{title}</h3>
       <p className="text-muted max-w-sm mt-1.5 mb-6 text-pretty">{description}</p>
       {actionLabel && onAction && (
-        <Button onClick={onAction} variant="primary">
+        <Button
+          onClick={onAction}
+          className="h-8 min-h-8 w-8 min-w-8 shrink-0 self-center justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
+          variant="primary"
+        >
           {actionLabel}
         </Button>
       )}

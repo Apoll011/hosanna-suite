@@ -668,7 +668,7 @@ export const pt = {
     leaderNoteHint: "Adicionar uma nota para a equipa…",
     leaderSendNote: "Enviar",
     leaderProgress: "Progresso do culto",
-    leaderLaunch: "Entrar no modo de líder",
+    leaderLaunch: "Modo Líder",
     leaderVersion: "Versão",
     leaderDefaultVersion: "Padrão",
     tabsLabel: "Secções do culto",

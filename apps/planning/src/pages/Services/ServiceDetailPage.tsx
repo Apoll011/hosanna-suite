@@ -3,15 +3,32 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { EditAssigneesModal } from "@/src/components/agenda/EventModals";
+import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
+import { ServiceEventPanel, type EventDraft } from "@/src/components/services/ServiceEventPanel";
+import { ServiceItemInspector } from "@/src/components/services/ServiceItemInspector";
+import { ServiceItemPreview } from "@/src/components/services/ServiceItemPreview";
+import { ServiceLeaderNotes } from "@/src/components/services/ServiceLeaderNotes";
+import { ServiceResponsibilitiesPanel } from "@/src/components/services/ServiceResponsibilitiesPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
-import { useI18n, type TranslateFn } from "@/src/lib/i18n";
-import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
-import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
   getDefaultEventTypes,
   resolveDefaultEventType,
   resolveEventTypes,
 } from "@/src/lib/eventTypes";
+import { useI18n, type TranslateFn } from "@/src/lib/i18n";
+import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
+import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
+import {
+  attachClosestEdge,
+  extractClosestEdge,
+  type Edge,
+} from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
+import {
+  draggable,
+  dropTargetForElements,
+  monitorForElements,
+} from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { parseRoles } from "@hosanna/auth";
 import { parseChordPro } from "@hosanna/chordpro";
 import {
@@ -35,23 +52,7 @@ import {
   Tabs,
   useCan,
 } from "@hosanna/ui";
-import {
-  attachClosestEdge,
-  extractClosestEdge,
-  type Edge,
-} from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
-import {
-  draggable,
-  dropTargetForElements,
-  monitorForElements,
-} from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { formatLongDate, groupAssignees } from "@hosanna/workspace-data";
-import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
-import type {
-  Assignee,
-  ResponsibilityCategory,
-  ServiceElement,
-} from "@hosanna/workspace-data/types";
 import {
   useAgenda,
   useAgendaNotifications,
@@ -62,13 +63,12 @@ import {
   useServices,
   useSongs,
 } from "@hosanna/workspace-data/react";
-import { EditAssigneesModal } from "@/src/components/agenda/EventModals";
-import { RemoveAssignmentModal } from "@/src/components/agenda/RemoveAssignmentModal";
-import { ServiceEventPanel, type EventDraft } from "@/src/components/services/ServiceEventPanel";
-import { ServiceItemInspector } from "@/src/components/services/ServiceItemInspector";
-import { ServiceItemPreview } from "@/src/components/services/ServiceItemPreview";
-import { ServiceLeaderNotes } from "@/src/components/services/ServiceLeaderNotes";
-import { ServiceResponsibilitiesPanel } from "@/src/components/services/ServiceResponsibilitiesPanel";
+import { filterSearchableSongsWithLiqe } from "@hosanna/workspace-data/search";
+import type {
+  Assignee,
+  ResponsibilityCategory,
+  ServiceElement,
+} from "@hosanna/workspace-data/types";
 import {
   ArrowDown,
   ArrowLeft,
@@ -79,19 +79,18 @@ import {
   ChevronDown,
   Clock,
   FileText,
-  ListMusic,
-  Maximize,
-  Minimize,
   GripVertical,
+  ListMusic,
   Loader2,
+  Maximize,
   Megaphone,
   MessageSquare,
+  Minimize,
   MoreHorizontal,
   Music,
   PanelLeft,
   PanelRight,
   Plus,
-  Users,
   Printer,
   RotateCcw,
   Save,
@@ -99,6 +98,7 @@ import {
   Send,
   StickyNote,
   Trash2,
+  Users,
   X,
 } from "lucide-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -106,6 +106,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
 import { track } from "../../lib/posthog";
+import { toDateKey } from "../../utils/serviceListModel";
 import {
   elementsMatch,
   eventDefaultsForService,
@@ -122,7 +123,6 @@ import {
   withPositions,
   type PlannerTab,
 } from "../../utils/servicePlannerModel";
-import { toDateKey } from "../../utils/serviceListModel";
 
 type ElementType = ServiceElement["type"];
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -160,7 +160,7 @@ function elementLabel(type: string, t: TranslateFn): string {
 }
 
 function panelToggleClass(open: boolean): string {
-  return `hidden min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-2 transition-colors md:inline-flex ${
+  return `hidden min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-md p-0.5 transition-colors md:inline-flex ${
     open
       ? "bg-m3-primary/10 text-m3-primary"
       : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
@@ -1835,21 +1835,6 @@ export const ServiceDetailPage: React.FC = () => {
   const libraryPanel = (
     <div className="flex h-full min-h-0 w-full flex-col bg-m3-card">
       <div className="shrink-0 border-b border-m3-border p-3">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-label flex items-center gap-1.5">
-            <BookOpen className="h-4 w-4 text-m3-primary" aria-hidden="true" />
-            {t("serviceDetailPage.songsLibrary")}
-          </h2>
-          <button
-            type="button"
-            onClick={() => setLibraryOpen(false)}
-            aria-label={t("serviceDetailPage.hideLibrary")}
-            title={t("serviceDetailPage.hideLibrary")}
-            className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md p-1.5 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
         <Input
           ref={searchInputRef}
           placeholder={t("serviceDetailPage.searchSongsPlaceholder")}
@@ -1962,7 +1947,7 @@ export const ServiceDetailPage: React.FC = () => {
                 type="button"
                 variant="primary"
                 size="sm"
-                className="min-h-10 shrink-0"
+                className="h-8 min-h-8 w-8 min-w-8 shrink-0 self-center justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
                 icon={<ListMusic className="h-4 w-4" aria-hidden="true" />}
                 onClick={() => {
                   setReadingMode(true);
@@ -1978,7 +1963,7 @@ export const ServiceDetailPage: React.FC = () => {
                   setSelectedId((current) => current ?? elementsRef.current[0]?.id ?? null);
                 }}
               >
-                {t("serviceDetail.leaderLaunch")}
+                <span className="hidden sm:inline">{t("serviceDetail.leaderLaunch")}</span>
               </Button>
 
               {service.draft && !service.archived && (
@@ -2065,7 +2050,7 @@ export const ServiceDetailPage: React.FC = () => {
               )}
 
               <span
-                className="inline-flex h-8 min-h-8 shrink-0 self-center items-center gap-1.5 rounded-md border border-m3-control-border bg-m3-sidebar/60 px-2 text-caption"
+                className="inline-flex h-8 min-h-8 shrink-0 self-center items-center gap-1.5 rounded-lg border border-m3-control-border bg-m3-sidebar/60 px-2 text-caption"
                 title={`${syncMeta.label}${saveState === "saving" ? ` · ${t("serviceDetail.saving")}` : ""}`}
               >
                 <span
@@ -2264,7 +2249,7 @@ export const ServiceDetailPage: React.FC = () => {
                       aria-haspopup="menu"
                       aria-expanded={Boolean(addMenu)}
                       aria-label={t("serviceDetail.addItem")}
-                      className="h-10 min-h-10 min-w-10 shrink-0 justify-center px-0 @min-[28rem]:min-w-0 @min-[28rem]:px-3"
+                      className="h-8 min-h-8 w-8 min-w-8 shrink-0 self-center justify-center p-0 sm:w-auto sm:min-w-0 sm:px-3"
                       icon={<Plus className="h-4 w-4" aria-hidden="true" />}
                       onClick={(clickEvent) => {
                         const rect = clickEvent.currentTarget.getBoundingClientRect();
@@ -2275,9 +2260,7 @@ export const ServiceDetailPage: React.FC = () => {
                         );
                       }}
                     >
-                      <span className="hidden whitespace-nowrap @min-[28rem]:inline">
-                        {t("serviceDetail.addItem")}
-                      </span>
+                      <span className="hidden sm:inline">{t("serviceDetail.addItem")}</span>
                     </Button>
                     {orgSettings.services.showNotes && (
                       <button
@@ -2346,9 +2329,8 @@ export const ServiceDetailPage: React.FC = () => {
                           disabled={!canUpdateService}
                           className="w-full resize-y rounded-md border border-m3-border bg-m3-card px-2.5 py-2 text-xs text-m3-text focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60"
                         />
-                        <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <p className="text-caption">{t("serviceDetail.serviceNotesHint")}</p>
-                          {!orgSettings.services.autoSave && (
+                        {!orgSettings.services.autoSave && (
+                          <div className="mt-0.5 flex items-center justify-between gap-2">
                             <Button
                               size="sm"
                               variant="outline"
@@ -2356,8 +2338,8 @@ export const ServiceDetailPage: React.FC = () => {
                             >
                               {t("common.save")}
                             </Button>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
