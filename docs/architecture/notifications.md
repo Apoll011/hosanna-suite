@@ -8,14 +8,14 @@ Package: [`packages/notifications`](../../packages/notifications) (`@hosanna/not
 
 Identity-adjacent concerns (sessions, devices, prefs, Resend, org membership) already live on auth. Notifications, billing probes, backup, and agenda reminders now sit there too. The API keeps the music data plane and **`/api/cron/purge-trash`** only.
 
-| Concern                                      | Host                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------- |
-| `POST /api/notifications` (+ prefs, devices) | **auth**                                                         |
-| `GET /api/billing/pricing`, `/entitlement`   | **auth**                                                         |
-| `GET/POST /api/backup*`                      | **auth**                                                         |
-| `GET\|POST /api/cron/agenda-reminders`       | **auth**                                                         |
-| `GET\|POST /api/cron/purge-trash`            | **api**                                                          |
-| Domain `notifyOrg` from API services         | in-process via `@hosanna/notifications` + slim Better Auth inbox |
+| Concern                                           | Host                                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `POST /api/notifications` (+ prefs, devices)      | **auth**                                                              |
+| `GET /api/billing/pricing`, `/entitlement`        | **auth**                                                              |
+| `GET/POST /api/backup*`                           | **auth**                                                              |
+| `GET\|POST /api/cron/agenda-reminders`            | **auth**                                                              |
+| `GET\|POST /api/cron/purge-trash`                 | **api**                                                               |
+| Domain `notifyOrg`/`notifyUser` from API services | signed `POST {auth}/api/internal/notifications` (HMAC + trusted OIDC) |
 
 ## Mental model
 
@@ -101,11 +101,22 @@ The Flutter app enables FID registration in Android's application manifest and i
 
 ```
 POST   /api/notifications              # dispatch (permission: notification.sent)
+POST   /api/internal/notifications     # signed server-to-server dispatch from the API host
 GET    /api/notifications/preferences  # catalog + user prefs
 PATCH  /api/notifications/preferences  # upsert global/category/type prefs
 POST   /api/notifications/devices      # register/rotate FID (legacy token accepted)
 DELETE /api/notifications/devices      # disable FID, legacy token, or device
 ```
+
+### API → auth internal dispatch
+
+API services call `notifyOrg`, `notifyUser`, `notifyUserStrict`, and `inboxNotify` in `apps/api/src/utils/notify.ts`. Those wrap `dispatchAuthNotification` (`apps/api/src/lib/authNotifications.ts`), which signs the exact raw JSON body with `BETTER_AUTH_SECRET` (HMAC-SHA256 over `${timestamp}.${body}`) and attaches the Vercel Trusted Sources OIDC header when running on Vercel.
+
+`POST /api/internal/notifications` on the auth host verifies the timestamp (five-minute window) and signature, validates the shared dispatch schema, and runs the same `NotificationService.dispatch` pipeline as the public route. This keeps push delivery on the auth host's valid FCM credentials and shares the inbox/push/email preferences and delivery audit.
+
+- Headers: `x-hosanna-service-timestamp` (epoch ms), `x-hosanna-service-signature` (hex HMAC).
+- Both hosts must share `BETTER_AUTH_SECRET`.
+- `notifyUserStrict` rejects when no recipient channel accepted the message, so manual assignment-request callers can release their ledger claim and report failure instead of leaving a phantom claim.
 
 Example dispatch body:
 
@@ -138,19 +149,20 @@ Domain REST (songs, replication, etc.) still uses `HOSANNA_API_URL`.
 
 ## Producers cheat sheet
 
-| Producer                           | How it notifies                                                        |
-| ---------------------------------- | ---------------------------------------------------------------------- |
-| Studio / auth org UI               | `POST {auth}/api/notifications`                                        |
-| Stripe / org hooks in `createAuth` | `notifyOrg` → `NotificationService`                                    |
-| Agenda cron                        | auth `/api/cron/agenda-reminders` → dispatch `agenda.reminder`         |
-| API domain (e.g. folder delete)    | `@hosanna/notifications` in-process + slim BA inbox                    |
-| Better Auth lifecycle emails       | Still Resend templates; security types are forced email in the catalog |
+| Producer                           | How it notifies                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------------- |
+| Studio / auth org UI               | `POST {auth}/api/notifications`                                              |
+| Stripe / org hooks in `createAuth` | `notifyOrg` → `NotificationService`                                          |
+| Agenda cron                        | auth `/api/cron/agenda-reminders` → dispatch `agenda.reminder`               |
+| API domain (e.g. folder delete)    | Signed `POST {auth}/api/internal/notifications` via `notifyOrg`/`notifyUser` |
+| Better Auth lifecycle emails       | Still Resend templates; security types are forced email in the catalog       |
 
 ## Env (auth Vercel)
 
 - `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, `FCM_PRIVATE_KEY`
 - `CRON_SECRET` (agenda reminders)
 - `PLAN_PRICE_*` (public pricing probe)
+- Shared with API: `BETTER_AUTH_SECRET` (internal service signatures)
 - Existing: `RESEND_API_KEY`, `DATABASE_URL`, Better Auth / Stripe secrets
 
 ## Related docs

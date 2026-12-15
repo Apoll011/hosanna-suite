@@ -28,15 +28,12 @@ afterEach(() => {
   (prisma.member as unknown as { findUnique: unknown }).findUnique = originals.memberFindUnique;
   (prisma.user as unknown as { findMany: unknown }).findMany = originals.userFindMany;
   (prisma.user as unknown as { findUnique: unknown }).findUnique = originals.userFindUnique;
-  (
-    prisma.assignmentRequestNotification as unknown as { findUnique: unknown }
-  ).findUnique = originals.requestNotificationFindUnique;
-  (
-    prisma.assignmentRequestNotification as unknown as { create: unknown }
-  ).create = originals.requestNotificationCreate;
-  (
-    prisma.assignmentRequestNotification as unknown as { deleteMany: unknown }
-  ).deleteMany = originals.requestNotificationDeleteMany;
+  (prisma.assignmentRequestNotification as unknown as { findUnique: unknown }).findUnique =
+    originals.requestNotificationFindUnique;
+  (prisma.assignmentRequestNotification as unknown as { create: unknown }).create =
+    originals.requestNotificationCreate;
+  (prisma.assignmentRequestNotification as unknown as { deleteMany: unknown }).deleteMany =
+    originals.requestNotificationDeleteMany;
 });
 
 function patchMemberFindMany(handler: (args: { where: Row; select?: Row }) => Promise<unknown[]>) {
@@ -306,11 +303,14 @@ function patchRequestNotificationLedger() {
     rows.add(`${data.eventId}:${data.responsibilityId}:${data.memberId}`);
     return { id: "notification-1" };
   };
-  (prisma.assignmentRequestNotification as unknown as { deleteMany: unknown }).deleteMany =
-    async ({ where }: { where: Row }) => {
-      rows.delete(keyOf(where));
-      return { count: 1 };
-    };
+  (prisma.assignmentRequestNotification as unknown as { deleteMany: unknown }).deleteMany = async ({
+    where,
+  }: {
+    where: Row;
+  }) => {
+    rows.delete(keyOf(where));
+    return { count: 1 };
+  };
   return rows;
 }
 
@@ -525,8 +525,7 @@ describe("manual assignment notification action", () => {
     assert.ok(
       service.sent.every(
         (entry) =>
-          entry.type === "assignment.requested" &&
-          entry.href === "/account/assignment-requests",
+          entry.type === "assignment.requested" && entry.href === "/account/assignment-requests",
       ),
     );
   });

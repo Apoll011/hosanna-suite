@@ -24,12 +24,9 @@ assignmentRequestRouter.post(
   validate({ body: notifySchema }),
   asyncHandler(async (req, res) => {
     res.json(
-      await new AssignmentRequestService(
-        req.db!,
-        req.orgId!,
-        req.user!,
-        req.locale,
-      ).notifyPending(req.body.eventId),
+      await new AssignmentRequestService(req.db!, req.orgId!, req.user!, req.locale).notifyPending(
+        req.body.eventId,
+      ),
     );
   }),
 );

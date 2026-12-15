@@ -156,11 +156,7 @@ type NotificationClaim = {
 };
 
 function isUniqueViolation(error: unknown): boolean {
-  return (
-    !!error &&
-    typeof error === "object" &&
-    (error as { code?: unknown }).code === "P2002"
-  );
+  return !!error && typeof error === "object" && (error as { code?: unknown }).code === "P2002";
 }
 
 async function claimAssignmentRequest(input: {
@@ -393,9 +389,12 @@ export class AssignmentRequestService {
     ];
     const definitions = await this.db.responsibilityDefinition.findMany({
       where: { id: { in: definitionIds } },
-      select: { id: true, label: true },
+      select: { id: true, label: true, description: true },
     });
     const labelById = new Map(definitions.map((definition) => [definition.id, definition.label]));
+    const descriptionById = new Map(
+      definitions.map((definition) => [definition.id, definition.description]),
+    );
     const assignerIds = [
       ...new Set(
         events.flatMap((event) =>
@@ -440,6 +439,8 @@ export class AssignmentRequestService {
               responsibilityName:
                 labelById.get(String(responsibility.definitionId ?? "")) ??
                 String(responsibility.definitionId ?? ""),
+              responsibilityDescription:
+                descriptionById.get(String(responsibility.definitionId ?? "")) ?? null,
               responseStatus: readResponseStatus(entry.assignee.responseStatus),
               responseAt:
                 typeof entry.assignee.responseAt === "string" ? entry.assignee.responseAt : null,
@@ -494,14 +495,11 @@ export class AssignmentRequestService {
 
     for (const value of responsibilities) {
       const responsibility = object(value);
-      const responsibilityId =
-        typeof responsibility.id === "string" ? responsibility.id : "";
+      const responsibilityId = typeof responsibility.id === "string" ? responsibility.id : "";
       const definitionId =
         typeof responsibility.definitionId === "string" ? responsibility.definitionId : "";
       const responsibilityName = labelById.get(definitionId) ?? (definitionId || "Responsibility");
-      const assignees = Array.isArray(responsibility.assignees)
-        ? responsibility.assignees
-        : [];
+      const assignees = Array.isArray(responsibility.assignees) ? responsibility.assignees : [];
       if (!responsibilityId) {
         const error = "Responsibility has no stable id; notification skipped.";
         result.failed.push({ responsibilityId: "", memberId: "", error });

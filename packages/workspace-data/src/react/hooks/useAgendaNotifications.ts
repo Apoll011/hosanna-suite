@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { formatLongDate } from "../../agendaDate";
 import {
   bulletList,
@@ -64,6 +64,7 @@ export function useAgendaNotifications(options: {
 
   const [changed, setChanged] = useState<Record<string, PendingUpdateChanges>>({});
   const [isNotifying, setIsNotifying] = useState(false);
+  const notifyRequestInFlight = useRef(false);
   const { isUnavailable } = useAvailability();
 
   const userIdByMemberId = useMemo(() => {
@@ -188,7 +189,7 @@ export function useAgendaNotifications(options: {
   );
 
   const notifyAssignments = useCallback(async () => {
-    if (!event || isNotifying) return;
+    if (!event || isNotifying || notifyRequestInFlight.current) return;
     if (!canNotify) {
       showToast(t("agenda.notify.noPermission"), "error");
       return;
@@ -198,6 +199,7 @@ export function useAgendaNotifications(options: {
       return;
     }
 
+    notifyRequestInFlight.current = true;
     setIsNotifying(true);
     try {
       const outcome = await assignmentRequestsApi.notify(event.id);
@@ -285,6 +287,7 @@ export function useAgendaNotifications(options: {
         "error",
       );
     } finally {
+      notifyRequestInFlight.current = false;
       setIsNotifying(false);
     }
   }, [

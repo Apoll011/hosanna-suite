@@ -15,3 +15,9 @@ export type {
 export { withOauthNavigationRedirect } from "../http/oauth-navigation-redirect.js";
 export { wantsBrowserNavigation, isOauthAuthorizeGet } from "../http/oauth-navigation-redirect.js";
 export { withAuthCors, isTrustedCorsOrigin } from "../http/cors.js";
+export {
+  SERVICE_SIGNATURE_HEADER,
+  SERVICE_TIMESTAMP_HEADER,
+  signServiceRequest,
+  verifyServiceRequest,
+} from "./serviceSignature.js";
