@@ -175,9 +175,19 @@ test("people who stay keep their notification state", () => {
 
 test("removing and re-adding a member creates a fresh notification state", () => {
   const removed = mergeAssigneeNotificationState([member("m1", true)], []);
-  const readded = mergeAssigneeNotificationState(removed, [member("m1", true)]);
+  const readded = mergeAssigneeNotificationState(removed, [
+    {
+      type: "member",
+      memberId: "m1",
+      notified: true,
+      responseStatus: "accepted",
+      responseAt: "2026-01-01T00:00:00.000Z",
+      assignedByUserId: "u-1",
+    },
+  ]);
 
   assert.equal(readded[0].notified, false);
+  assert.equal(readded[0].type === "member" ? readded[0].responseStatus : "external", undefined);
   assert.deepEqual(
     collectUnnotifiedAssignments(
       { ...buildEvent(), responsibilities: [responsibility("r1", "guitar", readded)] },

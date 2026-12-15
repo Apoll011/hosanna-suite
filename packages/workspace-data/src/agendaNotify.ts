@@ -136,11 +136,13 @@ export function mergeAssigneeNotificationState(
   const previousByKey = new Map(previous.map((assignee) => [assigneeKey(assignee), assignee]));
   return incoming.map((assignee) => {
     const prior = previousByKey.get(assigneeKey(assignee));
-    const merged = prior
+    const merged: ResponsibilityAssignee = prior
       ? prior.notified === undefined
         ? { ...assignee, notified: assignee.notified ?? false }
         : { ...assignee, notified: prior.notified }
-      : { ...assignee, notified: false };
+      : assignee.type === "member"
+        ? { type: "member", memberId: assignee.memberId, notified: false }
+        : { ...assignee, notified: false };
     if (prior?.type !== "member" || merged.type !== "member") return merged;
     return {
       ...merged,
