@@ -265,7 +265,6 @@ export const workspacePt = {
         other: "{count} utilizadores por notificar",
       },
       allNotified: "Sem atribuições por notificar.",
-      assignmentAlreadySent: "Estes pedidos de atribuição já foram enviados. Nada novo foi enviado.",
       updateSection: "Alterações do evento",
       noPendingChanges: "Sem alterações por notificar.",
       datePending: "Data alterada, ainda por notificar.",
@@ -908,8 +907,6 @@ export const workspaceEn: typeof workspacePt = {
         other: "{count} users to notify",
       },
       allNotified: "No assignments to notify about.",
-      assignmentAlreadySent:
-        "These assignment requests were already sent. Nothing new was sent.",
       updateSection: "Event changes",
       noPendingChanges: "No changes to notify about.",
       datePending: "Date changed, not yet notified.",
@@ -1554,8 +1551,6 @@ export const workspaceEs: typeof workspacePt = {
         other: "{count} usuarios por notificar",
       },
       allNotified: "Sin asignaciones por notificar.",
-      assignmentAlreadySent:
-        "Estas solicitudes de asignación ya se enviaron. No se envió nada nuevo.",
       updateSection: "Cambios del evento",
       noPendingChanges: "Sin cambios por notificar.",
       datePending: "Fecha cambiada, aún por notificar.",

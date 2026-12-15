@@ -10,6 +10,7 @@ import type {
 } from "../src/types";
 import {
   assigneeKey,
+  assignmentNotificationData,
   bulletList,
   collectEventMembers,
   collectUnnotifiedAssignments,
@@ -81,6 +82,23 @@ test("one user with several responsibilities yields ONE aggregated group", () =>
   assert.equal(groups.length, 1);
   assert.equal(groups[0].memberId, "m1");
   assert.deepEqual(groups[0].labels, ["Guitarra", "Vocais"]);
+  assert.deepEqual(groups[0].responsibilityIds, ["r1", "r2"]);
+});
+
+test("assignment notification identity targets a single request when unambiguous", () => {
+  const [group] = collectUnnotifiedAssignments(buildEvent(), definitions, "Resp");
+  assert.deepEqual(
+    assignmentNotificationData(
+      { id: "event-1", date: "2026-12-20", title: "Sunday" },
+      { ...group, responsibilityIds: ["r1"] },
+    ),
+    {
+      eventId: "event-1",
+      date: "2026-12-20",
+      title: "Sunday",
+      responsibilityId: "r1",
+    },
+  );
 });
 
 test("assignments already notified are never re-sent", () => {
@@ -153,6 +171,21 @@ test("people who stay keep their notification state", () => {
 
   assert.equal(merged[0].notified, true);
   assert.equal(merged[1].notified, false);
+});
+
+test("removing and re-adding a member creates a fresh notification state", () => {
+  const removed = mergeAssigneeNotificationState([member("m1", true)], []);
+  const readded = mergeAssigneeNotificationState(removed, [member("m1", true)]);
+
+  assert.equal(readded[0].notified, false);
+  assert.deepEqual(
+    collectUnnotifiedAssignments(
+      { ...buildEvent(), responsibilities: [responsibility("r1", "guitar", readded)] },
+      {},
+      "guitar",
+    ),
+    [{ memberId: "m1", labels: ["guitar"], responsibilityIds: ["r1"] }],
+  );
 });
 
 test("people who stay keep their assignment response", () => {

@@ -717,22 +717,17 @@ Assignment requests are only rendered in the auth app:
 
 ### Notifications
 
-- New pending assignees receive `assignment.requested` with a link to
-  `/account/assignment-requests`. Replication and MCP only notify members that
-  were newly added to the responsibility, using `assumedMasterState` or the
-  previous assignee set.
-- The Planning "Notify assignments" action calls
-  `POST /api/assignment-requests/notify` instead of sending `assignment_created`.
-  The server re-reads the event, filters pending and reachable assignees,
-  respects automatic acceptance, and dispatches the same canonical payload as
-  replication and MCP.
-- `notifyPendingAssignees()` claims a row in
-  `assignment_request_notifications` keyed by
-  `(eventId, responsibilityId, memberId)` before dispatch. Replication, MCP, and
-  the manual action therefore never double-send, while members still waiting on
-  their first request are notified normally. A failed dispatch releases the
-  claim so a later retry can send. Responding clears the member's claim so a
-  fresh re-assignment can start a new request.
+- Planning sends `assignment.requested` through the dashboard notification
+  system. It marks successful recipients as `notified` on their current
+  responsibility assignee records. Replication and MCP writes do not send
+  assignment notifications.
+- The responsibility block is the notification source of truth. Existing
+  assignees retain their `notified` value through edits; a removed and later
+  re-added member starts with `notified: false`. Failed sends remain unmarked
+  and can be retried from Planning.
+- The notification includes event and responsibility ids when a member has one
+  pending assignment, so a mobile tap opens that request directly. When multiple
+  assignments are grouped, the mobile app opens the request list.
 - Push payloads include `eventId` and `responsibilityId` when known. The Flutter
   inbox uses them to highlight the matching request and falls back to the full
   inbox otherwise.

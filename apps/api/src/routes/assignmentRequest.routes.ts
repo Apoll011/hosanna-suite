@@ -9,25 +9,11 @@ import { z } from "zod";
 export const assignmentRequestRouter = Router();
 
 const responseSchema = z.object({ responseStatus: z.enum(["accepted", "declined"]) });
-const notifySchema = z.object({ eventId: z.string().min(1) });
 
 assignmentRequestRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     res.json(await new AssignmentRequestService(req.db!, req.orgId!, req.user!, req.locale).list());
-  }),
-);
-
-assignmentRequestRouter.post(
-  "/notify",
-  requirePermission("notification.sent"),
-  validate({ body: notifySchema }),
-  asyncHandler(async (req, res) => {
-    res.json(
-      await new AssignmentRequestService(req.db!, req.orgId!, req.user!, req.locale).notifyPending(
-        req.body.eventId,
-      ),
-    );
   }),
 );
 

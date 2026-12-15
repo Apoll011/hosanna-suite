@@ -79,7 +79,6 @@ const doc = {
     "/calendar/subscription/rotate": apiDoc.paths["/calendar/subscription/rotate"],
     "/calendar/subscriptions/{token}.ics": apiDoc.paths["/calendar/subscriptions/{token}.ics"],
     "/assignment-requests": apiDoc.paths["/assignment-requests"],
-    "/assignment-requests/notify": apiDoc.paths["/assignment-requests/notify"],
     "/assignment-requests/{eventId}/{responsibilityId}/respond":
       apiDoc.paths["/assignment-requests/{eventId}/{responsibilityId}/respond"],
     "/responsibilities": apiDoc.paths["/responsibilities"],

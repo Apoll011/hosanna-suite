@@ -9,7 +9,22 @@ import type {
 export type AssignmentGroup = {
   memberId: string;
   labels: string[];
+  responsibilityIds?: string[];
 };
+
+export function assignmentNotificationData(
+  event: Pick<AgendaEvent, "id" | "date" | "title">,
+  group: AssignmentGroup,
+): Record<string, string> {
+  return {
+    eventId: event.id,
+    date: event.date,
+    title: event.title,
+    ...(group.responsibilityIds?.length === 1
+      ? { responsibilityId: group.responsibilityIds[0] }
+      : {}),
+  };
+}
 
 export const assigneeKey = (assignee: ResponsibilityAssignee): string =>
   assignee.type === "member"
@@ -25,13 +40,28 @@ export const responsibilityLabel = (
 export const bulletList = (labels: string[]): string =>
   labels.map((label) => `• ${label}`).join("\n");
 
-const pushLabel = (map: Map<string, AssignmentGroup>, memberId: string, label: string) => {
+const pushLabel = (
+  map: Map<string, AssignmentGroup>,
+  memberId: string,
+  label: string,
+  responsibilityId?: string,
+) => {
   const group = map.get(memberId);
   if (!group) {
-    map.set(memberId, { memberId, labels: [label] });
+    map.set(memberId, {
+      memberId,
+      labels: [label],
+      ...(responsibilityId ? { responsibilityIds: [responsibilityId] } : {}),
+    });
     return;
   }
   if (!group.labels.includes(label)) group.labels.push(label);
+  if (responsibilityId) {
+    group.responsibilityIds ??= [];
+    if (!group.responsibilityIds.includes(responsibilityId)) {
+      group.responsibilityIds.push(responsibilityId);
+    }
+  }
 };
 
 export function collectUnnotifiedAssignments(
@@ -48,7 +78,7 @@ export function collectUnnotifiedAssignments(
       if (assignee.responseStatus && assignee.responseStatus !== "pending") continue;
       if (assignee.notified === true) continue;
       if (!isReachable(assignee.memberId)) continue;
-      pushLabel(groups, assignee.memberId, label);
+      pushLabel(groups, assignee.memberId, label, responsibility.id);
     }
   }
   return [...groups.values()];
@@ -106,15 +136,11 @@ export function mergeAssigneeNotificationState(
   const previousByKey = new Map(previous.map((assignee) => [assigneeKey(assignee), assignee]));
   return incoming.map((assignee) => {
     const prior = previousByKey.get(assigneeKey(assignee));
-    const notified = prior?.notified;
-    const merged =
-      notified === undefined
-        ? assignee.notified === undefined
-          ? { ...assignee, notified: false }
-          : assignee
-        : assignee.notified === notified
-          ? assignee
-          : { ...assignee, notified };
+    const merged = prior
+      ? prior.notified === undefined
+        ? { ...assignee, notified: assignee.notified ?? false }
+        : { ...assignee, notified: prior.notified }
+      : { ...assignee, notified: false };
     if (prior?.type !== "member" || merged.type !== "member") return merged;
     return {
       ...merged,

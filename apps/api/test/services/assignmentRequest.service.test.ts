@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import { prisma } from "../../src/database/prisma.js";
 import {
   AssignmentRequestService,
@@ -8,7 +8,6 @@ import {
   initializeAssignmentResponses,
   initializeAssignees,
   mergeAssigneeResponseState,
-  notifyPendingAssignees,
 } from "../../src/services/assignmentRequest.service.js";
 
 type Row = Record<string, unknown>;
@@ -18,9 +17,6 @@ const originals = {
   memberFindUnique: prisma.member.findUnique,
   userFindMany: prisma.user.findMany,
   userFindUnique: prisma.user.findUnique,
-  requestNotificationFindUnique: prisma.assignmentRequestNotification.findUnique,
-  requestNotificationCreate: prisma.assignmentRequestNotification.create,
-  requestNotificationDeleteMany: prisma.assignmentRequestNotification.deleteMany,
 };
 
 afterEach(() => {
@@ -28,12 +24,6 @@ afterEach(() => {
   (prisma.member as unknown as { findUnique: unknown }).findUnique = originals.memberFindUnique;
   (prisma.user as unknown as { findMany: unknown }).findMany = originals.userFindMany;
   (prisma.user as unknown as { findUnique: unknown }).findUnique = originals.userFindUnique;
-  (prisma.assignmentRequestNotification as unknown as { findUnique: unknown }).findUnique =
-    originals.requestNotificationFindUnique;
-  (prisma.assignmentRequestNotification as unknown as { create: unknown }).create =
-    originals.requestNotificationCreate;
-  (prisma.assignmentRequestNotification as unknown as { deleteMany: unknown }).deleteMany =
-    originals.requestNotificationDeleteMany;
 });
 
 function patchMemberFindMany(handler: (args: { where: Row; select?: Row }) => Promise<unknown[]>) {
@@ -281,336 +271,6 @@ describe("assignment response merging", () => {
   });
 });
 
-function patchRequestNotificationLedger() {
-  const rows = new Set<string>();
-  const keyOf = (where: Row) => {
-    const compound = where.eventId_responsibilityId_memberId as Row | undefined;
-    if (compound) {
-      return `${compound.eventId}:${compound.responsibilityId}:${compound.memberId}`;
-    }
-    return `${where.eventId}:${where.responsibilityId}:${where.memberId}`;
-  };
-  (prisma.assignmentRequestNotification as unknown as { findUnique: unknown }).findUnique = async ({
-    where,
-  }: {
-    where: Row;
-  }) => (rows.has(keyOf(where)) ? { id: "notification-1" } : null);
-  (prisma.assignmentRequestNotification as unknown as { create: unknown }).create = async ({
-    data,
-  }: {
-    data: { eventId: string; responsibilityId: string; memberId: string };
-  }) => {
-    rows.add(`${data.eventId}:${data.responsibilityId}:${data.memberId}`);
-    return { id: "notification-1" };
-  };
-  (prisma.assignmentRequestNotification as unknown as { deleteMany: unknown }).deleteMany = async ({
-    where,
-  }: {
-    where: Row;
-  }) => {
-    rows.delete(keyOf(where));
-    return { count: 1 };
-  };
-  return rows;
-}
-
-describe("assignment request notifications", () => {
-  it("notifies only pending members, optionally limited to new assignees", async () => {
-    let requestedIds: string[] = [];
-    patchMemberFindMany(async ({ where }) => {
-      requestedIds = (where.id as { in: string[] }).in;
-      return [{ id: "m-3", userId: "u-3" }];
-    });
-    patchRequestNotificationLedger();
-    const sent: Array<{ userId: string; description?: string; data?: Record<string, string> }> = [];
-
-    await notifyPendingAssignees({
-      organizationId: "org-1",
-      eventId: "event-1",
-      responsibilityId: "resp-1",
-      assignees: [
-        { type: "member", memberId: "m-1", responseStatus: "accepted" },
-        { type: "member", memberId: "m-2", responseStatus: "pending" },
-        { type: "member", memberId: "m-3", responseStatus: "pending" },
-      ],
-      responsibility: "Worship",
-      eventTitle: "Sunday service",
-      href: "/account/assignment-requests",
-      onlyMemberIds: ["m-3"],
-      notify: async (payload) => {
-        sent.push(payload);
-      },
-    });
-
-    assert.deepEqual(requestedIds, ["m-3"]);
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].userId, "u-3");
-    assert.deepEqual(sent[0].data, { eventId: "event-1", responsibilityId: "resp-1" });
-    assert.match(sent[0].description ?? "", /Worship.*Sunday service/);
-  });
-
-  it("does not repeat a canonical request that was already claimed", async () => {
-    patchMemberFindMany(async () => [{ id: "m-1", userId: "u-1" }]);
-    patchRequestNotificationLedger();
-    const sent: string[] = [];
-
-    const input = {
-      organizationId: "org-1",
-      eventId: "event-1",
-      responsibilityId: "resp-1",
-      assignees: [{ type: "member", memberId: "m-1", responseStatus: "pending" }],
-      responsibility: "Worship",
-      eventTitle: "Sunday service",
-      href: "/account/assignment-requests",
-      notify: async (payload: { userId: string }) => {
-        sent.push(payload.userId);
-      },
-    };
-
-    const first = await notifyPendingAssignees(input);
-    const second = await notifyPendingAssignees(input);
-
-    assert.equal(sent.length, 1);
-    assert.equal(first.requested.length, 1);
-    assert.deepEqual(first.requested[0], {
-      eventId: "event-1",
-      responsibilityId: "resp-1",
-      memberId: "m-1",
-      userId: "u-1",
-    });
-    assert.equal(second.requested.length, 0);
-    assert.deepEqual(second.alreadyRequested, [
-      {
-        eventId: "event-1",
-        responsibilityId: "resp-1",
-        memberId: "m-1",
-        userId: "u-1",
-      },
-    ]);
-  });
-
-  it("releases the claim when delivery fails so a retry can resend", async () => {
-    patchMemberFindMany(async () => [{ id: "m-1", userId: "u-1" }]);
-    const rows = patchRequestNotificationLedger();
-    let attempts = 0;
-
-    const input = {
-      organizationId: "org-1",
-      eventId: "event-1",
-      responsibilityId: "resp-1",
-      assignees: [{ type: "member", memberId: "m-1", responseStatus: "pending" }],
-      responsibility: "Worship",
-      eventTitle: "Sunday service",
-      href: "/account/assignment-requests",
-      notify: async () => {
-        attempts += 1;
-        if (attempts === 1) throw new Error("push unavailable");
-      },
-    };
-
-    const failed = await notifyPendingAssignees(input);
-    assert.equal(failed.failed.length, 1);
-    assert.equal(rows.size, 0);
-
-    const retried = await notifyPendingAssignees(input);
-    assert.equal(retried.requested.length, 1);
-    assert.equal(attempts, 2);
-  });
-
-  it("does nothing when every member already responded", async () => {
-    let queried = false;
-    patchMemberFindMany(async () => {
-      queried = true;
-      return [];
-    });
-    const sent: unknown[] = [];
-
-    await notifyPendingAssignees({
-      organizationId: "org-1",
-      assignees: [{ type: "member", memberId: "m-1", responseStatus: "accepted" }],
-      responsibility: "Worship",
-      eventTitle: "Sunday service",
-      href: "/account/assignment-requests",
-      notify: async (payload) => {
-        sent.push(payload);
-      },
-    });
-
-    assert.equal(queried, false);
-    assert.equal(sent.length, 0);
-  });
-});
-
-describe("manual assignment notification action", () => {
-  class RecordingService extends AssignmentRequestService {
-    public calls: Array<Parameters<typeof notifyPendingAssignees>[0]> = [];
-    public sent: Array<{
-      userId: string;
-      type: string;
-      description?: string;
-      href?: string;
-      data?: Record<string, string>;
-    }> = [];
-
-    protected override async deliverPendingAssignees(
-      input: Parameters<typeof notifyPendingAssignees>[0],
-    ) {
-      this.calls.push(input);
-      return notifyPendingAssignees({
-        ...input,
-        notify: async (payload) => {
-          this.sent.push(payload);
-        },
-      });
-    }
-  }
-
-  it("notifies only pending assignees with event and responsibility identity", async () => {
-    const event = eventRow({
-      responsibilities: [
-        {
-          id: "resp-1",
-          definitionId: "def-1",
-          assignees: [
-            { type: "member", memberId: "m-1", responseStatus: "pending" },
-            { type: "member", memberId: "m-2", responseStatus: "accepted" },
-          ],
-          status: "pending",
-        },
-        {
-          id: "resp-2",
-          definitionId: "def-2",
-          assignees: [{ type: "member", memberId: "m-1", responseStatus: "pending" }],
-          status: "pending",
-        },
-      ],
-    });
-    const db = {
-      agendaEvent: { findFirst: async () => event },
-      responsibilityDefinition: {
-        findMany: async () => [
-          { id: "def-1", label: "Worship" },
-          { id: "def-2", label: "Sound" },
-        ],
-      },
-    };
-    patchMemberFindMany(async ({ where }) => {
-      const ids = (where.id as { in: string[] }).in;
-      return ids.map((id) => ({
-        id,
-        userId: `u-${id}`,
-        user: { metadata: null },
-      }));
-    });
-    patchRequestNotificationLedger();
-    const service = new RecordingService(db as never, "org-1", { id: "u-1" } as never);
-
-    const result = await service.notifyPending("event-1");
-
-    assert.equal(result.requested, 2);
-    assert.equal(result.failed.length, 0);
-    assert.deepEqual(
-      result.notifiedAssignments.map((entry) => entry.responsibilityId),
-      ["resp-1", "resp-2"],
-    );
-    assert.equal(service.calls.length, 2);
-    assert.equal(service.calls[0].eventId, "event-1");
-    assert.equal(service.calls[0].responsibilityId, "resp-1");
-    assert.equal(service.calls[1].responsibilityId, "resp-2");
-    assert.deepEqual(
-      service.sent.map((entry) => entry.data?.responsibilityId),
-      ["resp-1", "resp-2"],
-    );
-    assert.ok(service.sent.every((entry) => entry.userId === "u-m-1"));
-    assert.ok(
-      service.sent.every(
-        (entry) =>
-          entry.type === "assignment.requested" && entry.href === "/account/assignment-requests",
-      ),
-    );
-  });
-
-  it("skips auto-accepted members and reports already requested ones", async () => {
-    const event = eventRow({
-      responsibilities: [
-        {
-          id: "resp-1",
-          definitionId: "def-1",
-          assignees: [
-            { type: "member", memberId: "m-1", responseStatus: "pending" },
-            { type: "member", memberId: "m-2" },
-          ],
-          status: "pending",
-        },
-      ],
-    });
-    const db = {
-      agendaEvent: { findFirst: async () => event },
-      responsibilityDefinition: {
-        findMany: async () => [{ id: "def-1", label: "Worship" }],
-      },
-    };
-    patchMemberFindMany(async ({ where }) => {
-      const ids = (where.id as { in: string[] }).in;
-      return ids.map((id) => ({
-        id,
-        userId: `u-${id}`,
-        user: {
-          metadata:
-            id === "m-2"
-              ? JSON.stringify({ automaticallyAcceptResponsibilityAssignments: true })
-              : null,
-        },
-      }));
-    });
-    const rows = patchRequestNotificationLedger();
-    rows.add("event-1:resp-1:m-1");
-    const service = new RecordingService(db as never, "org-1", { id: "u-1" } as never);
-
-    const result = await service.notifyPending("event-1");
-
-    assert.equal(result.requested, 0);
-    assert.equal(result.alreadyRequested, 1);
-    assert.equal(service.sent.length, 0);
-    const callAssignees = service.calls[0].assignees as Array<Record<string, unknown>>;
-    assert.deepEqual(callAssignees[0], {
-      type: "member",
-      memberId: "m-1",
-      responseStatus: "pending",
-    });
-    assert.equal(callAssignees[1].memberId, "m-2");
-    assert.equal(callAssignees[1].responseStatus, "accepted");
-  });
-
-  it("skips responsibilities without a stable id", async () => {
-    const event = eventRow({
-      responsibilities: [
-        {
-          definitionId: "def-1",
-          assignees: [{ type: "member", memberId: "m-1", responseStatus: "pending" }],
-          status: "pending",
-        },
-      ],
-    });
-    const db = {
-      agendaEvent: { findFirst: async () => event },
-      responsibilityDefinition: {
-        findMany: async () => [{ id: "def-1", label: "Worship" }],
-      },
-    };
-    patchMemberFindMany(async () => []);
-    patchRequestNotificationLedger();
-    const service = new RecordingService(db as never, "org-1", { id: "u-1" } as never);
-
-    const result = await service.notifyPending("event-1");
-
-    assert.equal(result.requested, 0);
-    assert.equal(result.failed.length, 1);
-    assert.match(result.failed[0].error, /stable id/);
-    assert.equal(service.calls.length, 0);
-  });
-});
-
 describe("assignment request inbox", () => {
   it("returns only the current member's assignments with labels and assigner names", async () => {
     patchMemberFindUnique(async () => ({ id: "m-1" }));
@@ -672,17 +332,6 @@ describe("assignment request inbox", () => {
 });
 
 describe("responding to an assignment", () => {
-  let ledgerDeletes: Array<Row> = [];
-
-  beforeEach(() => {
-    ledgerDeletes = [];
-    (prisma.assignmentRequestNotification as unknown as { deleteMany: unknown }).deleteMany =
-      async ({ where }: { where: Row }) => {
-        ledgerDeletes.push(where);
-        return { count: 0 };
-      };
-  });
-
   function respondDb(event: Row, updateCount = 1) {
     let calls = 0;
     let updatedResponsibilities: unknown = null;
@@ -734,9 +383,6 @@ describe("responding to an assignment", () => {
     assert.equal(responsibilities[0].status, "accepted");
     assert.deepEqual(service.responses, [
       { responsibilityId: "resp-1", responseStatus: "accepted" },
-    ]);
-    assert.deepEqual(ledgerDeletes, [
-      { eventId: "event-1", responsibilityId: "resp-1", memberId: "m-1" },
     ]);
   });
 

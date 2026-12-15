@@ -50,6 +50,7 @@ export type CreateNotificationResult = {
 };
 
 export type NotificationType =
+  | "assignment.requested"
   | "assignment_created"
   | "assignment_removed"
   | "event_cancelled"

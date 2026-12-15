@@ -1412,31 +1412,6 @@ paths:
         - Assignment Requests
       operationId: listAssignmentRequests
       security: *a4
-  /assignment-requests/notify:
-    post:
-      summary: Notify pending assignees through the canonical request workflow
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: object
-      tags:
-        - Assignment Requests
-      operationId: notifyPendingAssignmentRequests
-      security: *a4
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - eventId
-              properties:
-                eventId:
-                  type: string
   /assignment-requests/{eventId}/{responsibilityId}/respond:
     post:
       summary: Respond to an assignment request
