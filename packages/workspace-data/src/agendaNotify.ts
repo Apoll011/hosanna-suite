@@ -45,6 +45,7 @@ export function collectUnnotifiedAssignments(
     const label = responsibilityLabel(responsibility, definitionsById, fallbackLabel);
     for (const assignee of responsibility.assignees) {
       if (assignee.type !== "member") continue;
+      if (assignee.responseStatus && assignee.responseStatus !== "pending") continue;
       if (assignee.notified === true) continue;
       if (!isReachable(assignee.memberId)) continue;
       pushLabel(groups, assignee.memberId, label);

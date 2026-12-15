@@ -88,6 +88,25 @@ test("assignments already notified are never re-sent", () => {
   assert.ok(!groups.some((g) => g.memberId === "m2"));
 });
 
+test("accepted and declined assignments are not included in the notify count", () => {
+  const event = buildEvent();
+  event.responsibilities = [
+    responsibility("r1", "guitar", [
+      { type: "member", memberId: "accepted", responseStatus: "accepted" },
+      { type: "member", memberId: "declined", responseStatus: "declined" },
+      { type: "member", memberId: "pending", responseStatus: "pending" },
+      member("legacy-pending"),
+    ]),
+  ];
+
+  const groups = collectUnnotifiedAssignments(event, definitions, "Resp");
+
+  assert.deepEqual(
+    groups.map((group) => group.memberId),
+    ["pending", "legacy-pending"],
+  );
+});
+
 test("unreachable (manual) assignees are skipped entirely", () => {
   const event = buildEvent();
   event.responsibilities = [
