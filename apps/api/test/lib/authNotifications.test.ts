@@ -66,6 +66,7 @@ describe("auth notification dispatch client", () => {
     assert.equal(result.recipientCount, 1);
     assert.equal(calls.length, 1);
     assert.match(calls[0].url, /\/api\/internal\/notifications$/);
+    assert.equal(calls[0].headers.has("x-vercel-trusted-oidc-idp-token"), false);
 
     const timestamp = calls[0].headers.get(SERVICE_TIMESTAMP_HEADER);
     const signature = calls[0].headers.get(SERVICE_SIGNATURE_HEADER);

@@ -15,7 +15,7 @@ Identity-adjacent concerns (sessions, devices, prefs, Resend, org membership) al
 | `GET/POST /api/backup*`                           | **auth**                                                              |
 | `GET\|POST /api/cron/agenda-reminders`            | **auth**                                                              |
 | `GET\|POST /api/cron/purge-trash`                 | **api**                                                               |
-| Domain `notifyOrg`/`notifyUser` from API services | signed `POST {auth}/api/internal/notifications` (HMAC + trusted OIDC) |
+| Domain `notifyOrg`/`notifyUser` from API services | signed `POST {auth}/api/internal/notifications` (HMAC) |
 
 ## Mental model
 
@@ -110,12 +110,12 @@ DELETE /api/notifications/devices      # disable FID, legacy token, or device
 
 ### API → auth internal dispatch
 
-API services call `notifyOrg`, `notifyUser`, `notifyUserStrict`, and `inboxNotify` in `apps/api/src/utils/notify.ts`. Those wrap `dispatchAuthNotification` (`apps/api/src/lib/authNotifications.ts`), which signs the exact raw JSON body with `BETTER_AUTH_SECRET` (HMAC-SHA256 over `${timestamp}.${body}`) and attaches the Vercel Trusted Sources OIDC header when running on Vercel.
+API services call `notifyOrg`, `notifyUser`, `notifyUserStrict`, and `inboxNotify` in `apps/api/src/utils/notify.ts`. Those wrap `dispatchAuthNotification` (`apps/api/src/lib/authNotifications.ts`), which signs the exact raw JSON body with `BETTER_AUTH_SECRET` (HMAC-SHA256 over `${timestamp}.${body}`). The API targets the explicitly configured `AUTH_URL`, so delivery does not depend on a hosting provider's project-linking or service-auth mechanism.
 
 `POST /api/internal/notifications` on the auth host verifies the timestamp (five-minute window) and signature, validates the shared dispatch schema, and runs the same `NotificationService.dispatch` pipeline as the public route. This keeps push delivery on the auth host's valid FCM credentials and shares the inbox/push/email preferences and delivery audit.
 
 - Headers: `x-hosanna-service-timestamp` (epoch ms), `x-hosanna-service-signature` (hex HMAC).
-- Both hosts must share `BETTER_AUTH_SECRET`.
+- Both hosts must share `BETTER_AUTH_SECRET`; the API's `AUTH_URL` must resolve to an Auth origin reachable by the API.
 - `notifyUserStrict` rejects when no recipient channel accepted the message, so manual assignment-request callers can release their ledger claim and report failure instead of leaving a phantom claim.
 
 Example dispatch body:

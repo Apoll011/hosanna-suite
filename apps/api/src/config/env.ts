@@ -1,9 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { withRelatedProject } from "@vercel/related-projects";
 import "dotenv/config";
-
-/** Vercel project name for `apps/auth` (see apps/auth/.vercel/project.json). */
-const AUTH_RELATED_PROJECT_NAME = "hosanna-auth";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -31,24 +27,10 @@ function normalizeAuthUrl(url: string | undefined): string | undefined {
   }
 }
 
-/**
- * Auth app origin (Better Auth baseURL / issuer + deep links).
- * Uses `@vercel/related-projects` so preview API matches the hosanna-auth deploy;
- * falls back to AUTH_URL (then PUBLIC_APP_URL).
- */
 function resolveAuthUrl(): string {
-  const fallback = optional("AUTH_URL") ?? optional("PUBLIC_APP_URL");
-  if (!fallback) {
-    throw new Error("Missing required environment variable: AUTH_URL (or PUBLIC_APP_URL)");
-  }
-  return (
-    normalizeAuthUrl(
-      withRelatedProject({
-        projectName: AUTH_RELATED_PROJECT_NAME,
-        defaultHost: fallback,
-      }),
-    ) ?? fallback.replace(/\/+$/, "")
-  );
+  const authUrl = optional("AUTH_URL");
+  if (!authUrl) throw new Error("Missing required environment variable: AUTH_URL");
+  return normalizeAuthUrl(authUrl) ?? authUrl.replace(/\/+$/, "");
 }
 
 /** True when running inside a Vercel Function. */
@@ -105,10 +87,7 @@ export const env = {
   calendarTokenSecret: optional("CALENDAR_TOKEN_SECRET") ?? betterAuthSecret,
 
   publicAuthUrl: authUrl,
-  /**
-   * Auth app origin — Better Auth issuer / deep links.
-   * `withRelatedProject` → matching hosanna-auth deploy; else AUTH_URL.
-   */
+  /** Auth app origin, configured explicitly for each environment. */
   authUrl,
   /** createAuth slim `baseURL` / public issuer (same as authUrl). */
   authIssuer: authUrl,

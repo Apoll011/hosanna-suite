@@ -5,7 +5,6 @@ import {
   signServiceRequest,
 } from "@hosanna/auth/server";
 import { env } from "../config/env.js";
-import { attachTrustedOidcHeader } from "./vercelOidc.js";
 
 const AUTH_APP_TIMEOUT_MS = 15_000;
 
@@ -62,14 +61,12 @@ export async function dispatchAuthNotification(
   const body = JSON.stringify(payload);
   const timestamp = String(Date.now());
   const signature = signServiceRequest(env.betterAuthSecret, timestamp, body);
-  const headers = await attachTrustedOidcHeader(
-    new Headers({
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      [SERVICE_TIMESTAMP_HEADER]: timestamp,
-      [SERVICE_SIGNATURE_HEADER]: signature,
-    }),
-  );
+  const headers = new Headers({
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    [SERVICE_TIMESTAMP_HEADER]: timestamp,
+    [SERVICE_SIGNATURE_HEADER]: signature,
+  });
   const base = env.authUrl.replace(/\/+$/, "");
 
   let res: Response;
@@ -88,7 +85,7 @@ export async function dispatchAuthNotification(
 
   if (res.status >= 300 && res.status < 400) {
     throw new Error(
-      "Auth notification dispatch redirected (deployment protection). Trusted Sources OIDC may be missing.",
+      "Auth notification dispatch redirected. Check that AUTH_URL points to an API-reachable Auth origin.",
     );
   }
 

@@ -75,7 +75,8 @@ See **`.env.example`** for the full list. Required at process start (`src/config
 | --------------------------------------------- | ----------------------------------------- |
 | `DATABASE_URL`                                | Postgres (prefer Supabase pooler `:6543`) |
 | `BETTER_AUTH_SECRET`                          | Session signing (`openssl rand -hex 32`)  |
-| `PUBLIC_APP_URL`                              | Public API origin (auth issuer base)      |
+| `PUBLIC_APP_URL`                              | Public API origin                         |
+| `AUTH_URL`                                    | Auth app origin and Better Auth issuer    |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`   | Google OAuth                              |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Org billing                               |
 | `TURNSTILE_SECRET_KEY`                        | Cloudflare Turnstile                      |
