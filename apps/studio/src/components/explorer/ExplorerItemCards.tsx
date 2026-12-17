@@ -218,6 +218,8 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
     const scoreValue = (song as { score?: { score: number } }).score?.score;
     const hasScore = showSongScore && scoreValue !== undefined;
     const hasCornerScore = hasScore && songScoreLayout !== "bar";
+    const scoreBesideCheckbox = hasCornerScore && showSelectionCheckbox;
+    const scoreInCheckboxSlot = hasCornerScore && !showSelectionCheckbox;
 
     return (
       <div
@@ -246,7 +248,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             isCompact ? "top-2 h-9" : "top-2.5 h-11"
           }`}
         >
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto flex items-center">
             {showSelectionCheckbox && (
               <SelectionCheckbox
                 checked={isSelected}
@@ -257,13 +259,22 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
                 onToggle={onToggleSelect}
               />
             )}
+            {scoreInCheckboxSlot && (
+              <span className="pointer-events-none inline-flex items-center justify-center">
+                <SongScoreVisualizer
+                  score={scoreValue!}
+                  layout={songScoreLayout}
+                  compact={isCompact}
+                />
+              </span>
+            )}
           </div>
           <div
             className={`pointer-events-auto relative flex shrink-0 items-center justify-end ${
               isCompact ? "h-8 min-w-8" : "h-10 min-w-10"
             }`}
           >
-            {hasCornerScore && (
+            {scoreBesideCheckbox && (
               <span
                 className={`pointer-events-none inline-flex items-center justify-center transition-opacity duration-150 ${
                   isSelected ? "opacity-0" : "hover-hide"
