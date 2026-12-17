@@ -217,6 +217,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
     const isCompact = density === "compact";
     const scoreValue = (song as { score?: { score: number } }).score?.score;
     const hasScore = showSongScore && scoreValue !== undefined;
+    const hasCornerScore = hasScore && songScoreLayout !== "bar";
 
     return (
       <div
@@ -257,23 +258,42 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
               />
             )}
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            onClick={(e) => {
-              e.stopPropagation();
-              onContextMenu(e);
-            }}
-            onDoubleClick={(e) => e.stopPropagation()}
-            className={`pointer-events-auto ${isCompact ? "h-8 w-8 min-h-8 min-w-8" : ""} ${
-              isSelected ? "" : "hover-reveal"
+          <div
+            className={`pointer-events-auto relative flex shrink-0 items-center justify-end ${
+              isCompact ? "h-8 min-w-8" : "h-10 min-w-10"
             }`}
-            title={t("explorer.moreOptions")}
-            aria-label={t("explorer.moreOptions")}
           >
-            <MoreVertical className={isCompact ? "w-3.5 h-3.5" : "w-4.5 h-4.5"} />
-          </Button>
+            {hasCornerScore && (
+              <span
+                className={`pointer-events-none inline-flex items-center justify-center transition-opacity duration-150 ${
+                  isSelected ? "opacity-0" : "hover-hide"
+                }`}
+              >
+                <SongScoreVisualizer
+                  score={scoreValue!}
+                  layout={songScoreLayout}
+                  compact={isCompact}
+                />
+              </span>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={(e) => {
+                e.stopPropagation();
+                onContextMenu(e);
+              }}
+              onDoubleClick={(e) => e.stopPropagation()}
+              className={`pointer-events-auto absolute right-0 top-1/2 -translate-y-1/2 ${
+                isCompact ? "h-8 w-8 min-h-8 min-w-8" : ""
+              } ${isSelected ? "" : "hover-reveal"}`}
+              title={t("explorer.moreOptions")}
+              aria-label={t("explorer.moreOptions")}
+            >
+              <MoreVertical className={isCompact ? "w-3.5 h-3.5" : "w-4.5 h-4.5"} />
+            </Button>
+          </div>
         </div>
 
         <button
@@ -320,7 +340,7 @@ export const SongGridCard: React.FC<SongGridCardProps> = React.memo(
             </span>
           )}
 
-          {hasScore && (
+          {hasScore && songScoreLayout === "bar" && (
             <div className="mt-auto flex w-full justify-center px-1 pt-2">
               <SongScoreVisualizer
                 score={scoreValue!}

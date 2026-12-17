@@ -237,7 +237,8 @@ body {
   }
 
   /* Reveal-on-hover controls stay visible where the pointer cannot hover. */
-  .hover-reveal {
+  .hover-reveal,
+  .hover-hide {
     opacity: 1;
   }
 
@@ -250,6 +251,17 @@ body {
     .group:focus-within .hover-reveal,
     .hover-reveal:focus-visible {
       opacity: 1;
+    }
+
+    .group:hover .hover-hide,
+    .group:focus-within .hover-hide {
+      opacity: 0;
+    }
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    .hover-hide {
+      opacity: 0;
     }
   }
 }
