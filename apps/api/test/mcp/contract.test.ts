@@ -14,8 +14,17 @@ import {
 } from "../../src/mcp/lib/toolCatalog.js";
 import { HOSANNA_MCP_VERSION } from "../../src/mcp/version.js";
 import { createHosannaMcpServer, MCP_SERVER_INFO } from "../../src/mcp/server.js";
+import { MCP_BRAND } from "../../src/mcp/brand.js";
+import { summarizeDomainsForUser } from "../../src/mcp/domains/discovery.js";
 
 describe("MCP contract", () => {
+  it("publishes stable brand metadata for Hosanna", () => {
+    assert.equal(MCP_BRAND.name, "Hosanna");
+    assert.match(MCP_BRAND.accentColor, /^#[0-9a-f]{6}$/i);
+    assert.ok(MCP_BRAND.principles.length >= 5);
+    assert.ok(new URL(MCP_BRAND.website).protocol === "https:");
+  });
+
   it("server version matches package catalog", () => {
     assert.equal(MCP_SERVER_INFO.version, HOSANNA_MCP_VERSION);
     assert.match(HOSANNA_MCP_VERSION, /^\d+\.\d+\.\d+$/);
@@ -46,6 +55,16 @@ describe("MCP contract", () => {
     for (const s of skills) {
       assert.equal(s.exists, true, `skill missing on disk: ${s.name}`);
       assert.ok(s.uri.startsWith("hosanna://skills/"));
+    }
+  });
+
+  it("domain discovery includes descriptions and stable app ownership", () => {
+    const domains = summarizeDomainsForUser(null);
+    assert.ok(domains.length > 0);
+    for (const domain of domains) {
+      assert.ok(domain.description.trim().length > 20, `missing description for ${domain.id}`);
+      assert.ok(domain.app, `missing owning app for ${domain.id}`);
+      assert.ok(domain.tools.length > 0, `missing tools for ${domain.id}`);
     }
   });
 
