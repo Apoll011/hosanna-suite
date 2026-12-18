@@ -27,7 +27,7 @@ export type DomainCapabilitiesSummary = {
   id: string;
   title: string;
   description: string;
-  app?: string;
+  app: string | null;
   logosKind?: "song" | "service";
   permissions: readonly PermissionString[];
   tools: Array<{
