@@ -189,6 +189,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "platform.discovery",
     title: "Discovery",
+    description: "Discover tools, permissions, workflow guidance, and supported capabilities."
     permissions: [],
     tools: gates(toolNames(discoveryFactory)),
     resources: ["hosanna://ops/catalog"],
@@ -200,6 +201,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "platform.org",
     title: "Organization",
+    description: "Read organization context, members, teams, and account identity."
     permissions: [],
     tools: gates(toolNames(orgFactory)),
     app: "platform",
@@ -208,6 +210,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "platform.chordpro",
     title: "ChordPro",
+    description: "Validate, inspect, format, transpose, convert, and understand ChordPro documents."
     permissions: [],
     tools: gates(toolNames(chordProFactory)),
     app: "platform",
@@ -221,6 +224,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "music.song",
     title: "Songs",
+    description: "Search, review, draft, edit, transpose, validate, and manage the song library."
     logosKind: "song",
     permissions: permissionsForDomain("music.song"),
     tools: songToolGates(),
@@ -248,6 +252,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "music.service",
     title: "Services",
+    description: "Plan, validate, publish, and manage worship services and their elements."
     logosKind: "service",
     permissions: permissionsForDomain("music.service"),
     tools: serviceToolGates(),
@@ -271,6 +276,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "library",
     title: "Library",
+    description: "Organize folders, collections, agendas, and reusable worship resources."
     permissions: [
       ...permissionsForDomain("library.folder"),
       ...permissionsForDomain("library.collection"),
@@ -284,6 +290,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "planning.responsibility",
     title: "Responsibilities",
+    description: "Configure ministry roles, eligibility pools, assignment strategies, and event assignments."
     permissions: permissionsForDomain("planning.responsibility"),
     tools: responsibilityToolGates(),
     app: "planning",
@@ -294,6 +301,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "planning.availability",
     title: "Availability",
+    description: "Manage availability, recurring schedules, and member blockouts."
     permissions: permissionsForDomain("planning.availability"),
     tools: availabilityToolGates(),
     app: "planning",
