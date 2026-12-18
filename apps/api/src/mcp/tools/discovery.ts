@@ -26,6 +26,7 @@ import {
   permissionsReportForUser,
   summarizeDomainsForUser,
   toolGroupsFromPacks,
+  hosannaBrandSnapshot,
 } from "../domains/discovery.js";
 import { allPackToolNames } from "../domains/registry.js";
 
@@ -70,6 +71,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           0,
         );
         return jsonResult({
+          brand: hosannaBrandSnapshot(),
           server: {
             name: "hosanna",
             version: HOSANNA_MCP_VERSION,
@@ -83,6 +85,17 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
             note: "This MCP server exposes CORE tools only. Studio-only tools are unavailable here. Domains are registered via MCP Domain Packs.",
           },
           domains,
+          domainCatalog: domains.map(({ id, title, description, app, tools: domainTools, resources, prompts, skills }) => ({
+            id,
+            title,
+            description,
+            app: app ?? null,
+            toolCount: domainTools.length,
+            allowedToolCount: domainTools.filter((tool) => tool.allowed).length,
+            resources,
+            prompts,
+            skills,
+          })),
           tools: {
             ...toolGroups,
             services: [
@@ -104,6 +117,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           chordproFeatures: chordpro.features,
           studioUi: STUDIO_UI_CATALOG,
           notes: [
+            "Use domainCatalog for a concise overview, then inspect domains[].tools for per-tool permissions.",
             "Prefer domains[].tools where allowed=true for the current role; denied tools will fail requirePermission.",
             "Server instructions tell you to READ skill resources — they are not auto-injected into context.",
             "Start with prompt hosanna_system (or read hosanna://skills/hosanna-safe-data + job skills).",
