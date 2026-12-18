@@ -10,6 +10,7 @@ import { can as canRoles, resolveEffectivePermissions } from "@hosanna/auth";
 import { ensureDomainPacksRegistered } from "./packs.js";
 import { listDomainPacks, allPackToolGates } from "./registry.js";
 import type { DomainPack, McpToolGate } from "./types.js";
+import { MCP_BRAND } from "../brand.js";
 
 type RoleUser = { role?: string | null; roles?: readonly RoleId[] | null };
 
@@ -25,6 +26,8 @@ export type ToolAvailability = {
 export type DomainCapabilitiesSummary = {
   id: string;
   title: string;
+  description: string;
+  app?: string;
   logosKind?: "song" | "service";
   permissions: readonly PermissionString[];
   tools: Array<{
@@ -49,6 +52,8 @@ export function summarizeDomainsForUser(user: RoleUser | null): DomainCapabiliti
   return listDomainPacks().map((pack) => ({
     id: pack.id,
     title: pack.title,
+    description: pack.description,
+    app: pack.app,
     logosKind: pack.logosKind,
     permissions: pack.permissions,
     tools: pack.tools.map((gate) => ({
@@ -138,6 +143,10 @@ export function toolGroupsFromPacks(opts?: {
     groups[pack.id] = pack.tools.filter((g) => !filter || isAllowed(user, g)).map((g) => g.name);
   }
   return groups;
+}
+
+export function hosannaBrandSnapshot() {
+  return MCP_BRAND;
 }
 
 export function packCatalogSnapshot(): DomainPack[] {
