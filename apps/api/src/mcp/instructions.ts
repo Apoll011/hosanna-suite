@@ -71,7 +71,7 @@ Also load supporting resources as needed: \`hosanna://chordpro/guide\`, \`hosann
 2. Load the safe-data skill plus the domain-specific skill. Inspect the current record before editing it.
 3. Prefer validation, suggestions, dry runs, and draft/propose tools before writes.
 4. Present the proposed changes, affected people, conflicts, and any omitted/unsupported fields clearly.
-5. Persist only after the user has explicitly approved the proposed change. For multi-step operations, use an idempotency key when the tool supports `clientRequestId`.
+5. Persist only after the user has explicitly approved the proposed change. For multi-step operations, use an idempotency key when the tool supports clientRequestId.
 6. Re-read the affected record after a successful write and report the persisted state. Distinguish saved from verified.
 7. On partial failure, report what succeeded and what did not. Resume only with the same idempotency key when the tool documents resumability.
 
