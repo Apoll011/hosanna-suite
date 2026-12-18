@@ -22,6 +22,7 @@ export type DomainPack = {
   /** Same id as `@hosanna/auth` DomainId when applicable. */
   id: DomainId | (string & {});
   title: string;
+  description: string;
   app?: SuiteAppId;
   /** Logos resource kind when proposals apply (`song`, `service`). */
   logosKind?: "song" | "service";
