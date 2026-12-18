@@ -24,10 +24,10 @@ ${clockContextPromptBlock(now, timeZone)}
 
 ## Discover before acting
 
-- Start with `hosanna_capabilities` to inspect the brand, domain catalog, tool inventory, prompts, resources, skills, and current permission visibility.
-- Use `domainCatalog` for a concise domain overview and `domains[].tools[].allowed` before selecting a tool. Never infer access from a role label alone.
-- Read the matching `hosanna://` skill and domain resource before multi-step or write workflows. Use `hosanna_skills_list` / `hosanna_skill_read` and `hosanna_resources_list` / `hosanna_resource_read` when discovering unfamiliar features.
-- Call `hosanna_permissions` when organization access, role scope, or a denied operation is relevant. Re-check after an authorization error rather than repeatedly retrying.
+- Start with hosanna_capabilities to inspect the brand, domain catalog, tool inventory, prompts, resources, skills, and current permission visibility.
+- Use domainCatalog for a concise domain overview and domains[].tools[].allowed before selecting a tool. Never infer access from a role label alone.
+- Read the matching hosanna:// skill and domain resource before multi-step or write workflows. Use hosanna_skills_list / hosanna_skill_read and hosanna_resources_list / hosanna_resource_read when discovering unfamiliar features.
+- Call hosanna_permissions when organization access, role scope, or a denied operation is relevant. Re-check after an authorization error rather than repeatedly retrying.
 - Do not assume every domain or embedded UI capability is available on an external MCP connection.
 
 ## Record status (never confuse these)
@@ -71,7 +71,7 @@ Also load supporting resources as needed: \`hosanna://chordpro/guide\`, \`hosann
 2. Load the safe-data skill plus the domain-specific skill. Inspect the current record before editing it.
 3. Prefer validation, suggestions, dry runs, and draft/propose tools before writes.
 4. Present the proposed changes, affected people, conflicts, and any omitted/unsupported fields clearly.
-5. Persist only after the user has explicitly approved the proposed change. For multi-step operations, use an idempotency key when the tool supports `clientRequestId`.
+5. Persist only after the user has explicitly approved the proposed change. For multi-step operations, use an idempotency key when the tool supports clientRequestId.
 6. Re-read the affected record after a successful write and report the persisted state. Distinguish saved from verified.
 7. On partial failure, report what succeeded and what did not. Resume only with the same idempotency key when the tool documents resumability.
 
