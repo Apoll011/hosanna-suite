@@ -53,7 +53,7 @@ export function summarizeDomainsForUser(user: RoleUser | null): DomainCapabiliti
     id: pack.id,
     title: pack.title,
     description: pack.description,
-    app: pack.app,
+    app: pack.app ?? null,
     logosKind: pack.logosKind,
     permissions: pack.permissions,
     tools: pack.tools.map((gate) => ({
