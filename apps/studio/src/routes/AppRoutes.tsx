@@ -36,7 +36,6 @@ import {
   TrashPage,
   prefetchQueue,
 } from "./routePreloader";
-import { OrganizationRedirect } from "../pages/OrganizationRedirect";
 
 function canPrefetch(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -196,14 +195,8 @@ export const AppRoutes: React.FC = () => {
                 <Route path="songs/:id" element={<SongEditorPage />} />
                 <Route path="collections" element={<CollectionsPage />} />
                 <Route path="collections/:id" element={<CollectionDetailPage />} />
-                <Route path="services" element={<Navigate to="folders" replace />} />
-                <Route path="services/:id" element={<Navigate to="folders" replace />} />
-                <Route path="teams" element={<Navigate to="folders" replace />} />
-                <Route path="agenda" element={<Navigate to="folders" replace />} />
-                <Route path="calendar" element={<Navigate to="folders" replace />} />
                 <Route path="trash" element={<TrashPage />} />
                 <Route path="settings" element={<SettingsPage />} />
-                <Route path="organization" element={<OrganizationRedirect />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
               </Route>
             </Route>

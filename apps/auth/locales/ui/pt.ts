@@ -1520,7 +1520,6 @@ export const pt = {
   },
   accountOrg: {
     loading: "A carregar organização…",
-    comingSoon: "Conteúdo em preparação. Esta página será preenchida em breve.",
     switcher: {
       label: "Espaço ativo",
       switch: "Mudar de espaço",

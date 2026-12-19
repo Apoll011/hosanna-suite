@@ -160,10 +160,6 @@ export function PlanningRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route path="/" element={<HomeRedirect />} />
             <Route path="/:slug" element={<OrganizationGuard />}>
-              <Route
-                path="assignments"
-                element={<ExternalAuthRedirect path="/account/assignment-requests" />}
-              />
               <Route element={<PlanningLayout />}>
                 <Route index element={<Navigate to="home" replace />} />
                 <Route
@@ -190,7 +186,6 @@ export function PlanningRoutes() {
                     </ErrorBoundary>
                   }
                 />
-                <Route path="agenda" element={<Navigate to="../events" replace />} />
                 <Route
                   path="events/:id"
                   element={

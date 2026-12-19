@@ -121,7 +121,7 @@ const routePreloaders: Array<{
   },
   {
     id: "event-detail",
-    pattern: /\/(?:events|agenda)\/[^/?#]+/,
+    pattern: /\/events\/[^/?#]+/,
     preload: () => EventDetailPage.preload(),
     isPreloaded: () => EventDetailPage.isPreloaded(),
   },
@@ -151,7 +151,7 @@ const routePreloaders: Array<{
   },
   {
     id: "events",
-    pattern: /\/(?:events|agenda)(\/|\?|#|$)/,
+    pattern: /\/events(\/|\?|#|$)/,
     preload: () => EventsPage.preload(),
     isPreloaded: () => EventsPage.isPreloaded(),
   },

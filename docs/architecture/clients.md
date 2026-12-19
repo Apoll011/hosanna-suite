@@ -46,8 +46,7 @@ types, and replication configuration.
 calendar, `/:org/events` is the agenda/events view, and `/:org/services` plus
 `/:org/services/:id` provide the service list and planner. Planning also has
 `/:org/availability`, `/:org/analytics`, `/:org/trash`, and `/:org/settings`.
-Legacy `/:org/agenda` redirects to Events. `/demo` starts the shared local demo
-fixture and lands on the Planning dashboard.
+`/demo` starts the shared local demo fixture and lands on the Planning dashboard.
 
 Studio and Planning share the workspace schema, organization-scope rules,
 replication protocol, and API infrastructure. Browser origin isolation gives

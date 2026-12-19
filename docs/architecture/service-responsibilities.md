@@ -721,8 +721,7 @@ Assignment requests are only rendered in the auth app:
 
 - **Auth** `/account/assignment-requests` (personal account nav) uses
   `apiFetch` with the active organization.
-- **Planning** has no assignment requests page. Legacy
-  `/:slug/assignments` links redirect to the auth app's personal page.
+- **Planning** has no assignment requests page; assignment requests live only in Auth.
 
 ### Notifications
 

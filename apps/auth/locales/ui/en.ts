@@ -1517,7 +1517,6 @@ export const en: typeof pt = {
   },
   accountOrg: {
     loading: "Loading organization…",
-    comingSoon: "Content coming soon. This page will be filled in shortly.",
     switcher: {
       label: "Active workspace",
       switch: "Switch workspace",

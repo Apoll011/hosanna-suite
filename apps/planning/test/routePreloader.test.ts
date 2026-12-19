@@ -40,12 +40,10 @@ function installWindow(entries: Record<string, string> = {}) {
 describe("planningPreloadRoute", () => {
   it("maps every nested route in priority order", () => {
     assert.equal(planningPreloadRoute("/events/abc"), "event-detail");
-    assert.equal(planningPreloadRoute("/agenda/abc"), "event-detail");
     assert.equal(planningPreloadRoute("/services/abc"), "service-detail");
     assert.equal(planningPreloadRoute("/services"), "services");
     assert.equal(planningPreloadRoute("/analytics?range=30"), "analytics");
     assert.equal(planningPreloadRoute("/events"), "events");
-    assert.equal(planningPreloadRoute("/agenda"), "events");
     assert.equal(planningPreloadRoute("/calendar"), "calendar");
     assert.equal(planningPreloadRoute("/trash"), "trash");
     assert.equal(planningPreloadRoute("/settings"), "settings");

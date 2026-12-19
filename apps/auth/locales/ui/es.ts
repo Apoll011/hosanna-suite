@@ -1529,7 +1529,6 @@ export const es: typeof pt = {
   },
   accountOrg: {
     loading: "Cargando organización…",
-    comingSoon: "Contenido en preparación. Esta página se completará pronto.",
     switcher: {
       label: "Espacio activo",
       switch: "Cambiar de espacio",

@@ -127,7 +127,7 @@ Example dispatch body:
   "type": "backup.restored",
   "title": "Backup restored",
   "body": "…",
-  "href": "/organization",
+  "href": "/account/organization/profile",
   "channels": ["inbox", "email"]
 }
 ```

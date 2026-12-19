@@ -15,7 +15,6 @@ import {
   type PlanningSettingsTabId,
 } from "@/src/utils/settingsAccess";
 import {
-  ExternalAuthRedirect,
   SettingsAboutTab,
   Tabs,
   useCan,
@@ -95,10 +94,6 @@ export function SettingsPage() {
   const orgTabReadOnly =
     !canManage &&
     (activeTab === "services" || activeTab === "eventTypes" || activeTab === "responsibilities");
-
-  if (requestedTab === "features") {
-    return <ExternalAuthRedirect path="/account/features" />;
-  }
 
   return (
     <div className="h-full w-full overflow-y-auto bg-m3-bg text-m3-text p-6">
