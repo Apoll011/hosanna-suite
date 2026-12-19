@@ -37,9 +37,9 @@ import { isTransientNetworkError } from "@hosanna/replication/replication";
 import { captureException, identify, reset, track } from "../lib/posthog";
 import {
   clearReplicationState,
+  closeDatabase,
   ensureOrgScopedData,
   getDatabase,
-  resetDatabase,
   resetReplication,
 } from "@hosanna/workspace-data/db";
 import {
@@ -345,7 +345,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         clearPermissionCache();
         try {
           resetReplication();
-          resetDatabase();
+          await closeDatabase();
         } catch (err) {
           console.warn("[AuthContext] Failed to reset local data on user switch:", err);
         }
@@ -587,17 +587,12 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await authClient.signOut({ fetchOptions: {} });
     track("logout");
     reset();
-    handleClearSession();
     clearPersonalSettingsCache();
     localStorage.clear();
 
-    // Reset replication + IDB singletons *before* deleting the databases.
-    // This ensures the next getDatabase() call (e.g. after an in-tab re-login)
-    // opens a fresh connection instead of reusing the now-closing one, which
-    // would throw "The database connection is closing" on every write/purge.
     resetReplication();
     await clearReplicationState().catch(() => {});
-    resetDatabase();
+    await closeDatabase().catch(() => {});
 
     await Promise.all([
       deleteIndexedDbByName(PROD_DB_NAME),
@@ -613,10 +608,10 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             .filter((name): name is string => Boolean(name))
             .map((name) => deleteIndexedDbByName(name)),
         );
-      } catch {
-        // indexedDB.databases() may not be available in all browsers; ignore errors
-      }
+      } catch {}
     }
+
+    handleClearSession();
   }, [handleClearSession]);
 
   const switchOrganization = useCallback(
