@@ -9,6 +9,8 @@ import {
 import { syncCache } from "../../services/syncCache.service.js";
 import { initializeAssignmentResponses } from "../../services/assignmentRequest.service.js";
 import { normalizeResponsibilities, type OrgResponsibility } from "./orgDirectory.js";
+import { assertIdentifier, loadAgendaEvent, findAgendaEventById, updateAgendaEventCas } from "./identifiers.js";
+import { McpToolError } from "./toolErrors.js";
 
 const PURGE_MS = 30 * 24 * 60 * 60 * 1000;
 const DEFAULT_REMINDER = { enabled: false, label: "" };
@@ -377,11 +379,18 @@ export async function collectionRemoveSongs(
 
 // ── Agenda ─────────────────────────────────────────────────────────────────
 
-export async function listAgenda(ctx: McpContext, args?: { from?: string; limit?: number }) {
+export async function listAgenda(
+  ctx: McpContext,
+  args?: { from?: string; to?: string; type?: string; limit?: number },
+) {
   requirePermission(ctx, "agenda.access");
   const since = args?.from?.trim() || new Date().toISOString().slice(0, 10);
   const limit = args?.limit ?? 20;
-  const where = { deleted: false, date: { gte: since } } as const;
+  const where = {
+    deleted: false,
+    date: { gte: since, ...(args?.to?.trim() ? { lte: args.to.trim() } : {}) },
+    ...(args?.type?.trim() ? { type: args.type.trim() } : {}),
+  } as const;
   const [totalCount, events] = await Promise.all([
     ctx.db.agendaEvent.count({ where }),
     ctx.db.agendaEvent.findMany({
@@ -395,28 +404,89 @@ export async function listAgenda(ctx: McpContext, args?: { from?: string; limit?
     events: mapped,
     totalCount,
     from: since,
+    ...(args?.to?.trim() ? { to: args.to.trim() } : {}),
     limit,
     hint:
       totalCount === 0
         ? `No agenda events on or after ${since}. Try an earlier from date, or confirm the org has events (linkedServiceId is included on each event when present).`
-        : undefined,
+        : "Use event.id exactly as returned when calling agenda_get, agenda_update, responsibility, or notification tools.",
   };
 }
 
 export async function getAgendaEvent(ctx: McpContext, eventId: string) {
   requirePermission(ctx, "agenda.access");
-  const event = await ctx.db.agendaEvent.findFirst({
-    where: { id: eventId, deleted: false },
-  });
-  if (!event) throw new Error("Agenda event not found");
-  return { event: serializeAgenda(event) };
+  const event = await loadAgendaEvent<Record<string, unknown>>(ctx, eventId);
+  return { event: serializeAgenda(event as never) };
 }
 
 async function initializeResponsibilityAssignees(
   responsibilities: OrgResponsibility[],
   ctx: McpContext,
 ): Promise<OrgResponsibility[]> {
-  return initializeAssignmentResponses(responsibilities, ctx.orgId, ctx.user.id);
+  const validated = await validateResponsibilityReferences(responsibilities, ctx);
+  return initializeAssignmentResponses(validated, ctx.orgId, ctx.user.id);
+}
+
+async function validateResponsibilityReferences(
+  responsibilities: OrgResponsibility[],
+  ctx: McpContext,
+): Promise<OrgResponsibility[]> {
+  const memberIds = [
+    ...new Set(
+      responsibilities.flatMap((responsibility) =>
+        responsibility.assignees.flatMap((assignee) =>
+          assignee.memberId ? [assignee.memberId] : [],
+        ),
+      ),
+    ),
+  ];
+  const definitionIds = [
+    ...new Set(
+      responsibilities.flatMap((responsibility) =>
+        responsibility.definitionId ? [responsibility.definitionId] : [],
+      ),
+    ),
+  ];
+  if (memberIds.length > 0) {
+    const members = await ctx.db.member.findMany({
+      where: { organizationId: ctx.orgId, id: { in: memberIds } },
+      select: { id: true },
+    });
+    const found = new Set(members.map((member) => member.id));
+    const missing = memberIds.filter((id) => !found.has(id));
+    if (missing.length > 0) {
+      throw new McpToolError(
+        "MEMBER_NOT_IN_ORGANISATION",
+        "One or more assignees are not members of the active organization.",
+        {
+          entity: "member",
+          identifier: missing[0],
+          field: "responsibilities.assignees.memberId",
+          details: { missingMemberIds: missing },
+          suggestedAction:
+            "Use memberId values from members_list, or pass a name-only external assignee without memberId.",
+        },
+      );
+    }
+  }
+  if (definitionIds.length > 0) {
+    const definitions = await ctx.db.responsibilityDefinition.findMany({
+      where: { id: { in: definitionIds } },
+      select: { id: true },
+    });
+    const found = new Set(definitions.map((definition) => definition.id));
+    const missing = definitionIds.filter((id) => !found.has(id));
+    if (missing.length > 0) {
+      throw new McpToolError("NOT_FOUND", "One or more responsibility definitions were not found in this organization.", {
+        entity: "responsibilityDefinition",
+        identifier: missing[0],
+        field: "responsibilities.definitionId",
+        details: { missingDefinitionIds: missing },
+        suggestedAction: "Call responsibilities_list or responsibilities_get and use an existing definitionId.",
+      });
+    }
+  }
+  return responsibilities;
 }
 
 export async function createAgendaEvent(
@@ -435,6 +505,21 @@ export async function createAgendaEvent(
 ) {
   requirePermission(ctx, "agenda.create");
   requireWriteEntitlement(ctx);
+  if (args.linkedServiceId) {
+    assertIdentifier(args.linkedServiceId, "service", "linkedServiceId");
+    const linked = await ctx.db.service.findFirst({
+      where: { id: args.linkedServiceId, deleted: false },
+      select: { id: true },
+    });
+    if (!linked) {
+      throw new McpToolError("NOT_FOUND", "Linked service not found in this organization.", {
+        entity: "service",
+        identifier: args.linkedServiceId,
+        field: "linkedServiceId",
+        suggestedAction: "Search services with services_search and use an existing service id.",
+      });
+    }
+  }
   const responsibilities = await initializeResponsibilityAssignees(
     normalizeResponsibilities(args.responsibilities ?? []),
     ctx,
@@ -492,12 +577,48 @@ export async function updateAgendaEvent(
 ) {
   requirePermission(ctx, "agenda.update");
   requireWriteEntitlement(ctx);
-  const current = await ctx.db.agendaEvent.findFirst({
-    where: { id: args.eventId, deleted: false },
-  });
-  if (!current) throw new Error("Agenda event not found");
-  if (current.updatedAt.getTime() !== new Date(args.updatedAt).getTime()) {
-    throw new Error("Event was modified elsewhere; refresh and retry with current updatedAt");
+  const current = await loadAgendaEvent<{
+    id: string;
+    updatedAt: Date;
+    responsibilities?: unknown;
+  }>(ctx, args.eventId);
+  const parsedUpdatedAt = new Date(args.updatedAt);
+  if (Number.isNaN(parsedUpdatedAt.getTime())) {
+    throw new McpToolError("INVALID_INPUT", "updatedAt must be a valid ISO timestamp.", {
+      entity: "agendaEvent",
+      identifier: args.eventId,
+      field: "updatedAt",
+      details: { value: args.updatedAt },
+    });
+  }
+  if (current.updatedAt.getTime() !== parsedUpdatedAt.getTime()) {
+    throw new McpToolError(
+      "CONCURRENT_MODIFICATION",
+      "Event was modified elsewhere; refresh and retry with current updatedAt.",
+      {
+        entity: "agendaEvent",
+        identifier: args.eventId,
+        field: "updatedAt",
+        retryable: true,
+        current: serializeAgenda(current as never),
+        suggestedAction: "Call agenda_get, re-apply intended changes, and retry with the new updatedAt.",
+      },
+    );
+  }
+  if (args.linkedServiceId) {
+    assertIdentifier(args.linkedServiceId, "service", "linkedServiceId");
+    const linked = await ctx.db.service.findFirst({
+      where: { id: args.linkedServiceId, deleted: false },
+      select: { id: true },
+    });
+    if (!linked) {
+      throw new McpToolError("NOT_FOUND", "Linked service not found in this organization.", {
+        entity: "service",
+        identifier: args.linkedServiceId,
+        field: "linkedServiceId",
+        suggestedAction: "Search services with services_search and use an existing service id.",
+      });
+    }
   }
   const nextResponsibilities =
     args.responsibilities !== undefined
@@ -506,19 +627,16 @@ export async function updateAgendaEvent(
           ctx,
         )
       : undefined;
-  const updated = await ctx.db.agendaEvent.update({
-    where: { id: args.eventId },
-    data: {
-      ...(args.title !== undefined ? { title: args.title.trim() } : {}),
-      ...(args.date !== undefined ? { date: args.date } : {}),
-      ...(args.time !== undefined ? { time: args.time } : {}),
-      ...(args.type !== undefined ? { type: args.type.trim() } : {}),
-      ...(args.durationMinutes !== undefined ? { durationMinutes: args.durationMinutes } : {}),
-      ...(args.location !== undefined ? { location: args.location } : {}),
-      ...(args.notes !== undefined ? { notes: args.notes } : {}),
-      ...(args.linkedServiceId !== undefined ? { linkedServiceId: args.linkedServiceId } : {}),
-      ...(nextResponsibilities !== undefined ? { responsibilities: nextResponsibilities } : {}),
-    } as never,
+  const updated = await updateAgendaEventCas<Record<string, unknown>>(ctx, current, {
+    ...(args.title !== undefined ? { title: args.title.trim() } : {}),
+    ...(args.date !== undefined ? { date: args.date } : {}),
+    ...(args.time !== undefined ? { time: args.time } : {}),
+    ...(args.type !== undefined ? { type: args.type.trim() } : {}),
+    ...(args.durationMinutes !== undefined ? { durationMinutes: args.durationMinutes } : {}),
+    ...(args.location !== undefined ? { location: args.location } : {}),
+    ...(args.notes !== undefined ? { notes: args.notes } : {}),
+    ...(args.linkedServiceId !== undefined ? { linkedServiceId: args.linkedServiceId } : {}),
+    ...(nextResponsibilities !== undefined ? { responsibilities: nextResponsibilities } : {}),
   });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
   const responsibilities =
@@ -527,7 +645,7 @@ export async function updateAgendaEvent(
       : normalizeResponsibilities(updated.responsibilities);
   return {
     updated: true,
-    event: serializeAgenda(updated),
+    event: serializeAgenda(updated as never),
     warnings: responsibilityWarnings(responsibilities),
   };
 }
@@ -555,14 +673,8 @@ function responsibilityWarnings(responsibilities: OrgResponsibility[]): string[]
 export async function deleteAgendaEvent(ctx: McpContext, eventId: string) {
   requirePermission(ctx, "agenda.delete");
   requireWriteEntitlement(ctx);
-  const current = await ctx.db.agendaEvent.findFirst({
-    where: { id: eventId, deleted: false },
-  });
-  if (!current) throw new Error("Agenda event not found");
-  await ctx.db.agendaEvent.update({
-    where: { id: eventId },
-    data: { deleted: true, purgeAt: purgeAt() },
-  });
+  const current = await loadAgendaEvent<{ id: string; updatedAt: Date }>(ctx, eventId);
+  await updateAgendaEventCas(ctx, current, { deleted: true, purgeAt: purgeAt() });
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
-  return { deleted: true, eventId };
+  return { deleted: true, eventId: current.id };
 }

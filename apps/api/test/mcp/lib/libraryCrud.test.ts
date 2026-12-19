@@ -58,6 +58,33 @@ function db() {
         };
       },
     },
+    service: {
+      findFirst: async (args: Row) => {
+        lastQuery = args;
+        const where = args.where as Row | undefined;
+        return where?.id ? { id: where.id } : null;
+      },
+    },
+    member: {
+      findMany: async (args: Row) => {
+        lastQuery = args;
+        const where = args.where as Row | undefined;
+        const ids = Array.isArray((where?.id as Row | undefined)?.in)
+          ? ((where?.id as Row).in as string[])
+          : [];
+        return ids.map((id) => ({ id }));
+      },
+    },
+    responsibilityDefinition: {
+      findMany: async (args: Row) => {
+        lastQuery = args;
+        const where = args.where as Row | undefined;
+        const ids = Array.isArray((where?.id as Row | undefined)?.in)
+          ? ((where?.id as Row).in as string[])
+          : [];
+        return ids.map((id) => ({ id }));
+      },
+    },
     agendaEvent: {
       count: async () => agenda.length,
       findMany: async () => agenda,
@@ -266,7 +293,7 @@ describe("MCP agenda", () => {
     const result = await listAgenda(ctx(), { from: "2026-01-01", limit: 5 });
     assert.equal(result.totalCount, 1);
     assert.equal(result.events[0]!.title, "Rehearsal");
-    assert.equal(result.hint, undefined);
+    assert.match(String(result.hint), /event\.id exactly/);
 
     agenda = [];
     const empty = await listAgenda(ctx());

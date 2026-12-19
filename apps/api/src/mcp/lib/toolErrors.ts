@@ -21,6 +21,14 @@ export type ToolErrorCode =
   | "conflict"
   | "stale"
   | "invalid"
+  | "invalid_identifier"
+  | "invalid_input"
+  | "member_not_in_organisation"
+  | "availability_conflict"
+  | "incompatible_assignment"
+  | "duplicate_assignment"
+  | "concurrent_modification"
+  | "notification_failed"
   | "rate_limited"
   | "provider_unavailable"
   | "internal_error";
@@ -36,9 +44,52 @@ export type ToolErrorPayload = {
   details?: unknown;
   retryable: boolean;
   provider?: string;
+  /** Entity kind the error refers to (agendaEvent, member, service, …). */
+  entity?: string;
+  /** Identifier supplied by the caller that failed resolution/validation. */
+  identifier?: string;
+  suggestedAction?: string;
   /** On conflict/stale writes, the refreshed entity so the caller can re-merge. */
   current?: unknown;
 };
+
+/** Structured tool error that preserves entity, identifier, retry and hints. */
+export class McpToolError extends Error {
+  constructor(
+    readonly canonicalCode: CanonicalErrorCode,
+    message: string,
+    opts?: {
+      entity?: string;
+      identifier?: string;
+      field?: string;
+      hint?: string;
+      details?: unknown;
+      retryable?: boolean;
+      suggestedAction?: string;
+      current?: unknown;
+    },
+  ) {
+    super(message);
+    this.name = "McpToolError";
+    this.entity = opts?.entity;
+    this.identifier = opts?.identifier;
+    this.field = opts?.field;
+    this.hint = opts?.hint;
+    this.details = opts?.details;
+    this.retryable = opts?.retryable ?? false;
+    this.suggestedAction = opts?.suggestedAction;
+    this.current = opts?.current;
+  }
+
+  readonly entity?: string;
+  readonly identifier?: string;
+  readonly field?: string;
+  readonly hint?: string;
+  readonly details?: unknown;
+  readonly retryable: boolean;
+  readonly suggestedAction?: string;
+  readonly current?: unknown;
+}
 
 const CANONICAL: Record<ToolErrorCode, CanonicalErrorCode> = {
   validation_error: "VALIDATION_ERROR",
@@ -49,9 +100,28 @@ const CANONICAL: Record<ToolErrorCode, CanonicalErrorCode> = {
   conflict: "CONFLICT",
   stale: "STALE",
   invalid: "INVALID",
+  invalid_identifier: "INVALID_IDENTIFIER",
+  invalid_input: "INVALID_INPUT",
+  member_not_in_organisation: "MEMBER_NOT_IN_ORGANISATION",
+  availability_conflict: "AVAILABILITY_CONFLICT",
+  incompatible_assignment: "INCOMPATIBLE_ASSIGNMENT",
+  duplicate_assignment: "DUPLICATE_ASSIGNMENT",
+  concurrent_modification: "CONCURRENT_MODIFICATION",
+  notification_failed: "NOTIFICATION_FAILED",
   rate_limited: "RATE_LIMITED",
   provider_unavailable: "PROVIDER_UNAVAILABLE",
   internal_error: "INTERNAL_ERROR",
+};
+
+const CODE_FOR_CANONICAL: Partial<Record<CanonicalErrorCode, ToolErrorCode>> = {
+  INVALID_IDENTIFIER: "invalid_identifier",
+  INVALID_INPUT: "invalid_input",
+  MEMBER_NOT_IN_ORGANISATION: "member_not_in_organisation",
+  AVAILABILITY_CONFLICT: "availability_conflict",
+  INCOMPATIBLE_ASSIGNMENT: "incompatible_assignment",
+  DUPLICATE_ASSIGNMENT: "duplicate_assignment",
+  CONCURRENT_MODIFICATION: "concurrent_modification",
+  NOTIFICATION_FAILED: "notification_failed",
 };
 
 export function toolError(opts: {
@@ -64,6 +134,9 @@ export function toolError(opts: {
   current?: unknown;
   provider?: string;
   canonicalCode?: CanonicalErrorCode;
+  entity?: string;
+  identifier?: string;
+  suggestedAction?: string;
 }): ToolErrorPayload {
   return {
     error: true,
@@ -75,6 +148,9 @@ export function toolError(opts: {
     details: opts.details,
     retryable: opts.retryable ?? false,
     provider: opts.provider,
+    ...(opts.entity !== undefined ? { entity: opts.entity } : {}),
+    ...(opts.identifier !== undefined ? { identifier: opts.identifier } : {}),
+    ...(opts.suggestedAction !== undefined ? { suggestedAction: opts.suggestedAction } : {}),
     current: opts.current,
   };
 }
@@ -83,6 +159,22 @@ export function mapToolError(
   error: unknown,
   opts?: { current?: unknown; field?: string },
 ): ToolErrorPayload {
+  if (error instanceof McpToolError) {
+    return toolError({
+      code: CODE_FOR_CANONICAL[error.canonicalCode] ?? "internal_error",
+      canonicalCode: error.canonicalCode,
+      message: error.message,
+      field: error.field ?? opts?.field,
+      hint: error.hint,
+      details: error.details,
+      retryable: error.retryable,
+      current: error.current ?? opts?.current,
+      entity: error.entity,
+      identifier: error.identifier,
+      suggestedAction: error.suggestedAction,
+    });
+  }
+
   if (error instanceof ResourceAccessError) {
     return toolError({
       code: error.canonicalCode === "TRASHED" ? "trashed" : "not_found",
