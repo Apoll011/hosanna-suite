@@ -389,7 +389,7 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
     {
       title: "Find duplicate songs",
       description:
-        "Read-only scan for likely duplicate songs (normalized title + lyric fingerprint). Returns similarity score and reasons. Does not invent or merge content.",
+        "Read-only scan for likely duplicate songs using distinctive title tokens, lyrics, chord progressions, artist, and song/CCLI numbers. Returns score, confidence (likely/possible/weak), reasons, and per-signal breakdown. Does not invent or merge content.",
       inputSchema: z.object({
         minScore: z.number().min(0.5).max(1).optional().default(0.72),
         limit: z.number().int().positive().max(100).optional().default(50),
@@ -401,7 +401,14 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
         requirePermission(ctx, "song.access");
         const rows = await ctx.db.song.findMany({
           where: { deleted: false },
-          select: { id: true, title: true, artist: true, content: true },
+          select: {
+            id: true,
+            title: true,
+            artist: true,
+            content: true,
+            song_number: true,
+            ccliSongNumber: true,
+          },
           take: 400,
           orderBy: { title: "asc" },
         });
