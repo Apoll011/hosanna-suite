@@ -225,7 +225,8 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "platform.chordpro",
     title: "ChordPro",
-    description: "Validate, inspect, format, transpose, convert, and understand ChordPro documents.",
+    description:
+      "Validate, inspect, format, transpose, convert, and understand ChordPro documents.",
     permissions: [],
     tools: gates(toolNames(chordProFactory)),
     app: "platform",
@@ -305,7 +306,8 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "planning.responsibility",
     title: "Responsibilities",
-    description: "Configure ministry roles, eligibility pools, assignment strategies, and event assignments.",
+    description:
+      "Configure ministry roles, eligibility pools, assignment strategies, and event assignments.",
     permissions: permissionsForDomain("planning.responsibility"),
     tools: responsibilityToolGates(),
     app: "planning",
@@ -327,6 +329,8 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "planning.notifications",
     title: "Notifications",
+    description:
+      "Send, track, and retry assignment, change, removal, and reminder notifications for assigned members.",
     permissions: ["notification.sent"],
     tools: toolNames(notificationFactory).map((name) => ({
       name,
