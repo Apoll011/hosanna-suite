@@ -23,6 +23,7 @@ export type ToolErrorCode =
   | "invalid"
   | "invalid_identifier"
   | "invalid_input"
+  | "invalid_folder_hierarchy"
   | "member_not_in_organisation"
   | "availability_conflict"
   | "incompatible_assignment"
@@ -102,6 +103,7 @@ const CANONICAL: Record<ToolErrorCode, CanonicalErrorCode> = {
   invalid: "INVALID",
   invalid_identifier: "INVALID_IDENTIFIER",
   invalid_input: "INVALID_INPUT",
+  invalid_folder_hierarchy: "INVALID_FOLDER_HIERARCHY",
   member_not_in_organisation: "MEMBER_NOT_IN_ORGANISATION",
   availability_conflict: "AVAILABILITY_CONFLICT",
   incompatible_assignment: "INCOMPATIBLE_ASSIGNMENT",
@@ -116,6 +118,7 @@ const CANONICAL: Record<ToolErrorCode, CanonicalErrorCode> = {
 const CODE_FOR_CANONICAL: Partial<Record<CanonicalErrorCode, ToolErrorCode>> = {
   INVALID_IDENTIFIER: "invalid_identifier",
   INVALID_INPUT: "invalid_input",
+  INVALID_FOLDER_HIERARCHY: "invalid_folder_hierarchy",
   MEMBER_NOT_IN_ORGANISATION: "member_not_in_organisation",
   AVAILABILITY_CONFLICT: "availability_conflict",
   INCOMPATIBLE_ASSIGNMENT: "incompatible_assignment",
@@ -246,6 +249,17 @@ export function mapToolError(
       return toolError({
         code: "not_found",
         message: error.message,
+        retryable: false,
+        details: error.details,
+      });
+    }
+    if (error.code === "INVALID_FOLDER_HIERARCHY") {
+      return toolError({
+        code: "invalid_folder_hierarchy",
+        canonicalCode: "INVALID_FOLDER_HIERARCHY",
+        message: error.message,
+        field: opts?.field ?? "parentId",
+        hint: "Choose a parent folder that is not this folder or one of its descendants.",
         retryable: false,
         details: error.details,
       });

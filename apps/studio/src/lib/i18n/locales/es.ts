@@ -429,6 +429,11 @@ export const es: typeof pt = {
     dragOrClick: "Arrastre y suelte archivos aquí o haga clic para subir",
     uploading: "Preparando archivos…",
     uploadError: "No se pudieron preparar los archivos",
+    cyclicTitle: "Error en la Jerarquía de Carpetas",
+    cyclicDesc:
+      '"{folder}" tiene una referencia circular de carpeta superior y no se puede abrir de forma segura. Muévela a la raíz o contacta con soporte para reparar la jerarquía.',
+    cyclicBackToRoot: "Volver a la raíz",
+    cyclicSearchBadge: "Jerarquía no válida",
   },
   songEditor: {
     conflictTitle: "Conflicto al guardar",

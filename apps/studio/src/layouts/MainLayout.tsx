@@ -32,6 +32,7 @@ import {
   getFolderAncestors,
   getFolderDescendantIds,
 } from "../components/explorer";
+import { computeDisabledMoveFolderIds, getCyclicFolderIds } from "../lib/folderTree";
 import { HosannaCommandPalette } from "../components/HosannaCommandPalette";
 import {
   ActiveModal,
@@ -331,6 +332,8 @@ export const MainLayout: React.FC = () => {
   const rootFoldersCount = foldersQuery.data?.folders?.length || 0;
 
   const folderTree = useMemo(() => buildFolderTree(allFolders), [allFolders]);
+  const cyclicFolderIds = useMemo(() => getCyclicFolderIds(allFolders), [allFolders]);
+  const isCurrentFolderCyclic = Boolean(currentFolderId && cyclicFolderIds.has(currentFolderId));
   const currentFolder = useMemo(
     () => allFolders.find((f) => f.id === currentFolderId),
     [allFolders, currentFolderId],
@@ -410,6 +413,7 @@ export const MainLayout: React.FC = () => {
       const q = searchQuery.toLowerCase().trim();
       list = allFolders.filter((f) => {
         if (f.id === currentFolderId) return false;
+        if (cyclicFolderIds.has(f.id)) return false;
         if (currentFolderId !== null && !descendantFolderIds.has(f.id)) {
           return false;
         }
@@ -436,6 +440,7 @@ export const MainLayout: React.FC = () => {
   }, [
     allFolders,
     currentFolderId,
+    cyclicFolderIds,
     descendantFolderIds,
     isSearchingOrFiltering,
     searchQuery,
@@ -738,22 +743,10 @@ export const MainLayout: React.FC = () => {
     [allFolders, selectedFolderIds],
   );
 
-  const disabledFolderIdsForBatchMove = useMemo(() => {
-    const disabled = new Set<string>();
-    const selectedList = Array.from(selectedFolderIds);
-    selectedList.forEach((id) => disabled.add(id));
-
-    function addDescendants(folderId: string) {
-      const children = allFolders.filter((f) => f.parentId === folderId);
-      children.forEach((child) => {
-        disabled.add(child.id);
-        addDescendants(child.id);
-      });
-    }
-
-    selectedList.forEach((id) => addDescendants(id));
-    return disabled;
-  }, [selectedFolderIds, allFolders]);
+  const disabledFolderIdsForBatchMove = useMemo(
+    () => computeDisabledMoveFolderIds(selectedFolderIds, allFolders),
+    [selectedFolderIds, allFolders],
+  );
 
   const [renameTarget, setRenameTarget] = useState<Folder | null>(null);
   const [customizeTarget, setCustomizeTarget] = useState<Folder | null>(null);
@@ -1026,8 +1019,10 @@ export const MainLayout: React.FC = () => {
     if (currentFolderId && allFolders.length > 0) {
       setExpandedFolderIds((prev) => {
         const next = new Set(prev);
+        const visited = new Set<string>();
         let curr = allFolders.find((f) => f.id === currentFolderId);
-        while (curr) {
+        while (curr && !visited.has(curr.id)) {
+          visited.add(curr.id);
           next.add(curr.id);
           if (!curr.parentId) break;
           curr = allFolders.find((f) => f.id === curr?.parentId);
@@ -1656,6 +1651,7 @@ export const MainLayout: React.FC = () => {
                   setDensity: handleDensityChange,
                   isSearchingOrFiltering,
                   currentFolder,
+                  isCurrentFolderCyclic,
                   searchQuery,
                   handleItemClick,
                   handleItemCheckboxToggle,
@@ -1972,6 +1968,7 @@ export const MainLayout: React.FC = () => {
           return matches;
         }}
         getFolderPathString={getFolderPathString}
+        cyclicFolderIds={cyclicFolderIds}
         navigate={navigate}
         logout={logout}
         currentFolderId={currentFolderId}

@@ -53,6 +53,7 @@ export interface HosannaCommandPaletteProps {
   searchSongsDb: (query: string) => Promise<Song[]>;
   searchFoldersDb: (query: string) => Promise<Folder[]>;
   getFolderPathString: (parentId?: string | null) => string;
+  cyclicFolderIds?: Set<string>;
   isDataLoading?: boolean;
 }
 
@@ -66,6 +67,7 @@ function InnerPalette(props: HosannaCommandPaletteProps) {
     isDataLoading: props.isDataLoading,
     searchFoldersDb: props.searchFoldersDb,
     getFolderPathString: props.getFolderPathString,
+    cyclicFolderIds: props.cyclicFolderIds,
   });
 
   return <CommandPalette isSearching={isSearching} language={language} />;

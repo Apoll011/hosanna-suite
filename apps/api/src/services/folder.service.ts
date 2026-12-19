@@ -6,6 +6,7 @@ import { FolderRepository } from "../repositories/folder.repository.js";
 import { SongRepository } from "../repositories/song.repository.js";
 import { AppError } from "../utils/errors.js";
 import { notifyOrg } from "../utils/notify.js";
+import { validateFolderParentAssignment } from "./folderHierarchy.js";
 import { syncCache } from "./syncCache.service.js";
 
 function assertUnchanged(current: { updatedAt: Date }, clientUpdatedAt: Date, locale: string) {
@@ -60,7 +61,8 @@ export class FolderService {
   async create(name: string, parentId?: string | null, color?: string, icon?: string) {
     await this.invalidateCache();
     if (parentId) {
-      this.folderRepo.touch(parentId);
+      await validateFolderParentAssignment(this.db, null, parentId, this.locale);
+      await this.folderRepo.touch(parentId);
     }
     // Org-scoped create injects orgId → Prisma UncheckedCreateInput requires
     // scalar parentId (not parent: { connect }).
@@ -81,30 +83,51 @@ export class FolderService {
     color?: string,
     icon?: string,
   ) {
-    const current = await this.getById(id);
-    assertUnchanged(current, updatedAt, this.locale);
+    const updated = await this.db.$transaction(async (tx) => {
+      const rawTx = tx as { $executeRaw?: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown> };
+      if (typeof rawTx.$executeRaw === "function") {
+        await rawTx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`folder_hierarchy:${this.tenantId}`}))`;
+      }
 
-    if (parentId) {
-      this.folderRepo.touch(parentId);
-    }
+      const current = await tx.folder.findUnique({ where: { id } });
+      if (!current || current.deleted) {
+        throw AppError.notFound("FOLDER_NOT_FOUND", t(this.locale, "folder.not_found"));
+      }
+      assertUnchanged(current, updatedAt, this.locale);
 
-    const updated = await this.folderRepo.update(id, {
-      name: name ?? undefined,
-      color: color ?? undefined,
-      icon: icon ?? undefined,
-      ...(parentId !== undefined ? { parentId } : {}),
-    } as Parameters<FolderRepository["update"]>[1]);
+      if (parentId !== undefined && parentId !== null) {
+        await validateFolderParentAssignment(tx, id, parentId, this.locale);
+      }
 
-    if (name && name !== current.name) {
-      const songs = await this.songRepo.findManyByFolder(id);
-      await Promise.all(
-        songs.map((s) =>
-          this.songRepo.update(s.id, {
-            path: `${updated.name}/${s.title}.pro`,
-          }),
-        ),
-      );
-    }
+      const nextFolder = await tx.folder.update({
+        where: { id },
+        data: {
+          name: name ?? undefined,
+          color: color ?? undefined,
+          icon: icon ?? undefined,
+          ...(parentId !== undefined ? { parentId } : {}),
+        },
+      });
+
+      if (parentId) {
+        await this.folderRepo.touch(parentId, tx);
+      }
+
+      if (name && name !== current.name) {
+        const songs = await tx.song.findMany({ where: { folderId: id } });
+        await Promise.all(
+          songs.map((s) =>
+            tx.song.update({
+              where: { id: s.id },
+              data: { path: `${nextFolder.name}/${s.title}.pro` },
+            }),
+          ),
+        );
+      }
+
+      return nextFolder;
+    });
+
     await this.invalidateCache();
     return updated;
   }
@@ -159,7 +182,20 @@ export class FolderService {
     return result;
   }
 
-  private async deleteRecursive(id: string, tx: OrgScopedTx) {
+  private async deleteRecursive(
+    id: string,
+    tx: OrgScopedTx,
+    visited: Set<string> = new Set(),
+  ) {
+    if (visited.has(id)) {
+      return {
+        parentId: null,
+        deletedSongs: 0,
+        deletedFolders: 0,
+      };
+    }
+    visited.add(id);
+
     const folder = await tx.folder.findUnique({ where: { id } });
     if (!folder) throw AppError.notFound("FOLDER_NOT_FOUND", t(this.locale, "folder.not_found"));
 
@@ -176,8 +212,8 @@ export class FolderService {
       data: { deleted: true, purgeAt },
     });
 
-    for (const folder of folders) {
-      const result = await this.deleteRecursive(folder.id, tx);
+    for (const child of folders) {
+      const result = await this.deleteRecursive(child.id, tx, visited);
       deletedSongs += result.deletedSongs;
       deletedFolders += result.deletedFolders;
     }

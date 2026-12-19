@@ -423,6 +423,11 @@ export const pt = {
     dragOrClick: "Arraste e solte ficheiros aqui ou clique para carregar",
     uploading: "A preparar ficheiros…",
     uploadError: "Não foi possível preparar os ficheiros",
+    cyclicTitle: "Erro na Hierarquia de Pastas",
+    cyclicDesc:
+      '"{folder}" tem uma referência circular de pasta superior e não pode ser aberta com segurança. Mova-a para a raiz ou contacte o suporte para reparar a hierarquia.',
+    cyclicBackToRoot: "Voltar à raiz",
+    cyclicSearchBadge: "Hierarquia inválida",
   },
   songEditor: {
     conflictTitle: "Conflito ao guardar",

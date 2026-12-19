@@ -3,7 +3,7 @@ import { Spinner, EmptyState, Can, CanAll, FileDrop, useCan } from "@hosanna/ui"
 import { useI18n } from "@/src/lib/i18n";
 import type { SongSearchMatch } from "@hosanna/workspace-data/search";
 import { Folder, Song } from "@hosanna/workspace-data/types";
-import { FolderOpen, Upload } from "lucide-react";
+import { AlertTriangle, FolderOpen, Upload } from "lucide-react";
 import React from "react";
 import { useOutletContext } from "react-router-dom";
 import type { ExplorerOpenBehavior } from "../lib/studioSettings";
@@ -26,6 +26,7 @@ interface FolderExplorerContext {
   openBehavior?: ExplorerOpenBehavior;
   isSearchingOrFiltering: boolean;
   currentFolder: Folder | undefined;
+  isCurrentFolderCyclic?: boolean;
   searchQuery: string;
   searchMatchesBySongId?: Map<string, SongSearchMatch>;
   handleItemClick: (e: React.MouseEvent, id: string, type: "folder" | "song") => void;
@@ -129,6 +130,7 @@ export const FoldersPage: React.FC = () => {
     openBehavior = studioSettings.explorerOpenBehavior,
     isSearchingOrFiltering,
     currentFolder,
+    isCurrentFolderCyclic = false,
     searchQuery,
     searchMatchesBySongId,
     handleItemClick,
@@ -221,6 +223,18 @@ export const FoldersPage: React.FC = () => {
       {foldersQuery.isLoading || songsQuery.isLoading ? (
         <div className="h-full flex items-center justify-center p-12">
           <Spinner label={t("foldersPage.loading")} />
+        </div>
+      ) : isCurrentFolderCyclic ? (
+        <div className="flex-1 flex flex-col w-full h-full animate-in fade-in duration-500">
+          <EmptyState
+            icon={<AlertTriangle className="w-12 h-12 text-amber-500" />}
+            title={t("foldersPage.cyclicTitle")}
+            description={t("foldersPage.cyclicDesc", {
+              folder: currentFolder?.name || currentFolderId || "",
+            })}
+            actionLabel={t("foldersPage.cyclicBackToRoot")}
+            onAction={() => handleSelectFolder(null)}
+          />
         </div>
       ) : totalItemsCount === 0 ? (
         <div className="flex-1 flex flex-col w-full h-full animate-in fade-in duration-500">

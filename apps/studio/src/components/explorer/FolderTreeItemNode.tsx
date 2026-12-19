@@ -11,76 +11,14 @@ import {
 } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
+import type { FolderTreeNode } from "../../lib/folderTree";
 
-export interface FolderTreeNode {
-  folder: Folder;
-  level: number;
-  children: FolderTreeNode[];
-}
-
-export function buildFolderTree(folders?: Folder[] | null): FolderTreeNode[] {
-  const childrenMap = new Map<string | null, Folder[]>();
-  const safeFolders = Array.isArray(folders) ? folders : [];
-
-  safeFolders.forEach((f) => {
-    const parentId = f.parentId || null;
-    if (!childrenMap.has(parentId)) {
-      childrenMap.set(parentId, []);
-    }
-    childrenMap.get(parentId)!.push(f);
-  });
-
-  function getNodes(parentId: string | null, level: number): FolderTreeNode[] {
-    const list = childrenMap.get(parentId) || [];
-    return list.map((folder) => ({
-      folder,
-      level,
-      children: getNodes(folder.id, level + 1),
-    }));
-  }
-
-  return getNodes(null, 0);
-}
-
-/**
- * Return the ordered ancestor chain for a folder (root-most first).
- * Empty when there is no folder id (i.e. the root itself).
- */
-export function getFolderAncestors(
-  folderId: string | null | undefined,
-  folders?: Folder[] | null,
-): Folder[] {
-  if (!folderId || !Array.isArray(folders)) return [];
-  const trail: Folder[] = [];
-  const visited = new Set<string>();
-  let current = folders.find((f) => f.id === folderId);
-
-  while (current && !visited.has(current.id)) {
-    visited.add(current.id);
-    trail.unshift(current);
-    current = current.parentId ? folders.find((f) => f.id === current?.parentId) : undefined;
-  }
-
-  return trail;
-}
-
-export function getFolderDescendantIds(folderId: string, folders?: Folder[] | null): Set<string> {
-  const descendantIds = new Set<string>([folderId]);
-  if (!Array.isArray(folders)) return descendantIds;
-  let addedNew = true;
-
-  while (addedNew) {
-    addedNew = false;
-    folders.forEach((f) => {
-      if (f.parentId && descendantIds.has(f.parentId) && !descendantIds.has(f.id)) {
-        descendantIds.add(f.id);
-        addedNew = true;
-      }
-    });
-  }
-
-  return descendantIds;
-}
+export {
+  buildFolderTree,
+  getFolderAncestors,
+  getFolderDescendantIds,
+  type FolderTreeNode,
+} from "../../lib/folderTree";
 
 export const FolderTreeItemNode: React.FC<{
   node: FolderTreeNode;

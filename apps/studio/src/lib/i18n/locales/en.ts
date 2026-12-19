@@ -421,6 +421,11 @@ export const en: typeof pt = {
     dragOrClick: "Drag and drop files here or click to upload",
     uploading: "Preparing files…",
     uploadError: "Could not prepare these files",
+    cyclicTitle: "Folder Hierarchy Error",
+    cyclicDesc:
+      '"{folder}" has a circular parent reference and cannot be browsed safely. Move it to root or contact support to repair the hierarchy.',
+    cyclicBackToRoot: "Back to root",
+    cyclicSearchBadge: "Invalid hierarchy",
   },
   songEditor: {
     conflictTitle: "Save conflict",
