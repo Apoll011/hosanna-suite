@@ -11,6 +11,7 @@ import {
   parseRoles,
   permissionsForRole,
   roles as roleDefinitions,
+  sanitizeStoredImageUrl,
   serializeAssignedRoles,
   whereMemberHasAnyRole,
 } from "@hosanna/auth";
@@ -99,13 +100,15 @@ export async function getMe(ctx: McpContext) {
   }
 
   const meta = parseOrgMeta(org.metadata);
+  const userImageUrl = compactImageRef(member.user.image);
+  const orgLogoUrl = compactImageRef(org.logo);
   return {
     user: {
       id: member.user.id,
       name: member.user.name,
       email: member.user.email,
-      imageUrl: compactImageRef(member.user.image),
-      hasImage: Boolean(member.user.image),
+      imageUrl: userImageUrl,
+      hasImage: Boolean(userImageUrl),
     },
     member: {
       id: member.id,
@@ -117,8 +120,8 @@ export async function getMe(ctx: McpContext) {
       id: org.id,
       name: org.name,
       slug: org.slug,
-      logoUrl: compactImageRef(org.logo),
-      hasLogo: Boolean(org.logo),
+      logoUrl: orgLogoUrl,
+      hasLogo: Boolean(orgLogoUrl),
       locale: meta.settings?.general?.locale ?? meta.locale ?? ctx.locale,
       timezone: meta.settings?.general?.timezone ?? "Europe/Lisbon",
     },
@@ -126,15 +129,8 @@ export async function getMe(ctx: McpContext) {
   };
 }
 
-/** Never return data: URIs / base64 blobs to the model — only http(s) URLs. */
 function compactImageRef(value: string | null | undefined): string | null {
-  if (!value || typeof value !== "string") return null;
-  const v = value.trim();
-  if (!v) return null;
-  if (v.startsWith("data:")) return null;
-  if (v.length > 2_048) return null;
-  if (/^https?:\/\//i.test(v)) return v;
-  return null;
+  return sanitizeStoredImageUrl(value);
 }
 
 export type DuplicateNameGroup = {
@@ -249,17 +245,20 @@ export async function listMembers(
   );
 
   return {
-    members: members.map((m) => ({
-      memberId: m.id,
-      userId: m.userId,
-      role: m.role,
-      name: m.user.name,
-      email: m.user.email,
-      imageUrl: compactImageRef(m.user.image),
-      hasImage: Boolean(m.user.image),
-      createdAt: m.createdAt.toISOString(),
-      duplicateDisplayName: duplicateMemberIds.has(m.id),
-    })),
+    members: members.map((m) => {
+      const imageUrl = compactImageRef(m.user.image);
+      return {
+        memberId: m.id,
+        userId: m.userId,
+        role: m.role,
+        name: m.user.name,
+        email: m.user.email,
+        imageUrl,
+        hasImage: Boolean(imageUrl),
+        createdAt: m.createdAt.toISOString(),
+        duplicateDisplayName: duplicateMemberIds.has(m.id),
+      };
+    }),
     count: members.length,
     duplicateNames,
     warnings:
@@ -283,14 +282,15 @@ function serializeMemberRow(m: {
     image: string | null;
   };
 }) {
+  const imageUrl = compactImageRef(m.user.image);
   return {
     memberId: m.id,
     userId: m.userId,
     role: m.role,
     name: m.user.name,
     email: m.user.email,
-    imageUrl: compactImageRef(m.user.image),
-    hasImage: Boolean(m.user.image),
+    imageUrl,
+    hasImage: Boolean(imageUrl),
     createdAt: m.createdAt.toISOString(),
   };
 }
@@ -614,13 +614,14 @@ export async function getOrganization(ctx: McpContext) {
     }),
   ]);
 
+  const logoUrl = compactImageRef(org.logo);
   return {
     organization: {
       id: org.id,
       name: org.name,
       slug: org.slug,
-      logoUrl: compactImageRef(org.logo),
-      hasLogo: Boolean(org.logo),
+      logoUrl,
+      hasLogo: Boolean(logoUrl),
       shortName: meta.shortName ?? null,
       locale,
       timezone: meta.settings?.general?.timezone ?? "Europe/Lisbon",

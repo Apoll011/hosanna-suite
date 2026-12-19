@@ -13,7 +13,7 @@ import {
   isOnlyOrganizationOwner,
   memberRoleIds,
 } from "@/lib/organization/memberRoles";
-import { can, isOwner, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
+import { can, isOwner, sanitizeStoredImageUrl, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
 import {
   Badge,
   Button,
@@ -518,8 +518,12 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 items-start gap-4">
                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-m3-primary/12 text-lg font-semibold text-m3-primary">
-                  {selected.user?.image ? (
-                    <img src={selected.user.image} alt="" className="h-full w-full object-cover" />
+                  {sanitizeStoredImageUrl(selected.user?.image) ? (
+                    <img
+                      src={sanitizeStoredImageUrl(selected.user?.image)!}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     orgInitials(name)
                   )}
@@ -826,9 +830,9 @@ export function OrgMembersPage({ initialSubTab = "members" }: { initialSubTab?: 
                           className="group flex w-full items-start gap-3 px-3.5 py-3 text-left transition-colors hover:bg-m3-sidebar/50 sm:items-center sm:px-4"
                         >
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-m3-primary/12 text-xs font-semibold text-m3-primary">
-                            {member.user?.image ? (
+                            {sanitizeStoredImageUrl(member.user?.image) ? (
                               <img
-                                src={member.user.image}
+                                src={sanitizeStoredImageUrl(member.user?.image)!}
                                 alt=""
                                 className="h-full w-full object-cover"
                               />

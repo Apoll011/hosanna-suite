@@ -85,7 +85,7 @@ describe("getMe", () => {
       name: "Grace Church",
       slug: "grace",
       logoUrl: null,
-      hasLogo: true,
+      hasLogo: false,
       locale: "en-US",
       timezone: "Europe/London",
     });
@@ -117,7 +117,7 @@ describe("getMe", () => {
     assert.equal(result.organization.locale, "es-ES");
     assert.equal(result.organization.timezone, "Europe/Lisbon");
     assert.equal(result.user.imageUrl, null);
-    assert.equal(result.user.hasImage, true);
+    assert.equal(result.user.hasImage, false);
 
     patch(prisma.member, "findFirst", async () => null);
     await assert.rejects(() => getMe(ctx()), /Membership or organization not found/);
@@ -171,16 +171,35 @@ describe("listMembers", () => {
     assert.equal(memberQueries[4]!.take, 2);
   });
 
-  it("serializes compact and non-http images", async () => {
+  it("derives hasImage from valid usable URLs and rejects undefined/malformed media URLs", async () => {
     patch(prisma.member, "findMany", async () => [
       memberRow({
-        id: "m-only",
+        id: "m-not-url",
         user: { id: "u1", name: "A", email: "a@b.c", image: "not-a-url" },
+      }),
+      memberRow({
+        id: "m-broken-media",
+        user: {
+          id: "u2",
+          name: "B",
+          email: "b@b.c",
+          image: "https://auth.hosanna.live/api/media/user/undefined",
+        },
+      }),
+      memberRow({
+        id: "m-literal-undef",
+        user: { id: "u3", name: "C", email: "c@b.c", image: "undefined" },
+      }),
+      memberRow({
+        id: "m-http",
+        user: { id: "u4", name: "D", email: "d@b.c", image: "http://example.com/a.png" },
       }),
     ]);
     const result = await listMembers(ctx());
-    assert.equal(result.members[0]!.imageUrl, null);
-    assert.equal(result.members[0]!.hasImage, true);
+    for (const member of result.members) {
+      assert.equal(member.imageUrl, null);
+      assert.equal(member.hasImage, false);
+    }
     assert.deepEqual(result.duplicateNames, []);
   });
 

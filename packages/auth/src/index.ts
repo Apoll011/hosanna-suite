@@ -153,3 +153,16 @@ export {
   type PersonalSettingsHost,
   type PersonalTheme,
 } from "./personal-settings/index.js";
+
+export {
+  hasUsableImage,
+  normalizeExternalEmail,
+  normalizeExternalString,
+  normalizeGoogleProfile,
+  sanitizeExternalImageUrl,
+  sanitizeImageUrl,
+  sanitizeStoredImageUrl,
+  type ExternalProfileInput,
+  type NormalizedGoogleProfile,
+  type SanitizeImageUrlOptions,
+} from "./profile/externalProfile.js";

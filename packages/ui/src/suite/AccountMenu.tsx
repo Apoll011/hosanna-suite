@@ -8,6 +8,7 @@
 
 "use client";
 
+import { sanitizeStoredImageUrl } from "@hosanna/auth";
 import { organizationRoleLabel, type Language } from "@hosanna/i18n";
 import { Building2, Check, ChevronDown, LogOut, UserRound } from "lucide-react";
 import React, { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
@@ -184,6 +185,7 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
       ? organizationRoleLabel(organizationRole, detectUiLanguage(language))
       : undefined);
 
+  const safeUserImage = sanitizeStoredImageUrl(user?.image);
   const showOrg = !hide?.organization && Boolean(organization || organizations.length > 0);
   const showTheme = Boolean(theme) && !hide?.theme;
   const showLanguage = Boolean(languageControl) && !hide?.language;
@@ -436,11 +438,11 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
             <span
               className={cn(
                 "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold text-white shadow-sm",
-                !user?.image && "bg-linear-to-br from-sky-500 to-indigo-600",
+                !safeUserImage && "bg-linear-to-br from-sky-500 to-indigo-600",
               )}
             >
-              {user?.image ? (
-                <img src={user.image} alt="" className="h-full w-full object-cover" />
+              {safeUserImage ? (
+                <img src={safeUserImage} alt="" className="h-full w-full object-cover" />
               ) : (
                 initials(user)
               )}
@@ -497,11 +499,11 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
           className={cn(
             "flex h-7 w-7 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold leading-none text-white shadow-sm ring-2 ring-transparent transition-[box-shadow,ring] group-hover:ring-m3-primary/35",
             open && "ring-m3-primary/50",
-            !user?.image && "bg-linear-to-br from-sky-500 to-indigo-600",
+            !safeUserImage && "bg-linear-to-br from-sky-500 to-indigo-600",
           )}
         >
-          {user?.image ? (
-            <img src={user.image} alt="" className="block h-full w-full object-cover" />
+          {safeUserImage ? (
+            <img src={safeUserImage} alt="" className="block h-full w-full object-cover" />
           ) : (
             initials(user)
           )}

@@ -42,6 +42,12 @@ import type {
 import { Stripe } from "stripe";
 import { withFirebaseAppCheckBypass } from "./appCheck.js";
 import { organizationReadPolicy } from "./organizationReadPolicy.js";
+import {
+  normalizeExternalString,
+  normalizeGoogleProfile,
+  sanitizeExternalImageUrl,
+  sanitizeStoredImageUrl,
+} from "../profile/externalProfile.js";
 
 export type {
   CreateAuthOptions,
@@ -420,36 +426,100 @@ function createFullAuth(options: CreateAuthFullOptions): any {
       user: {
         create: {
           before: async (user, _context) => {
-            if (user.image && typeof user.image === "string") {
-              try {
-                let publicUrl: string | undefined;
-                if (avatars.isBase64Image(user.image)) {
-                  publicUrl = await avatars.uploadBase64Avatar(user.id, user.image);
-                } else if (avatars.isExternalImageUrl(user.image)) {
-                  publicUrl = await avatars.uploadUrlAvatar(user.id, user.image);
-                }
+            const nextData: Record<string, unknown> = { ...user };
+            let changed = false;
 
-                if (publicUrl) {
-                  return {
-                    data: {
-                      ...user,
-                      image: publicUrl,
-                      ...(user.termsAcceptedVersion === CURRENT_TERMS_VERSION
-                        ? { termsAcceptedAt: new Date() }
-                        : {}),
-                    },
-                  };
+            const normalizedName = normalizeExternalString(user.name, { maxLength: 200 });
+            if (user.name !== undefined && normalizedName !== user.name) {
+              if (normalizedName) {
+                nextData.name = normalizedName;
+              } else {
+                const emailStr = normalizeExternalString(user.email);
+                nextData.name = emailStr?.split("@")[0] || "User";
+              }
+              changed = true;
+            }
+
+            if (user.image !== undefined) {
+              const userId = normalizeExternalString(user.id);
+              if (typeof user.image === "string" && avatars.isBase64Image(user.image)) {
+                if (userId) {
+                  try {
+                    nextData.image = await avatars.uploadBase64Avatar(userId, user.image);
+                  } catch (err) {
+                    console.error("[auth databaseHook] avatar upload failed on create:", err);
+                    nextData.image = null;
+                  }
+                  changed = true;
                 }
-              } catch (err) {
-                console.error("[auth databaseHook] avatar upload failed on create:", err);
-                throw err;
+              } else {
+                const validUrl =
+                  sanitizeExternalImageUrl(user.image) ?? sanitizeStoredImageUrl(user.image);
+                if (!validUrl) {
+                  if (user.image !== null) {
+                    nextData.image = null;
+                    changed = true;
+                  }
+                } else if (userId && avatars.isExternalImageUrl(validUrl)) {
+                  try {
+                    nextData.image = await avatars.uploadUrlAvatar(userId, validUrl);
+                  } catch (err) {
+                    console.error("[auth databaseHook] avatar upload failed on create:", err);
+                    nextData.image = null;
+                  }
+                  changed = true;
+                } else if (validUrl !== user.image) {
+                  nextData.image = validUrl;
+                  changed = true;
+                }
               }
             }
+
             if (user.termsAcceptedVersion === CURRENT_TERMS_VERSION) {
-              return { data: { ...user, termsAcceptedAt: new Date() } };
+              nextData.termsAcceptedAt = new Date();
+              changed = true;
+            }
+
+            if (changed) {
+              return { data: nextData };
             }
           },
           after: async (user) => {
+            const userId = normalizeExternalString(user.id);
+            if (userId && typeof user.image === "string") {
+              if (avatars.isBase64Image(user.image)) {
+                try {
+                  const publicUrl = await avatars.uploadBase64Avatar(userId, user.image);
+                  if (prisma?.user?.update) {
+                    await prisma.user.update({ where: { id: userId }, data: { image: publicUrl } });
+                  }
+                } catch (err) {
+                  console.error("[auth databaseHook] avatar upload failed after create:", err);
+                  if (prisma?.user?.update) {
+                    await prisma.user
+                      .update({ where: { id: userId }, data: { image: null } })
+                      .catch(() => undefined);
+                  }
+                }
+              } else {
+                const validUrl = sanitizeExternalImageUrl(user.image);
+                if (validUrl && avatars.isExternalImageUrl(validUrl)) {
+                  try {
+                    const publicUrl = await avatars.uploadUrlAvatar(userId, validUrl);
+                    if (prisma?.user?.update) {
+                      await prisma.user.update({ where: { id: userId }, data: { image: publicUrl } });
+                    }
+                  } catch (err) {
+                    console.error("[auth databaseHook] avatar upload failed after create:", err);
+                    if (prisma?.user?.update) {
+                      await prisma.user
+                        .update({ where: { id: userId }, data: { image: null } })
+                        .catch(() => undefined);
+                    }
+                  }
+                }
+              }
+            }
             try {
               await emails.sendWelcomeEmail(user.email, {
                 first_name: user.name,
@@ -461,36 +531,63 @@ function createFullAuth(options: CreateAuthFullOptions): any {
         },
         update: {
           before: async (user, context) => {
-            if (user.image && typeof user.image === "string") {
-              try {
-                const userId = context?.context?.session?.user?.id;
-                if (!userId) throw new Error("Could not determine the avatar owner");
+            const nextData: Record<string, unknown> = { ...user };
+            let changed = false;
 
-                let publicUrl: string | undefined;
-                if (avatars.isBase64Image(user.image)) {
-                  publicUrl = await avatars.uploadBase64Avatar(userId, user.image);
-                } else if (avatars.isExternalImageUrl(user.image)) {
-                  publicUrl = await avatars.uploadUrlAvatar(userId, user.image);
-                }
-
-                if (publicUrl) {
-                  return {
-                    data: {
-                      ...user,
-                      image: publicUrl,
-                      ...(user.termsAcceptedVersion === CURRENT_TERMS_VERSION
-                        ? { termsAcceptedAt: new Date() }
-                        : {}),
-                    },
-                  };
-                }
-              } catch (err) {
-                console.error("[auth databaseHook] avatar upload failed on update:", err);
-                throw err;
+            if (user.name !== undefined) {
+              const normalizedName = normalizeExternalString(user.name, { maxLength: 200 });
+              if (normalizedName && normalizedName !== user.name) {
+                nextData.name = normalizedName;
+                changed = true;
               }
             }
+
+            if (user.image !== undefined) {
+              if (user.image === null || user.image === "") {
+                if (user.image !== null) {
+                  nextData.image = null;
+                  changed = true;
+                }
+              } else if (typeof user.image === "string" && avatars.isBase64Image(user.image)) {
+                try {
+                  const userId = normalizeExternalString(context?.context?.session?.user?.id);
+                  if (!userId) throw new Error("Could not determine the avatar owner");
+                  nextData.image = await avatars.uploadBase64Avatar(userId, user.image);
+                  changed = true;
+                } catch (err) {
+                  console.error("[auth databaseHook] avatar upload failed on update:", err);
+                  throw err;
+                }
+              } else {
+                const validUrl =
+                  sanitizeExternalImageUrl(user.image) ?? sanitizeStoredImageUrl(user.image);
+                if (!validUrl) {
+                  nextData.image = null;
+                  changed = true;
+                } else if (avatars.isExternalImageUrl(validUrl)) {
+                  try {
+                    const userId = normalizeExternalString(context?.context?.session?.user?.id);
+                    if (!userId) throw new Error("Could not determine the avatar owner");
+                    nextData.image = await avatars.uploadUrlAvatar(userId, validUrl);
+                    changed = true;
+                  } catch (err) {
+                    console.error("[auth databaseHook] avatar upload failed on update:", err);
+                    throw err;
+                  }
+                } else if (validUrl !== user.image) {
+                  nextData.image = validUrl;
+                  changed = true;
+                }
+              }
+            }
+
             if (user.termsAcceptedVersion === CURRENT_TERMS_VERSION) {
-              return { data: { ...user, termsAcceptedAt: new Date() } };
+              nextData.termsAcceptedAt = new Date();
+              changed = true;
+            }
+
+            if (changed) {
+              return { data: nextData };
             }
           },
           after: async (user) => {
@@ -1319,13 +1416,7 @@ function createFullAuth(options: CreateAuthFullOptions): any {
       google: {
         clientId: config.googleClientId,
         clientSecret: config.googleClientSecret,
-        mapProfileToUser: (profile) => {
-          return {
-            email: profile.email,
-            name: profile.name || profile.email.split("@")[0],
-            image: profile.picture,
-          };
-        },
+        mapProfileToUser: (profile) => ({ ...normalizeGoogleProfile(profile) }),
       },
     },
   });

@@ -133,4 +133,20 @@ describe("auth image storage", () => {
       /Unsupported image content type/,
     );
   });
+
+  it("rejects missing or sentinel identifiers and non-HTTPS external URLs", async () => {
+    const images = createAuthImageStorage(createMemoryStorage(), "https://auth.hosanna.live");
+    assert.throws(() => images.imageUrl("user", undefined as unknown as string), /Invalid user/);
+    assert.throws(() => images.imageUrl("user", "undefined"), /Invalid user/);
+    assert.throws(() => images.imageUrl("organization", "null"), /Invalid organization/);
+    assert.throws(() => images.imageUrl("user", "   "), /Invalid user/);
+    await assert.rejects(
+      images.uploadUrlAvatar(undefined as unknown as string, "https://cdn.example/avatar.jpg"),
+      /Invalid user/,
+    );
+    assert.equal(
+      isExternalImageUrl("http://cdn.example.com/avatar.png", "https://auth.hosanna.live"),
+      false,
+    );
+  });
 });
