@@ -252,7 +252,7 @@ test("New planner closes the created-item drawer on tablet viewports", async ({ 
   ).toBe(false);
 });
 
-test("New planner assigns and removes people on a service item", async ({ page }) => {
+test("New planner hides service item assignees while the feature flag is off", async ({ page }) => {
   await openDemoService(page);
 
   const actionsButton = page.getByRole("button", { name: /ações para|actions for/i }).first();
@@ -263,38 +263,13 @@ test("New planner assigns and removes people on a service item", async ({ page }
     name: /detalhes do item|item details/i,
   });
   await expect(inspector).toBeVisible();
+  await expect(inspector.getByText(/^(pessoas atribuídas|assigned people)$/i)).toHaveCount(0);
   await expect(
     inspector.getByText(
       /ainda não há ninguém atribuído a este item|no one is assigned to this item yet/i,
     ),
-  ).toBeVisible();
-
-  await inspector.getByRole("button", { name: /^(editar|edit)$/i }).click();
-  const assigneeInput = inspector.getByLabel(/pessoas atribuídas|assigned people/i);
-  await expect(assigneeInput).toBeVisible();
-
-  await assigneeInput.fill("Maria Santos");
-  await assigneeInput.press("Enter");
-  await expect(inspector.getByText("Maria Santos")).toBeVisible();
-
-  await assigneeInput.fill("Visitante Externo");
-  await assigneeInput.press("Enter");
-  await expect(inspector.getByText("Visitante Externo")).toBeVisible();
-
-  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
-  await expect(assigneeInput).toHaveCount(0);
-  await expect(inspector.getByText("Maria Santos")).toBeVisible();
-  await expect(inspector.getByText("Visitante Externo")).toBeVisible();
-  await expect(inspector.getByText(/contacto externo|external contact/i)).toBeVisible();
-
-  await inspector.getByRole("button", { name: /^(editar|edit)$/i }).click();
-  await inspector
-    .getByRole("button", { name: /^(remover|remove|eliminar) maria santos$/i })
-    .click();
-  await expect(
-    inspector.getByRole("button", { name: /^(remover|remove|eliminar) maria santos$/i }),
   ).toHaveCount(0);
-  await inspector.getByRole("button", { name: /concluir|listo|done/i }).click();
-  await expect(inspector.getByText("Maria Santos")).toHaveCount(0);
-  await expect(inspector.getByText("Visitante Externo")).toBeVisible();
+
+  await inspector.getByRole("button", { name: /^(editar|edit)$/i }).click();
+  await expect(inspector.getByLabel(/pessoas atribuídas|assigned people/i)).toHaveCount(0);
 });

@@ -324,6 +324,9 @@ importers:
       '@atlaskit/pragmatic-drag-and-drop-hitbox':
         specifier: ^2.1.0
         version: 2.2.2
+      '@hosanna/analytics':
+        specifier: workspace:*
+        version: link:../../packages/analytics
       '@hosanna/auth':
         specifier: workspace:*
         version: link:../../packages/auth

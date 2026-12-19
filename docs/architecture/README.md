@@ -17,6 +17,7 @@ Hosanna is a **local-first worship platform**: Studio maintains the song library
 | [availability.md](./availability.md)                           | Member blockouts, planner warnings, conflict behavior         |
 | [personal-calendar.md](./personal-calendar.md)                 | Member schedule in Auth and its scoped agenda endpoint        |
 | [service-responsibilities.md](./service-responsibilities.md)   | Responsibility definitions, assignments, and coverage         |
+| [feature-flags.md](./feature-flags.md)                         | PostHog feature flags and staged surface gating               |
 | [ccli-reporting.md](./ccli-reporting.md)                       | Song usage capture and CSV export preparation                 |
 | [dashboard-widgets.md](./dashboard-widgets.md)                 | Adding widgets to the shared dashboard engine                 |
 | [external-integrations.md](./external-integrations.md)         | Supabase, Firebase, AI, YouTube, email, and payment services  |
