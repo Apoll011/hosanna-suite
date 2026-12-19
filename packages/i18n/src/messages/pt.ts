@@ -433,6 +433,7 @@ const basePt = {
           readOnlyTicket:
             "Esta não é a sua conversa mais recente, por isso as respostas não podem ser enviadas a partir daqui.",
           startNewInstead: "Inicie uma nova mensagem",
+          send: "Enviar",
           refresh: "Atualizar",
         },
       },

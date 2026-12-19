@@ -6,6 +6,8 @@
 "use client";
 
 import { sharedUiT, type Interpolation, type Language } from "../utils/i18n";
+import { Button } from "../primitives/Button";
+import { Surface } from "../primitives/Surface";
 import {
   AlertCircle,
   ArrowLeft,
@@ -24,8 +26,6 @@ import {
   RefreshCw,
   Send,
   Sparkles,
-  ToggleLeft,
-  ToggleRight,
 } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
@@ -100,20 +100,21 @@ const SectionHeading: React.FC<{
   title: string;
   subtitle: string;
 }> = ({ icon: Icon, title, subtitle }) => (
-  <div className="flex items-start gap-3 mb-4">
-    <div className="mt-0.5 p-2 rounded-xl bg-m3-primary/10 text-m3-primary">
-      <Icon className="w-4 h-4" />
-    </div>
-    <div>
-      <h3 className="text-sm font-bold text-m3-text">{title}</h3>
-      <p className="text-xs text-m3-secondary mt-0.5">{subtitle}</p>
-    </div>
+  <div className="min-w-0">
+    <h3 className="text-title text-m3-text flex items-center gap-2">
+      <Icon className="w-4 h-4 shrink-0 text-m3-primary" aria-hidden />
+      {title}
+    </h3>
+    <p className="text-muted mt-0.5">{subtitle}</p>
   </div>
 );
 
 const ErrorNote: React.FC<{ message: string }> = ({ message }) => (
-  <div className="flex items-center gap-2 p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 text-[11px]">
-    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+  <div
+    role="alert"
+    className="flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-300 text-caption"
+  >
+    <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />
     {message}
   </div>
 );
@@ -220,57 +221,61 @@ const EarlyAccessPanel: React.FC<{
   ) => (
     <li
       key={feat.flagKey}
-      className="flex items-start justify-between gap-3 p-3 rounded-xl bg-m3-sidebar border border-m3-border"
+      className="flex items-start justify-between gap-3 rounded-xl border border-m3-border/70 bg-m3-sidebar/40 p-3"
     >
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-semibold text-m3-text">{feat.name}</span>
-          <span className="text-[10px] uppercase tracking-wide font-bold px-1.5 py-0.5 rounded bg-m3-primary/10 text-m3-primary">
+          <span className="text-sm font-semibold text-m3-text">{feat.name}</span>
+          <span className="text-caption uppercase tracking-wide font-semibold px-2 py-0.5 rounded-full bg-m3-primary/10 text-m3-primary">
             {feat.stage}
           </span>
           {on && (
-            <span className="text-[10px] uppercase tracking-wide font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <span className="text-caption uppercase tracking-wide font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               {enrolledLabel}
             </span>
           )}
         </div>
         {feat.description && (
-          <p className="text-[11px] text-m3-secondary mt-1 leading-relaxed">{feat.description}</p>
+          <p className="text-caption text-m3-secondary mt-1 leading-relaxed">{feat.description}</p>
         )}
         {feat.documentationUrl && (
           <a
             href={feat.documentationUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-[11px] text-m3-primary mt-1 hover:underline"
+            className="inline-flex items-center gap-1 text-caption text-m3-primary mt-1 hover:underline"
           >
             {t("settings.app.features.earlyAccess.docs")}
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3 h-3" aria-hidden />
           </a>
         )}
       </div>
       <button
         type="button"
+        role="switch"
+        aria-checked={on}
         onClick={onToggle}
         aria-label={
           on
             ? t("settings.app.features.earlyAccess.disable")
             : t("settings.app.features.earlyAccess.enable")
         }
-        className="shrink-0 mt-0.5 transition-colors cursor-pointer"
+        className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 rounded-full ring-1 ring-inset ring-black/10 transition-colors cursor-pointer ${
+          on ? "bg-m3-primary" : "bg-m3-secondary/60"
+        }`}
       >
-        {on ? (
-          <ToggleRight className="w-6 h-6 text-m3-primary" />
-        ) : (
-          <ToggleLeft className="w-6 h-6 text-m3-secondary" />
-        )}
+        <span
+          className={`mt-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+            on ? "translate-x-5" : "translate-x-0.5"
+          }`}
+        />
       </button>
     </li>
   );
 
   return (
-    <div className="bg-m3-card border border-m3-border rounded-xl p-5">
-      <div className="flex items-start justify-between mb-4">
+    <Surface>
+      <div className="flex items-start justify-between gap-3 mb-4">
         <SectionHeading
           icon={FlaskConical}
           title={t("settings.app.features.earlyAccess.title")}
@@ -279,25 +284,26 @@ const EarlyAccessPanel: React.FC<{
         <button
           type="button"
           onClick={load}
-          className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary transition-colors cursor-pointer"
+          aria-label={t("settings.app.features.support.refresh")}
+          className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary hover:text-m3-text transition-colors cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden />
         </button>
       </div>
 
       {!posthog ? (
-        <p className="text-xs text-m3-secondary py-2">
+        <p className="text-caption text-m3-secondary py-2">
           {t("settings.app.features.earlyAccess.unavailable")}
         </p>
       ) : loading ? (
-        <div className="flex items-center gap-2 py-4 text-m3-secondary text-xs">
-          <Loader2 className="w-4 h-4 animate-spin" />
+        <div className="flex items-center gap-2 py-4 text-m3-secondary text-caption">
+          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
           {t("common.loading")}…
         </div>
       ) : error ? (
         <ErrorNote message={error} />
       ) : activeFeatures.length === 0 && conceptFeatures.length === 0 ? (
-        <p className="text-xs text-m3-secondary py-2">
+        <p className="text-caption text-m3-secondary py-2">
           {t("settings.app.features.earlyAccess.empty")}
         </p>
       ) : (
@@ -319,7 +325,7 @@ const EarlyAccessPanel: React.FC<{
 
           {conceptFeatures.length > 0 && (
             <div>
-              <p className="text-[11px] font-semibold text-m3-secondary uppercase tracking-wide mb-2">
+              <p className="text-caption font-semibold text-m3-secondary uppercase tracking-wide mb-2">
                 {t("settings.app.features.earlyAccess.comingSoon")}
               </p>
               <ul className="space-y-2">
@@ -338,7 +344,7 @@ const EarlyAccessPanel: React.FC<{
           )}
         </div>
       )}
-    </div>
+    </Surface>
   );
 };
 
@@ -539,32 +545,36 @@ const SupportPanel: React.FC<{
 
   if (!posthog) {
     return (
-      <div className="bg-m3-card border border-m3-border rounded-xl p-5">
-        <SectionHeading
-          icon={HelpCircle}
-          title={t("settings.app.features.support.title")}
-          subtitle={t("settings.app.features.support.subtitle")}
-        />
-        <p className="text-xs text-m3-secondary py-2">
+      <Surface>
+        <div className="mb-4">
+          <SectionHeading
+            icon={HelpCircle}
+            title={t("settings.app.features.support.title")}
+            subtitle={t("settings.app.features.support.subtitle")}
+          />
+        </div>
+        <p className="text-caption text-m3-secondary py-2">
           {t("settings.app.features.support.unavailable")}
         </p>
-      </div>
+      </Surface>
     );
   }
 
   if (!available) {
     return (
-      <div className="bg-m3-card border border-m3-border rounded-xl p-5">
-        <SectionHeading
-          icon={HelpCircle}
-          title={t("settings.app.features.support.title")}
-          subtitle={t("settings.app.features.support.subtitle")}
-        />
-        <div className="flex items-center gap-2 py-4 text-m3-secondary text-xs">
-          <Loader2 className="w-4 h-4 animate-spin" />
+      <Surface>
+        <div className="mb-4">
+          <SectionHeading
+            icon={HelpCircle}
+            title={t("settings.app.features.support.title")}
+            subtitle={t("settings.app.features.support.subtitle")}
+          />
+        </div>
+        <div className="flex items-center gap-2 py-4 text-m3-secondary text-caption">
+          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
           {t("common.loading")}…
         </div>
-      </div>
+      </Surface>
     );
   }
 
@@ -578,15 +588,16 @@ const SupportPanel: React.FC<{
         : t("settings.app.features.support.subtitle");
 
   return (
-    <div className="bg-m3-card border border-m3-border rounded-xl overflow-hidden">
-      <div className="flex items-start gap-2 px-5 pt-5 pb-3">
+    <Surface padding="none" className="overflow-hidden">
+      <div className="flex items-start gap-2 px-5 pt-5 pb-3 sm:px-6 sm:pt-6">
         {view !== "tickets" && (
           <button
             type="button"
             onClick={() => setView("tickets")}
-            className="p-1 mt-1 rounded-lg hover:bg-m3-hover text-m3-secondary transition-colors cursor-pointer"
+            aria-label={t("common.back")}
+            className="p-1.5 mt-0.5 rounded-lg hover:bg-m3-hover text-m3-secondary hover:text-m3-text transition-colors cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden />
           </button>
         )}
         <div className="flex-1 min-w-0">
@@ -597,52 +608,58 @@ const SupportPanel: React.FC<{
           />
         </div>
         {view === "tickets" && (
-          <div className="flex items-center gap-1 mt-1">
+          <div className="flex items-center gap-1 mt-0.5">
             <button
               type="button"
               onClick={() => startNewChat()}
+              aria-label={t("settings.app.features.support.newTicket")}
               title={t("settings.app.features.support.newTicket")}
-              className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary hover:text-m3-text transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
+              <Plus className="w-4 h-4" aria-hidden />
             </button>
             <button
               type="button"
               onClick={() => setView("restore")}
+              aria-label={t("settings.app.features.support.restore")}
               title={t("settings.app.features.support.restore")}
-              className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary hover:text-m3-text transition-colors cursor-pointer"
             >
-              <MailCheck className="w-4 h-4" />
+              <MailCheck className="w-4 h-4" aria-hidden />
             </button>
             <button
               type="button"
               onClick={loadTickets}
+              aria-label={t("settings.app.features.support.refresh")}
               title={t("settings.app.features.support.refresh")}
-              className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-m3-hover text-m3-secondary hover:text-m3-text transition-colors cursor-pointer"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingTickets ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loadingTickets ? "animate-spin" : ""}`}
+                aria-hidden
+              />
             </button>
           </div>
         )}
       </div>
 
       {error && (
-        <div className="px-5 pb-3">
+        <div className="px-5 pb-3 sm:px-6">
           <ErrorNote message={error} />
         </div>
       )}
 
       {view === "tickets" && (
-        <div className="px-5 pb-5 space-y-3">
+        <div className="px-5 pb-5 space-y-3 sm:px-6 sm:pb-6">
           {loadingTickets ? (
-            <div className="flex items-center gap-2 py-4 text-m3-secondary text-xs">
-              <Loader2 className="w-4 h-4 animate-spin" />
+            <div className="flex items-center gap-2 py-4 text-m3-secondary text-caption">
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
               {t("common.loading")}…
             </div>
           ) : tickets.length === 0 ? (
             <div className="text-center py-8 text-m3-secondary">
-              <Inbox className="w-8 h-8 mx-auto mb-2 opacity-40" />
-              <p className="text-xs">{t("settings.app.features.support.noTickets")}</p>
+              <Inbox className="w-8 h-8 mx-auto mb-2 opacity-40" aria-hidden />
+              <p className="text-caption">{t("settings.app.features.support.noTickets")}</p>
             </div>
           ) : (
             <ul className="space-y-2">
@@ -651,48 +668,52 @@ const SupportPanel: React.FC<{
                   <button
                     type="button"
                     onClick={() => openTicket(tk.id)}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-m3-sidebar border border-m3-border hover:border-m3-primary/40 hover:bg-m3-primary/5 transition-all text-left cursor-pointer"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl border border-m3-border/70 bg-m3-sidebar/40 hover:border-m3-primary/40 hover:bg-m3-primary/5 transition-colors text-left cursor-pointer"
                   >
-                    <MessageSquare className="w-4 h-4 text-m3-secondary shrink-0" />
+                    <MessageSquare className="w-4 h-4 text-m3-primary shrink-0" aria-hidden />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-m3-text truncate">
+                      <p className="text-sm font-semibold text-m3-text truncate">
                         {tk.last_message
                           ? stripMarkdown(tk.last_message)
                           : t("settings.app.features.support.noMessagesYet")}
                       </p>
-                      <p className="text-[11px] text-m3-secondary mt-0.5">
+                      <p className="text-caption mt-0.5">
                         {new Date(tk.last_message_at ?? tk.created_at).toLocaleDateString()}
                         {tk.message_count != null &&
                           ` · ${tk.message_count} ${t("settings.app.features.support.messages")}`}
                       </p>
                     </div>
                     {(tk.unread_count ?? 0) > 0 && (
-                      <span className="text-[10px] font-bold bg-m3-primary text-white rounded-full px-1.5 py-0.5">
+                      <span className="text-caption font-semibold bg-m3-primary text-white rounded-full px-2 py-0.5">
                         {tk.unread_count}
                       </span>
                     )}
                     <span
-                      className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${STATUS_STYLES[tk.status] ?? "bg-m3-sidebar text-m3-secondary"}`}
+                      className={`text-caption font-semibold uppercase px-2 py-0.5 rounded-full ${STATUS_STYLES[tk.status] ?? "bg-m3-sidebar text-m3-secondary"}`}
                     >
                       {tk.status}
                     </span>
-                    <ChevronRight className="w-3.5 h-3.5 text-m3-secondary shrink-0" />
+                    <ChevronRight className="w-3.5 h-3.5 text-m3-secondary shrink-0" aria-hidden />
                   </button>
                 </li>
               ))}
             </ul>
           )}
           {tickets.length < ticketCount && (
-            <button
-              type="button"
-              onClick={loadTickets}
-              className="w-full text-center text-[11px] font-semibold text-m3-primary py-2 hover:underline cursor-pointer"
-            >
-              {t("settings.app.features.support.loadMore")}
-            </button>
+            <div className="pt-2 flex justify-center">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                isLoading={loadingTickets}
+                onClick={loadTickets}
+              >
+                {t("settings.app.features.support.loadMore")}
+              </Button>
+            </div>
           )}
           <div className="pt-1 space-y-2">
-            <p className="text-[11px] font-semibold text-m3-secondary uppercase tracking-wide">
+            <p className="text-caption font-semibold text-m3-secondary uppercase tracking-wide">
               {t("settings.app.features.support.startNew")}
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -714,10 +735,10 @@ const SupportPanel: React.FC<{
                   type="button"
                   key={label}
                   onClick={() => startNewChat(msg)}
-                  className="flex items-center gap-2 p-3 rounded-xl border border-dashed border-m3-border hover:border-m3-primary/50 hover:bg-m3-primary/5 transition-all text-left cursor-pointer"
+                  className="flex items-center gap-2 p-3 rounded-xl border border-m3-border/70 bg-m3-sidebar/40 hover:border-m3-primary/40 hover:bg-m3-primary/5 transition-colors text-left cursor-pointer"
                 >
-                  <Icon className="w-4 h-4 text-m3-primary shrink-0" />
-                  <span className="text-xs font-medium text-m3-text">{label}</span>
+                  <Icon className="w-4 h-4 text-m3-primary shrink-0" aria-hidden />
+                  <span className="text-sm font-semibold text-m3-text">{label}</span>
                 </button>
               ))}
             </div>
@@ -726,16 +747,16 @@ const SupportPanel: React.FC<{
       )}
 
       {view === "chat" && (
-        <div className="flex flex-col px-5 pb-5">
+        <div className="flex flex-col px-5 pb-5 sm:px-6 sm:pb-6">
           <div className="h-80 overflow-y-auto space-y-3 py-2">
             {loadingMsgs ? (
-              <div className="flex items-center justify-center gap-2 h-full text-m3-secondary text-xs">
-                <Loader2 className="w-4 h-4 animate-spin" />
+              <div className="flex items-center justify-center gap-2 h-full text-m3-secondary text-caption">
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
                 {t("common.loading")}…
               </div>
             ) : messages.length === 0 ? (
               <div className="flex items-center justify-center h-full">
-                <p className="text-xs text-m3-secondary text-center">
+                <p className="text-caption text-m3-secondary text-center">
                   {t("settings.app.features.support.chatEmpty")}
                 </p>
               </div>
@@ -749,11 +770,11 @@ const SupportPanel: React.FC<{
                     className={`flex ${isCustomer ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[80%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${isCustomer ? "bg-m3-primary text-white rounded-br-sm" : "bg-m3-sidebar text-m3-text rounded-bl-sm"}`}
+                      className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${isCustomer ? "bg-m3-primary text-white rounded-br-sm" : "bg-m3-sidebar text-m3-text rounded-bl-sm"}`}
                     >
                       {!isCustomer && (
-                        <p className="flex items-center gap-1 text-[10px] font-semibold text-m3-secondary mb-0.5">
-                          {isAI && <Bot className="w-3 h-3" />}
+                        <p className="flex items-center gap-1 text-caption font-semibold text-m3-secondary mb-0.5">
+                          {isAI && <Bot className="w-3 h-3" aria-hidden />}
                           {m.author_name ??
                             (isAI
                               ? t("settings.app.features.support.ai")
@@ -766,7 +787,7 @@ const SupportPanel: React.FC<{
                         <div dangerouslySetInnerHTML={{ __html: renderMarkdown(m.content) }} />
                       )}
                       <p
-                        className={`text-[10px] mt-1 ${isCustomer ? "text-white/60" : "text-m3-secondary"}`}
+                        className={`text-caption mt-1 ${isCustomer ? "text-white/60" : "text-m3-secondary"}`}
                       >
                         {new Date(m.created_at).toLocaleTimeString([], {
                           hour: "2-digit",
@@ -782,8 +803,8 @@ const SupportPanel: React.FC<{
           </div>
 
           {!canReply ? (
-            <div className="flex items-start gap-2 mt-3 p-3 rounded-xl bg-m3-sidebar border border-m3-border text-[11px] text-m3-secondary">
-              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 mt-3 p-3 rounded-xl bg-m3-sidebar/40 border border-m3-border/70 text-caption text-m3-secondary">
+              <Lock className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden />
               <span>
                 {t("settings.app.features.support.readOnlyTicket")}{" "}
                 <button
@@ -808,33 +829,32 @@ const SupportPanel: React.FC<{
                 }}
                 rows={2}
                 placeholder={t("settings.app.features.support.placeholder")}
-                className="flex-1 resize-none text-xs rounded-xl border border-m3-border bg-m3-sidebar px-3 py-2 text-m3-text placeholder:text-m3-secondary focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="flex-1 resize-none min-h-10 text-sm rounded-md border border-m3-border bg-m3-card px-3 py-2 text-m3-text placeholder:text-m3-secondary/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/25 focus:border-m3-primary"
               />
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="icon"
+                className="shrink-0"
                 onClick={sendMsg}
-                disabled={!draft.trim() || sending}
-                className="shrink-0 p-2.5 rounded-xl bg-m3-primary text-white disabled:opacity-40 hover:bg-m3-primary/90 transition-colors cursor-pointer"
-              >
-                {sending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-              </button>
+                disabled={!draft.trim()}
+                isLoading={sending}
+                aria-label={t("settings.app.features.support.send")}
+                icon={<Send className="w-4 h-4" aria-hidden />}
+              />
             </div>
           )}
         </div>
       )}
 
       {view === "restore" && (
-        <div className="px-5 pb-5 space-y-4">
-          <p className="text-xs text-m3-secondary">
+        <div className="px-5 pb-5 space-y-4 sm:px-6 sm:pb-6">
+          <p className="text-caption text-muted">
             {t("settings.app.features.support.restoreDesc")}
           </p>
           {restoreSent ? (
-            <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-700 dark:text-emerald-300 text-xs">
-              <MailCheck className="w-4 h-4 shrink-0" />
+            <div className="flex items-center gap-2 p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-700 dark:text-emerald-300 text-sm">
+              <MailCheck className="w-4 h-4 shrink-0" aria-hidden />
               {t("settings.app.features.support.restoreSent")}
             </div>
           ) : (
@@ -847,26 +867,25 @@ const SupportPanel: React.FC<{
                   if (e.key === "Enter") sendRestore();
                 }}
                 placeholder={t("settings.app.features.support.emailPlaceholder")}
-                className="flex-1 text-xs rounded-xl border border-m3-border bg-m3-sidebar px-3 py-2 text-m3-text placeholder:text-m3-secondary focus:outline-none focus:ring-2 focus:ring-m3-primary/40"
+                className="flex-1 min-h-10 text-sm rounded-md border border-m3-border bg-m3-card px-3 py-2 text-m3-text placeholder:text-m3-secondary/70 focus:outline-none focus:ring-2 focus:ring-m3-primary/25 focus:border-m3-primary"
               />
-              <button
+              <Button
                 type="button"
+                variant="primary"
+                size="md"
+                className="shrink-0"
                 onClick={sendRestore}
-                disabled={!restoreEmail.trim() || restoreSending}
-                className="shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-m3-primary text-white text-xs font-semibold disabled:opacity-40 hover:bg-m3-primary/90 transition-colors cursor-pointer"
+                disabled={!restoreEmail.trim()}
+                isLoading={restoreSending}
+                icon={<Send className="w-3.5 h-3.5" aria-hidden />}
               >
-                {restoreSending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Send className="w-3.5 h-3.5" />
-                )}
                 {t("settings.app.features.support.sendLink")}
-              </button>
+              </Button>
             </div>
           )}
         </div>
       )}
-    </div>
+    </Surface>
   );
 };
 

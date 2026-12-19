@@ -437,6 +437,7 @@ const baseEs: BaseSharedPt = {
           readOnlyTicket:
             "Esta no es tu conversación más reciente, así que no se pueden enviar respuestas desde aquí.",
           startNewInstead: "Inicia un nuevo mensaje en su lugar",
+          send: "Enviar",
           refresh: "Actualizar",
         },
       },
