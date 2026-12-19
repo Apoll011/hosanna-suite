@@ -197,6 +197,30 @@ test("compares element lists for dirty state", () => {
   assert.equal(elementsMatch(base, [{ ...base[0], duration: 90 }]), false);
   assert.equal(elementsMatch(base, []), false);
   assert.equal(elementsMatch(base, undefined), false);
+  assert.equal(elementsMatch([element({ id: "a" })], [element({ id: "a", assignees: [] })]), true);
+});
+
+test("detects assignee changes when comparing element lists", () => {
+  const base = [
+    element({
+      id: "a",
+      assignees: [{ id: "a1", memberId: "member-1", name: "Ana", status: "pending" }],
+    }),
+  ];
+  assert.equal(
+    elementsMatch(base, [{ ...base[0], assignees: [{ ...base[0].assignees![0]! }] }]),
+    true,
+  );
+  assert.equal(elementsMatch(base, [{ ...base[0], assignees: [] }]), false);
+  assert.equal(
+    elementsMatch(base, [
+      {
+        ...base[0],
+        assignees: [{ id: "a2", memberId: "member-2", name: "Bruno", status: "pending" }],
+      },
+    ]),
+    false,
+  );
 });
 
 test("resolves leader stage state safely for empty, missing, and populated item lists", () => {

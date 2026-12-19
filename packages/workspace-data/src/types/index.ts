@@ -118,6 +118,15 @@ export interface FoldersResponse {
   rootSongsCount: number;
 }
 
+export interface ServiceElementAssignee {
+  id?: string;
+  memberId?: string;
+  name?: string;
+  role?: string;
+  notified?: boolean;
+  status?: ResponsibilityStatus;
+}
+
 export interface ServiceElement {
   id: string;
   type: "welcome" | "scripture" | "message" | "announcement" | "custom" | "song";
@@ -129,6 +138,7 @@ export interface ServiceElement {
   notes?: string;
   passage?: string;
   duration?: number;
+  assignees?: ServiceElementAssignee[];
 }
 
 export interface Service {

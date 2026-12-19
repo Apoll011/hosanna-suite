@@ -16,6 +16,10 @@ interface AssigneeTagInputProps {
   manualSuggestions?: Assignee[];
   eligibleMemberIds?: string[];
   unavailableMemberIds?: string[];
+  disabled?: boolean;
+  externalBadgeLabel?: string;
+  inputAriaLabel?: string;
+  maxAssignees?: number;
 }
 
 type AssigneeView = {
@@ -32,6 +36,10 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   manualSuggestions = [],
   eligibleMemberIds,
   unavailableMemberIds,
+  disabled = false,
+  externalBadgeLabel,
+  inputAriaLabel,
+  maxAssignees,
 }) => {
   const { organization } = useAuth();
   const { t } = useI18n();
@@ -39,6 +47,13 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   const [highlight, setHighlight] = useState(0);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const atLimit = maxAssignees !== undefined && assignees.length >= maxAssignees;
+  const inputDisabled = disabled || atLimit;
+  const [prevInputDisabled, setPrevInputDisabled] = useState(inputDisabled);
+  if (prevInputDisabled !== inputDisabled) {
+    setPrevInputDisabled(inputDisabled);
+    if (inputDisabled) setOpen(false);
+  }
 
   const unavailable = useMemo(() => new Set(unavailableMemberIds ?? []), [unavailableMemberIds]);
   const memberById = useMemo(
@@ -98,6 +113,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   );
 
   const addAssignee = (value: Assignee) => {
+    if (inputDisabled) return;
     const candidate = toView(value);
     const exists = assignees.some((assignee) => toView(assignee).key === candidate.key);
     if (!exists) onChange([...assignees, value]);
@@ -107,6 +123,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   };
 
   const addFromDraft = () => {
+    if (inputDisabled) return;
     const name = draft.trim();
     if (!name) return;
     const member = (organization?.members ?? []).find(
@@ -120,6 +137,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (inputDisabled) return;
     if (event.key === "Enter" || event.key === ",") {
       event.preventDefault();
       if (draft.trim() && filtered.length > 0)
@@ -188,9 +206,11 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
               ) : null}
               <button
                 type="button"
+                disabled={disabled}
                 onClick={() => onChange(assignees.filter((item) => toView(item).key !== entry.key))}
-                className="inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center text-m3-secondary hover:text-m3-danger"
+                aria-label={`${t("agenda.remove")} ${entry.name}`}
                 title={t("agenda.remove")}
+                className="inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center text-m3-secondary hover:text-m3-danger disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-m3-secondary"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -203,26 +223,31 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
         <div className="flex gap-2">
           <input
             value={draft}
+            aria-label={inputAriaLabel ?? t("agenda.assignedPeople")}
             onChange={(event) => {
               setDraft(event.target.value);
               setOpen(true);
               setHighlight(0);
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => {
+              if (!inputDisabled) setOpen(true);
+            }}
             onKeyDown={handleKeyDown}
             placeholder={t("agenda.assigneePlaceholder")}
-            className="min-h-10 flex-1 rounded-md border border-m3-border bg-m3-card px-3 text-xs font-semibold text-m3-text placeholder:text-m3-input transition-colors focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25"
+            disabled={inputDisabled}
+            className="min-h-10 flex-1 rounded-md border border-m3-border bg-m3-card px-3 text-xs font-semibold text-m3-text placeholder:text-m3-input transition-colors focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:cursor-not-allowed disabled:opacity-60"
           />
           <button
             type="button"
             onClick={addFromDraft}
-            className="min-h-10 cursor-pointer rounded-md border border-m3-border px-3 text-xs font-semibold text-m3-text transition-colors hover:bg-m3-hover"
+            disabled={inputDisabled}
+            className="min-h-10 cursor-pointer rounded-md border border-m3-border px-3 text-xs font-semibold text-m3-text transition-colors hover:bg-m3-hover disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
           >
             {t("agenda.add")}
           </button>
         </div>
 
-        {open && filtered.length > 0 && (
+        {open && !inputDisabled && filtered.length > 0 && (
           <div className="absolute z-20 mt-1 max-h-52 w-full overflow-y-auto rounded-lg border border-m3-border bg-m3-card p-1.5 shadow-lg">
             {filtered.map((suggestion, index) => (
               <button
@@ -256,7 +281,7 @@ export const AssigneeTagInput: React.FC<AssigneeTagInputProps> = ({
                     ? t("agenda.unavailableBadge")
                     : suggestion.member
                       ? t("agenda.memberBadge")
-                      : t("agenda.otherEvents")}
+                      : (externalBadgeLabel ?? t("agenda.otherEvents"))}
                 </span>
               </button>
             ))}

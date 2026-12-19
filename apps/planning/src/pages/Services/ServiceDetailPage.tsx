@@ -2464,6 +2464,10 @@ export const ServiceDetailPage: React.FC = () => {
                           }
                         : undefined
                     }
+                    manualSuggestions={agenda.manualAssignees}
+                    unavailableMemberIds={agenda.getUnavailableMemberIds(
+                      linkedEvent?.date ?? service.date,
+                    )}
                     sessionToken={inspectorSession.token}
                     startInEdit={inspectorSession.startInEdit}
                     closeOnDone={inspectorSession.closeOnDone}

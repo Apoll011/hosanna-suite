@@ -660,6 +660,15 @@ Other packages:
   notifications automatically.
 - Leaders can change a pending assignment to accepted or declined. Existing
   populated manual assignments cannot be replaced by auto suggestions.
+- The service item inspector edit form assigns or removes organization members
+  and external contacts per element (`Service.elements[].assignees`), persisting
+  the same flat assignee shape used by MCP and the API validators (up to 20 per
+  item, new entries pending and unnotified). Existing assignees keep their id,
+  role, status, and notified metadata through edits. Assigning an unavailable
+  member shows a warning for the service or linked-event date, and read-only
+  item details list assignees with membership, role, status, and availability.
+  Assigning or removing in Planning does not send notifications; MCP tools own
+  optional notification dispatch.
 
 ## 12. Assignment acceptance workflow
 
