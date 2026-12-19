@@ -142,6 +142,7 @@ export type DuplicateNameGroup = {
     userId: string;
     name: string;
     email: string | null;
+    role?: string | null;
   }>;
   note: string;
 };
@@ -149,13 +150,23 @@ export type DuplicateNameGroup = {
 type MemberNameRow = {
   id: string;
   userId: string;
+  role?: string | null;
   user: { name: string | null; email?: string | null };
 };
 
 export function buildDuplicateNameGroups(rows: MemberNameRow[]): DuplicateNameGroup[] {
   const groups = new Map<
     string,
-    { displayName: string; rows: Array<{ memberId: string; userId: string; name: string; email: string | null }> }
+    {
+      displayName: string;
+      rows: Array<{
+        memberId: string;
+        userId: string;
+        name: string;
+        email: string | null;
+        role?: string | null;
+      }>;
+    }
   >();
   for (const row of rows) {
     const rawName = (row.user?.name ?? "").trim();
@@ -168,6 +179,7 @@ export function buildDuplicateNameGroups(rows: MemberNameRow[]): DuplicateNameGr
       userId: row.userId,
       name: rawName,
       email: row.user?.email ?? null,
+      ...(row.role !== undefined ? { role: row.role } : {}),
     };
     if (existing) existing.rows.push(entry);
     else groups.set(key, { displayName: rawName, rows: [entry] });
@@ -836,8 +848,57 @@ export function getOrgRoles(ctx: McpContext) {
   };
 }
 
+export async function loadResponsibilityMemberNames(
+  ctx: McpContext,
+  responsibilitiesList: unknown[],
+): Promise<Map<string, string>> {
+  const memberIds = [
+    ...new Set(
+      responsibilitiesList.flatMap((responsibilities) =>
+        Array.isArray(responsibilities)
+          ? responsibilities.flatMap((responsibility) => {
+              if (!responsibility || typeof responsibility !== "object") return [];
+              const assignees = (responsibility as { assignees?: unknown }).assignees;
+              return Array.isArray(assignees)
+                ? assignees.flatMap((assignee) => {
+                    if (!assignee || typeof assignee !== "object") return [];
+                    const memberId = (assignee as { memberId?: unknown }).memberId;
+                    return typeof memberId === "string" && memberId.trim() ? [memberId.trim()] : [];
+                  })
+                : [];
+            })
+          : [],
+      ),
+    ),
+  ];
+  if (memberIds.length === 0) return new Map();
+  const memberDb = (
+    ctx.db as {
+      member?: {
+        findMany?: (args: Record<string, unknown>) => Promise<
+          Array<{ id: string; user?: { name?: string | null } | null }>
+        >;
+      };
+    }
+  ).member;
+  if (typeof memberDb?.findMany !== "function") return new Map();
+  const rows = await memberDb.findMany({
+    where: { organizationId: ctx.orgId, id: { in: memberIds } },
+    select: { id: true, user: { select: { name: true } } },
+  });
+  return new Map(
+    rows.flatMap((row) => {
+      const name = row.user?.name?.trim();
+      return name ? [[row.id, name] as const] : [];
+    }),
+  );
+}
+
 /** Normalize responsibilities for agenda create/update. Accepts legacy categoryId and definitionId. */
-export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
+export function normalizeResponsibilities(
+  input: unknown,
+  memberNameById?: ReadonlyMap<string, string>,
+): OrgResponsibility[] {
   if (!Array.isArray(input)) return [];
   const out: OrgResponsibility[] = [];
   for (const raw of input) {
@@ -856,12 +917,13 @@ export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
       const memberId =
         typeof asg.memberId === "string" && asg.memberId.trim() ? asg.memberId.trim() : undefined;
       const name = typeof asg.name === "string" ? asg.name.trim() : "";
+      const canonicalName = memberId ? memberNameById?.get(memberId)?.trim() : undefined;
 
       if (definitionId) {
         if (memberId) {
           assignees.push({
             id,
-            name: name || memberId,
+            name: canonicalName || name || memberId,
             memberId,
             type: "member",
             ...(notified !== undefined ? { notified } : {}),
@@ -878,13 +940,14 @@ export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
         continue;
       }
 
-      if (!name) continue;
+      const resolvedName = canonicalName || name;
+      if (!resolvedName) continue;
       const avatarUrl = typeof asg.avatarUrl === "string" ? asg.avatarUrl : undefined;
       const unlinked =
         asg.unlinked === true || (!memberId && asg.unlinked !== false) ? true : undefined;
       assignees.push({
         id,
-        name,
+        name: resolvedName,
         memberId,
         avatarUrl,
         ...(memberId ? {} : { unlinked: unlinked ?? true }),

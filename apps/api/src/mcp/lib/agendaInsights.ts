@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { McpContext } from "../context.js";
 import { requirePermission } from "../context.js";
-import { normalizeResponsibilities } from "./orgDirectory.js";
+import { loadResponsibilityMemberNames, normalizeResponsibilities } from "./orgDirectory.js";
 import {
   assertIdentifier,
   getOrgRuntimeProfile,
@@ -29,7 +29,7 @@ type StoredEvent = {
   updatedAt: Date;
 };
 
-function serializeEvent(event: StoredEvent) {
+function serializeEvent(event: StoredEvent, memberNameById?: ReadonlyMap<string, string>) {
   return {
     id: event.id,
     title: event.title,
@@ -40,7 +40,7 @@ function serializeEvent(event: StoredEvent) {
     location: event.location,
     notes: event.notes,
     linkedServiceId: event.linkedServiceId,
-    responsibilities: normalizeResponsibilities(event.responsibilities ?? []),
+    responsibilities: normalizeResponsibilities(event.responsibilities ?? [], memberNameById),
     updatedAt: event.updatedAt.toISOString(),
   };
 }
@@ -219,8 +219,12 @@ export async function getAgendaHistory(
     orderBy: [{ date: "desc" }, { time: "desc" }],
     take: 500,
   })) as StoredEvent[];
+  const memberNameById = await loadResponsibilityMemberNames(
+    ctx,
+    rows.map((row) => row.responsibilities),
+  );
   const events = rows
-    .map((row) => ({ raw: row, serialized: serializeEvent(row) }))
+    .map((row) => ({ raw: row, serialized: serializeEvent(row, memberNameById) }))
     .filter(({ serialized }) => {
       if (input.memberId) {
         const hasMember = serialized.responsibilities.some((responsibility) =>

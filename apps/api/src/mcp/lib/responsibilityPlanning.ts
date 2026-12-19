@@ -102,6 +102,7 @@ export type PlanningCandidate = {
   email: string | null;
   role: string | null;
   teamIds: string[];
+  teamNames: string[];
   inRulePool: boolean;
   eligible: boolean;
   eligibilityReason: string | null;
@@ -112,6 +113,20 @@ export type PlanningCandidate = {
   history: { count: number; lastDate: string | null };
   conflicts: AssignmentConflict[];
   duplicateName: boolean;
+};
+
+export type DuplicateNameContext = {
+  name: string;
+  memberIds: string[];
+  members: Array<{
+    memberId: string;
+    name: string;
+    role: string | null;
+    teamIds: string[];
+    teamNames: string[];
+    email: string | null;
+  }>;
+  note: string;
 };
 
 export type AssignmentSuggestion = {
@@ -136,7 +151,7 @@ export type AssignmentSuggestion = {
   ranking: string[];
   confidence: number;
   incompatibleMemberIds: string[];
-  duplicateNames: Array<{ name: string; memberIds: string[]; note: string }>;
+  duplicateNames: DuplicateNameContext[];
 };
 
 export type AssignmentConflict = {
@@ -149,7 +164,7 @@ export type AssignmentConflict = {
 };
 
 type AssignmentAssignee =
-  | { type: "member"; memberId: string; notified?: boolean }
+  | { type: "member"; memberId: string; name?: string; notified?: boolean }
   | { type: "external"; name: string; notified?: boolean };
 
 type StoredAssignment = {
@@ -587,6 +602,8 @@ async function loadDirectory(ctx: McpContext): Promise<{
   teams: PlanningTeam[];
   memberNameById: Map<string, string>;
   memberById: Map<string, PlanningMember>;
+  teamNameById: Map<string, string>;
+  teamIdsByMemberId: Map<string, string[]>;
   duplicateNameGroups: Array<{ name: string; memberIds: string[] }>;
 }> {
   const [memberRows, teamRows] = await Promise.all([
@@ -613,8 +630,8 @@ async function loadDirectory(ctx: McpContext): Promise<{
   const memberIdByUserId = new Map(memberRows.map((member) => [member.userId, member.id]));
   const members: PlanningMember[] = memberRows.map((member) => ({
     memberId: member.id,
-    name: member.user.name,
-    email: member.user.email,
+    name: member.user?.name?.trim() || member.id,
+    email: member.user?.email ?? null,
     role: member.role,
     userId: member.userId,
   }));
@@ -625,6 +642,14 @@ async function loadDirectory(ctx: McpContext): Promise<{
       .map((entry) => memberIdByUserId.get(entry.userId))
       .filter((memberId): memberId is string => Boolean(memberId)),
   }));
+  const teamIdsByMemberId = new Map<string, string[]>();
+  for (const team of teams) {
+    for (const memberId of team.memberIds) {
+      const existing = teamIdsByMemberId.get(memberId);
+      if (existing) existing.push(team.id);
+      else teamIdsByMemberId.set(memberId, [team.id]);
+    }
+  }
   const groups = new Map<string, { name: string; memberIds: string[] }>();
   for (const member of members) {
     const key = normalizeComparableName(member.name);
@@ -639,6 +664,8 @@ async function loadDirectory(ctx: McpContext): Promise<{
     teams,
     memberNameById: new Map(members.map((member) => [member.memberId, member.name])),
     memberById: new Map(members.map((member) => [member.memberId, member])),
+    teamNameById: new Map(teams.map((team) => [team.id, team.name])),
+    teamIdsByMemberId,
     duplicateNameGroups,
   };
 }
@@ -996,6 +1023,9 @@ async function suggestForEventWithContext(
       email: member.email ?? null,
       role: member.role ?? null,
       teamIds: poolMember.teamIds,
+      teamNames: poolMember.teamIds
+        .map((teamId) => directory.teamNameById.get(teamId))
+        .filter((teamName): teamName is string => Boolean(teamName)),
       inRulePool: ruleMemberIds ? ruleMemberIds.has(member.memberId) : true,
       eligible,
       eligibilityReason,
@@ -1036,12 +1066,26 @@ async function suggestForEventWithContext(
             100,
         ) / 100;
   const poolIdSet = new Set(candidates.map((candidate) => candidate.memberId));
-  const duplicateNames = directory.duplicateNameGroups
+  const duplicateNames: DuplicateNameContext[] = directory.duplicateNameGroups
     .filter((group) => group.memberIds.some((memberId) => poolIdSet.has(memberId)))
     .map((group) => ({
       name: group.name,
       memberIds: group.memberIds,
-      note: "Multiple organization members share this display name. Always refer to them by memberId, never by name alone.",
+      members: group.memberIds.map((memberId) => {
+        const member = directory.memberById.get(memberId);
+        const teamIds = directory.teamIdsByMemberId.get(memberId) ?? [];
+        return {
+          memberId,
+          name: member?.name ?? group.name,
+          role: member?.role ?? null,
+          teamIds,
+          teamNames: teamIds
+            .map((teamId) => directory.teamNameById.get(teamId))
+            .filter((teamName): teamName is string => Boolean(teamName)),
+          email: member?.email ?? null,
+        };
+      }),
+      note: "Multiple organization members share this display name. Always treat memberId as the identity key and name as a display label only.",
     }));
   return {
     definitionId: definition.id,
@@ -1099,10 +1143,15 @@ function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
         typeof assignee.memberId === "string" &&
         assignee.memberId.trim()
       ) {
+        const normalizedName =
+          typeof assignee.name === "string" && assignee.name.trim()
+            ? assignee.name.trim()
+            : undefined;
         assignees.push({
           ...assignee,
           type: "member",
           memberId: assignee.memberId.trim(),
+          ...(normalizedName ? { name: normalizedName } : {}),
           ...(typeof assignee.notified === "boolean" ? { notified: assignee.notified } : {}),
         });
         continue;
@@ -1262,14 +1311,29 @@ function eventWithSavedResponsibilities(
 }
 
 async function assertMemberReferences(ctx: McpContext, memberIds: string[]) {
-  if (memberIds.length === 0) return;
-  await resolveOrgMembers(ctx, memberIds, { field: "memberIds" });
+  if (memberIds.length === 0) return [];
+  return resolveOrgMembers(ctx, memberIds, { field: "memberIds" });
+}
+
+function buildMemberNameMap(
+  directory: { memberNameById: Map<string, string> },
+  resolvedMembers: Array<{ memberId: string; name: string }>,
+): Map<string, string> {
+  const names = new Map(directory.memberNameById);
+  for (const member of resolvedMembers) {
+    if (member.name.trim()) names.set(member.memberId, member.name.trim());
+  }
+  return names;
 }
 
 function dedupeAssignees(
   memberIds: string[],
   externalNames: string[],
-): Array<{ type: "member"; memberId: string; notified: boolean } | { type: "external"; name: string; notified: boolean }> {
+  memberNameById?: ReadonlyMap<string, string>,
+): Array<
+  | { type: "member"; memberId: string; name: string; notified: boolean }
+  | { type: "external"; name: string; notified: boolean }
+> {
   const seenMembers = new Set<string>();
   const uniqueMembers = memberIds.filter((memberId) => {
     if (seenMembers.has(memberId)) return false;
@@ -1281,6 +1345,7 @@ function dedupeAssignees(
     ...uniqueMembers.map((memberId) => ({
       type: "member" as const,
       memberId,
+      name: memberNameById?.get(memberId)?.trim() || memberId,
       notified: false,
     })),
     ...names.map((name) => ({ type: "external" as const, name, notified: false })),
@@ -1615,7 +1680,8 @@ export async function applyAssignment(
       notification: notRequestedNotification("no_suggestion"),
     };
   }
-  if (!useSuggestion) await assertMemberReferences(ctx, memberIds);
+  const resolvedMembers = useSuggestion ? [] : await assertMemberReferences(ctx, memberIds);
+  const memberNameById = buildMemberNameMap(context.directory, resolvedMembers);
   const assignmentIds = useSuggestion ? memberIds : memberIds;
   const labels = new Map<string, string>();
   const guards = await checkAssignmentGuards({
@@ -1628,7 +1694,7 @@ export async function applyAssignment(
     labels,
   });
   const source = useSuggestion && suggestion ? `auto:${suggestion.strategy}` : "manual";
-  const nextAssigneesRaw = dedupeAssignees(memberIds, externalNames);
+  const nextAssigneesRaw = dedupeAssignees(memberIds, externalNames, memberNameById);
   const mergedAssignees = mergeAssigneeResponseState(nextAssigneesRaw, existing?.assignees);
   const assignees = await initializeAssignees(mergedAssignees, ctx.orgId, ctx.user.id);
   const assignment = buildStoredAssignment({
@@ -1860,6 +1926,7 @@ export async function autoAssignEvent(
         selectedMemberIds.map((memberId) => ({
           type: "member" as const,
           memberId,
+          name: context.directory.memberNameById.get(memberId) ?? memberId,
           notified: false,
         })),
         existing?.assignees,
@@ -2031,8 +2098,9 @@ export async function addAssignmentAssignees(
     loadDefinition(ctx, input.definitionId),
   ]);
   assertExpectedUpdatedAt(event, input.expectedUpdatedAt);
-  await assertMemberReferences(ctx, memberIds);
+  const resolvedMembers = await assertMemberReferences(ctx, memberIds);
   const context = await loadPlanningContext(ctx, event);
+  const memberNameById = buildMemberNameMap(context.directory, resolvedMembers);
   const assignments = normalizeStoredAssignments(event.responsibilities);
   const existing = assignments.find((assignment) => assignment.definitionId === definition.id);
   const existingMemberIds = new Set(responsibleMemberIds(existing ? [existing] : []));
@@ -2077,7 +2145,7 @@ export async function addAssignmentAssignees(
     labels,
   });
   const existingAssignees = existing?.assignees ?? [];
-  const additionsRaw = dedupeAssignees(memberIds, externalNames);
+  const additionsRaw = dedupeAssignees(memberIds, externalNames, memberNameById);
   const mergedForInit = mergeAssigneeResponseState(additionsRaw, existingAssignees);
   const initializedNew = await initializeAssignees(mergedForInit, ctx.orgId, ctx.user.id);
   const assignees = [...existingAssignees, ...initializedNew];
@@ -2329,8 +2397,9 @@ export async function updateAssignment(
   }
   const memberIds = uniqueMemberIds(input.memberIds);
   const externalNames = normalizeExternalNames(input.externalNames);
-  await assertMemberReferences(ctx, memberIds);
+  const resolvedMembers = await assertMemberReferences(ctx, memberIds);
   const context = await loadPlanningContext(ctx, event);
+  const memberNameById = buildMemberNameMap(context.directory, resolvedMembers);
   const labels = new Map<string, string>();
   const guards = await checkAssignmentGuards({
     event,
@@ -2341,7 +2410,7 @@ export async function updateAssignment(
     overrideAvailability: input.overrideAvailability === true,
     labels,
   });
-  const nextAssigneesRaw = dedupeAssignees(memberIds, externalNames);
+  const nextAssigneesRaw = dedupeAssignees(memberIds, externalNames, memberNameById);
   const merged = mergeAssigneeResponseState(nextAssigneesRaw, existing.assignees);
   const assignees = await initializeAssignees(merged, ctx.orgId, ctx.user.id);
   const assignment = buildStoredAssignment({

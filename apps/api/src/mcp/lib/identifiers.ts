@@ -158,7 +158,7 @@ export async function resolveOrgMembers(
     return {
       memberId: row.id,
       userId: row.userId,
-      name: row.user?.name ?? row.id,
+      name: row.user?.name?.trim() || row.id,
       email: row.user?.email ?? "",
       role: row.role ?? "member",
     };

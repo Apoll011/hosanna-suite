@@ -106,7 +106,16 @@ export function mergeAssigneeResponseState<T>(
     const entry = memberAssignee(raw);
     if (!entry) return raw;
     const prior = previousByMemberId.get(entry.memberId);
-    return prior ? ({ ...entry.assignee, ...prior } as T) : raw;
+    if (!prior) return raw;
+    const nextName =
+      typeof entry.assignee.name === "string" && entry.assignee.name.trim()
+        ? entry.assignee.name.trim()
+        : undefined;
+    return {
+      ...entry.assignee,
+      ...prior,
+      ...(nextName ? { name: nextName } : {}),
+    } as T;
   });
 }
 
