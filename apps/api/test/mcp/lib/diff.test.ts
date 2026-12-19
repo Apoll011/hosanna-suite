@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { summarizeDiff } from "../../../src/mcp/lib/diff.js";
+import { summarizeDiff, summarizeSongEditDiff } from "../../../src/mcp/lib/diff.js";
 import { validateServiceElements } from "../../../src/validators/serviceElement.validators.js";
 import { validateChordProContent } from "../../../src/mcp/lib/chordproGate.js";
 import { createHosannaMcpServer } from "../../../src/mcp/server.js";
@@ -36,6 +36,84 @@ describe("summarizeDiff", () => {
     assert.ok(result.addedLines + result.removedLines > 40);
     assert.match(result.preview, /more line changes/);
     assert.ok(result.preview.split("\n").length <= 41);
+  });
+});
+
+describe("summarizeSongEditDiff", () => {
+  const baseSong = {
+    title: "Amazing Grace",
+    artist: "John Newton",
+    content: "{title: Amazing Grace}\n{artist: John Newton}\n[G]Amazing grace",
+    tags: ["hymn"],
+    folderId: null,
+    song_number: null,
+  };
+
+  it("reports unchanged for a true no-op proposal", () => {
+    const result = summarizeSongEditDiff(baseSong, { ...baseSong, tags: ["hymn"] });
+    assert.equal(result.unchanged, true);
+    assert.equal(result.metadata.unchanged, true);
+    assert.deepEqual(result.metadata.changes, []);
+    assert.equal(result.content.unchanged, true);
+    assert.equal(result.preview, "(no changes)");
+  });
+
+  it("includes one-field metadata-only edits in diff and preview", () => {
+    const result = summarizeSongEditDiff(baseSong, {
+      ...baseSong,
+      tags: ["hymn", "classic"],
+    });
+    assert.equal(result.unchanged, false);
+    assert.equal(result.content.unchanged, true);
+    assert.equal(result.metadata.unchanged, false);
+    assert.deepEqual(result.metadata.changes, [
+      { field: "tags", before: ["hymn"], after: ["hymn", "classic"] },
+    ]);
+    assert.match(result.preview, /Metadata:/);
+    assert.match(result.preview, /tags:/);
+    assert.doesNotMatch(result.preview, /\(no changes\)/);
+  });
+
+  it("includes multi-field metadata-only edits with before/after values", () => {
+    const folderId = "11111111-1111-4111-8111-111111111111";
+    const result = summarizeSongEditDiff(baseSong, {
+      ...baseSong,
+      title: "Amazing Grace (Live)",
+      artist: "Chris Tomlin",
+      tags: ["hymn", "modern"],
+      folderId,
+      song_number: 42,
+    });
+    assert.equal(result.unchanged, false);
+    assert.equal(result.content.unchanged, true);
+    assert.equal(result.metadata.unchanged, false);
+    assert.deepEqual(
+      result.metadata.changes.map((c) => c.field),
+      ["title", "artist", "tags", "folderId", "song_number"],
+    );
+    assert.match(result.metadata.preview, /title: "Amazing Grace" -> "Amazing Grace \(Live\)"/);
+    assert.match(result.metadata.preview, /artist: "John Newton" -> "Chris Tomlin"/);
+    assert.match(
+      result.metadata.preview,
+      /folderId: null -> "11111111-1111-4111-8111-111111111111"/,
+    );
+    assert.match(result.metadata.preview, /song_number: null -> 42/);
+  });
+
+  it("presents metadata and content diffs separately when both change", () => {
+    const result = summarizeSongEditDiff(baseSong, {
+      ...baseSong,
+      title: "Amazing Grace (Edited)",
+      content: "{title: Amazing Grace (Edited)}\n{artist: John Newton}\n[G]Amazing grace",
+    });
+    assert.equal(result.unchanged, false);
+    assert.equal(result.metadata.unchanged, false);
+    assert.equal(result.content.unchanged, false);
+    assert.match(result.preview, /Metadata:\n- title:/);
+    assert.match(
+      result.preview,
+      /Content:\n- \{title: Amazing Grace\}\n\+ \{title: Amazing Grace \(Edited\)\}/,
+    );
   });
 });
 

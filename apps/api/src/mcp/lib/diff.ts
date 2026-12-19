@@ -61,3 +61,91 @@ export function summarizeDiff(
     preview: previewLines.join("\n"),
   };
 }
+
+export type SongMetadataField = "title" | "artist" | "tags" | "folderId" | "song_number";
+
+export interface SongMetadataChange {
+  field: SongMetadataField;
+  before: string | string[] | number | null;
+  after: string | string[] | number | null;
+}
+
+export interface SongSnapshotForDiff {
+  title: string;
+  artist: string;
+  content: string;
+  tags: string[];
+  folderId: string | null;
+  song_number: number | null;
+}
+
+function arraysEqual(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((item, index) => item === b[index]);
+}
+
+function formatMetadataValue(value: string | string[] | number | null): string {
+  return JSON.stringify(value);
+}
+
+export function summarizeSongEditDiff(before: SongSnapshotForDiff, after: SongSnapshotForDiff) {
+  const content = summarizeDiff(before.content, after.content);
+  const changes: SongMetadataChange[] = [];
+
+  if (before.title !== after.title) {
+    changes.push({ field: "title", before: before.title, after: after.title });
+  }
+  if (before.artist !== after.artist) {
+    changes.push({ field: "artist", before: before.artist, after: after.artist });
+  }
+  if (!arraysEqual(before.tags, after.tags)) {
+    changes.push({ field: "tags", before: [...before.tags], after: [...after.tags] });
+  }
+  if ((before.folderId ?? null) !== (after.folderId ?? null)) {
+    changes.push({
+      field: "folderId",
+      before: before.folderId ?? null,
+      after: after.folderId ?? null,
+    });
+  }
+  if ((before.song_number ?? null) !== (after.song_number ?? null)) {
+    changes.push({
+      field: "song_number",
+      before: before.song_number ?? null,
+      after: after.song_number ?? null,
+    });
+  }
+
+  const metadataUnchanged = changes.length === 0;
+  const metadataLines = changes.map(
+    (change) =>
+      `- ${change.field}: ${formatMetadataValue(change.before)} -> ${formatMetadataValue(change.after)}`,
+  );
+  const metadataPreview = metadataUnchanged ? "(no metadata changes)" : metadataLines.join("\n");
+  const unchanged = content.unchanged && metadataUnchanged;
+
+  let preview: string;
+  if (unchanged) {
+    preview = "(no changes)";
+  } else if (!metadataUnchanged && content.unchanged) {
+    preview = `Metadata:\n${metadataPreview}`;
+  } else if (metadataUnchanged && !content.unchanged) {
+    preview = content.preview;
+  } else {
+    preview = `Metadata:\n${metadataPreview}\n\nContent:\n${content.preview}`;
+  }
+
+  return {
+    unchanged,
+    beforeLines: content.beforeLines,
+    afterLines: content.afterLines,
+    addedLines: content.addedLines,
+    removedLines: content.removedLines,
+    preview,
+    metadata: {
+      unchanged: metadataUnchanged,
+      changes,
+      preview: metadataPreview,
+    },
+    content,
+  };
+}
