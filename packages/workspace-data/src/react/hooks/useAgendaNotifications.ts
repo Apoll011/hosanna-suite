@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { formatLongDate } from "../../agendaDate";
 import {
   bulletList,
   collectEventMembers,
   collectUnnotifiedAssignments,
   markMembersNotified,
+  assignmentNotificationData,
   type AssignmentGroup,
 } from "../../agendaNotify";
 import {
@@ -29,6 +30,7 @@ type DeliverOptions = {
   targetEvent: AgendaEvent;
   groups: AssignmentGroup[];
   title: string;
+  href?: string;
   buildBody: (labels: string[]) => string;
   buildData?: (labels: string[]) => Record<string, string>;
 };
@@ -63,6 +65,7 @@ export function useAgendaNotifications(options: {
 
   const [changed, setChanged] = useState<Record<string, PendingUpdateChanges>>({});
   const [isNotifying, setIsNotifying] = useState(false);
+  const notifyRequestInFlight = useRef(false);
   const { isUnavailable } = useAvailability();
 
   const userIdByMemberId = useMemo(() => {
@@ -134,7 +137,10 @@ export function useAgendaNotifications(options: {
         recipients.push({
           userId,
           description: opts.buildBody(group.labels),
-          ...(opts.buildData ? { data: opts.buildData(group.labels) } : {}),
+          data: {
+            ...assignmentNotificationData(opts.targetEvent, group),
+            ...(opts.buildData ? opts.buildData(group.labels) : {}),
+          },
         });
       }
 
@@ -144,12 +150,7 @@ export function useAgendaNotifications(options: {
         type: opts.type,
         recipients,
         title: opts.title,
-        href: agendaHref,
-        data: {
-          eventId: opts.targetEvent.id,
-          date: opts.targetEvent.date,
-          title: opts.targetEvent.title,
-        },
+        href: opts.href ?? agendaHref,
       });
 
       return {
@@ -187,7 +188,7 @@ export function useAgendaNotifications(options: {
   );
 
   const notifyAssignments = useCallback(async () => {
-    if (!event || isNotifying) return;
+    if (!event || isNotifying || notifyRequestInFlight.current) return;
     if (!canNotify) {
       showToast(t("agenda.notify.noPermission"), "error");
       return;
@@ -197,19 +198,20 @@ export function useAgendaNotifications(options: {
       return;
     }
 
+    notifyRequestInFlight.current = true;
     setIsNotifying(true);
     try {
       const outcome = await deliver({
-        type: "assignment_created",
+        type: "assignment.requested",
         targetEvent: event,
         groups: pendingAssignments,
         title: t("agenda.notify.assignmentTitle", { event: event.title }),
+        href: "/account/assignment-requests",
         buildBody: (labels) =>
           t("agenda.notify.assignmentBody", {
             date: formatEventDate(event),
             list: bulletList(labels),
           }),
-        buildData: (labels) => ({ responsibilities: bulletList(labels) }),
       });
 
       if (!outcome) {
@@ -218,17 +220,19 @@ export function useAgendaNotifications(options: {
       }
 
       report(outcome.result);
-
-      if (outcome.succeededMemberIds.length > 0) {
+      const deliveredMemberIds = [...new Set(outcome.succeededMemberIds)];
+      if (deliveredMemberIds.length > 0) {
         await store.setResponsibilities(
           event.id,
-          markMembersNotified(event.responsibilities, outcome.succeededMemberIds),
+          markMembersNotified(event.responsibilities, deliveredMemberIds),
         );
       }
 
-      const conflicted = outcome.succeededMemberIds.filter((memberId) =>
-        isUnavailable(memberId, event.date),
-      );
+      const conflicted = [
+        ...new Set(
+          outcome.succeededMemberIds.filter((memberId) => isUnavailable(memberId, event.date)),
+        ),
+      ];
       if (conflicted.length > 0) {
         const enabled = await Promise.all(
           conflicted.map(async (memberId) => {
@@ -267,6 +271,7 @@ export function useAgendaNotifications(options: {
         "error",
       );
     } finally {
+      notifyRequestInFlight.current = false;
       setIsNotifying(false);
     }
   }, [
@@ -276,11 +281,12 @@ export function useAgendaNotifications(options: {
     pendingAssignments,
     deliver,
     formatEventDate,
-    report,
     store,
     showToast,
     t,
+    tc,
     isUnavailable,
+    report,
   ]);
 
   const notifyUpdate = useCallback(async () => {

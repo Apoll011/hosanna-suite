@@ -257,6 +257,7 @@ test.describe("CCLI reports", () => {
 
     await page.goto("/account/organization/reports");
 
+    await expect(page.getByRole("link", { name: "CCLI reports" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "CCLI reports" })).toBeVisible();
     await expect(page.getByText("Prepared only. Not submitted.").first()).toBeVisible();
     await expect(page.getByText("Reportable uses")).toBeVisible();

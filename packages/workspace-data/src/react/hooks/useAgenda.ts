@@ -622,10 +622,13 @@ export function useAgenda() {
         const known = new Set(previous.map(assigneeKey));
         const newlyAssigned = assignees.filter((assignee) => !known.has(assigneeKey(assignee)));
         if (newlyAssigned.length > 0) await assertAssignmentsAllowed(doc.date, newlyAssigned);
+        const currentAssignees = assignees.map((assignee) =>
+          known.has(assigneeKey(assignee)) ? assignee : { ...assignee, notified: false },
+        );
         await doc.patch({
           responsibilities: doc.responsibilities.map((r) => {
             if (r.id !== respId) return r;
-            const merged = mergeAssigneeNotificationState(previous, assignees);
+            const merged = mergeAssigneeNotificationState(previous, currentAssignees);
             return {
               ...r,
               assignees: merged,

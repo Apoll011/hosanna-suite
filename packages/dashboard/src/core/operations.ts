@@ -43,12 +43,7 @@ export function applyWidgetGeometry(
   const items = layout.items.map((item) => {
     const update = byId.get(item.instanceId);
     if (!update) return item;
-    if (
-      item.x === update.x &&
-      item.y === update.y &&
-      item.w === update.w &&
-      item.h === update.h
-    )
+    if (item.x === update.x && item.y === update.y && item.w === update.w && item.h === update.h)
       return item;
     changed = true;
     return { ...item, x: update.x, y: update.y, w: update.w, h: update.h };

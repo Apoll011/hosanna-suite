@@ -12,8 +12,16 @@ import {
   listAvailabilityQuerySchema,
   updateAvailabilityBlockoutSchema,
 } from "../../validators/availability.validators.js";
-import { blockoutOccursInRange, blockoutOccursOn } from "../../lib/availability.js";
+import { evaluateMemberAvailability } from "../lib/availabilityCheck.js";
 import { can } from "../../middleware/auth.js";
+import {
+  assertIdentifier,
+  getOrgRuntimeProfile,
+  identifierSchema,
+  loadAgendaEvent,
+  resolveOrgMembers,
+} from "../lib/identifiers.js";
+import { McpToolError } from "../lib/toolErrors.js";
 
 function service(authInfo?: AuthInfo) {
   const ctx = requireMcpContext(authInfo);
@@ -39,7 +47,13 @@ async function assertViewMember(
   memberId?: string,
 ) {
   if (!memberId || memberId === selfMemberId) return;
-  if (!canViewOthers(authInfo)) throw new Error("Missing permission: availability.view");
+  if (!canViewOthers(authInfo)) {
+    throw new McpToolError("PERMISSION_DENIED", "Missing permission: availability.view", {
+      entity: "member",
+      identifier: memberId,
+      suggestedAction: "Ask an organization admin for availability.view.",
+    });
+  }
 }
 
 async function assertManageMember(
@@ -48,23 +62,37 @@ async function assertManageMember(
   memberId?: string,
 ) {
   if (!memberId || memberId === selfMemberId) return;
-  if (!canManageOthers(authInfo)) throw new Error("Missing permission: availability.manage");
+  if (!canManageOthers(authInfo)) {
+    throw new McpToolError("PERMISSION_DENIED", "Missing permission: availability.manage", {
+      entity: "member",
+      identifier: memberId,
+      suggestedAction: "Ask an organization admin for availability.manage.",
+    });
+  }
 }
 
 const checkSchema = z
   .object({
-    memberId: z.string().uuid().optional().describe("Defaults to the authenticated member"),
-    memberIds: z.array(z.string().uuid()).max(200).optional(),
+    memberId: identifierSchema.optional().describe("Defaults to the authenticated member"),
+    memberIds: z.array(identifierSchema).max(200).optional(),
     date: z.iso.date().optional().describe("Single calendar day YYYY-MM-DD"),
-    from: z.iso.date().optional(),
-    to: z.iso.date().optional(),
-    eventId: z.string().uuid().optional().describe("Use the agenda event's date"),
+    from: z.iso.date().optional().describe("Range lower bound YYYY-MM-DD"),
+    to: z.iso.date().optional().describe("Range upper bound YYYY-MM-DD (inclusive)"),
+    eventId: identifierSchema.optional().describe("Use the agenda event's date and time"),
     includeSettings: z.boolean().optional().default(true),
+    includeBlockouts: z.boolean().optional().default(true),
   })
   .refine(
     (value) => Boolean(value.eventId) || Boolean(value.date) || Boolean(value.from && value.to),
     { message: "Provide eventId, date, or a from/to range." },
-  );
+  )
+  .refine(
+    (value) => !(value.from && !value.to) && !(value.to && !value.from),
+    { message: "Provide both from and to for a range." },
+  )
+  .refine((value) => !(value.from && value.to) || value.from <= value.to, {
+    message: "from must be on or before to.",
+  });
 
 const updateBlockoutInputSchema = z.object({
   blockoutId: z.string().uuid(),
@@ -224,7 +252,7 @@ export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo
     {
       title: "Check member availability",
       description:
-        "Check whether members are blocked on a date, date range, or agenda event. Omit memberId/memberIds to check yourself. Checking other members needs availability.view. Returns matching blockouts, reasons, and settings so you can avoid double-booking before assigning agenda responsibilities.",
+        "Check member availability for a date, date range, or agenda event (eventId accepts the exact id returned by agenda_list). Omit memberId/memberIds to check yourself; checking others needs availability.view. Returns per-member status: unavailable (a matching blockout applies), available (availability blockout data exists and none matches), or unknown (no availability data exists; never treat missing availability as available). Dates are org-local YYYY-MM-DD; recurrence follows the org timezone from org_get. Availability is date-only (no time-of-day slots). Unknown/foreign member ids return MEMBER_NOT_IN_ORGANISATION.",
       inputSchema: checkSchema,
     },
     async (args) => {
@@ -232,85 +260,103 @@ export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo
         const { ctx, availability } = service(authInfo);
         requirePermission(ctx, "availability.self");
         const self = await availability.selfMemberId();
-        const requested = args.memberIds?.length
-          ? [...new Set(args.memberIds)]
+        const rawRequested = args.memberIds?.length
+          ? args.memberIds
           : [args.memberId ?? self];
+        const requested = [
+          ...new Set(
+            rawRequested.map((id) => assertIdentifier(id, "member", "memberIds")),
+          ),
+        ];
+        if (requested.length > 200) {
+          throw new McpToolError("INVALID_INPUT", "At most 200 members can be checked at once.", {
+            field: "memberIds",
+            entity: "member",
+          });
+        }
         for (const memberId of requested) {
           await assertViewMember(authInfo, self, memberId);
         }
 
         let event: { id: string; title: string; date: string; time: string } | null = null;
         if (args.eventId) {
-          event = await ctx.db.agendaEvent.findFirst({
-            where: { id: args.eventId, deleted: false },
+          event = await loadAgendaEvent<{
+            id: string;
+            title: string;
+            date: string;
+            time: string;
+          }>(ctx, args.eventId, {
             select: { id: true, title: true, date: true, time: true },
           });
-          if (!event) throw new Error("Agenda event not found");
         }
         const from = event?.date ?? args.date ?? args.from;
         const to = event?.date ?? args.date ?? args.to;
-        if (!from || !to) throw new Error("Provide eventId, date, or both from and to.");
+        if (!from || !to) {
+          throw new McpToolError("INVALID_INPUT", "Provide eventId, date, or both from and to.", {
+            field: "date",
+          });
+        }
 
-        const [members, blockouts, settings] = await Promise.all([
-          ctx.db.member.findMany({
-            where: { id: { in: requested } },
-            select: { id: true, user: { select: { name: true } } },
-          }),
+        const [resolvedMembers, blockouts, settings, org] = await Promise.all([
+          resolveOrgMembers(ctx, requested, { field: "memberIds" }),
           ctx.db.availabilityBlockout.findMany({
             where: { memberId: { in: requested }, deleted: false },
             orderBy: [{ startDate: "asc" }, { createdAt: "asc" }],
           }),
-          args.includeSettings
-            ? ctx.db.availabilitySettings.findMany({
-                where: { memberId: { in: requested } },
-              })
-            : Promise.resolve([]),
+          ctx.db.availabilitySettings.findMany({
+            where: { memberId: { in: requested } },
+          }),
+          getOrgRuntimeProfile(ctx),
         ]);
-        const memberNameById = new Map(members.map((member) => [member.id, member.user.name]));
-        const found = new Set(members.map((member) => member.id));
-        const unknown = requested.filter((memberId) => !found.has(memberId));
-        if (unknown.length > 0) {
-          throw new Error(`Unknown org members: ${unknown.join(", ")}`);
-        }
         const settingsByMember = new Map(
           settings.map((row) => [
             row.memberId,
             {
               conflictBehavior: row.conflictBehavior,
               conflictNotifications: row.conflictNotifications,
+              source: "stored" as const,
             },
           ]),
         );
-        const results = requested.map((memberId) => {
-          const matches = blockouts.filter(
-            (blockout) =>
-              blockout.memberId === memberId &&
-              (from === to
-                ? blockoutOccursOn(blockout, from)
-                : blockoutOccursInRange(blockout, from, to)),
-          );
+        const results = resolvedMembers.map((member) => {
+          const memberBlockouts = blockouts.filter((blockout) => blockout.memberId === member.memberId);
+          const evaluation = evaluateMemberAvailability(memberBlockouts, from, to);
+          const settingsInfo = settingsByMember.get(member.memberId)
+            ? settingsByMember.get(member.memberId)!
+            : {
+                conflictBehavior: "warn" as const,
+                conflictNotifications: true,
+                source: "default" as const,
+              };
           return {
-            memberId,
-            name: memberNameById.get(memberId) ?? null,
-            unavailable: matches.length > 0,
-            blockouts: matches,
-            ...(args.includeSettings
-              ? {
-                  settings: settingsByMember.get(memberId) ?? {
-                    conflictBehavior: "warn",
-                    conflictNotifications: true,
-                  },
-                }
-              : {}),
+            memberId: member.memberId,
+            name: member.name,
+            status: evaluation.status,
+            available: evaluation.available,
+            unavailable: evaluation.unavailable,
+            availabilityKnown: evaluation.availabilityKnown,
+            blockoutCount: evaluation.blockoutCount,
+            blockouts: args.includeBlockouts ? evaluation.matchedBlockouts : undefined,
+            matchedBlockoutCount: evaluation.matchedBlockoutCount,
+            ...(args.includeSettings ? { settings: settingsInfo } : {}),
           };
         });
         return jsonResult({
           from,
           to,
-          event,
+          timezone: org.timezone,
+          timePrecision: "date-only",
+          timeSpecificSupported: false,
+          ...(event ? { event, eventTime: event.time, timeOfDayEvaluated: false } : {}),
           members: results,
           unavailableMemberIds: results
-            .filter((result) => result.unavailable)
+            .filter((result) => result.status === "unavailable")
+            .map((result) => result.memberId),
+          availableMemberIds: results
+            .filter((result) => result.status === "available")
+            .map((result) => result.memberId),
+          unknownMemberIds: results
+            .filter((result) => result.status === "unknown")
             .map((result) => result.memberId),
         });
       } catch (error) {

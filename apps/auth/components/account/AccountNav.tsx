@@ -6,6 +6,7 @@ import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { useBrowserSearch } from "@/hooks/useBrowserSearch";
 import type { TranslationKey } from "@/lib/ui/i18n";
 import { useI18n } from "@/lib/ui/i18n";
+import { FEATURE_FLAGS, useFeatureFlagEnabled, type FeatureFlagKey } from "@hosanna/analytics";
 import type { PermissionString, RoleId } from "@hosanna/auth";
 import { AnyRoleGate, Can, CanAny } from "@hosanna/ui";
 import {
@@ -19,6 +20,7 @@ import {
   FileSpreadsheet,
   MapPin,
   Printer,
+  Sparkles,
   User,
   Users,
   UsersRound,
@@ -39,6 +41,7 @@ type OrgNavItem = NavItem & {
   anyPermissions?: PermissionString[];
   /** If set, require one of these roles (e.g. login activity). */
   anyRoles?: RoleId[];
+  featureFlag?: FeatureFlagKey;
 };
 
 const PERSONAL_ITEMS: NavItem[] = [
@@ -48,6 +51,11 @@ const PERSONAL_ITEMS: NavItem[] = [
     href: "/account/assignment-requests",
     labelKey: "assignmentRequests.navLabel",
     icon: ClipboardCheck,
+  },
+  {
+    href: "/account/features",
+    labelKey: "settings.app.tabs.features",
+    icon: Sparkles,
   },
 ];
 
@@ -94,6 +102,7 @@ const ORG_ITEMS: OrgNavItem[] = [
     labelKey: "account.nav.reports",
     icon: FileSpreadsheet,
     permission: "reporting.access",
+    featureFlag: FEATURE_FLAGS.ccliReports,
   },
   {
     href: "/account/organization/activity",
@@ -164,9 +173,16 @@ export function AccountNav({ className = "" }: { className?: string }) {
   const search = usePreservedSearch();
   const { organization, organizations } = useActiveOrganization();
   const showOrgNav = Boolean(organization) || organizations.length > 0;
+  const ccliReportsEnabled = useFeatureFlagEnabled(FEATURE_FLAGS.ccliReports);
+  const flagValues: Partial<Record<FeatureFlagKey, boolean>> = {
+    [FEATURE_FLAGS.ccliReports]: ccliReportsEnabled,
+  };
+  const orgItems = ORG_ITEMS.filter(
+    (item) => !item.featureFlag || flagValues[item.featureFlag] === true,
+  );
 
   const renderOrgLinks = () =>
-    ORG_ITEMS.map((item) => (
+    orgItems.map((item) => (
       <PermissionGate key={item.href} item={item}>
         <NavLink item={item} search={search} active={isActivePath(pathname, item)} />
       </PermissionGate>

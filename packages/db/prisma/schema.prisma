@@ -621,6 +621,7 @@ model Organization {
   aiConfig               OrgAiConfig?
   aiMemory               OrgAiMemory[]
   agreements             OrganizationAgreement[]
+  notificationDispatches NotificationDispatch[]
 
   stripeCustomerId String?
 
@@ -1038,4 +1039,29 @@ model OrganizationAgreement {
   @@index([deletedOrgId])
   @@index([acceptedByUserId])
   @@map("organizationAgreement")
+}
+
+/// Delivery ledger for org notifications sent through the auth app.
+model NotificationDispatch {
+  id             String       @id @default(uuid())
+  orgId          String
+  org            Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  idempotencyKey String
+  type           String
+  /// sent | partial | failed | queued
+  status         String       @default("queued")
+  eventId        String?
+  request        Json         @default("{}")
+  recipients     Json         @default("[]")
+  attempts       Int          @default(0)
+  lastError      String?      @db.Text
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  sentAt         DateTime?
+
+  @@unique([orgId, idempotencyKey])
+  @@index([orgId, eventId])
+  @@index([orgId, createdAt])
+  @@map("notification_dispatches")
 }

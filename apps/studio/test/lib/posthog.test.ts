@@ -103,6 +103,7 @@ describe("POSTHOG_EVENT_NAMES", () => {
       "collection_updated",
       "collection_deleted",
       "collection_restored",
+      "trash_item_restored",
       "songs_added_to_collection",
       "songs_removed_from_collection",
       "service_created",

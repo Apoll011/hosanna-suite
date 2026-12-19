@@ -1,16 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RESPONSIBILITIES } from "@hosanna/auth";
 import {
+  ROLE_PRESETS,
+  ROLE_PRIORITY,
+  allPermissions,
   can,
   canAssignRole,
+  effectivePermissions,
   normalizeAssignedRoles,
   parseRoles,
+  permissionsForRole,
+  roles as roleDefinitions,
   serializeAssignedRoles,
   whereMemberHasAnyRole,
 } from "@hosanna/auth";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../../database/prisma.js";
 import { requireWriteEntitlement, type McpContext } from "../context.js";
+import { normalizeComparableName } from "./identifiers.js";
 
 export type OrgAssignee = {
   id: string;
@@ -130,6 +137,71 @@ function compactImageRef(value: string | null | undefined): string | null {
   return null;
 }
 
+export type DuplicateNameGroup = {
+  name: string;
+  normalizedName: string;
+  memberIds: string[];
+  members: Array<{
+    memberId: string;
+    userId: string;
+    name: string;
+    email: string | null;
+  }>;
+  note: string;
+};
+
+type MemberNameRow = {
+  id: string;
+  userId: string;
+  user: { name: string | null; email?: string | null };
+};
+
+export function buildDuplicateNameGroups(rows: MemberNameRow[]): DuplicateNameGroup[] {
+  const groups = new Map<
+    string,
+    { displayName: string; rows: Array<{ memberId: string; userId: string; name: string; email: string | null }> }
+  >();
+  for (const row of rows) {
+    const rawName = (row.user?.name ?? "").trim();
+    if (!rawName) continue;
+    const key = normalizeComparableName(rawName);
+    if (!key) continue;
+    const existing = groups.get(key);
+    const entry = {
+      memberId: row.id,
+      userId: row.userId,
+      name: rawName,
+      email: row.user?.email ?? null,
+    };
+    if (existing) existing.rows.push(entry);
+    else groups.set(key, { displayName: rawName, rows: [entry] });
+  }
+  return [...groups.entries()]
+    .filter(([, group]) => group.rows.length > 1)
+    .map(([normalizedName, group]) => ({
+      name: group.displayName,
+      normalizedName,
+      memberIds: group.rows.map((row) => row.memberId),
+      members: group.rows,
+      note: "Multiple organization members share this display name. Identify people by memberId, never merge or delete accounts automatically.",
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+async function loadDuplicateNameGroups(orgId: string): Promise<DuplicateNameGroup[]> {
+  const rows = await prisma.member.findMany({
+    where: { organizationId: orgId },
+    select: {
+      id: true,
+      userId: true,
+      user: { select: { name: true, email: true } },
+    },
+    orderBy: { createdAt: "asc" },
+    take: 1000,
+  });
+  return buildDuplicateNameGroups(rows);
+}
+
 export async function listMembers(
   ctx: McpContext,
   args?: { search?: string; role?: string; limit?: number },
@@ -138,37 +210,43 @@ export async function listMembers(
   const search = args?.search?.trim();
   const role = args?.role?.trim();
 
-  const members = await prisma.member.findMany({
-    where: {
-      organizationId: ctx.orgId,
-      ...(role || search
-        ? {
-            AND: [
-              ...(role ? [whereMemberHasAnyRole(role)] : []),
-              ...(search
-                ? [
-                    {
-                      OR: [
-                        { user: { name: { contains: search, mode: "insensitive" as const } } },
-                        { user: { email: { contains: search, mode: "insensitive" as const } } },
-                      ],
-                    },
-                  ]
-                : []),
-            ],
-          }
-        : {}),
-    },
-    select: {
-      id: true,
-      role: true,
-      userId: true,
-      createdAt: true,
-      user: { select: { id: true, name: true, email: true, image: true } },
-    },
-    orderBy: { createdAt: "asc" },
-    take: limit,
-  });
+  const [members, duplicateNames] = await Promise.all([
+    prisma.member.findMany({
+      where: {
+        organizationId: ctx.orgId,
+        ...(role || search
+          ? {
+              AND: [
+                ...(role ? [whereMemberHasAnyRole(role)] : []),
+                ...(search
+                  ? [
+                      {
+                        OR: [
+                          { user: { name: { contains: search, mode: "insensitive" as const } } },
+                          { user: { email: { contains: search, mode: "insensitive" as const } } },
+                        ],
+                      },
+                    ]
+                  : []),
+              ],
+            }
+          : {}),
+      },
+      select: {
+        id: true,
+        role: true,
+        userId: true,
+        createdAt: true,
+        user: { select: { id: true, name: true, email: true, image: true } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+    }),
+    loadDuplicateNameGroups(ctx.orgId),
+  ]);
+  const duplicateMemberIds = new Set(
+    duplicateNames.flatMap((group) => group.memberIds),
+  );
 
   return {
     members: members.map((m) => ({
@@ -180,8 +258,16 @@ export async function listMembers(
       imageUrl: compactImageRef(m.user.image),
       hasImage: Boolean(m.user.image),
       createdAt: m.createdAt.toISOString(),
+      duplicateDisplayName: duplicateMemberIds.has(m.id),
     })),
     count: members.length,
+    duplicateNames,
+    warnings:
+      duplicateNames.length > 0
+        ? [
+            "Duplicate display names detected. Use memberId from this list (or members_get) to identify people; never choose by name alone or merge accounts.",
+          ]
+        : [],
   };
 }
 
@@ -587,6 +673,165 @@ export async function listTeams(ctx: McpContext) {
       createdAt: team.createdAt.toISOString(),
     })),
     count: teams.length,
+  };
+}
+
+export async function getOrgDiagnostics(ctx: McpContext) {
+  const [
+    org,
+    members,
+    teams,
+    definitions,
+    agendaEvents,
+    services,
+    blockouts,
+    settings,
+  ] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: ctx.orgId },
+      select: { id: true, name: true, slug: true, metadata: true },
+    }),
+    prisma.member.findMany({
+      where: { organizationId: ctx.orgId },
+      select: {
+        id: true,
+        userId: true,
+        role: true,
+        user: { select: { name: true, email: true } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: 1000,
+    }),
+    prisma.team.findMany({
+      where: { organizationId: ctx.orgId },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+      take: 500,
+    }),
+    prisma.responsibilityDefinition.findMany({
+      where: { orgId: ctx.orgId },
+      select: {
+        id: true,
+        label: true,
+        strategy: true,
+        memberIds: true,
+        teamIds: true,
+        archivedAt: true,
+      },
+      orderBy: { createdAt: "asc" },
+      take: 500,
+    }),
+    prisma.agendaEvent.count({ where: { orgId: ctx.orgId, deleted: false } }),
+    prisma.service.count({ where: { orgId: ctx.orgId, deleted: false } }),
+    prisma.availabilityBlockout.findMany({
+      where: { orgId: ctx.orgId, deleted: false },
+      select: { memberId: true },
+      take: 2000,
+    }),
+    prisma.availabilitySettings.findMany({
+      where: { orgId: ctx.orgId },
+      select: { memberId: true },
+      take: 1000,
+    }),
+  ]);
+  if (!org) throw new Error("Organization not found");
+  const meta = parseOrgMeta(org.metadata);
+  const duplicateNameGroups = buildDuplicateNameGroups(members);
+  const activeDefinitions = definitions.filter((definition) => !definition.archivedAt);
+  const availabilityMemberIds = new Set(
+    [...blockouts.map((row) => row.memberId), ...settings.map((row) => row.memberId)].filter(
+      Boolean,
+    ),
+  );
+  const membersWithoutAvailabilityData = members
+    .filter((member) => !availabilityMemberIds.has(member.id))
+    .map((member) => ({ memberId: member.id, name: member.user?.name ?? member.id }));
+  const definitionsWithoutPool = activeDefinitions
+    .filter(
+      (definition) =>
+        definition.strategy !== "manual" &&
+        (definition.memberIds?.length ?? 0) === 0 &&
+        (definition.teamIds?.length ?? 0) === 0 &&
+        definition.strategy !== "fixed",
+    )
+    .map((definition) => ({
+      definitionId: definition.id,
+      label: definition.label,
+      strategy: definition.strategy,
+    }));
+  const warnings: string[] = [];
+  if (duplicateNameGroups.length > 0) {
+    warnings.push(
+      `${duplicateNameGroups.length} duplicate display name group(s) found. Use memberId values; accounts are never merged automatically.`,
+    );
+  }
+  if (definitionsWithoutPool.length > 0) {
+    warnings.push(
+      `${definitionsWithoutPool.length} automatic responsibility definition(s) have no eligible pool.`,
+    );
+  }
+  return {
+    organization: {
+      id: org.id,
+      name: org.name,
+      slug: org.slug,
+      locale: meta.settings?.general?.locale ?? meta.locale ?? ctx.locale,
+      timezone: meta.settings?.general?.timezone ?? "Europe/Lisbon",
+    },
+    counts: {
+      members: members.length,
+      teams: teams.length,
+      responsibilityDefinitions: activeDefinitions.length,
+      archivedResponsibilityDefinitions: definitions.length - activeDefinitions.length,
+      agendaEvents,
+      services,
+      availabilityBlockouts: blockouts.length,
+      availabilitySettings: settings.length,
+    },
+    duplicateDisplayNames: {
+      groups: duplicateNameGroups,
+      count: duplicateNameGroups.length,
+      memberIds: duplicateNameGroups.flatMap((group) => group.memberIds),
+      note: "Duplicate display names are reported only. Never auto-merge, rename, or delete accounts.",
+    },
+    membersWithoutAvailabilityData: {
+      count: membersWithoutAvailabilityData.length,
+      members: membersWithoutAvailabilityData,
+      note: "No blockout or settings data exists for these members; availability_check reports them as unknown, never available.",
+    },
+    definitionsWithoutPool,
+    warnings,
+    lookup: {
+      memberById: "members_get",
+      memberByNameOrEmail: "members_list (search)",
+      resolveNames: "members_resolve",
+      currentMember: "me",
+      rolesAndPermissions: "org_roles",
+    },
+  };
+}
+
+export function getOrgRoles(ctx: McpContext) {
+  const roleIds = Object.keys(roleDefinitions);
+  return {
+    roleIds,
+    rolePriority: [...ROLE_PRIORITY],
+    presets: ROLE_PRESETS,
+    allPermissions: allPermissions(),
+    roles: roleIds.map((id) => ({
+      id,
+      permissions: permissionsForRole(id as keyof typeof roleDefinitions),
+    })),
+    currentUser: {
+      roles: parseRoles(ctx.user.roles),
+      effectivePermissions: effectivePermissions(ctx.user.roles),
+      entitled: ctx.entitled,
+    },
+    assignableRoleIds: roleIds.filter((id) => id !== "owner" && canAssignRole(ctx.user.roles, [id])),
+    notes: [
+      "owner is exclusive and can only change through ownership transfer.",
+      "Roles combine additively; use hosanna_permissions to see allowed tools for the current session.",
+    ],
   };
 }
 

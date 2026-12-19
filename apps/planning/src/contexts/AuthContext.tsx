@@ -34,7 +34,7 @@ import {
 import { clearPermissionCache } from "@hosanna/ui";
 import { parseRoles, primaryRole } from "@hosanna/auth";
 import { isTransientNetworkError } from "@hosanna/replication/replication";
-import { captureException, identify, posthog, track } from "../lib/posthog";
+import { captureException, identify, reset, track } from "../lib/posthog";
 import {
   clearReplicationState,
   ensureOrgScopedData,
@@ -586,7 +586,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsLoading(true);
     await authClient.signOut({ fetchOptions: {} });
     track("logout");
-    posthog.reset();
+    reset();
     handleClearSession();
     clearPersonalSettingsCache();
     localStorage.clear();

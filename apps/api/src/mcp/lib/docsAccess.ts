@@ -173,6 +173,12 @@ export const DOC_RESOURCES: Array<{
     relativePath: "domain-availability.md",
   },
   {
+    uri: "hosanna://domain/notifications",
+    title: "Domain: notifications and delivery status",
+    kind: "markdown",
+    relativePath: "domain-notifications.md",
+  },
+  {
     uri: "hosanna://ops/catalog",
     title: "Ops catalog",
     kind: "json",

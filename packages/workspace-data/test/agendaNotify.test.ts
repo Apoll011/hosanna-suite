@@ -10,6 +10,7 @@ import type {
 } from "../src/types";
 import {
   assigneeKey,
+  assignmentNotificationData,
   bulletList,
   collectEventMembers,
   collectUnnotifiedAssignments,
@@ -81,11 +82,47 @@ test("one user with several responsibilities yields ONE aggregated group", () =>
   assert.equal(groups.length, 1);
   assert.equal(groups[0].memberId, "m1");
   assert.deepEqual(groups[0].labels, ["Guitarra", "Vocais"]);
+  assert.deepEqual(groups[0].responsibilityIds, ["r1", "r2"]);
+});
+
+test("assignment notification identity targets a single request when unambiguous", () => {
+  const [group] = collectUnnotifiedAssignments(buildEvent(), definitions, "Resp");
+  assert.deepEqual(
+    assignmentNotificationData(
+      { id: "event-1", date: "2026-12-20", title: "Sunday" },
+      { ...group, responsibilityIds: ["r1"] },
+    ),
+    {
+      eventId: "event-1",
+      date: "2026-12-20",
+      title: "Sunday",
+      responsibilityId: "r1",
+    },
+  );
 });
 
 test("assignments already notified are never re-sent", () => {
   const groups = collectUnnotifiedAssignments(buildEvent(), definitions, "Resp");
   assert.ok(!groups.some((g) => g.memberId === "m2"));
+});
+
+test("accepted and declined assignments are not included in the notify count", () => {
+  const event = buildEvent();
+  event.responsibilities = [
+    responsibility("r1", "guitar", [
+      { type: "member", memberId: "accepted", responseStatus: "accepted" },
+      { type: "member", memberId: "declined", responseStatus: "declined" },
+      { type: "member", memberId: "pending", responseStatus: "pending" },
+      member("legacy-pending"),
+    ]),
+  ];
+
+  const groups = collectUnnotifiedAssignments(event, definitions, "Resp");
+
+  assert.deepEqual(
+    groups.map((group) => group.memberId),
+    ["pending", "legacy-pending"],
+  );
 });
 
 test("unreachable (manual) assignees are skipped entirely", () => {
@@ -134,6 +171,31 @@ test("people who stay keep their notification state", () => {
 
   assert.equal(merged[0].notified, true);
   assert.equal(merged[1].notified, false);
+});
+
+test("removing and re-adding a member creates a fresh notification state", () => {
+  const removed = mergeAssigneeNotificationState([member("m1", true)], []);
+  const readded = mergeAssigneeNotificationState(removed, [
+    {
+      type: "member",
+      memberId: "m1",
+      notified: true,
+      responseStatus: "accepted",
+      responseAt: "2026-01-01T00:00:00.000Z",
+      assignedByUserId: "u-1",
+    },
+  ]);
+
+  assert.equal(readded[0].notified, false);
+  assert.equal(readded[0].type === "member" ? readded[0].responseStatus : "external", undefined);
+  assert.deepEqual(
+    collectUnnotifiedAssignments(
+      { ...buildEvent(), responsibilities: [responsibility("r1", "guitar", readded)] },
+      {},
+      "guitar",
+    ),
+    [{ memberId: "m1", labels: ["guitar"], responsibilityIds: ["r1"] }],
+  );
 });
 
 test("people who stay keep their assignment response", () => {

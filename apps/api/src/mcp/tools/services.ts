@@ -13,7 +13,7 @@ import {
   timedToolResult,
 } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
-import { durationSecondsFromChordPro } from "../lib/chordproGate.js";
+import { durationSecondsFromChordPro, songVersionSummaries } from "../lib/chordproGate.js";
 import { withClientRequestId } from "../lib/idempotency.js";
 import { createAgendaEvent } from "../lib/libraryCrud.js";
 import { resolveMembers } from "../lib/orgDirectory.js";
@@ -26,6 +26,14 @@ import {
 } from "../lib/publishProgress.js";
 import { validateServicePlan } from "../lib/serviceElements.js";
 import { serviceElementSchema, serviceElementsSchema } from "../lib/serviceElements.js";
+import { identifierSchema } from "../lib/identifiers.js";
+import { McpToolError } from "../lib/toolErrors.js";
+import {
+  assertElementAssigneeMembers,
+  assignServiceElement,
+  reorderServiceElements,
+  unassignServiceElement,
+} from "../lib/serviceAssignments.js";
 
 const dateOnlySchema = z
   .string()
@@ -83,9 +91,9 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Get service",
       description:
-        "Retrieve a service plan including elements. Soft-deleted services return code TRASHED (not NOT_FOUND); pass includeTrashed=true for a read-only trash view. Set expandSongs=true to attach song metadata.",
+        "Retrieve a service plan including ordered elements and element-level assignees (without requiring responsibility definitions). Song elements may include variantId (a named version from the song). Soft-deleted services return code TRASHED (not NOT_FOUND); pass includeTrashed=true for a read-only trash view. Set expandSongs=true to attach song metadata including each song's available versions. Returns linked agenda events so planners can inspect the service/event link.",
       inputSchema: z.object({
-        serviceId: z.string().uuid(),
+        serviceId: identifierSchema.describe("Service id exactly as returned by services_search"),
         expandSongs: z.boolean().optional().default(false),
         includeSongContent: z.boolean().optional().default(false),
         includeTrashed: z
@@ -93,9 +101,10 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           .optional()
           .default(false)
           .describe("When true, return soft-deleted services instead of TRASHED"),
+        includeLinkedAgenda: z.boolean().optional().default(true),
       }),
     },
-    async ({ serviceId, expandSongs, includeSongContent, includeTrashed }) => {
+    async ({ serviceId, expandSongs, includeSongContent, includeTrashed, includeLinkedAgenda }) => {
       try {
         const ctx = requireMcpContext(authInfo);
         requirePermission(ctx, "service.access");
@@ -145,6 +154,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                 artist: song.artist,
                 updatedAt: song.updatedAt.toISOString(),
                 tags: song.tags,
+                variants: songVersionSummaries(song.content),
                 ...(includeSongContent
                   ? {
                       content: song.content.slice(0, 8_000),
@@ -165,6 +175,37 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           )
           .map((s) => s.id);
         const missingSongIds = [...new Set([...validation.missingSongIds, ...missingFromExpand])];
+        let linkedAgendaEvents: unknown[] | undefined;
+        if (includeLinkedAgenda) {
+          const events = await ctx.db.agendaEvent.findMany({
+            where: { linkedServiceId: raw.id, deleted: false },
+            select: {
+              id: true,
+              title: true,
+              date: true,
+              time: true,
+              type: true,
+              durationMinutes: true,
+              responsibilities: true,
+              updatedAt: true,
+            },
+            orderBy: [{ date: "asc" }, { time: "asc" }],
+            take: 20,
+          });
+          linkedAgendaEvents = events.map((event) => ({
+            id: event.id,
+            title: event.title,
+            date: event.date,
+            time: event.time,
+            type: event.type,
+            durationMinutes: event.durationMinutes,
+            responsibilities: event.responsibilities ?? [],
+            updatedAt:
+              event.updatedAt instanceof Date
+                ? event.updatedAt.toISOString()
+                : new Date(event.updatedAt).toISOString(),
+          }));
+        }
         return jsonResult({
           service,
           validation: {
@@ -176,6 +217,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           },
           expandedSongs,
           missingSongIds,
+          ...(linkedAgendaEvents !== undefined ? { linkedAgendaEvents } : {}),
         });
       } catch (error) {
         return errorResult(error);
@@ -190,7 +232,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
       description:
         "Batch-fetch up to 10 service plans (elements included). Prefer services_search for lists.",
       inputSchema: z.object({
-        serviceIds: z.array(z.string().uuid()).min(1).max(10),
+        serviceIds: z.array(identifierSchema).min(1).max(10),
         expandSongs: z.boolean().optional().default(false),
         includeTrashed: z.boolean().optional().default(false),
       }),
@@ -248,6 +290,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
                     id: song.id,
                     title: song.title,
                     artist: song.artist,
+                    variants: songVersionSummaries(song.content),
                     contentPreview: song.content.slice(0, 200),
                   });
                 } catch {
@@ -294,7 +337,8 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     "services_create_draft",
     {
       title: "Create service draft",
-      description: "Build and validate a service plan proposal without saving.",
+      description:
+        "Build and validate a service plan proposal without saving. Song elements may set variantId (id from songs_get variants) to plan a named version; omit for default.",
       inputSchema: z.object({
         name: z.string().min(1),
         date: dateOnlySchema,
@@ -336,7 +380,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
       description:
         "Load a service, apply changes, validate references, return proposal (not saved). Pass draft to preview publishing (draft=false) or reverting to a draft.",
       inputSchema: z.object({
-        serviceId: z.string().uuid(),
+        serviceId: identifierSchema,
         name: z.string().optional(),
         date: z.string().optional(),
         notes: z.string().optional(),
@@ -384,9 +428,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
       description: "Validate service element structure and song references without saving.",
       inputSchema: z.object({
         elements: serviceElementsSchema,
-        serviceId: z
-          .string()
-          .uuid()
+        serviceId: identifierSchema
           .optional()
           .describe("Optional: also load and compare against existing service"),
       }),
@@ -415,12 +457,19 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         "Persist a validated service create or update after user approval. New services save as drafts unless draft=false; pass draft=false to publish an existing draft.",
       inputSchema: z.object({
         mode: z.enum(["create", "update"]),
-        serviceId: z.string().uuid().optional(),
-        updatedAt: z.string().optional(),
+        serviceId: identifierSchema
+          .optional()
+          .describe("Required for mode=update: service id from services_search/services_get"),
+        updatedAt: z
+          .string()
+          .optional()
+          .describe("Required for mode=update: current updatedAt from services_get for optimistic locking"),
         name: z.string().min(1),
         date: dateOnlySchema,
         notes: z.string().optional(),
-        elements: serviceElementsSchema.optional(),
+        elements: serviceElementsSchema
+          .optional()
+          .describe("Omit on update to preserve existing elements and element assignees"),
         archived: z.boolean().optional(),
         draft: z.boolean().optional(),
         allowInvalid: z.boolean().optional().default(false),
@@ -440,18 +489,60 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           ctx.orgId,
           clientRequestId,
           async () => {
-            const elements = args.elements ?? [];
+            let existing: Awaited<ReturnType<ReturnType<typeof serviceService>["getByIdForMcp"]>> | null =
+              null;
+            if (args.mode === "update") {
+              requirePermission(ctx, "service.update");
+              if (!args.serviceId || !args.updatedAt) {
+                throw new McpToolError(
+                  "INVALID_INPUT",
+                  "serviceId and updatedAt are required for mode=update.",
+                  {
+                    entity: "service",
+                    field: !args.serviceId ? "serviceId" : "updatedAt",
+                    suggestedAction: "Call services_get and pass service.id and service.updatedAt.",
+                  },
+                );
+              }
+              existing = await serviceService(ctx).getByIdForMcp(args.serviceId);
+              const parsedUpdatedAt = new Date(args.updatedAt);
+              if (
+                Number.isNaN(parsedUpdatedAt.getTime()) ||
+                new Date(existing.updatedAt).getTime() !== parsedUpdatedAt.getTime()
+              ) {
+                throw new McpToolError(
+                  "CONCURRENT_MODIFICATION",
+                  "Service was modified elsewhere; refresh and retry with current updatedAt.",
+                  {
+                    entity: "service",
+                    identifier: args.serviceId,
+                    field: "updatedAt",
+                    retryable: true,
+                    current: existing,
+                    suggestedAction:
+                      "Call services_get, re-apply the intended changes, and retry with the new updatedAt.",
+                  },
+                );
+              }
+            }
+            const elements =
+              args.elements ??
+              (existing && Array.isArray(existing.elements) ? existing.elements : []);
             const validation = await validateServicePlan(elements, songService(ctx));
             if (!validation.ok && !args.allowInvalid) {
-              return jsonResult(
+              throw new McpToolError(
+                "INVALID_INPUT",
+                "Service validation failed. Fix song references or element structure, or set allowInvalid=true.",
                 {
-                  error: "Service validation failed",
-                  validation,
-                  hint: "Fix song references/structure or set allowInvalid=true.",
+                  entity: "service",
+                  field: "elements",
+                  details: { validation },
+                  suggestedAction:
+                    "Resolve the listed validation errors before saving, or explicitly pass allowInvalid=true.",
                 },
-                true,
               );
             }
+            await assertElementAssigneeMembers(ctx, elements);
 
             if (args.mode === "create") {
               requirePermission(ctx, "service.create");
@@ -473,9 +564,12 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               });
             }
 
-            requirePermission(ctx, "service.update");
             if (!args.serviceId || !args.updatedAt) {
-              return jsonResult({ error: "serviceId and updatedAt are required for update" }, true);
+              throw new McpToolError(
+                "INVALID_INPUT",
+                "serviceId and updatedAt are required for mode=update.",
+                { entity: "service", field: "serviceId" },
+              );
             }
             const updated = await serviceService(ctx).update(
               args.serviceId,
@@ -501,6 +595,96 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           },
           payload,
         );
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "services_element_assign",
+    {
+      title: "Assign people to a service element",
+      description:
+        "Add one or more linked org members (memberIds from members_list/me) and/or name-only externalNames to a single service element (welcome/prayer, Bible reading, children's presentation, video, song, message, etc.). Does not require a responsibility definition. Validates org membership, rejects duplicates with DUPLICATE_ASSIGNMENT, and uses optimistic locking via updatedAt (stale writes return CONCURRENT_MODIFICATION). Saves only the assignees list of the target element and returns the reloaded service/element confirmed from storage. notify defaults to false; when true, notifications are sent through the platform pipeline after saving and reported separately as sent/partial/failed with dispatchId. Use services_element_unassign for granular removal or services_reorder_elements for ordering.",
+      inputSchema: z.object({
+        serviceId: identifierSchema.describe("Service id from services_search/services_get"),
+        elementId: identifierSchema.describe("Element id from services_get service.elements[].id"),
+        updatedAt: z.string().describe("Current service updatedAt from services_get"),
+        memberIds: z
+          .array(identifierSchema)
+          .max(50)
+          .optional()
+          .describe("Org member ids from members_list/me to assign"),
+        externalNames: z
+          .array(z.string().trim().min(1).max(120))
+          .max(50)
+          .optional()
+          .describe("Name-only assignees without org accounts"),
+        role: z.string().trim().min(1).max(120).optional().describe("Optional role label on the assignee"),
+        status: z.enum(["pending", "accepted", "declined"]).optional(),
+        notify: z.boolean().optional().default(false),
+        notificationIdempotencyKey: z.string().min(1).max(200).optional(),
+      }),
+    },
+    async (args) => {
+      try {
+        const ctx = requireMcpContext(authInfo);
+        requirePermission(ctx, "service.update");
+        requireWriteEntitlement(ctx);
+        return jsonResult(await assignServiceElement(ctx, args));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "services_element_unassign",
+    {
+      title: "Remove one assignee from a service element",
+      description:
+        "Remove a single assignee (by memberId or externalName) from one service element without affecting other assignees or elements. Requires service updatedAt for optimistic locking; returns saved:true only after the reloaded service confirms the removal. notify=true sends a removal notification only to a linked removed member after saving and reports delivery separately.",
+      inputSchema: z.object({
+        serviceId: identifierSchema.describe("Service id from services_search/services_get"),
+        elementId: identifierSchema.describe("Element id from services_get"),
+        updatedAt: z.string().describe("Current service updatedAt from services_get"),
+        memberId: identifierSchema.optional(),
+        externalName: z.string().trim().min(1).max(120).optional(),
+        notify: z.boolean().optional().default(false),
+        notificationIdempotencyKey: z.string().min(1).max(200).optional(),
+      }),
+    },
+    async (args) => {
+      try {
+        const ctx = requireMcpContext(authInfo);
+        requirePermission(ctx, "service.update");
+        requireWriteEntitlement(ctx);
+        return jsonResult(await unassignServiceElement(ctx, args));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "services_reorder_elements",
+    {
+      title: "Reorder service elements",
+      description:
+        "Reorder all elements of a service using elementIds from services_get. elementIds must contain every current element id exactly once in the desired order; omitted elements are rejected to avoid accidental drops. Requires updatedAt and returns the saved order verified from storage.",
+      inputSchema: z.object({
+        serviceId: identifierSchema.describe("Service id from services_search/services_get"),
+        updatedAt: z.string().describe("Current service updatedAt from services_get"),
+        elementIds: z.array(identifierSchema).min(1).max(200),
+      }),
+    },
+    async (args) => {
+      try {
+        const ctx = requireMcpContext(authInfo);
+        requirePermission(ctx, "service.update");
+        requireWriteEntitlement(ctx);
+        return jsonResult(await reorderServiceElements(ctx, args));
       } catch (error) {
         return errorResult(error);
       }
@@ -616,6 +800,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
               true,
             );
           }
+          await assertElementAssigneeMembers(ctx, elements);
           steps.push("validated");
 
           // Phase 1: service
@@ -793,7 +978,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
       description:
         "Soft-delete a service plan. Requires explicit user confirmation before calling.",
       inputSchema: z.object({
-        serviceId: z.string().uuid(),
+        serviceId: identifierSchema,
       }),
     },
     async ({ serviceId }) => {
@@ -814,7 +999,7 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Restore service",
       description: "Restore a soft-deleted service from trash.",
-      inputSchema: z.object({ serviceId: z.string().uuid() }),
+      inputSchema: z.object({ serviceId: identifierSchema }),
     },
     async ({ serviceId }) => {
       try {

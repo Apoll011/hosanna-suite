@@ -13,6 +13,7 @@ import { registerAvailabilityTools } from "../tools/availability.js";
 import { registerChordProTools } from "../tools/chordpro.js";
 import { registerDiscoveryTools } from "../tools/discovery.js";
 import { registerLibraryTools } from "../tools/library.js";
+import { registerNotificationTools } from "../tools/notifications.js";
 import { registerOrgTools } from "../tools/org.js";
 import { registerResponsibilityTools } from "../tools/responsibilities.js";
 import { registerServiceTools } from "../tools/services.js";
@@ -44,6 +45,7 @@ const libraryFactory = createLogosToolFactory([
 ]);
 const responsibilityFactory = captureMcpTools(registerResponsibilityTools, "suite");
 const availabilityFactory = captureMcpTools(registerAvailabilityTools, "suite");
+const notificationFactory = captureMcpTools(registerNotificationTools, "suite");
 const platformFactory = createLogosToolFactory([
   discoveryFactory,
   embeddedUiToolFactory,
@@ -111,7 +113,14 @@ function serviceToolGates(): McpToolGate[] {
     "services_plan_suggest",
   ]);
   const create = new Set(["services_create_draft", "services_publish"]);
-  const update = new Set(["services_propose_edit", "services_save", "services_restore"]);
+  const update = new Set([
+    "services_propose_edit",
+    "services_save",
+    "services_restore",
+    "services_element_assign",
+    "services_element_unassign",
+    "services_reorder_elements",
+  ]);
   const del = new Set(["services_delete"]);
   return toolNames(serviceFactory).map((name) => {
     if (read.has(name)) return { name, permission: "service.access" as const };
@@ -169,7 +178,13 @@ function libraryToolGates(): McpToolGate[] {
       return { name, permission: "collection.update", requiresEntitlement: true };
     }
     if (name.startsWith("agenda_")) {
-      if (name === "agenda_list" || name === "agenda_get" || name === "agenda_assignment_suggest")
+      if (
+        name === "agenda_list" ||
+        name === "agenda_get" ||
+        name === "agenda_assignment_suggest" ||
+        name === "agenda_conflicts" ||
+        name === "agenda_history"
+      )
         return { name, permission: "agenda.access" };
       if (name === "agenda_create")
         return { name, permission: "agenda.create", requiresEntitlement: true };
@@ -189,6 +204,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "platform.discovery",
     title: "Discovery",
+    description: "Discover tools, permissions, workflow guidance, and supported capabilities.",
     permissions: [],
     tools: gates(toolNames(discoveryFactory)),
     resources: ["hosanna://ops/catalog"],
@@ -200,6 +216,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "platform.org",
     title: "Organization",
+    description: "Read organization context, members, teams, and account identity.",
     permissions: [],
     tools: gates(toolNames(orgFactory)),
     app: "platform",
@@ -208,6 +225,8 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "platform.chordpro",
     title: "ChordPro",
+    description:
+      "Validate, inspect, format, transpose, convert, and understand ChordPro documents.",
     permissions: [],
     tools: gates(toolNames(chordProFactory)),
     app: "platform",
@@ -221,6 +240,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "music.song",
     title: "Songs",
+    description: "Search, review, draft, edit, transpose, validate, and manage the song library.",
     logosKind: "song",
     permissions: permissionsForDomain("music.song"),
     tools: songToolGates(),
@@ -248,6 +268,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "music.service",
     title: "Services",
+    description: "Plan, validate, publish, and manage worship services and their elements.",
     logosKind: "service",
     permissions: permissionsForDomain("music.service"),
     tools: serviceToolGates(),
@@ -271,6 +292,7 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "library",
     title: "Library",
+    description: "Organize folders, collections, agendas, and reusable worship resources.",
     permissions: [
       ...permissionsForDomain("library.folder"),
       ...permissionsForDomain("library.collection"),
@@ -284,6 +306,8 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "planning.responsibility",
     title: "Responsibilities",
+    description:
+      "Configure ministry roles, eligibility pools, assignment strategies, and event assignments.",
     permissions: permissionsForDomain("planning.responsibility"),
     tools: responsibilityToolGates(),
     app: "planning",
@@ -294,11 +318,28 @@ export const DOMAIN_PACKS: readonly DomainPack[] = [
   {
     id: "planning.availability",
     title: "Availability",
+    description: "Manage availability, recurring schedules, and member blockouts.",
     permissions: permissionsForDomain("planning.availability"),
     tools: availabilityToolGates(),
     app: "planning",
     toolFactory: availabilityFactory,
     resources: ["hosanna://domain/availability"],
+    skills: ["hosanna://skills/responsibilities-availability"],
+  },
+  {
+    id: "planning.notifications",
+    title: "Notifications",
+    description:
+      "Send, track, and retry assignment, change, removal, and reminder notifications for assigned members.",
+    permissions: ["notification.sent"],
+    tools: toolNames(notificationFactory).map((name) => ({
+      name,
+      permission: "notification.sent" as const,
+      requiresEntitlement: name === "notifications_send" || name === "notifications_retry",
+    })),
+    app: "planning",
+    toolFactory: notificationFactory,
+    resources: ["hosanna://domain/notifications"],
     skills: ["hosanna://skills/responsibilities-availability"],
   },
 ];

@@ -386,6 +386,7 @@ const baseEn: BaseSharedPt = {
       offlineTitle: "Offline Mode",
       offlineDesc: "Organization settings require an internet connection and are disabled.",
       features: {
+        pageDesc: "Explore early access features and get support.",
         earlyAccess: {
           title: "Early Access Features",
           subtitle: "Enable or disable beta features.",
@@ -430,6 +431,7 @@ const baseEn: BaseSharedPt = {
           readOnlyTicket:
             "This isn't your most recent conversation, so replies can't be sent from here.",
           startNewInstead: "Start a new message instead",
+          send: "Send",
           refresh: "Refresh",
         },
       },

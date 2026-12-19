@@ -308,7 +308,7 @@ export class BackupService {
         songs: songs.length,
         services: services.length,
       }),
-      href: "/organization",
+      href: "/account/organization/profile",
     });
 
     return {

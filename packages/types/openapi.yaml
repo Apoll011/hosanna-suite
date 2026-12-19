@@ -1002,6 +1002,10 @@ paths:
                         type: string
                         format: uuid
                         pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      variantId:
+                        description: "Song only: id of a named version ({start_of_version}) from the song's ChordPro. Omit for the default version."
+                        type: string
+                        minLength: 1
                       notes:
                         type: string
                       passage:
@@ -1009,6 +1013,36 @@ paths:
                       duration:
                         type: number
                         minimum: 0
+                      assignees:
+                        maxItems: 20
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              minLength: 1
+                            memberId:
+                              type: string
+                              minLength: 1
+                              maxLength: 128
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 120
+                            role:
+                              type: string
+                              minLength: 1
+                              maxLength: 120
+                            notified:
+                              type: boolean
+                            status:
+                              type: string
+                              enum:
+                                - pending
+                                - accepted
+                                - declined
+                          additionalProperties: false
                     required:
                       - id
                       - type
@@ -1925,8 +1959,8 @@ paths:
           required: false
           schema:
             type: string
-            format: uuid
-            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            minLength: 1
+            maxLength: 128
         - name: from
           in: query
           required: false
@@ -1963,8 +1997,8 @@ paths:
               properties:
                 memberId:
                   type: string
-                  format: uuid
-                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  minLength: 1
+                  maxLength: 128
                 startDate:
                   type: string
                   format: date
@@ -2034,8 +2068,8 @@ paths:
           required: false
           schema:
             type: string
-            format: uuid
-            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            minLength: 1
+            maxLength: 128
     put:
       summary: Update availability settings
       responses:
@@ -2058,8 +2092,8 @@ paths:
               properties:
                 memberId:
                   type: string
-                  format: uuid
-                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  minLength: 1
+                  maxLength: 128
                 conflictBehavior:
                   type: string
                   enum:
@@ -3824,6 +3858,11 @@ components:
           type:
             - string
             - "null"
+        variantId:
+          description: Named song version id when type is song; omit for default version
+          type:
+            - string
+            - "null"
         notes:
           description: Worship leader / musician notes
           type:
@@ -3897,6 +3936,11 @@ components:
                 maximum: 9007199254740991
               songId:
                 description: Associated song UUID when type is song
+                type:
+                  - string
+                  - "null"
+              variantId:
+                description: Named song version id when type is song; omit for default version
                 type:
                   - string
                   - "null"

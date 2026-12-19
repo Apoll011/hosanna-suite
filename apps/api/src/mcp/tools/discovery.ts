@@ -26,6 +26,7 @@ import {
   permissionsReportForUser,
   summarizeDomainsForUser,
   toolGroupsFromPacks,
+  hosannaBrandSnapshot,
 } from "../domains/discovery.js";
 import { allPackToolNames } from "../domains/registry.js";
 
@@ -60,6 +61,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           library: packGroups.library ?? [],
           responsibilities: packGroups["planning.responsibility"] ?? [],
           availability: packGroups["planning.availability"] ?? [],
+          notifications: packGroups["planning.notifications"] ?? [],
         };
         const ctx = getMcpContext(authInfo);
         const user = ctx?.user ?? null;
@@ -69,6 +71,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           0,
         );
         return jsonResult({
+          brand: hosannaBrandSnapshot(),
           server: {
             name: "hosanna",
             version: HOSANNA_MCP_VERSION,
@@ -82,6 +85,17 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
             note: "This MCP server exposes CORE tools only. Studio-only tools are unavailable here. Domains are registered via MCP Domain Packs.",
           },
           domains,
+          domainCatalog: domains.map(({ id, title, description, app, tools: domainTools, resources, prompts, skills }) => ({
+            id,
+            title,
+            description,
+            app: app ?? null,
+            toolCount: domainTools.length,
+            allowedToolCount: domainTools.filter((tool) => tool.allowed).length,
+            resources,
+            prompts,
+            skills,
+          })),
           tools: {
             ...toolGroups,
             services: [
@@ -103,6 +117,7 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
           chordproFeatures: chordpro.features,
           studioUi: STUDIO_UI_CATALOG,
           notes: [
+            "Use domainCatalog for a concise overview, then inspect domains[].tools for per-tool permissions.",
             "Prefer domains[].tools where allowed=true for the current role; denied tools will fail requirePermission.",
             "Server instructions tell you to READ skill resources — they are not auto-injected into context.",
             "Start with prompt hosanna_system (or read hosanna://skills/hosanna-safe-data + job skills).",
@@ -113,6 +128,10 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
             "Agenda assignees need only name; memberId is optional for existing org members. Do not refuse name-only people.",
             "Responsibilities use definitionId (from responsibilities_list), assignmentRules, and strategies; use agenda_auto_assign with dryRun=true before applying.",
             "Availability blockouts accept memberId only when managing another member; omit it for your own dates.",
+            "Agenda event ids from agenda_list (often evt-<uuid>) are accepted verbatim by every agenda tool; memberIds come from members_list/me and are validated against the active org. Duplicate display names must be resolved by memberId, never by name or account merge.",
+            "Availability statuses are unavailable, available, or unknown. Unknown (no availability data) is never treated as available.",
+            "Assignment save and notification delivery are separate results. Notification status must be confirmed (sent/partial/failed) before telling a user someone was notified; use notifications_status / notifications_retry with idempotency keys.",
+            "Element-level assignees are optional on any service element; assign with services_element_assign using services_get updatedAt and no responsibility definition is required. Never publish until explicitly asked.",
             "All tool names use snake_case (underscores), never dots.",
           ],
         });
@@ -307,11 +326,16 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
               {
                 types: serviceElementTypeSchema.options,
                 fields: {
-                  song: ["id", "type", "title", "songId", "duration", "notes"],
-                  scripture: ["id", "type", "title", "passage", "content", "duration", "notes"],
-                  other: ["id", "type", "title", "content", "duration", "notes"],
+                  song: ["id", "type", "title", "songId", "variantId", "duration", "notes", "assignees"],
+                  scripture: ["id", "type", "title", "passage", "content", "duration", "notes", "assignees"],
+                  other: ["id", "type", "title", "content", "duration", "notes", "assignees"],
                 },
+                variantId:
+                  "Song only: id from songs_get variants[].id; omit for default. Unknown ids validate as warnings.",
                 durationUnit: "seconds",
+                assignees:
+                  "Optional element-level assignees: [{ memberId? | name?, role?, status?, notified? }]. Use services_element_assign / services_element_unassign with service updatedAt; no responsibility definition is required.",
+                positions: "Optional 0-based order; use services_reorder_elements to reorder all elements with optimistic locking.",
               },
               null,
               2,

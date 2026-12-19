@@ -3,14 +3,33 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
+import { FEATURE_FLAGS, useFeatureFlagEnabled } from "@hosanna/analytics";
 import { parseChordPro } from "@hosanna/chordpro";
-import { Button, DurationField, Input, SpringDropdown, useScriptureLookup } from "@hosanna/ui";
-import type { ServiceElement } from "@hosanna/workspace-data/types";
+import {
+  Badge,
+  Button,
+  DurationField,
+  getAvatarGradient,
+  getInitials,
+  Input,
+  SpringDropdown,
+  useScriptureLookup,
+} from "@hosanna/ui";
+import type {
+  Assignee,
+  ResponsibilityStatus,
+  ServiceElement,
+  ServiceElementAssignee,
+} from "@hosanna/workspace-data/types";
 import { useSong } from "@hosanna/workspace-data/react";
 import {
+  AlertTriangle,
   BookOpen,
   Check,
+  CheckCircle2,
+  Clock,
   FileText,
   Loader2,
   Megaphone,
@@ -19,9 +38,18 @@ import {
   Pencil,
   Search,
   X,
+  XCircle,
 } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatClockDuration, parseDurationInput } from "../../utils/servicePlannerModel";
+import {
+  MAX_SERVICE_ELEMENT_ASSIGNEES,
+  mergeServiceElementAssignees,
+  serviceElementAssigneeKey,
+  serviceElementAssigneesSignature,
+  toAssigneeValues,
+} from "../../utils/serviceElementAssignees";
+import { AssigneeTagInput } from "../agenda/AssigneeTagInput";
 import { ServiceItemPreview } from "./ServiceItemPreview";
 import { createInspectorSaveQueue, validateServiceItemTitle } from "./serviceItemSaveQueue";
 
@@ -60,6 +88,18 @@ function typeLabel(type: string, t: TranslateFn): string {
 const DURATION_PRESETS = [120, 180, 300, 600];
 const AUTOSAVE_DELAY = 600;
 
+const ASSIGNEE_STATUS_BADGE: Record<ResponsibilityStatus, "success" | "danger" | "warning"> = {
+  accepted: "success",
+  declined: "danger",
+  pending: "warning",
+};
+
+const ASSIGNEE_STATUS_ICON: Record<ResponsibilityStatus, React.ElementType> = {
+  accepted: CheckCircle2,
+  declined: XCircle,
+  pending: Clock,
+};
+
 interface ItemDraft {
   title: string;
   duration: string;
@@ -93,6 +133,8 @@ export interface ServiceItemInspectorProps {
   index: number | null;
   canEdit: boolean;
   songMeta?: { artist?: string; key?: string; tempo?: string };
+  manualSuggestions?: Assignee[];
+  unavailableMemberIds?: string[];
   sessionToken: number;
   startInEdit: boolean;
   closeOnDone?: boolean;
@@ -105,6 +147,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   index,
   canEdit,
   songMeta,
+  manualSuggestions,
+  unavailableMemberIds,
   sessionToken,
   startInEdit,
   closeOnDone = false,
@@ -112,7 +156,15 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   onSave,
 }) => {
   const { t } = useI18n();
+  const { organization } = useAuth();
+  const itemAssigneesEnabled = useFeatureFlagEnabled(FEATURE_FLAGS.serviceItemAssignee);
   const [draft, setDraft] = useState<ItemDraft>(() => buildDraft(element));
+  const [assigneeDraft, setAssigneeDraft] = useState<ServiceElementAssignee[]>(
+    () => element?.assignees ?? [],
+  );
+  const [trackedAssigneeKey, setTrackedAssigneeKey] = useState(() =>
+    serviceElementAssigneesSignature(element?.assignees),
+  );
   const [trackedId, setTrackedId] = useState(element?.id ?? null);
   const [trackedToken, setTrackedToken] = useState(sessionToken);
   const [editing, setEditing] = useState(startInEdit);
@@ -126,6 +178,14 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const songVersions = useMemo(
     () => parseChordPro(song?.content ?? "").variants ?? [],
     [song?.content],
+  );
+  const memberById = useMemo(
+    () => new Map((organization?.members ?? []).map((member) => [member.id, member])),
+    [organization?.members],
+  );
+  const unavailableMemberIdSet = useMemo(
+    () => new Set(unavailableMemberIds ?? []),
+    [unavailableMemberIds],
   );
 
   const scripture = useScriptureLookup();
@@ -182,15 +242,24 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     resetScripture();
   }, [element, resetScripture]);
 
+  const propAssigneeKey = serviceElementAssigneesSignature(element?.assignees);
+  const draftAssigneeKey = serviceElementAssigneesSignature(assigneeDraft);
   if ((element?.id ?? null) !== trackedId || sessionToken !== trackedToken) {
     setTrackedId(element?.id ?? null);
     setTrackedToken(sessionToken);
     setDraft(buildDraft(element));
+    setAssigneeDraft(element?.assignees ?? []);
+    setTrackedAssigneeKey(propAssigneeKey);
     setSelectedVariantId(element?.variantId ?? "default");
     setEditing(startInEdit);
     setSaveError(false);
     setTitleError(null);
     setIsSaving(false);
+  } else if (propAssigneeKey === draftAssigneeKey) {
+    if (trackedAssigneeKey !== propAssigneeKey) setTrackedAssigneeKey(propAssigneeKey);
+  } else if (propAssigneeKey !== trackedAssigneeKey && !saveQueue.hasPending()) {
+    setAssigneeDraft(element?.assignees ?? []);
+    setTrackedAssigneeKey(propAssigneeKey);
   }
 
   const translationOptions = useMemo(
@@ -221,6 +290,31 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const isSong = element.type === "song";
   const isScripture = element.type === "scripture";
   const durationSeconds = Math.max(0, Number(element.duration || 0));
+  const assigneeValues = toAssigneeValues(assigneeDraft);
+  const assigneeDetails = assigneeDraft.flatMap((assignee, entryIndex) => {
+    const member = assignee.memberId ? memberById.get(assignee.memberId) : undefined;
+    const name = member?.user.name || assignee.name?.trim() || assignee.memberId || "";
+    if (!name) return [];
+    return [
+      {
+        key: `${serviceElementAssigneeKey(assignee)}:${entryIndex}`,
+        name,
+        avatarUrl: member?.user.image ?? undefined,
+        isMember: Boolean(assignee.memberId),
+        unavailable: Boolean(assignee.memberId && unavailableMemberIdSet.has(assignee.memberId)),
+        role: assignee.role,
+        status: assignee.status ?? "pending",
+      },
+    ];
+  });
+  const unavailableSelectedNames = Array.from(
+    new Set(
+      assigneeDraft.flatMap((assignee) => {
+        if (!assignee.memberId || !unavailableMemberIdSet.has(assignee.memberId)) return [];
+        return [memberById.get(assignee.memberId)?.user.name || assignee.name || assignee.memberId];
+      }),
+    ),
+  );
 
   const updateTitle = (value: string) => {
     setDraft((current) => ({ ...current, title: value }));
@@ -248,6 +342,17 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const updateNotes = (value: string) => {
     setDraft((current) => ({ ...current, notes: value }));
     queue(element.id, { notes: value });
+  };
+
+  const handleAssigneesChange = (values: Assignee[]) => {
+    if (!canEdit) return;
+    const memberNameById = new Map(
+      (organization?.members ?? []).map((member) => [member.id, member.user.name]),
+    );
+    const next = mergeServiceElementAssignees(assigneeDraft, values, { memberNameById });
+    setAssigneeDraft(next);
+    queue(element.id, { assignees: next });
+    void saveQueue.flush();
   };
 
   const handleSearch = async () => {
@@ -575,6 +680,41 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               />
             </section>
 
+            {itemAssigneesEnabled && (
+              <section>
+                <SectionTitle>{t("serviceDetail.itemAssignees")}</SectionTitle>
+                <p className="mb-2 text-caption">{t("serviceDetail.itemAssigneesHint")}</p>
+                <AssigneeTagInput
+                  assignees={assigneeValues}
+                  onChange={handleAssigneesChange}
+                  manualSuggestions={manualSuggestions}
+                  unavailableMemberIds={unavailableMemberIds}
+                  disabled={!canEdit}
+                  externalBadgeLabel={t("agenda.externalAssignee")}
+                  inputAriaLabel={t("serviceDetail.itemAssignees")}
+                  maxAssignees={MAX_SERVICE_ELEMENT_ASSIGNEES}
+                />
+                {unavailableSelectedNames.length > 0 && (
+                  <p
+                    role="status"
+                    className="mt-2 flex items-start gap-1.5 rounded-md border border-m3-danger/25 bg-m3-danger/[0.06] px-2.5 py-2 text-caption text-m3-danger"
+                  >
+                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {t("agenda.unavailableWarning", {
+                        names: unavailableSelectedNames.join(", "),
+                      })}
+                    </span>
+                  </p>
+                )}
+                {assigneeValues.length >= MAX_SERVICE_ELEMENT_ASSIGNEES && (
+                  <p role="status" className="mt-2 text-caption text-m3-secondary">
+                    {t("serviceDetail.itemAssigneesLimitReached")}
+                  </p>
+                )}
+              </section>
+            )}
+
             {saveError && (
               <p role="alert" className="text-xs font-semibold text-m3-danger">
                 {t("serviceDetail.itemSaveError")}
@@ -627,6 +767,72 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                 </div>
               )}
             </dl>
+
+            {itemAssigneesEnabled && (
+              <section>
+                <SectionTitle>{t("serviceDetail.itemAssignees")}</SectionTitle>
+                {assigneeDetails.length === 0 ? (
+                  <p className="text-xs italic text-m3-secondary">
+                    {t("serviceDetail.noItemAssignees")}
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-m3-border/60">
+                    {assigneeDetails.map((assignee) => {
+                      const StatusIcon = ASSIGNEE_STATUS_ICON[assignee.status];
+                      return (
+                        <li
+                          key={assignee.key}
+                          className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                        >
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              aria-hidden="true"
+                              className={`flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-tr text-[10px] font-extrabold text-white ${getAvatarGradient(assignee.name)}`}
+                            >
+                              {assignee.avatarUrl ? (
+                                <img
+                                  src={assignee.avatarUrl}
+                                  alt=""
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                getInitials(assignee.name)
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold text-m3-text">
+                                {assignee.name}
+                              </p>
+                              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-caption">
+                                <span>
+                                  {assignee.isMember
+                                    ? t("agenda.memberBadge")
+                                    : t("agenda.externalAssignee")}
+                                </span>
+                                {assignee.role && <span>· {assignee.role}</span>}
+                                {assignee.unavailable && (
+                                  <span className="rounded-(--radius-pill) border border-m3-danger/30 bg-m3-danger/10 px-1.5 py-0.5 text-label text-m3-danger">
+                                    {t("agenda.unavailableBadge")}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                          <Badge
+                            variant={ASSIGNEE_STATUS_BADGE[assignee.status]}
+                            size="sm"
+                            className="shrink-0 gap-1"
+                          >
+                            <StatusIcon className="h-3 w-3" aria-hidden="true" />
+                            {t(`agenda.status.${assignee.status}`)}
+                          </Badge>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
 
             <div>
               <SectionTitle>{t("serviceDetailPage.elementNotes")}</SectionTitle>

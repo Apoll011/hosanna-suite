@@ -1589,6 +1589,8 @@ export interface components {
       position?: number;
       /** @description Associated song UUID when type is song */
       songId?: string | null;
+      /** @description Named song version id when type is song; omit for default version */
+      variantId?: string | null;
       /** @description Worship leader / musician notes */
       notes?: string | null;
       /** @description Scripture reference passage */
@@ -1631,6 +1633,8 @@ export interface components {
         position?: number;
         /** @description Associated song UUID when type is song */
         songId?: string | null;
+        /** @description Named song version id when type is song; omit for default version */
+        variantId?: string | null;
         /** @description Worship leader / musician notes */
         notes?: string | null;
         /** @description Scripture reference passage */
@@ -3240,9 +3244,20 @@ export interface operations {
             position?: number;
             /** Format: uuid */
             songId?: string;
+            /** @description Song only: id of a named version ({start_of_version}) from the song's ChordPro. Omit for the default version. */
+            variantId?: string;
             notes?: string;
             passage?: string;
             duration?: number;
+            assignees?: {
+              id?: string;
+              memberId?: string;
+              name?: string;
+              role?: string;
+              notified?: boolean;
+              /** @enum {string} */
+              status?: "pending" | "accepted" | "declined";
+            }[];
           }[];
         };
       };
@@ -3928,7 +3943,6 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          /** Format: uuid */
           memberId?: string;
           /** Format: date */
           startDate: string;
@@ -3995,7 +4009,6 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          /** Format: uuid */
           memberId?: string;
           /** @enum {string} */
           conflictBehavior?: "warn" | "block";

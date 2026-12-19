@@ -185,6 +185,39 @@ describe("MCP service plan validation", () => {
     assert.ok(shortSongs.warnings.some((warning) => warning.includes("stored as minutes")));
   });
 
+  it("accepts known song versions and warns on unknown ones", async () => {
+    const content =
+      "{title: Test}\n{start_of_version: Acoustic}\n{key: C}\n[C]Hi\n{end_of_version}";
+    const songService = {
+      getById: async (id: string) => ({ id, content }),
+    } as never;
+    const element = {
+      id: "song",
+      type: "song" as const,
+      title: "Test",
+      songId: "00000000-0000-4000-8000-000000000001",
+      variantId: "acoustic",
+    };
+
+    const known = await validateServicePlan([element], songService);
+    assert.equal(known.ok, true);
+    assert.deepEqual(
+      known.warnings.filter((warning) => warning.includes("version")),
+      [],
+    );
+
+    const unknown = await validateServicePlan(
+      [{ ...element, variantId: "brass-band" }],
+      songService,
+    );
+    assert.equal(unknown.ok, true);
+    assert.ok(
+      unknown.warnings.some(
+        (warning) => warning.includes("not found") && warning.includes("acoustic"),
+      ),
+    );
+  });
+
   it("accepts an empty service and a fully resolvable plan", async () => {
     assert.deepEqual(await validateServicePlan(null, { getById: async () => null } as never), {
       ok: true,

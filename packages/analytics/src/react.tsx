@@ -75,6 +75,10 @@ export function useFeatureFlag(flagKey: string): boolean | string | undefined {
   return flagValue;
 }
 
+export function useFeatureFlagEnabled(flagKey: string): boolean {
+  return useFeatureFlag(flagKey) === true;
+}
+
 export function useEarlyAccessFeatures(
   stages: EarlyAccessFeatureStage[] = ["concept", "alpha", "beta"],
 ) {

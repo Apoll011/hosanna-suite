@@ -40,6 +40,7 @@ import {
   todayYmdLocal,
   useMusicHomeUrl,
   useOrganizationData,
+  usePlanningHomeUrl,
   WidgetActionControl,
   WidgetDataError,
   WidgetEmptyState,
@@ -933,7 +934,7 @@ export function ServiceTrendsWidget({ instance }: WidgetRendererProps) {
 
 export function UpcomingPlanChartWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const musicUrl = useMusicHomeUrl();
+  const planningUrl = usePlanningHomeUrl();
   const density = getWidgetDensity(instance);
   const { loading, error, reload, summary } = useSetlistStats();
   const upcomingTotal = summary.upcoming.reduce((sum, week) => sum + week.services, 0);
@@ -955,9 +956,9 @@ export function UpcomingPlanChartWidget({ instance }: WidgetRendererProps) {
       <WidgetHeader
         title={t("home.widgets.upcomingPlanChart.title")}
         action={
-          musicUrl ? (
+          planningUrl ? (
             <WidgetHeaderLink
-              href={`${musicUrl}/services`}
+              href={`${planningUrl}/services`}
               label={t("home.widgets.upcomingPlanChart.open")}
             />
           ) : null
@@ -1334,7 +1335,7 @@ export function RecentSongsWidget({ instance }: WidgetRendererProps) {
 
 export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const musicUrl = useMusicHomeUrl();
+  const planningUrl = usePlanningHomeUrl();
   const { value, loading, error, reload } = useOrganizationData<ServiceRow[]>(
     "services",
     "/services?metadataOnly=true",
@@ -1356,9 +1357,9 @@ export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
       <WidgetHeader
         title={t("home.widgets.upcomingServices.title")}
         action={
-          musicUrl ? (
+          planningUrl ? (
             <WidgetHeaderLink
-              href={`${musicUrl}/calendar`}
+              href={`${planningUrl}/calendar`}
               label={t("home.widgets.upcomingServices.open")}
             />
           ) : null
@@ -1379,11 +1380,11 @@ export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
           title={t("home.widgets.upcomingServices.empty")}
           description={t("home.widgets.upcomingServices.emptyHint")}
           action={
-            musicUrl ? (
+            planningUrl ? (
               <WidgetActionControl
                 action={{
                   label: t("home.widgets.upcomingServices.open"),
-                  href: `${musicUrl}/calendar`,
+                  href: `${planningUrl}/calendar`,
                 }}
                 variant="outline"
                 size="sm"
@@ -1423,9 +1424,9 @@ export function UpcomingServicesWidget({ instance }: WidgetRendererProps) {
             );
             return (
               <li key={service.id}>
-                {musicUrl ? (
+                {planningUrl ? (
                   <a
-                    href={`${musicUrl}/services/${service.id}`}
+                    href={`${planningUrl}/services/${service.id}`}
                     className="block rounded px-1 transition-colors hover:bg-m3-hover/50"
                   >
                     {row}
@@ -1678,7 +1679,7 @@ const AGENDA_COLOR_CLASSES: Record<string, string> = {
 
 export function AgendaWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const musicUrl = useMusicHomeUrl();
+  const planningUrl = usePlanningHomeUrl();
   const density = getWidgetDensity(instance);
   const { value, loading, error, reload } = useOrganizationData<ReplAgendaEvent[]>(
     "agenda-events",
@@ -1704,8 +1705,11 @@ export function AgendaWidget({ instance }: WidgetRendererProps) {
       <WidgetHeader
         title={t("home.widgets.agenda.title")}
         action={
-          musicUrl ? (
-            <WidgetHeaderLink href={`${musicUrl}/agenda`} label={t("home.widgets.agenda.open")} />
+          planningUrl ? (
+            <WidgetHeaderLink
+              href={`${planningUrl}/events`}
+              label={t("home.widgets.agenda.open")}
+            />
           ) : null
         }
       />
@@ -1724,9 +1728,9 @@ export function AgendaWidget({ instance }: WidgetRendererProps) {
           title={t("home.widgets.agenda.empty")}
           description={t("home.widgets.agenda.emptyHint")}
           action={
-            musicUrl ? (
+            planningUrl ? (
               <WidgetActionControl
-                action={{ label: t("home.widgets.agenda.open"), href: `${musicUrl}/agenda` }}
+                action={{ label: t("home.widgets.agenda.open"), href: `${planningUrl}/events` }}
                 variant="outline"
                 size="sm"
               />
@@ -1782,8 +1786,8 @@ export function AgendaWidget({ instance }: WidgetRendererProps) {
             );
             return (
               <li key={ev.id}>
-                {musicUrl ? (
-                  <a href={`${musicUrl}/agenda`} className="block">
+                {planningUrl ? (
+                  <a href={`${planningUrl}/events`} className="block">
                     {card}
                   </a>
                 ) : (
@@ -1819,7 +1823,7 @@ function buildAgendaMonthGrid(visibleMonth: Date): (Date | null)[] {
 
 export function AgendaCalendarWidget({ instance }: WidgetRendererProps) {
   const { t, locale } = useI18n();
-  const musicUrl = useMusicHomeUrl();
+  const planningUrl = usePlanningHomeUrl();
   const { value, loading, error, reload } = useOrganizationData<ReplAgendaEvent[]>(
     "agenda-events",
     "/agenda-events",
@@ -1960,9 +1964,9 @@ export function AgendaCalendarWidget({ instance }: WidgetRendererProps) {
                 <span className="text-caption font-semibold">
                   {formatServiceDate(selectedDate, locale)}
                 </span>
-                {musicUrl ? (
+                {planningUrl ? (
                   <WidgetHeaderLink
-                    href={`${musicUrl}/agenda`}
+                    href={`${planningUrl}/calendar`}
                     label={t("home.widgets.agenda.open")}
                   />
                 ) : null}

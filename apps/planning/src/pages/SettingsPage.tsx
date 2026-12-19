@@ -16,13 +16,12 @@ import {
 } from "@/src/utils/settingsAccess";
 import {
   SettingsAboutTab,
-  SettingsFeaturesTab,
   Tabs,
   useCan,
   useOnline,
   type SettingsAboutDependency,
 } from "@hosanna/ui";
-import { AppWindow, CalendarDays, Church, CloudOff, Info, Users, Zap } from "lucide-react";
+import { AppWindow, CalendarDays, Church, CloudOff, Info, Users } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 const PLANNING_DEPENDENCIES: SettingsAboutDependency[] = [
@@ -42,8 +41,9 @@ export function SettingsPage() {
   const isOnline = useOnline();
   const { granted: canManage } = useCan("settings.manage");
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
 
-  const activeTab = resolvePlanningSettingsTab(searchParams.get("tab"), {
+  const activeTab = resolvePlanningSettingsTab(requestedTab, {
     canManage,
     online: isOnline,
   });
@@ -76,11 +76,6 @@ export function SettingsPage() {
       id: "responsibilities" as const,
       label: t("settings.tabs.responsibilities"),
       icon: <Users className="w-4 h-4" />,
-    },
-    {
-      id: "features" as const,
-      label: t("settings.tabs.features"),
-      icon: <Zap className="w-4 h-4" />,
     },
     {
       id: "about" as const,
@@ -135,11 +130,6 @@ export function SettingsPage() {
           <ServiceBehaviorTab active={activeTab === "services"} />
           <EventTypesTab active={activeTab === "eventTypes"} />
           <ResponsibilitiesTab active={activeTab === "responsibilities"} />
-          <SettingsFeaturesTab
-            active={activeTab === "features"}
-            posthog={null}
-            language={language}
-          />
           <SettingsAboutTab
             active={activeTab === "about"}
             appName="Hosanna Planning"

@@ -15,7 +15,7 @@ export function parseCapoValue(raw: string | number | undefined): number {
 export function parseKeyShiftValue(raw: string | number | undefined): number {
   if (raw === undefined || raw === null || raw === "") return 0;
   const s = String(raw).trim();
-  if (!/^-?[0-9]+$/.test(s)) return 0;
+  if (!/^[+-]?[0-9]+$/.test(s)) return 0;
   return parseInt(s, 10);
 }
 

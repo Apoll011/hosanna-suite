@@ -95,9 +95,7 @@ describe("org-cache", () => {
   });
 
   it("drops malformed viewer snapshots and clears a viewer on org switch", async () => {
-    const { readCachedActiveOrg, writeCachedActiveOrg } = await import(
-      "../lib/organization/cache"
-    );
+    const { readCachedActiveOrg, writeCachedActiveOrg } = await import("../lib/organization/cache");
     localStorage.setItem(
       "hosanna.auth.cached_active_org",
       JSON.stringify({ id: "o1", name: "Grace", slug: "grace", viewer: { userId: "u1" } }),

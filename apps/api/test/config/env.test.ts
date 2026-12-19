@@ -70,19 +70,35 @@ describe("env config", () => {
     assert.equal(invalid.env.authUrl, "not a url");
   });
 
-  it("falls back to PUBLIC_APP_URL when AUTH_URL is absent", async () => {
+  it("uses the explicitly configured auth origin in Vercel deployments", async () => {
     const module = await import(
       setEnv({
-        AUTH_URL: undefined,
+        AUTH_URL: "https://auth.hosanna.live",
         PUBLIC_APP_URL: "https://suite.hosanna.live",
         DATABASE_URL: "postgresql://db",
         BETTER_AUTH_SECRET: "secret",
         VERCEL: "1",
       })
     );
-    assert.equal(module.env.authUrl, "https://suite.hosanna.live");
+    assert.equal(module.env.authUrl, "https://auth.hosanna.live");
+    assert.equal(module.env.authIssuer, "https://auth.hosanna.live");
     assert.equal(module.env.isVercel, true);
     assert.equal(module.env.dbPoolMax, 5);
+  });
+
+  it("requires AUTH_URL instead of treating the API origin as the auth origin", async () => {
+    await assert.rejects(
+      () =>
+        import(
+          setEnv({
+            AUTH_URL: undefined,
+            PUBLIC_APP_URL: "https://api.hosanna.live",
+            DATABASE_URL: "postgresql://db",
+            BETTER_AUTH_SECRET: "secret",
+          })
+        ),
+      /Missing required environment variable: AUTH_URL/,
+    );
   });
 
   it("uses the long-running pool default outside Vercel", async () => {
@@ -113,7 +129,7 @@ describe("env config", () => {
             BETTER_AUTH_SECRET: "secret",
           })
         ),
-      /AUTH_URL \(or PUBLIC_APP_URL\)/,
+      /AUTH_URL/,
     );
   });
 

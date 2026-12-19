@@ -10,6 +10,7 @@ import type {
   TEventColor,
 } from "@hosanna/workspace-data/types";
 import { toDateKey } from "./serviceListModel";
+import { serviceElementAssigneesMatch } from "./serviceElementAssignees";
 
 export type PlannerTab = "service" | "responsibilities" | "event";
 
@@ -280,7 +281,8 @@ export function elementsMatch(
       element.passage === other.passage &&
       element.notes === other.notes &&
       element.songId === other.songId &&
-      Number(element.duration || 0) === Number(other.duration || 0)
+      Number(element.duration || 0) === Number(other.duration || 0) &&
+      serviceElementAssigneesMatch(element.assignees, other.assignees)
     );
   });
 }

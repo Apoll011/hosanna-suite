@@ -4,7 +4,6 @@ Planning is the operations workspace for churches: calendar, events, services, a
 
 - Landing page: `/:org/home`
 - Main routes: `/:org/calendar`, `/:org/events`, `/:org/services`, `/:org/services/:id`, `/:org/availability`, `/:org/analytics`, `/:org/trash`, `/:org/settings`
-- Legacy `/:org/agenda` redirects to Events
 - Demo: `/demo`, which seeds the shared deterministic demo workspace and lands on Planning
 
 Planning shares the workspace schema, organization scope, API client, and replication protocol with Studio, but owns its routes, page components, locale overlays, and dashboard composition. Browser origin isolation gives each app its own IndexedDB database and replication checkpoints.

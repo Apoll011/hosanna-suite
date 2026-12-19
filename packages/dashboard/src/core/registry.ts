@@ -38,7 +38,12 @@ export function createWidgetRegistry(...groups: readonly WidgetDefinition[][]): 
     if (byId.has(definition.id)) throw new Error("Duplicate widget id: " + definition.id);
     byId.set(definition.id, definition);
   }
-  return { definitions, get: (id) => byId.get(id), list: () => definitions, isRetired: () => false };
+  return {
+    definitions,
+    get: (id) => byId.get(id),
+    list: () => definitions,
+    isRetired: () => false,
+  };
 }
 export function withRetiredWidgets(
   registry: WidgetRegistry,

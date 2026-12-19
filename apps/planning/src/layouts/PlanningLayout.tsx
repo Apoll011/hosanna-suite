@@ -139,6 +139,7 @@ export function PlanningLayout() {
   useEffect(() => {
     if (!needRefresh) return;
     showToast({
+      id: "pwa-update",
       type: "info",
       title: t("layout.newVersionTitle"),
       description: t("layout.newVersionDesc"),
@@ -193,10 +194,10 @@ export function PlanningLayout() {
               id: "events",
               label: t("planningApp.events"),
               icon: <CalendarRange className="h-4 w-4" />,
-              active: activePage === "events" || activePage === "agenda",
+              active: activePage === "events",
               badge: (
                 <NavCountBadge
-                  active={activePage === "events" || activePage === "agenda"}
+                  active={activePage === "events"}
                   value={counts?.events ?? null}
                   isLoading={isCountsLoading}
                 />
@@ -276,7 +277,7 @@ export function PlanningLayout() {
         label: event?.title ?? (isEventLoading ? t("common.loading") : t("routes.notFound.title")),
       };
     }
-    const pageName = activePage === "agenda" ? "events" : activePage;
+    const pageName = activePage;
     const pagePath: PlanningPagePath =
       pageName === "events" ||
       pageName === "home" ||

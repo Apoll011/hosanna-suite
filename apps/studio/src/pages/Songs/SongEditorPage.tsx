@@ -689,20 +689,22 @@ export const SongEditorPage: React.FC = () => {
           </div>
         </div>
       </div>
-      {showScoreDrawer && (
-        <div className="fixed inset-0 z-90 flex justify-end">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/30"
-            aria-label={t("songEditor.scoreClose")}
-            onClick={() => setShowScoreDrawer(false)}
-          />
-          <aside
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="song-score-title"
-            className="relative flex h-full w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-lg animate-in slide-in-from-right duration-200 motion-reduce:animate-none"
-          >
+      <div
+        inert={!showScoreDrawer}
+        className={`fixed inset-0 z-90 flex justify-end transition-all duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "" : "pointer-events-none"}`}
+      >
+        <button
+          type="button"
+          className={`absolute inset-0 bg-black/30 transition-opacity duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "opacity-100" : "opacity-0"}`}
+          aria-label={t("songEditor.scoreClose")}
+          onClick={() => setShowScoreDrawer(false)}
+        />
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="song-score-title"
+          className={`relative flex h-full w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-lg transition-all duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}`}
+        >
             <header className="flex shrink-0 items-center justify-between gap-4 border-b border-m3-border px-5 py-4">
               <div>
                 <h2 id="song-score-title" className="text-title">
@@ -813,8 +815,7 @@ export const SongEditorPage: React.FC = () => {
               </ul>
             </div>
           </aside>
-        </div>
-      )}
+      </div>
       <Modal
         isOpen={songConflict?.server.id === song.id}
         onClose={() => {}}

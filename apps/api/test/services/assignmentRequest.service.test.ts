@@ -8,7 +8,6 @@ import {
   initializeAssignmentResponses,
   initializeAssignees,
   mergeAssigneeResponseState,
-  notifyPendingAssignees,
 } from "../../src/services/assignmentRequest.service.js";
 
 type Row = Record<string, unknown>;
@@ -269,61 +268,6 @@ describe("assignment response merging", () => {
     assert.equal(merged[1].responseStatus, undefined);
     assert.equal(merged[1].notified, false);
     assert.equal(merged[2].type, "external");
-  });
-});
-
-describe("assignment request notifications", () => {
-  it("notifies only pending members, optionally limited to new assignees", async () => {
-    let requestedIds: string[] = [];
-    patchMemberFindMany(async ({ where }) => {
-      requestedIds = (where.id as { in: string[] }).in;
-      return [{ userId: "u-3" }];
-    });
-    const sent: Array<{ userId: string; description?: string }> = [];
-
-    await notifyPendingAssignees({
-      organizationId: "org-1",
-      assignees: [
-        { type: "member", memberId: "m-1", responseStatus: "accepted" },
-        { type: "member", memberId: "m-2", responseStatus: "pending" },
-        { type: "member", memberId: "m-3", responseStatus: "pending" },
-      ],
-      responsibility: "Worship",
-      eventTitle: "Sunday service",
-      href: "/account/assignment-requests",
-      onlyMemberIds: ["m-3"],
-      notify: async (payload) => {
-        sent.push(payload);
-      },
-    });
-
-    assert.deepEqual(requestedIds, ["m-3"]);
-    assert.equal(sent.length, 1);
-    assert.equal(sent[0].userId, "u-3");
-    assert.match(sent[0].description ?? "", /Worship.*Sunday service/);
-  });
-
-  it("does nothing when every member already responded", async () => {
-    let queried = false;
-    patchMemberFindMany(async () => {
-      queried = true;
-      return [];
-    });
-    const sent: unknown[] = [];
-
-    await notifyPendingAssignees({
-      organizationId: "org-1",
-      assignees: [{ type: "member", memberId: "m-1", responseStatus: "accepted" }],
-      responsibility: "Worship",
-      eventTitle: "Sunday service",
-      href: "/account/assignment-requests",
-      notify: async (payload) => {
-        sent.push(payload);
-      },
-    });
-
-    assert.equal(queried, false);
-    assert.equal(sent.length, 0);
   });
 });
 

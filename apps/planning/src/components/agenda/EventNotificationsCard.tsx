@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Button, Surface } from "@hosanna/ui";
+import { Button } from "@hosanna/ui";
 import type { UseAgendaNotificationsReturn } from "@hosanna/workspace-data/react";
 import { Bell, Send } from "lucide-react";
 import React from "react";
@@ -21,7 +21,7 @@ export const EventNotificationsCard: React.FC<EventNotificationsCardProps> = ({
   if (!notifications.canNotify) return null;
 
   return (
-    <Surface padding="md">
+    <div>
       <p className="flex items-center gap-1.5 text-label">
         <Bell className="h-3.5 w-3.5 text-m3-secondary" aria-hidden="true" />
         {t("agenda.notifications")}
@@ -78,6 +78,6 @@ export const EventNotificationsCard: React.FC<EventNotificationsCardProps> = ({
           )}
         </div>
       </div>
-    </Surface>
+    </div>
   );
 };

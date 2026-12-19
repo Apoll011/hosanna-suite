@@ -23,10 +23,7 @@ import {
 } from "../services/replication.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { AppError } from "../utils/errors.js";
-import {
-  initializeAssignmentResponses,
-  notifyPendingAssignees,
-} from "../services/assignmentRequest.service.js";
+import { initializeAssignmentResponses } from "../services/assignmentRequest.service.js";
 import {
   collectionParamSchema,
   PullAllBody,
@@ -130,77 +127,6 @@ replicationRouter.post(
           stateRecord.responsibilities as Array<Record<string, unknown> & { assignees: unknown[] }>,
           req.orgId!,
           req.user!.id,
-        );
-        const assumed = rowRecord.assumedMasterState;
-        const previousMemberIds = new Map<string, Set<string>>();
-        if (assumed && typeof assumed === "object") {
-          const previousResponsibilities = (assumed as Record<string, unknown>).responsibilities;
-          if (Array.isArray(previousResponsibilities)) {
-            for (const value of previousResponsibilities) {
-              const responsibility =
-                value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-              const assignees = Array.isArray(responsibility.assignees)
-                ? responsibility.assignees
-                : [];
-              previousMemberIds.set(
-                String(responsibility.id ?? ""),
-                new Set(
-                  assignees.flatMap((assignee) => {
-                    const item =
-                      assignee && typeof assignee === "object"
-                        ? (assignee as Record<string, unknown>)
-                        : {};
-                    return item.type === "member" && typeof item.memberId === "string"
-                      ? [item.memberId]
-                      : [];
-                  }),
-                ),
-              );
-            }
-          }
-        }
-        const definitionLabels = new Map(
-          (
-            await req.db!.responsibilityDefinition.findMany({
-              where: {
-                id: {
-                  in: responsibilities.flatMap((responsibility) =>
-                    typeof responsibility.definitionId === "string"
-                      ? [responsibility.definitionId]
-                      : [],
-                  ),
-                },
-              },
-              select: { id: true, label: true },
-            })
-          ).map((definition) => [definition.id, definition.label]),
-        );
-        await Promise.all(
-          responsibilities.map((responsibility) => {
-            const previous = previousMemberIds.get(String(responsibility.id ?? ""));
-            const onlyMemberIds = responsibility.assignees.flatMap((assignee) => {
-              const item =
-                assignee && typeof assignee === "object"
-                  ? (assignee as Record<string, unknown>)
-                  : {};
-              return item.type === "member" &&
-                typeof item.memberId === "string" &&
-                !previous?.has(item.memberId)
-                ? [item.memberId]
-                : [];
-            });
-            return notifyPendingAssignees({
-              organizationId: req.orgId!,
-              assignees: responsibility.assignees,
-              responsibility:
-                definitionLabels.get(String(responsibility.definitionId ?? "")) ??
-                String(responsibility.definitionId ?? "Responsibility"),
-              eventTitle: String(stateRecord.title ?? "an event"),
-              href: "/account/assignment-requests",
-              locale: req.locale,
-              onlyMemberIds,
-            });
-          }),
         );
         return { ...rowRecord, newDocumentState: { ...stateRecord, responsibilities } };
       }),

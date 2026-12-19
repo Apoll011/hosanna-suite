@@ -21,14 +21,16 @@ Build or modify worship service plans that validate against Hosanna’s element 
 
 ## Element types
 
-| Type           | Required / typical fields                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| `song`         | `id`, `type`, `title`, **`songId`** (UUID in library), optional `duration` (**seconds**), `notes` |
-| `welcome`      | `title`, optional `content`, `notes`, `duration` (seconds)                                        |
-| `scripture`    | `title`, preferably `passage` and/or `content`, `notes`, `duration`                               |
-| `message`      | `title`, `content`, `notes`, `duration`                                                           |
-| `announcement` | same pattern as message                                                                           |
-| `custom`       | `title`, `content`, …                                                                             |
+| Type           | Required / typical fields                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `song`         | `id`, `type`, `title`, **`songId`** (UUID in library), optional `variantId` (named version), `duration` (**seconds**), `notes` |
+| `welcome`      | `title`, optional `content`, `notes`, `duration` (seconds)                                                                     |
+| `scripture`    | `title`, preferably `passage` and/or `content`, `notes`, `duration`                                                            |
+| `message`      | `title`, `content`, `notes`, `duration`                                                                                        |
+| `announcement` | same pattern as message                                                                                                        |
+| `custom`       | `title`, `content`, …                                                                                                          |
+
+Every element may also include optional `assignees` (`memberId?` or `name`, optional `role`, `status`, `notified`). This supports element-level roles such as welcome/prayer, Bible reading, children's presentation, video playback, musical performance, message, and final prayer without creating a responsibility definition. Assign with `services_element_assign` / `services_element_unassign` using `services_get`'s `updatedAt`; reorder with `services_reorder_elements`.
 
 Every element needs a stable unique `id` string (UUID recommended) and contiguous `position` values (0-based). `duration` is always **seconds** (e.g. song ≈ 180–300, message ≈ 1500–2700).
 
@@ -37,6 +39,14 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 - Song elements **must** point at a real library song via `songId`
 - Discover with `songs_search` / `songs_get` — never invent UUIDs or fake titles as if they were library songs
 - Prefer setting `title` to the song’s library title for readability
+
+## Song versions
+
+- A song can define named versions with `{start_of_version: Name}`. Each has a stable id.
+- `songs_get` returns them as `song.variants[].id` / `.name`; `services_get` with `expandSongs=true` also includes them.
+- To plan a specific version, set the element’s `variantId` to that id. Omit `variantId` to use the default version.
+- Never invent a version id. If the user names a version that does not exist, show the available ones and ask.
+- `variantId` is the service plan’s chosen version for everyone. The app may still let an individual device switch versions locally; that does not change the plan.
 
 ## Tools
 
@@ -47,6 +57,7 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 | Edit proposal   | `services_propose_edit`                                                   |
 | Validate        | `services_validate`                                                       |
 | Persist         | `services_save` (`create` or `update` + `updatedAt`)                      |
+| Assign elements | `services_element_assign`, `services_element_unassign`, `services_reorder_elements` |
 | Publish         | `services_save` `draft=false`, or `services_publish` (service + agenda)   |
 
 ## Lifecycle
@@ -76,6 +87,15 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 
 - Fix: resolve missing `songId`, bad types, broken ordering; explain each issue.
 - Complete: suggest structural gaps (e.g. no welcome) — do not invent scripture text or songs not in the library. Scripture body may be empty unless the user provides passage/text (Studio may fetch Bible text client-side; MCP does not).
+
+## Element assignments and notifications
+
+1. `services_get` returns elements including saved `assignees` and linked agenda events; note `updatedAt`.
+2. For linked people use `memberIds` from `members_list` / `me`; for name-only people use `externalNames`.
+3. Assign, unassign, or reorder one change at a time with the current `updatedAt`. Stale writes return `CONCURRENT_MODIFICATION` (reload first); duplicates return `DUPLICATE_ASSIGNMENT`. Re-read `services_get` or use the returned verified element/service state.
+4. `notify` defaults to false. With `notify: true`, the response reports assignment `saved: true` separately from `notification.status` (`sent` / `partial` / `failed` / `not_requested`). Use `notifications_status` / `notifications_retry` for delivery follow-up.
+5. Updating a service with `services_save` and omitting `elements` preserves existing elements and their assignees.
+6. Never publish or archive unless the user explicitly asks. `services_publish` requires `clientRequestId` and resumes partial runs; it never recreates a service when retrying.
 
 ## Notes storage
 

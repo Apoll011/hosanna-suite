@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
+import { isDemoMode } from "@hosanna/demo";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { CommandPalette, CommandPaletteTrigger, useCan } from "@hosanna/ui";
 import {
@@ -27,6 +28,7 @@ import { CommandPaletteProvider } from "../contexts/CommandPaletteContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { useRxDbSearch } from "../hooks/useRxDbSearch";
 import { ViewName } from "../layouts/view";
+import { navigateToAuthAccount } from "../lib/authAccountHandoff";
 import { useAiCommandPaletteActions } from "../logos/useAiCommandPaletteActions";
 import { ActiveModal } from "./layout";
 
@@ -91,6 +93,7 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
   const { t } = useI18n();
   const { toggleDarkMode } = useTheme();
   const { granted: canViewLibraryHealth } = useCan("library.health");
+  const isDemo = isDemoMode();
 
   const triggerFileUpload = useCallback(() => {
     fileInputRef.current?.click();
@@ -128,16 +131,23 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
         icon: <Settings className="w-4 h-4 text-slate-500" />,
         perform: () => navigate(`${slugPrefix}/settings`),
       },
-      {
-        id: "nav-organization",
-        name: t("commandPalette.navOrganization"),
-        shortcut: ["g", "o"],
-        keywords:
-          "impressao printing duracoes durations responsabilidades responsibilities organization organizacao",
-        section: t("commandPalette.sections.navigation"),
-        icon: <Printer className="w-4 h-4 text-sky-500" />,
-        perform: () => navigate(`${slugPrefix}/settings?tab=printing`),
-      },
+      ...(isDemo
+        ? []
+        : [
+            {
+              id: "nav-organization",
+              name: t("commandPalette.navOrganization"),
+              shortcut: ["g", "o"],
+              keywords: "impressao printing organization organizacao",
+              section: t("commandPalette.sections.navigation"),
+              icon: <Printer className="w-4 h-4 text-sky-500" />,
+              perform: () =>
+                navigateToAuthAccount({
+                  path: "/account/organization/printing",
+                  returnUrl: window.location.href,
+                }),
+            } satisfies CommandAction,
+          ]),
       ...(canViewLibraryHealth
         ? [
             {
@@ -282,6 +292,7 @@ export function HosannaCommandPalette(props: HosannaCommandPaletteProps) {
     view,
     currentSong,
     isSidebarCollapsed,
+    isDemo,
     canViewLibraryHealth,
     navigate,
     logout,

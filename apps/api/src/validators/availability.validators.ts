@@ -73,7 +73,7 @@ function refineBlockout(
 }
 
 const blockoutFields = {
-  memberId: z.string().uuid().optional(),
+  memberId: z.string().trim().min(1).max(128).optional(),
   startDate: dateSchema,
   endDate: dateSchema,
   recurrence: availabilityRecurrenceSchema.default("none"),
@@ -108,19 +108,19 @@ export const updateAvailabilityBlockoutSchema = concurrencySchema
   });
 
 export const availabilitySettingsSchema = z.object({
-  memberId: z.string().uuid().optional(),
+  memberId: z.string().trim().min(1).max(128).optional(),
   conflictBehavior: z.enum(["warn", "block"]).optional(),
   conflictNotifications: z.boolean().optional(),
 });
 
 export const listAvailabilityQuerySchema = z.object({
-  memberId: z.string().uuid().optional(),
+  memberId: z.string().trim().min(1).max(128).optional(),
   from: dateSchema.optional(),
   to: dateSchema.optional(),
 });
 
 export const availabilityMemberQuerySchema = z.object({
-  memberId: z.string().uuid().optional(),
+  memberId: z.string().trim().min(1).max(128).optional(),
 });
 
 export type CreateAvailabilityBlockoutInput = z.infer<typeof createAvailabilityBlockoutSchema>;

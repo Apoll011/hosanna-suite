@@ -7,6 +7,8 @@ import {
   getMe,
   getMember,
   getOrganization,
+  getOrgDiagnostics,
+  getOrgRoles,
   listMembers,
   normalizeResponsibilities,
   resolveMembers,
@@ -127,9 +129,11 @@ describe("getMe", () => {
 
 describe("listMembers", () => {
   it("applies search, role, and limit with serialized rows", async () => {
-    let received: AnyRecord = {};
+    const memberQueries: AnyRecord[] = [];
     patch(prisma.member, "findMany", async (args: AnyRecord) => {
-      received = args;
+      if (args.select && typeof args.select === "object" && "role" in args.select) {
+        memberQueries.push(args);
+      }
       return [memberRow(), memberRow({ id: "m2", role: "music.editor" })];
     });
 
@@ -137,7 +141,12 @@ describe("listMembers", () => {
     assert.equal(result.count, 2);
     assert.equal(result.members[0]!.memberId, "m1");
     assert.equal(result.members[0]!.createdAt, "2026-01-01T00:00:00.000Z");
-    assert.equal(received.take, 200);
+    assert.equal(result.members[0]!.duplicateDisplayName, true);
+    assert.equal(result.duplicateNames.length, 1);
+    assert.deepEqual(result.duplicateNames[0]!.memberIds, ["m1", "m2"]);
+    assert.match(result.warnings[0], /Duplicate display names/);
+    assert.equal(memberQueries[0]!.take, 200);
+    let received = memberQueries[0]!;
     const where = received.where as AnyRecord;
     assert.equal(where.organizationId, "org-1");
     assert.equal(where.OR, undefined);
@@ -147,25 +156,54 @@ describe("listMembers", () => {
     assert.ok(Array.isArray(and[1]!.OR));
 
     await listMembers(ctx(), { search: "Ada" });
+    received = memberQueries[1]!;
     assert.equal(((received.where as AnyRecord).AND as unknown[]).length, 1);
 
     await listMembers(ctx(), { role: "owner" });
+    received = memberQueries[2]!;
     assert.equal(((received.where as AnyRecord).AND as unknown[]).length, 1);
 
     await listMembers(ctx());
+    received = memberQueries[3]!;
     assert.equal(received.take, 100);
     assert.equal((received.where as AnyRecord).AND, undefined);
     await listMembers(ctx(), { limit: 2 });
-    assert.equal(received.take, 2);
+    assert.equal(memberQueries[4]!.take, 2);
   });
 
   it("serializes compact and non-http images", async () => {
     patch(prisma.member, "findMany", async () => [
-      memberRow({ user: { id: "u1", name: "A", email: "a@b.c", image: "not-a-url" } }),
+      memberRow({
+        id: "m-only",
+        user: { id: "u1", name: "A", email: "a@b.c", image: "not-a-url" },
+      }),
     ]);
     const result = await listMembers(ctx());
     assert.equal(result.members[0]!.imageUrl, null);
     assert.equal(result.members[0]!.hasImage, true);
+    assert.deepEqual(result.duplicateNames, []);
+  });
+
+  it("reports duplicate display names without merging or deleting accounts", async () => {
+    const rows = [
+      memberRow({
+        id: "m-tiago-1",
+        userId: "u1",
+        user: { id: "u1", name: "Tiago Inês", email: "tiago@example.com", image: null },
+      }),
+      memberRow({
+        id: "m-tiago-2",
+        userId: "u2",
+        user: { id: "u2", name: "Tiago Ines", email: "tiago2@example.com", image: null },
+      }),
+    ];
+    patch(prisma.member, "findMany", async () => rows);
+    const result = await listMembers(ctx());
+    assert.equal(result.duplicateNames.length, 1);
+    assert.deepEqual(result.duplicateNames[0]!.memberIds, ["m-tiago-1", "m-tiago-2"]);
+    assert.match(result.duplicateNames[0]!.note, /never merge or delete/);
+    assert.equal(result.members.every((m) => m.duplicateDisplayName), true);
+    assert.notEqual(result.members[0]!.memberId, result.members[1]!.memberId);
   });
 });
 
@@ -319,6 +357,82 @@ describe("getOrganization", () => {
   it("rejects missing organizations", async () => {
     patch(prisma.organization, "findUnique", async () => null);
     await assert.rejects(() => getOrganization(ctx()), /Organization not found/);
+  });
+});
+
+describe("organization diagnostics and roles", () => {
+  it("reports duplicate name groups, availability gaps, and empty pools", async () => {
+    patch(prisma.organization, "findUnique", async () => ({
+      id: "org-1",
+      name: "Grace",
+      slug: "grace",
+      metadata: JSON.stringify({ settings: { general: { timezone: "Europe/Lisbon" } } }),
+    }));
+    patch(prisma.member, "findMany", async () => [
+      memberRow({ id: "m1", userId: "u1" }),
+      memberRow({
+        id: "m2",
+        userId: "u2",
+        user: { name: "Ada Lovelace", email: "ada2@example.com" },
+      }),
+      memberRow({
+        id: "m3",
+        userId: "u3",
+        user: { name: "Grace Hopper", email: "grace@example.com" },
+      }),
+    ]);
+    patch(prisma.team, "findMany", async () => [{ id: "t1", name: "Music" }]);
+    patch(prisma.responsibilityDefinition, "findMany", async () => [
+      {
+        id: "def-empty",
+        label: "Empty auto",
+        strategy: "rotate",
+        memberIds: [],
+        teamIds: [],
+        archivedAt: null,
+      },
+      {
+        id: "def-archived",
+        label: "Old",
+        strategy: "manual",
+        memberIds: [],
+        teamIds: [],
+        archivedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    ]);
+    patch(prisma.agendaEvent, "count", async () => 4);
+    patch(prisma.service, "count", async () => 2);
+    patch(prisma.availabilityBlockout, "findMany", async () => [{ memberId: "m1" }]);
+    patch(prisma.availabilitySettings, "findMany", async () => [{ memberId: "m1" }]);
+
+    const result = await getOrgDiagnostics(ctx());
+    assert.equal(result.organization.timezone, "Europe/Lisbon");
+    assert.equal(result.counts.members, 3);
+    assert.equal(result.counts.teams, 1);
+    assert.equal(result.counts.responsibilityDefinitions, 1);
+    assert.equal(result.counts.archivedResponsibilityDefinitions, 1);
+    assert.equal(result.duplicateDisplayNames.count, 1);
+    assert.deepEqual(result.duplicateDisplayNames.groups[0]!.memberIds, ["m1", "m2"]);
+    assert.deepEqual(
+      result.membersWithoutAvailabilityData.members.map((m) => m.memberId),
+      ["m2", "m3"],
+    );
+    assert.deepEqual(
+      result.definitionsWithoutPool.map((d) => d.definitionId),
+      ["def-empty"],
+    );
+    assert.match(result.warnings.join(" "), /never merged automatically/);
+    assert.match(result.warnings.join(" "), /no eligible pool/);
+  });
+
+  it("exposes role definitions, permissions, and assignable roles", () => {
+    const result = getOrgRoles(ctx());
+    assert.ok(result.roleIds.includes("owner"));
+    assert.ok(result.roles.some((role) => role.id === "owner" && role.permissions.length > 0));
+    assert.ok(result.allPermissions.length > 0);
+    assert.deepEqual(result.currentUser.roles, ["owner"]);
+    assert.equal(result.assignableRoleIds.includes("owner"), false);
+    assert.ok(result.assignableRoleIds.length > 0);
   });
 });
 

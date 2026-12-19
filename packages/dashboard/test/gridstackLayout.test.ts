@@ -47,7 +47,12 @@ test("repeated moves and resizes preserve the complete collection and saved geom
   );
   assert.deepEqual(itemIds(current), ["one", "two", "three"]);
   assert.deepEqual(
-    [item(current, "one").x, item(current, "one").y, item(current, "one").w, item(current, "one").h],
+    [
+      item(current, "one").x,
+      item(current, "one").y,
+      item(current, "one").w,
+      item(current, "one").h,
+    ],
     [8, 6, 4, 3],
   );
   assert.deepEqual(

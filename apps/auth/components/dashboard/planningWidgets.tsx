@@ -42,7 +42,6 @@ import {
 } from "@hosanna/dashboard/react";
 import { useCallback, useMemo } from "react";
 import {
-  useMusicHomeUrl,
   useOrganizationData,
   useOrganizationLoader,
   usePlanningHomeUrl,
@@ -178,24 +177,19 @@ function usePlanningMembersAndTeams(enabled: boolean) {
 function usePlanningActions() {
   const { t } = useI18n();
   const planningUrl = usePlanningHomeUrl();
-  const musicUrl = useMusicHomeUrl();
   const { canCreateAgenda, canCreateServices } = usePlanningPermissions();
 
   const serviceHref = (id: string): string | undefined =>
-    planningUrl
-      ? `${planningUrl}/services/${id}`
-      : musicUrl
-        ? `${musicUrl}/services/${id}`
-        : undefined;
+    planningUrl ? `${planningUrl}/services/${id}` : undefined;
 
   const eventHref = (id: string): string | undefined =>
     planningUrl ? `${planningUrl}/events/${id}` : undefined;
 
   const createService: WidgetAction | undefined =
-    canCreateServices && (planningUrl || musicUrl)
+    canCreateServices && planningUrl
       ? {
           label: t("home.widgets.planningCommon.createService"),
-          href: planningUrl ? `${planningUrl}/services?create=1` : `${musicUrl}/services`,
+          href: `${planningUrl}/services?create=1`,
         }
       : undefined;
 
@@ -214,17 +208,15 @@ function usePlanningActions() {
       }
     : undefined;
 
-  const openServices: WidgetAction | undefined =
-    planningUrl || musicUrl
-      ? {
-          label: t("home.widgets.serviceQueue.openServices"),
-          href: planningUrl ? `${planningUrl}/services` : `${musicUrl}/services`,
-        }
-      : undefined;
+  const openServices: WidgetAction | undefined = planningUrl
+    ? {
+        label: t("home.widgets.serviceQueue.openServices"),
+        href: `${planningUrl}/services`,
+      }
+    : undefined;
 
   return {
     planningUrl,
-    musicUrl,
     serviceHref,
     eventHref,
     createService,
@@ -245,7 +237,7 @@ export function NextServiceWidget({ instance }: WidgetRendererProps) {
     () => buildNextServiceWidgetData(servicesState.services, eventsState.events),
     [servicesState.services, eventsState.events],
   );
-  const targetBase = actions.musicUrl ?? actions.planningUrl;
+  const targetBase = actions.planningUrl;
 
   return (
     <SharedNextServiceWidget

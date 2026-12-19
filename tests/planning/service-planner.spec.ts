@@ -251,3 +251,25 @@ test("New planner closes the created-item drawer on tablet viewports", async ({ 
     ),
   ).toBe(false);
 });
+
+test("New planner hides service item assignees while the feature flag is off", async ({ page }) => {
+  await openDemoService(page);
+
+  const actionsButton = page.getByRole("button", { name: /ações para|actions for/i }).first();
+  await actionsButton.click();
+  await page.getByRole("menuitem", { name: /abrir detalhes do item|open item details/i }).click();
+
+  const inspector = page.getByRole("complementary", {
+    name: /detalhes do item|item details/i,
+  });
+  await expect(inspector).toBeVisible();
+  await expect(inspector.getByText(/^(pessoas atribuídas|assigned people)$/i)).toHaveCount(0);
+  await expect(
+    inspector.getByText(
+      /ainda não há ninguém atribuído a este item|no one is assigned to this item yet/i,
+    ),
+  ).toHaveCount(0);
+
+  await inspector.getByRole("button", { name: /^(editar|edit)$/i }).click();
+  await expect(inspector.getByLabel(/pessoas atribuídas|assigned people/i)).toHaveCount(0);
+});

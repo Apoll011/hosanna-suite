@@ -14,6 +14,7 @@ import {
 import {
   metadataFromChordPro,
   mirroredMetadataWarnings,
+  songVersionSummaries,
   validateChordProContent,
 } from "../lib/chordproGate.js";
 import { clipContent, FULL_CONTENT_MAX, SEARCH_CONTENT_MAX } from "../lib/contentClip.js";
@@ -272,7 +273,7 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
     {
       title: "Get song",
       description:
-        "Retrieve a song by id, including full ChordPro content. Soft-deleted songs return code TRASHED (not NOT_FOUND); pass includeTrashed=true for a read-only trash view.",
+        "Retrieve a song by id, including full ChordPro content and its named versions (variants: id/name). Soft-deleted songs return code TRASHED (not NOT_FOUND); pass includeTrashed=true for a read-only trash view.",
       inputSchema: z.object({
         songId: z.string().uuid(),
         includeTrashed: z
@@ -295,6 +296,7 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
             content: clipped.content,
             truncated: clipped.truncated,
             contentLength: clipped.contentLength,
+            variants: songVersionSummaries(song.content),
             deleted: Boolean(song.deleted),
             purgeAt: song.purgeAt?.toISOString() ?? null,
           },
@@ -346,6 +348,7 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
                 content: clipped.content,
                 truncated: clipped.truncated,
                 contentLength: clipped.contentLength,
+                variants: songVersionSummaries(song.content),
               });
             }
           } catch (err) {

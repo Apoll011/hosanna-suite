@@ -388,6 +388,7 @@ const basePt = {
       offlineTitle: "Modo Offline",
       offlineDesc: "As definições da organização requerem ligação à internet e estão desativadas.",
       features: {
+        pageDesc: "Explore funcionalidades em acesso antecipado e obtenha suporte.",
         earlyAccess: {
           title: "Funcionalidades em Acesso Antecipado",
           subtitle: "Ative ou desative funcionalidades beta.",
@@ -432,6 +433,7 @@ const basePt = {
           readOnlyTicket:
             "Esta não é a sua conversa mais recente, por isso as respostas não podem ser enviadas a partir daqui.",
           startNewInstead: "Inicie uma nova mensagem",
+          send: "Enviar",
           refresh: "Atualizar",
         },
       },

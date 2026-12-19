@@ -660,6 +660,15 @@ Other packages:
   notifications automatically.
 - Leaders can change a pending assignment to accepted or declined. Existing
   populated manual assignments cannot be replaced by auto suggestions.
+- The service item inspector edit form assigns or removes organization members
+  and external contacts per element (`Service.elements[].assignees`), persisting
+  the same flat assignee shape used by MCP and the API validators (up to 20 per
+  item, new entries pending and unnotified). Existing assignees keep their id,
+  role, status, and notified metadata through edits. Assigning an unavailable
+  member shows a warning for the service or linked-event date, and read-only
+  item details list assignees with membership, role, status, and availability.
+  Assigning or removing in Planning does not send notifications; MCP tools own
+  optional notification dispatch.
 
 ## 12. Assignment acceptance workflow
 
@@ -712,15 +721,24 @@ Assignment requests are only rendered in the auth app:
 
 - **Auth** `/account/assignment-requests` (personal account nav) uses
   `apiFetch` with the active organization.
-- **Planning** has no assignment requests page. Legacy
-  `/:slug/assignments` links redirect to the auth app's personal page.
+- **Planning** has no assignment requests page; assignment requests live only in Auth.
 
 ### Notifications
 
-- New pending assignees receive `assignment.requested` with a link to
-  `/account/assignment-requests`. Replication and MCP only notify members that
-  were newly added to the responsibility, using `assumedMasterState` or the
-  previous assignee set.
+- Planning sends `assignment.requested` through the dashboard notification
+  system. It marks successful recipients as `notified` on their current
+  responsibility assignee records. Replication and MCP writes do not send
+  assignment notifications.
+- The responsibility block is the notification source of truth. Existing
+  assignees retain their `notified` value through edits; a removed and later
+  re-added member starts with `notified: false`. Failed sends remain unmarked
+  and can be retried from Planning.
+- The notification includes event and responsibility ids when a member has one
+  pending assignment, so a mobile tap opens that request directly. When multiple
+  assignments are grouped, the mobile app opens the request list.
+- Push payloads include `eventId` and `responsibilityId` when known. The Flutter
+  inbox uses them to highlight the matching request and falls back to the full
+  inbox otherwise.
 - A response sends `assignment.accepted` or `assignment.declined` to
   `planning.coordinator` and `planning.administrator` roles plus the original
   `assignedByUserId`. Elevated roles such as Owner or Admin are not targeted

@@ -1,0 +1,2 @@
+-- RenameIndex
+ALTER INDEX "assignment_request_notifications_eventId_responsibilityId_membe" RENAME TO "assignment_request_notifications_eventId_responsibilityId_m_key";

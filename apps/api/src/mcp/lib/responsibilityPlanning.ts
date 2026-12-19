@@ -7,9 +7,21 @@ import {
   aggregateAssignmentStatus,
   initializeAssignees,
   mergeAssigneeResponseState,
-  notifyPendingAssignees,
 } from "../../services/assignmentRequest.service.js";
 import { blockoutOccursOn } from "../../lib/availability.js";
+import { can } from "../../middleware/auth.js";
+import { sendAgendaNotification, type NotificationKind } from "./notifications.js";
+import {
+  assertIdentifier,
+  findAgendaEventById,
+  getOrgRuntimeProfile,
+  identifierSchema,
+  loadAgendaEvent,
+  normalizeComparableName,
+  resolveOrgMembers,
+  updateAgendaEventCas,
+} from "./identifiers.js";
+import { McpToolError } from "./toolErrors.js";
 
 export type DelegationStrategyId = "manual" | "all" | "rotate" | "fixed" | "periodRotate";
 export type ResponsibilityStrategyConfig = {
@@ -58,13 +70,48 @@ export type PlanningEvent = {
   responsibilities: unknown;
 };
 
-export type PlanningMember = { memberId: string; name: string };
+export type PlanningMember = {
+  memberId: string;
+  name: string;
+  email?: string | null;
+  role?: string | null;
+  userId?: string;
+};
 export type PlanningTeam = { id: string; name: string; memberIds: string[] };
 
 export type ResolvedPool = {
   members: Array<{ memberId: string; teamIds: string[] }>;
   missingTeamIds: string[];
   missingMemberIds: string[];
+};
+
+export type AvailabilityStatus = "available" | "unavailable" | "unknown";
+
+export type PlanningAvailability = {
+  status: AvailabilityStatus;
+  available: boolean | null;
+  availabilityKnown: boolean;
+  conflictBehavior: "warn" | "block";
+  conflictNotifications: boolean;
+  matchedBlockouts: unknown[];
+};
+
+export type PlanningCandidate = {
+  memberId: string;
+  name: string;
+  email: string | null;
+  role: string | null;
+  teamIds: string[];
+  inRulePool: boolean;
+  eligible: boolean;
+  eligibilityReason: string | null;
+  selected: boolean;
+  rank: number | null;
+  confidence: number;
+  availability: PlanningAvailability;
+  history: { count: number; lastDate: string | null };
+  conflicts: AssignmentConflict[];
+  duplicateName: boolean;
 };
 
 export type AssignmentSuggestion = {
@@ -77,8 +124,19 @@ export type AssignmentSuggestion = {
   reason: string;
   poolMemberIds: string[];
   unavailableMemberIds: string[];
+  blockedMemberIds: string[];
   historySize: number;
   conflicts: AssignmentConflict[];
+  readOnly: true;
+  saved: false;
+  eventId: string;
+  eventDate: string;
+  timezone: string;
+  candidates: PlanningCandidate[];
+  ranking: string[];
+  confidence: number;
+  incompatibleMemberIds: string[];
+  duplicateNames: Array<{ name: string; memberIds: string[]; note: string }>;
 };
 
 export type AssignmentConflict = {
@@ -528,13 +586,22 @@ async function loadDirectory(ctx: McpContext): Promise<{
   members: PlanningMember[];
   teams: PlanningTeam[];
   memberNameById: Map<string, string>;
+  memberById: Map<string, PlanningMember>;
+  duplicateNameGroups: Array<{ name: string; memberIds: string[] }>;
 }> {
   const [memberRows, teamRows] = await Promise.all([
     ctx.db.member.findMany({
-      select: { id: true, userId: true, user: { select: { name: true } } },
+      where: { organizationId: ctx.orgId },
+      select: {
+        id: true,
+        userId: true,
+        role: true,
+        user: { select: { name: true, email: true } },
+      },
       orderBy: { createdAt: "asc" },
     }),
     ctx.db.team.findMany({
+      where: { organizationId: ctx.orgId },
       select: {
         id: true,
         name: true,
@@ -544,21 +611,35 @@ async function loadDirectory(ctx: McpContext): Promise<{
     }),
   ]);
   const memberIdByUserId = new Map(memberRows.map((member) => [member.userId, member.id]));
-  const members = memberRows.map((member) => ({
+  const members: PlanningMember[] = memberRows.map((member) => ({
     memberId: member.id,
     name: member.user.name,
+    email: member.user.email,
+    role: member.role,
+    userId: member.userId,
   }));
-  const teams = teamRows.map((team) => ({
+  const teams: PlanningTeam[] = teamRows.map((team) => ({
     id: team.id,
     name: team.name,
     memberIds: team.teammembers
       .map((entry) => memberIdByUserId.get(entry.userId))
       .filter((memberId): memberId is string => Boolean(memberId)),
   }));
+  const groups = new Map<string, { name: string; memberIds: string[] }>();
+  for (const member of members) {
+    const key = normalizeComparableName(member.name);
+    if (!key) continue;
+    const group = groups.get(key) ?? { name: member.name.trim(), memberIds: [] };
+    group.memberIds.push(member.memberId);
+    groups.set(key, group);
+  }
+  const duplicateNameGroups = [...groups.values()].filter((group) => group.memberIds.length > 1);
   return {
     members,
     teams,
     memberNameById: new Map(members.map((member) => [member.memberId, member.name])),
+    memberById: new Map(members.map((member) => [member.memberId, member])),
+    duplicateNameGroups,
   };
 }
 
@@ -574,8 +655,29 @@ function resolveDefinitionPool(
   });
 }
 
-async function loadPlanningContext(ctx: McpContext, event: PlanningEvent) {
-  const [directory, blockouts, eventRows] = await Promise.all([
+type PlanningContext = {
+  directory: Awaited<ReturnType<typeof loadDirectory>>;
+  blockouts: Array<{
+    memberId: string;
+    startDate: string;
+    endDate: string;
+    recurrence: string;
+    recurrenceConfig: unknown;
+  }>;
+  settingsByMember: Map<
+    string,
+    { conflictBehavior: "warn" | "block"; conflictNotifications: boolean }
+  >;
+  events: PlanningEvent[];
+  partnerIdsByDefinition: Map<string, string[]>;
+  timezone: string;
+};
+
+async function loadPlanningContext(
+  ctx: McpContext,
+  event: PlanningEvent,
+): Promise<PlanningContext> {
+  const [directory, blockouts, settings, eventRows, definitions, org] = await Promise.all([
     loadDirectory(ctx),
     ctx.db.availabilityBlockout.findMany({
       where: { deleted: false },
@@ -586,6 +688,9 @@ async function loadPlanningContext(ctx: McpContext, event: PlanningEvent) {
         recurrence: true,
         recurrenceConfig: true,
       },
+    }),
+    ctx.db.availabilitySettings.findMany({
+      select: { memberId: true, conflictBehavior: true, conflictNotifications: true },
     }),
     ctx.db.agendaEvent.findMany({
       where: { deleted: false, date: { lte: event.date } },
@@ -600,16 +705,147 @@ async function loadPlanningContext(ctx: McpContext, event: PlanningEvent) {
       },
       orderBy: [{ date: "asc" }],
     }),
+    ctx.db.responsibilityDefinition.findMany({
+      select: { id: true, incompatibleDefinitionIds: true },
+    }),
+    getOrgRuntimeProfile(ctx),
   ]);
-  const unavailableMemberIds = [
-    ...new Set(
-      blockouts
-        .filter((blockout) => blockoutOccursOn(blockout, event.date))
-        .map((blockout) => blockout.memberId),
+  const partnerIdsByDefinition = new Map<string, string[]>();
+  const addPartner = (from: string, to: string) => {
+    if (!from || !to || from === to) return;
+    const set = new Set(partnerIdsByDefinition.get(from) ?? []);
+    set.add(to);
+    partnerIdsByDefinition.set(from, [...set]);
+  };
+  for (const definition of definitions) {
+    for (const partnerId of definition.incompatibleDefinitionIds ?? []) {
+      addPartner(definition.id, partnerId);
+      addPartner(partnerId, definition.id);
+    }
+  }
+  return {
+    directory,
+    blockouts,
+    settingsByMember: new Map(
+      settings.map((row) => [
+        row.memberId,
+        {
+          conflictBehavior: row.conflictBehavior === "block" ? ("block" as const) : ("warn" as const),
+          conflictNotifications: row.conflictNotifications,
+        },
+      ]),
     ),
-  ];
-  const events = eventRows as PlanningEvent[];
-  return { directory, unavailableMemberIds, events };
+    events: eventRows as PlanningEvent[],
+    partnerIdsByDefinition,
+    timezone: org.timezone,
+  };
+}
+
+function availabilityFor(
+  context: Pick<PlanningContext, "blockouts" | "settingsByMember">,
+  memberId: string,
+  date: string,
+): PlanningAvailability {
+  const memberBlockouts = context.blockouts.filter((blockout) => blockout.memberId === memberId);
+  const matchedBlockouts = memberBlockouts.filter((blockout) => blockoutOccursOn(blockout, date));
+  const status: AvailabilityStatus =
+    matchedBlockouts.length > 0
+      ? "unavailable"
+      : memberBlockouts.length > 0
+        ? "available"
+        : "unknown";
+  const settings = context.settingsByMember.get(memberId) ?? {
+    conflictBehavior: "warn" as const,
+    conflictNotifications: true,
+  };
+  return {
+    status,
+    available: status === "unknown" ? null : status === "available",
+    availabilityKnown: status !== "unknown",
+    conflictBehavior: settings.conflictBehavior,
+    conflictNotifications: settings.conflictNotifications,
+    matchedBlockouts: matchedBlockouts.map((blockout) => ({ ...blockout })),
+  };
+}
+
+function symmetricPartnerIds(
+  definition: PlanningDefinition,
+  context: Pick<PlanningContext, "partnerIdsByDefinition">,
+): string[] {
+  const ids = new Set<string>(definition.incompatibleDefinitionIds ?? []);
+  for (const id of context.partnerIdsByDefinition.get(definition.id) ?? []) ids.add(id);
+  ids.delete(definition.id);
+  return [...ids];
+}
+
+function exclusiveMemberIdsForEventWithDefinitions(
+  event: PlanningEvent,
+  definition: PlanningDefinition,
+  partnerIds: string[],
+): string[] {
+  const partners = new Set(partnerIds);
+  if (partners.size === 0) return [];
+  const assignments = Array.isArray(event.responsibilities) ? event.responsibilities : [];
+  const excluded = new Set<string>();
+  for (const assignment of assignments) {
+    if (!assignment || typeof assignment !== "object") continue;
+    const record = assignment as { definitionId?: unknown };
+    if (record.definitionId === definition.id) continue;
+    if (typeof record.definitionId !== "string" || !partners.has(record.definitionId)) continue;
+    for (const memberId of responsibleMemberIds([record])) excluded.add(memberId);
+  }
+  return [...excluded];
+}
+
+type IncompatibleAssignment = {
+  memberId: string;
+  memberName: string | null;
+  definitionId: string;
+  incompatibleDefinitionId: string;
+  incompatibleLabel: string | null;
+};
+
+function incompatibleAssignmentsForMembers(
+  event: PlanningEvent,
+  definition: PlanningDefinition,
+  memberIds: string[],
+  context: Pick<PlanningContext, "partnerIdsByDefinition">,
+  labels?: Map<string, string>,
+): IncompatibleAssignment[] {
+  if (memberIds.length === 0) return [];
+  const selected = new Set(memberIds);
+  const partners = new Set(symmetricPartnerIds(definition, context));
+  if (partners.size === 0) return [];
+  const results: IncompatibleAssignment[] = [];
+  const assignments = Array.isArray(event.responsibilities) ? event.responsibilities : [];
+  for (const assignment of assignments) {
+    if (!assignment || typeof assignment !== "object") continue;
+    const record = assignment as { definitionId?: unknown };
+    if (typeof record.definitionId !== "string") continue;
+    if (record.definitionId === definition.id || !partners.has(record.definitionId)) continue;
+    for (const memberId of responsibleMemberIds([record])) {
+      if (!selected.has(memberId)) continue;
+      results.push({
+        memberId,
+        memberName: null,
+        definitionId: definition.id,
+        incompatibleDefinitionId: record.definitionId,
+        incompatibleLabel: labels?.get(record.definitionId) ?? null,
+      });
+    }
+  }
+  return results;
+}
+
+function eventsWithTarget(context: PlanningContext, target: PlanningEvent): PlanningEvent[] {
+  let found = false;
+  const events = context.events.map((candidate) => {
+    if (candidate.id !== target.id) return candidate;
+    found = true;
+    return { ...candidate, ...target };
+  });
+  if (!found) events.push(target);
+  return events;
 }
 
 function historyFor(
@@ -638,7 +874,18 @@ export async function suggestForEvent(
   event: PlanningEvent,
   definition: PlanningDefinition,
 ): Promise<AssignmentSuggestion> {
-  const { directory, unavailableMemberIds, events } = await loadPlanningContext(ctx, event);
+  const context = await loadPlanningContext(ctx, event);
+  return suggestForEventWithContext(ctx, event, definition, context);
+}
+
+async function suggestForEventWithContext(
+  ctx: McpContext,
+  event: PlanningEvent,
+  definition: PlanningDefinition,
+  context: PlanningContext,
+): Promise<AssignmentSuggestion> {
+  void ctx;
+  const { directory, timezone } = context;
   const pool = resolveDefinitionPool(definition, directory);
   const ruleSet = parseRuleSet(definition.assignmentRules);
   const rule = findMatchingAssignmentRule(ruleSet, event);
@@ -651,13 +898,38 @@ export async function suggestForEvent(
       })
     : undefined;
   const allowedMemberIds = new Set(pool.members.map((member) => member.memberId));
+  const ruleMemberIds = rulePool
+    ? new Set(
+        rulePool.members
+          .filter((member) => allowedMemberIds.has(member.memberId))
+          .map((member) => member.memberId),
+      )
+    : undefined;
   const effectivePool = rulePool
     ? {
         ...rulePool,
         members: rulePool.members.filter((member) => allowedMemberIds.has(member.memberId)),
       }
     : pool;
-  const history = historyFor(events, definition.id, event.date, event.id);
+  const partnerIds = symmetricPartnerIds(definition, context);
+  const excludedMemberIds = exclusiveMemberIdsForEventWithDefinitions(
+    event,
+    definition,
+    partnerIds,
+  );
+  const effectiveEvents = eventsWithTarget(context, event);
+  const history = historyFor(effectiveEvents, definition.id, event.date, event.id);
+  const availabilityByMember = new Map<string, PlanningAvailability>();
+  const unavailableMemberIds: string[] = [];
+  const blockedMemberIds: string[] = [];
+  for (const member of directory.members) {
+    const availability = availabilityFor(context, member.memberId, event.date);
+    availabilityByMember.set(member.memberId, availability);
+    if (availability.status === "unavailable") {
+      unavailableMemberIds.push(member.memberId);
+      if (availability.conflictBehavior === "block") blockedMemberIds.push(member.memberId);
+    }
+  }
   const result = suggestAssignment({
     definition,
     pool,
@@ -665,9 +937,112 @@ export async function suggestForEvent(
     rule,
     event,
     history,
-    unavailableMemberIds,
-    excludedMemberIds: exclusiveMemberIdsForEvent(event, definition),
+    unavailableMemberIds: blockedMemberIds,
+    excludedMemberIds,
   });
+  const { counts, lastDate } = countAssignments(history);
+  const selectedSet = new Set(result.memberIds);
+  const excludedSet = new Set(excludedMemberIds);
+  const conflicts = findAssignmentConflicts({
+    events: effectiveEvents,
+    targetEvent: event,
+    memberIds: result.memberIds,
+    targetDefinitionId: definition.id,
+    memberNameById: directory.memberNameById,
+    exclusiveDefinitionIds: partnerIds,
+  });
+  const duplicateMemberIdSet = new Set(
+    directory.duplicateNameGroups.flatMap((group) => group.memberIds),
+  );
+  const candidates: PlanningCandidate[] = effectivePool.members.map((poolMember) => {
+    const member = directory.memberById.get(poolMember.memberId)!;
+    const availability = availabilityByMember.get(member.memberId)!;
+    const memberConflicts = findAssignmentConflicts({
+      events: effectiveEvents,
+      targetEvent: event,
+      memberIds: [member.memberId],
+      targetDefinitionId: definition.id,
+      memberNameById: directory.memberNameById,
+      exclusiveDefinitionIds: partnerIds,
+    });
+    const unavailable = availability.status === "unavailable";
+    const blocked = unavailable && availability.conflictBehavior === "block";
+    const excluded = excludedSet.has(member.memberId);
+    const eligible = !blocked && !excluded;
+    const eligibilityReason = excluded
+      ? "incompatible_responsibility"
+      : blocked
+        ? "unavailable_blocked"
+        : unavailable
+          ? "unavailable_warn"
+          : availability.status === "unknown"
+            ? "availability_unknown"
+            : "eligible";
+    const selected = selectedSet.has(member.memberId);
+    const confidence = !eligible
+      ? 0
+      : memberConflicts.length > 0
+        ? 0.35
+        : unavailable
+          ? 0.45
+          : availability.status === "unknown"
+            ? 0.65
+            : selected
+              ? 0.95
+              : 0.8;
+    return {
+      memberId: member.memberId,
+      name: member.name,
+      email: member.email ?? null,
+      role: member.role ?? null,
+      teamIds: poolMember.teamIds,
+      inRulePool: ruleMemberIds ? ruleMemberIds.has(member.memberId) : true,
+      eligible,
+      eligibilityReason,
+      selected,
+      rank: null,
+      confidence,
+      availability,
+      history: {
+        count: counts.get(member.memberId) ?? 0,
+        lastDate: lastDate.get(member.memberId) ?? null,
+      },
+      conflicts: memberConflicts,
+      duplicateName: duplicateMemberIdSet.has(member.memberId),
+    };
+  });
+  const ranking = [...candidates]
+    .filter((candidate) => candidate.eligible)
+    .sort((a, b) => {
+      if (a.selected !== b.selected) return a.selected ? -1 : 1;
+      if (a.history.count !== b.history.count) return a.history.count - b.history.count;
+      const aDate = a.history.lastDate ?? "";
+      const bDate = b.history.lastDate ?? "";
+      if (aDate !== bDate) return aDate.localeCompare(bDate);
+      return a.memberId.localeCompare(b.memberId);
+    })
+    .map((candidate) => candidate.memberId);
+  for (const [index, memberId] of ranking.entries()) {
+    const candidate = candidates.find((entry) => entry.memberId === memberId);
+    if (candidate) candidate.rank = index + 1;
+  }
+  const selectedCandidates = candidates.filter((candidate) => candidate.selected);
+  const confidence =
+    result.memberIds.length === 0
+      ? 0
+      : Math.round(
+          (selectedCandidates.reduce((sum, candidate) => sum + candidate.confidence, 0) /
+            selectedCandidates.length) *
+            100,
+        ) / 100;
+  const poolIdSet = new Set(candidates.map((candidate) => candidate.memberId));
+  const duplicateNames = directory.duplicateNameGroups
+    .filter((group) => group.memberIds.some((memberId) => poolIdSet.has(memberId)))
+    .map((group) => ({
+      name: group.name,
+      memberIds: group.memberIds,
+      note: "Multiple organization members share this display name. Always refer to them by memberId, never by name alone.",
+    }));
   return {
     definitionId: definition.id,
     label: definition.label,
@@ -678,47 +1053,34 @@ export async function suggestForEvent(
     })),
     poolMemberIds: effectivePool.members.map((member) => member.memberId),
     unavailableMemberIds,
+    blockedMemberIds,
     historySize: history.length,
-    conflicts: findAssignmentConflicts({
-      events,
-      targetEvent: event,
-      memberIds: result.memberIds,
-      targetDefinitionId: definition.id,
-      memberNameById: directory.memberNameById,
-      exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
-    }),
+    conflicts,
+    readOnly: true,
+    saved: false,
+    eventId: event.id,
+    eventDate: event.date,
+    timezone,
+    candidates,
+    ranking,
+    confidence,
+    incompatibleMemberIds: excludedMemberIds,
+    duplicateNames,
   };
 }
 
-async function conflictsForMembers(
-  ctx: McpContext,
-  event: PlanningEvent,
-  definition: PlanningDefinition,
-  directory: Awaited<ReturnType<typeof loadDirectory>>,
-  memberIds: string[],
-): Promise<AssignmentConflict[]> {
-  if (memberIds.length === 0) return [];
-  const eventRows = await ctx.db.agendaEvent.findMany({
-    where: { deleted: false, date: { lte: event.date } },
-    select: {
-      id: true,
-      title: true,
-      date: true,
-      type: true,
-      time: true,
-      durationMinutes: true,
-      responsibilities: true,
-    },
-    orderBy: [{ date: "asc" }],
-  });
-  return findAssignmentConflicts({
-    events: eventRows as PlanningEvent[],
-    targetEvent: event,
-    memberIds,
-    targetDefinitionId: definition.id,
-    memberNameById: directory.memberNameById,
-    exclusiveDefinitionIds: definition.incompatibleDefinitionIds,
-  });
+export function normalizeStoredAssignmentsForInsights(input: unknown): Array<{
+  definitionId: string;
+  assignees: Array<
+    | { type: "member"; memberId: string; notified?: boolean }
+    | { type: "external"; name: string; notified?: boolean }
+  >;
+  incompatibleDefinitionIds?: string[];
+}> {
+  return normalizeStoredAssignments(input).map((assignment) => ({
+    definitionId: assignment.definitionId,
+    assignees: assignment.assignees,
+  }));
 }
 
 function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
@@ -728,7 +1090,7 @@ function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
     const record = assignment as Record<string, unknown>;
     const definitionId = typeof record.definitionId === "string" ? record.definitionId.trim() : "";
     if (!definitionId) return [];
-    const assignees: AssignmentAssignee[] = [];
+    const assignees: Array<AssignmentAssignee & Record<string, unknown>> = [];
     for (const raw of Array.isArray(record.assignees) ? record.assignees : []) {
       if (!raw || typeof raw !== "object") continue;
       const assignee = raw as Record<string, unknown>;
@@ -738,6 +1100,7 @@ function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
         assignee.memberId.trim()
       ) {
         assignees.push({
+          ...assignee,
           type: "member",
           memberId: assignee.memberId.trim(),
           ...(typeof assignee.notified === "boolean" ? { notified: assignee.notified } : {}),
@@ -746,6 +1109,7 @@ function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
       }
       if (typeof assignee.name === "string" && assignee.name.trim()) {
         assignees.push({
+          ...assignee,
           type: "external",
           name: assignee.name.trim(),
           ...(typeof assignee.notified === "boolean" ? { notified: assignee.notified } : {}),
@@ -756,6 +1120,7 @@ function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
       record.status === "accepted" || record.status === "declined" ? record.status : "pending";
     return [
       {
+        ...record,
         id: typeof record.id === "string" && record.id.trim() ? record.id : randomUUID(),
         definitionId,
         ...(typeof record.ruleId === "string" && record.ruleId.trim()
@@ -764,7 +1129,7 @@ function normalizeStoredAssignments(input: unknown): StoredAssignment[] {
         assignees,
         source: typeof record.source === "string" && record.source ? record.source : "manual",
         status,
-      },
+      } as StoredAssignment,
     ];
   });
 }
@@ -782,15 +1147,16 @@ function replaceInRawAssignments(
       return assignment;
     }
     replaced = true;
-    return { ...next, id: (assignment as { id?: unknown }).id ?? next.id };
+    return { ...(assignment as Record<string, unknown>), ...next, id: (assignment as { id?: unknown }).id ?? next.id };
   });
   if (!replaced) result.push(next);
   return result;
 }
 
-async function loadEvent(ctx: McpContext, eventId: string): Promise<PlanningEvent> {
-  const event = await ctx.db.agendaEvent.findFirst({
-    where: { id: eventId, deleted: false },
+type PlanningLoadedEvent = PlanningEvent & { updatedAt: Date };
+
+async function loadEvent(ctx: McpContext, eventId: string): Promise<PlanningLoadedEvent> {
+  return loadAgendaEvent<PlanningLoadedEvent>(ctx, eventId, {
     select: {
       id: true,
       title: true,
@@ -799,13 +1165,13 @@ async function loadEvent(ctx: McpContext, eventId: string): Promise<PlanningEven
       time: true,
       durationMinutes: true,
       responsibilities: true,
+      updatedAt: true,
     },
   });
-  if (!event) throw new Error("Agenda event not found");
-  return event as PlanningEvent;
 }
 
 async function loadDefinition(ctx: McpContext, definitionId: string): Promise<PlanningDefinition> {
+  assertIdentifier(definitionId, "responsibilityDefinition", "definitionId");
   const definition = await ctx.db.responsibilityDefinition.findFirst({
     where: { id: definitionId, archivedAt: null },
     select: {
@@ -819,7 +1185,15 @@ async function loadDefinition(ctx: McpContext, definitionId: string): Promise<Pl
       incompatibleDefinitionIds: true,
     },
   });
-  if (!definition) throw new Error("Responsibility not found or archived");
+  if (!definition) {
+    throw new McpToolError("NOT_FOUND", "Responsibility definition not found or archived.", {
+      entity: "responsibilityDefinition",
+      identifier: definitionId,
+      field: "definitionId",
+      suggestedAction:
+        "Call responsibilities_list (includeArchived=true to inspect archived definitions) and use an active id.",
+    });
+  }
   return definition as PlanningDefinition;
 }
 
@@ -838,6 +1212,326 @@ export function normalizeExternalNames(names: string[] | undefined): string[] {
   return result;
 }
 
+function uniqueMemberIds(ids: string[] | undefined): string[] {
+  if (!ids?.length) return [];
+  const out: string[] = [];
+  for (const raw of ids) {
+    const id = assertIdentifier(raw, "member", "memberIds");
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+function assertExpectedUpdatedAt(
+  current: { updatedAt: Date; id?: string },
+  expected: string | undefined,
+) {
+  if (!expected) return;
+  const parsed = new Date(expected);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new McpToolError("INVALID_INPUT", "updatedAt must be a valid ISO timestamp.", {
+      field: "updatedAt",
+      details: { value: expected },
+    });
+  }
+  if (current.updatedAt.getTime() !== parsed.getTime()) {
+    throw new McpToolError(
+      "CONCURRENT_MODIFICATION",
+      "Agenda event was modified elsewhere; refresh and retry with the current updatedAt.",
+      {
+        entity: "agendaEvent",
+        identifier: current.id,
+        field: "updatedAt",
+        retryable: true,
+        details: {
+          expectedUpdatedAt: expected,
+          actualUpdatedAt: current.updatedAt.toISOString(),
+        },
+        suggestedAction: "Call agenda_get and retry with the fresh updatedAt.",
+      },
+    );
+  }
+}
+
+function eventWithSavedResponsibilities(
+  event: PlanningLoadedEvent,
+  responsibilities: unknown[],
+  updatedAt: Date,
+): PlanningLoadedEvent {
+  return { ...event, responsibilities, updatedAt };
+}
+
+async function assertMemberReferences(ctx: McpContext, memberIds: string[]) {
+  if (memberIds.length === 0) return;
+  await resolveOrgMembers(ctx, memberIds, { field: "memberIds" });
+}
+
+function dedupeAssignees(
+  memberIds: string[],
+  externalNames: string[],
+): Array<{ type: "member"; memberId: string; notified: boolean } | { type: "external"; name: string; notified: boolean }> {
+  const seenMembers = new Set<string>();
+  const uniqueMembers = memberIds.filter((memberId) => {
+    if (seenMembers.has(memberId)) return false;
+    seenMembers.add(memberId);
+    return true;
+  });
+  const names = normalizeExternalNames(externalNames);
+  return [
+    ...uniqueMembers.map((memberId) => ({
+      type: "member" as const,
+      memberId,
+      notified: false,
+    })),
+    ...names.map((name) => ({ type: "external" as const, name, notified: false })),
+  ];
+}
+
+async function saveResponsibilities(
+  ctx: McpContext,
+  event: PlanningLoadedEvent,
+  responsibilities: unknown[],
+  expectedUpdatedAt?: string,
+): Promise<PlanningLoadedEvent> {
+  assertExpectedUpdatedAt(event, expectedUpdatedAt);
+  const updated = await updateAgendaEventCas<Record<string, unknown>>(ctx, event, {
+    responsibilities,
+  });
+  await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  const saved = { ...(updated as unknown as PlanningLoadedEvent) };
+  if (!Array.isArray(saved.responsibilities)) {
+    throw new McpToolError("INTERNAL_ERROR", "Agenda event update did not return saved responsibilities.", {
+      entity: "agendaEvent",
+      identifier: event.id,
+      retryable: true,
+      suggestedAction: "Call agenda_get to verify the persisted state before retrying.",
+    });
+  }
+  return saved;
+}
+
+function buildStoredAssignment(input: {
+  existing?: StoredAssignment;
+  definitionId: string;
+  assignees: unknown[];
+  source: string;
+  ruleId?: string;
+  status?: "pending" | "accepted" | "declined";
+}): StoredAssignment {
+  return {
+    ...(input.existing ?? {}),
+    id: input.existing?.id ?? randomUUID(),
+    definitionId: input.definitionId,
+    ...(input.ruleId ? { ruleId: input.ruleId } : {}),
+    assignees: input.assignees as AssignmentAssignee[],
+    source: input.source,
+    status: input.status ?? aggregateAssignmentStatus(input.assignees, input.existing?.status ?? "pending"),
+  };
+}
+
+async function checkAssignmentGuards(input: {
+  event: PlanningLoadedEvent;
+  definition: PlanningDefinition;
+  memberIds: string[];
+  context: PlanningContext;
+  overrideIncompatible: boolean;
+  overrideAvailability: boolean;
+  labels?: Map<string, string>;
+}): Promise<{
+  conflicts: AssignmentConflict[];
+  incompatible: IncompatibleAssignment[];
+  memberAvailability: Record<string, PlanningAvailability>;
+  unavailableMemberIds: string[];
+  warnings: string[];
+}> {
+  const { event, definition, memberIds, context } = input;
+  const partnerIds = symmetricPartnerIds(definition, context);
+  const effectiveEvents = eventsWithTarget(context, event);
+  const conflicts = findAssignmentConflicts({
+    events: effectiveEvents,
+    targetEvent: event,
+    memberIds,
+    targetDefinitionId: definition.id,
+    memberNameById: context.directory.memberNameById,
+    exclusiveDefinitionIds: partnerIds,
+  });
+  const incompatible = incompatibleAssignmentsForMembers(
+    event,
+    definition,
+    memberIds,
+    context,
+    input.labels,
+  ).map((entry) => ({
+    ...entry,
+    memberName: context.directory.memberNameById.get(entry.memberId) ?? null,
+  }));
+  const memberAvailability: Record<string, PlanningAvailability> = {};
+  const unavailableMemberIds: string[] = [];
+  const blockedMemberIds: string[] = [];
+  for (const memberId of memberIds) {
+    const availability = availabilityFor(context, memberId, event.date);
+    memberAvailability[memberId] = availability;
+    if (availability.status === "unavailable") {
+      unavailableMemberIds.push(memberId);
+      if (availability.conflictBehavior === "block") blockedMemberIds.push(memberId);
+    }
+  }
+  if (incompatible.length > 0 && !input.overrideIncompatible) {
+    throw new McpToolError(
+      "INCOMPATIBLE_ASSIGNMENT",
+      "Member is already assigned to an incompatible responsibility on this event.",
+      {
+        entity: "agendaAssignment",
+        identifier: incompatible[0]!.memberId,
+        field: "memberIds",
+        details: { incompatible, definitionId: definition.id, eventId: event.id },
+        suggestedAction:
+          "Pick another member, remove the conflicting assignment first, or pass overrideIncompatible=true with explicit user approval.",
+      },
+    );
+  }
+  if (blockedMemberIds.length > 0 && !input.overrideAvailability) {
+    throw new McpToolError(
+      "AVAILABILITY_CONFLICT",
+      "Member is unavailable on this event date and their conflict preference is block.",
+      {
+        entity: "agendaAssignment",
+        identifier: blockedMemberIds[0],
+        field: "memberIds",
+        details: {
+          unavailableMemberIds: blockedMemberIds,
+          eventId: event.id,
+          eventDate: event.date,
+          memberAvailability,
+        },
+        suggestedAction:
+          "Choose an available member, update availability, or pass overrideAvailability=true with explicit user approval.",
+      },
+    );
+  }
+  const warnings: string[] = [];
+  if (unavailableMemberIds.length > 0 && blockedMemberIds.length === 0) {
+    warnings.push(
+      `Unavailable on ${event.date} (conflictBehavior=warn): ${unavailableMemberIds.join(", ")}`,
+    );
+  }
+  if (incompatible.length > 0 && input.overrideIncompatible) {
+    warnings.push("Incompatible assignment saved because overrideIncompatible=true.");
+  }
+  if (blockedMemberIds.length > 0 && input.overrideAvailability) {
+    warnings.push("Unavailable member saved because overrideAvailability=true.");
+  }
+  const unknownMemberIds = memberIds.filter(
+    (memberId) => memberAvailability[memberId]?.status === "unknown",
+  );
+  if (unknownMemberIds.length > 0) {
+    warnings.push(`Availability unknown for: ${unknownMemberIds.join(", ")}`);
+  }
+  return { conflicts, incompatible, memberAvailability, unavailableMemberIds, warnings };
+}
+
+function notRequestedNotification(reason?: string) {
+  return {
+    status: "not_requested" as const,
+    dispatchSaved: false,
+    assignmentSaved: true,
+    ...(reason ? { reason } : {}),
+  };
+}
+
+function assertCanNotify(ctx: McpContext) {
+  if (can(ctx.user, "notification.sent")) return;
+  throw new McpToolError("PERMISSION_DENIED", "Missing permission: notification.sent", {
+    entity: "notification",
+    field: "notify",
+    suggestedAction:
+      "Ask an organization admin for notification.sent, or call the assignment tool with notify=false and notify separately.",
+  });
+}
+
+type AssignmentNotificationOutcome = {
+  status: string;
+  dispatchSaved: boolean;
+  assignmentSaved: boolean;
+  reason?: string;
+  dispatchId?: string;
+  idempotencyKey?: string;
+  deliveredMemberIds?: string[];
+  failedMemberIds?: string[];
+  recipients?: unknown;
+  eventSync?: unknown;
+  idempotent?: boolean;
+  error?: string;
+  retryable?: boolean;
+};
+
+async function notifyAssignmentMembers(
+  ctx: McpContext,
+  input: {
+    eventId: string;
+    definitionId?: string;
+    memberIds: string[];
+    kind: NotificationKind;
+    idempotencyKey?: string;
+  },
+): Promise<AssignmentNotificationOutcome> {
+  if (input.memberIds.length === 0) {
+    return notRequestedNotification("no_linked_members");
+  }
+  try {
+    const result = await sendAgendaNotification(ctx, {
+      eventId: input.eventId,
+      definitionId: input.definitionId,
+      memberIds: input.memberIds,
+      kind: input.kind,
+      idempotencyKey: input.idempotencyKey,
+    });
+    return {
+      status: result.notification.status,
+      dispatchSaved: result.notification.dispatchSaved,
+      assignmentSaved: true,
+      dispatchId: result.notification.dispatchId,
+      idempotencyKey: result.notification.idempotencyKey,
+      deliveredMemberIds: result.notification.deliveredMemberIds,
+      failedMemberIds: result.notification.failedMemberIds,
+      recipients: result.dispatch.recipients,
+      eventSync: result.eventSync,
+      idempotent: result.idempotent,
+    };
+  } catch (error) {
+    return {
+      status: "failed",
+      dispatchSaved: false,
+      assignmentSaved: true,
+      error: error instanceof Error ? error.message : String(error),
+      retryable: error instanceof McpToolError ? error.retryable : false,
+    };
+  }
+}
+
+function combineNotificationOutcomes(
+  outcomes: AssignmentNotificationOutcome[],
+): AssignmentNotificationOutcome {
+  if (outcomes.length === 0) return notRequestedNotification();
+  if (outcomes.length === 1) return outcomes[0]!;
+  const statuses = outcomes.map((outcome) => outcome.status);
+  const delivered = [...new Set(outcomes.flatMap((outcome) => outcome.deliveredMemberIds ?? []))];
+  const failed = [...new Set(outcomes.flatMap((outcome) => outcome.failedMemberIds ?? []))];
+  const allSent = statuses.every((status) => status === "sent");
+  const anySent = statuses.some((status) => status === "sent" || status === "partial");
+  const status = allSent ? "sent" : anySent ? "partial" : "failed";
+  return {
+    status,
+    dispatchSaved: outcomes.some((outcome) => outcome.dispatchSaved),
+    assignmentSaved: outcomes.every((outcome) => outcome.assignmentSaved),
+    deliveredMemberIds: delivered,
+    failedMemberIds: failed,
+    recipients: outcomes.flatMap((outcome) =>
+      Array.isArray(outcome.recipients) ? outcome.recipients : [],
+    ),
+  } as AssignmentNotificationOutcome;
+}
+
 export async function applyAssignment(
   ctx: McpContext,
   input: {
@@ -848,21 +1542,34 @@ export async function applyAssignment(
     useSuggestion?: boolean;
     status?: "pending" | "accepted" | "declined";
     replaceManual?: boolean;
+    overrideIncompatible?: boolean;
+    overrideAvailability?: boolean;
+    expectedUpdatedAt?: string;
+    notify?: boolean;
   },
 ) {
   requireWriteEntitlement(ctx);
+  if (input.notify) assertCanNotify(ctx);
   const [event, definition] = await Promise.all([
     loadEvent(ctx, input.eventId),
     loadDefinition(ctx, input.definitionId),
   ]);
+  assertExpectedUpdatedAt(event, input.expectedUpdatedAt);
   const existing = normalizeStoredAssignments(event.responsibilities).find(
     (assignment) => assignment.definitionId === definition.id,
   );
   const hasExplicitAssignees = input.memberIds !== undefined || input.externalNames !== undefined;
   const useSuggestion = input.useSuggestion ?? !hasExplicitAssignees;
   if (!useSuggestion && !hasExplicitAssignees) {
-    throw new Error(
-      "Pass memberIds or externalNames, or omit useSuggestion to apply the computed suggestion.",
+    throw new McpToolError(
+      "INVALID_INPUT",
+      "Pass memberIds or externalNames, or omit them to apply the computed suggestion.",
+      {
+        entity: "agendaAssignment",
+        field: "memberIds",
+        suggestedAction:
+          "Provide at least one memberId/externalName, or set useSuggestion=true.",
+      },
     );
   }
   if (
@@ -872,81 +1579,108 @@ export async function applyAssignment(
     existing.assignees.length > 0 &&
     !input.replaceManual
   ) {
-    throw new Error(
+    throw new McpToolError(
+      "CONFLICT",
       "This responsibility already has manual assignees. Pass replaceManual=true to overwrite them.",
+      {
+        entity: "agendaAssignment",
+        identifier: definition.id,
+        field: "replaceManual",
+        details: {
+          eventId: event.id,
+          definitionId: definition.id,
+          manualAssignees: existing.assignees,
+        },
+        suggestedAction:
+          "Keep the manual assignment, use agenda_assignment_add/remove_assignee for targeted changes, or pass replaceManual=true with explicit approval.",
+      },
     );
   }
-  const suggestion = useSuggestion ? await suggestForEvent(ctx, event, definition) : undefined;
-  const memberIds = useSuggestion ? (suggestion?.memberIds ?? []) : (input.memberIds ?? []);
+  const context = await loadPlanningContext(ctx, event);
+  const suggestion = useSuggestion
+    ? await suggestForEventWithContext(ctx, event, definition, context)
+    : undefined;
+  const memberIds = useSuggestion
+    ? (suggestion?.memberIds ?? [])
+    : uniqueMemberIds(input.memberIds);
   const externalNames = useSuggestion ? [] : normalizeExternalNames(input.externalNames);
   if (useSuggestion && memberIds.length === 0) {
     return {
       applied: false,
+      saved: false,
       reason: suggestion?.reason ?? "no_suggestion",
       suggestion,
       event,
       assignment: existing ?? null,
+      notification: notRequestedNotification("no_suggestion"),
     };
   }
-
-  const directory = await loadDirectory(ctx);
-  const known = new Set(directory.members.map((member) => member.memberId));
-  const unknownMemberIds = memberIds.filter((memberId) => !known.has(memberId));
-  if (unknownMemberIds.length > 0) {
-    throw new Error(`Unknown org members: ${unknownMemberIds.join(", ")}`);
-  }
-
-  const conflicts = suggestion
-    ? suggestion.conflicts
-    : await conflictsForMembers(ctx, event, definition, directory, memberIds);
+  if (!useSuggestion) await assertMemberReferences(ctx, memberIds);
+  const assignmentIds = useSuggestion ? memberIds : memberIds;
+  const labels = new Map<string, string>();
+  const guards = await checkAssignmentGuards({
+    event,
+    definition,
+    memberIds: assignmentIds,
+    context,
+    overrideIncompatible: input.overrideIncompatible === true,
+    overrideAvailability: input.overrideAvailability === true,
+    labels,
+  });
   const source = useSuggestion && suggestion ? `auto:${suggestion.strategy}` : "manual";
-  const nextAssignees = mergeAssigneeResponseState(
-    [
-      ...memberIds.map((memberId) => ({ type: "member" as const, memberId, notified: false })),
-      ...externalNames.map((name) => ({ type: "external" as const, name, notified: false })),
-    ],
-    existing?.assignees,
-  );
-  const assignees = await initializeAssignees(nextAssignees, ctx.orgId, ctx.user.id);
-  const previousMemberIds = new Set(
-    (existing?.assignees ?? []).flatMap((assignee) =>
-      assignee.type === "member" ? [assignee.memberId] : [],
-    ),
-  );
-  const assignment: StoredAssignment = {
-    id: existing?.id ?? randomUUID(),
+  const nextAssigneesRaw = dedupeAssignees(memberIds, externalNames);
+  const mergedAssignees = mergeAssigneeResponseState(nextAssigneesRaw, existing?.assignees);
+  const assignees = await initializeAssignees(mergedAssignees, ctx.orgId, ctx.user.id);
+  const assignment = buildStoredAssignment({
+    existing,
     definitionId: definition.id,
-    ...(useSuggestion && suggestion?.ruleId ? { ruleId: suggestion.ruleId } : {}),
     assignees,
     source,
-    status: aggregateAssignmentStatus(assignees, existing?.status ?? "pending"),
-  };
+    ruleId: useSuggestion ? suggestion?.ruleId : undefined,
+    status: input.status,
+  });
   const responsibilities = replaceInRawAssignments(
     event.responsibilities,
     definition.id,
     assignment,
   );
-  const updated = await ctx.db.agendaEvent.update({
-    where: { id: event.id },
-    data: { responsibilities },
-  });
-  await syncCache.invalidate(ctx.orgId, "agendaEvents");
-  await notifyPendingAssignees({
-    organizationId: ctx.orgId,
-    assignees,
-    responsibility: definition.label,
-    eventTitle: event.title,
-    href: "/account/assignment-requests",
-    locale: ctx.locale,
-    onlyMemberIds: memberIds.filter((memberId) => !previousMemberIds.has(memberId)),
-  });
+  const savedEvent = await saveResponsibilities(
+    ctx,
+    event,
+    responsibilities,
+    input.expectedUpdatedAt,
+  );
+  const savedAssignment =
+    normalizeStoredAssignments(savedEvent.responsibilities).find(
+      (entry) => entry.definitionId === definition.id,
+    ) ?? assignment;
+  const notification = input.notify
+    ? await notifyAssignmentMembers(ctx, {
+        eventId: savedEvent.id,
+        definitionId: definition.id,
+        memberIds: memberIds,
+        kind:
+          existing && existing.source === "manual" && existing.assignees.length > 0
+            ? "change"
+            : "assignment",
+      })
+    : notRequestedNotification();
   return {
     applied: true,
-    event: { ...event, responsibilities, updatedAt: updated.updatedAt },
-    assignment,
+    saved: true,
+    event: savedEvent,
+    assignment: savedAssignment,
     suggestion,
-    unavailableMemberIds: suggestion?.unavailableMemberIds ?? [],
-    conflicts,
+    unavailableMemberIds: guards.unavailableMemberIds,
+    conflicts: guards.conflicts,
+    incompatible: guards.incompatible,
+    memberAvailability: guards.memberAvailability,
+    warnings: guards.warnings,
+    overrides: {
+      incompatible: input.overrideIncompatible === true,
+      availability: input.overrideAvailability === true,
+    },
+    notification,
   };
 }
 
@@ -957,13 +1691,19 @@ export async function autoAssignEvent(
     definitionIds?: string[];
     dryRun?: boolean;
     overwriteManual?: boolean;
+    expectedUpdatedAt?: string;
+    notify?: boolean;
   },
 ) {
   const event = await loadEvent(ctx, input.eventId);
+  assertExpectedUpdatedAt(event, input.expectedUpdatedAt);
+  const requestedDefinitionIds = input.definitionIds?.length
+    ? [...new Set(input.definitionIds.map((id) => assertIdentifier(id, "responsibilityDefinition", "definitionIds")))]
+    : undefined;
   const definitions = (await ctx.db.responsibilityDefinition.findMany({
     where: {
       archivedAt: null,
-      ...(input.definitionIds?.length ? { id: { in: input.definitionIds } } : {}),
+      ...(requestedDefinitionIds?.length ? { id: { in: requestedDefinitionIds } } : {}),
     },
     select: {
       id: true,
@@ -977,38 +1717,51 @@ export async function autoAssignEvent(
     },
     orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
   })) as PlanningDefinition[];
-  if (input.definitionIds?.length) {
-    const requested = [...new Set(input.definitionIds)];
+  if (requestedDefinitionIds?.length) {
     const found = new Set(definitions.map((definition) => definition.id));
-    const missing = requested.filter((id) => !found.has(id));
+    const missing = requestedDefinitionIds.filter((id) => !found.has(id));
     if (missing.length > 0) {
-      throw new Error(`Unknown or archived responsibilities: ${missing.join(", ")}`);
+      throw new McpToolError(
+        "NOT_FOUND",
+        "One or more responsibility definitions were not found or are archived.",
+        {
+          entity: "responsibilityDefinition",
+          identifier: missing[0],
+          field: "definitionIds",
+          details: { missingDefinitionIds: missing },
+          suggestedAction: "Call responsibilities_list to see active responsibility ids.",
+        },
+      );
     }
   }
+  const context = await loadPlanningContext(ctx, event);
   const current = normalizeStoredAssignments(event.responsibilities);
   const existingByDefinition = new Map(
     current.map((assignment) => [assignment.definitionId, assignment]),
   );
   const dryRun = input.dryRun ?? true;
-  if (!dryRun) requireWriteEntitlement(ctx);
-  const results: Array<
-    | {
-        definitionId: string;
-        label: string;
-        status: "suggested";
-        suggestion: AssignmentSuggestion;
-      }
-    | { definitionId: string; label: string; status: string; reason: string }
-  > = [];
+  if (!dryRun) {
+    requireWriteEntitlement(ctx);
+    if (input.notify) assertCanNotify(ctx);
+  }
+  type AutoResult = {
+    definitionId: string;
+    label: string;
+    status: string;
+    reason: string;
+    suggestion?: AssignmentSuggestion;
+    assignedMemberIds?: string[];
+    skippedConflictMemberIds?: string[];
+    conflicts?: AssignmentConflict[];
+    applied?: boolean;
+    saved?: boolean;
+  };
+  const results: AutoResult[] = [];
+  const labels = new Map(definitions.map((definition) => [definition.id, definition.label]));
   let nextAssignments: unknown[] = Array.isArray(event.responsibilities)
     ? [...event.responsibilities]
     : [];
-  const pendingNotifications: Array<{
-    assignees: unknown[];
-    responsibility: string;
-    memberIds: string[];
-  }> = [];
-
+  let plannedWrites = 0;
   for (const definition of definitions) {
     const existing = existingByDefinition.get(definition.id);
     const ruleSet = parseRuleSet(definition.assignmentRules);
@@ -1020,6 +1773,8 @@ export async function autoAssignEvent(
         label: definition.label,
         status: "skipped_manual",
         reason: "manual_strategy",
+        applied: false,
+        saved: false,
       });
       continue;
     }
@@ -1034,13 +1789,17 @@ export async function autoAssignEvent(
         label: definition.label,
         status: "skipped_manual_assignees",
         reason: "replace_manual_required",
+        applied: false,
+        saved: false,
       });
       continue;
     }
-    const suggestion = await suggestForEvent(
+    const targetEvent = { ...event, responsibilities: nextAssignments };
+    const suggestion = await suggestForEventWithContext(
       ctx,
-      { ...event, responsibilities: nextAssignments },
+      targetEvent,
       definition,
+      context,
     );
     if (suggestion.memberIds.length === 0) {
       results.push({
@@ -1048,18 +1807,57 @@ export async function autoAssignEvent(
         label: definition.label,
         status: "no_suggestion",
         reason: suggestion.reason,
+        suggestion,
+        applied: false,
+        saved: false,
       });
       continue;
     }
-    results.push({
-      definitionId: definition.id,
-      label: definition.label,
-      status: "suggested",
-      suggestion,
+    const conflictedMemberIds = new Set(suggestion.conflicts.map((conflict) => conflict.memberId));
+    const skippedConflictMemberIds = suggestion.memberIds.filter((memberId) =>
+      conflictedMemberIds.has(memberId),
+    );
+    const conflictFreeMemberIds = suggestion.memberIds.filter(
+      (memberId) => !conflictedMemberIds.has(memberId),
+    );
+    if (conflictFreeMemberIds.length === 0) {
+      results.push({
+        definitionId: definition.id,
+        label: definition.label,
+        status: "rejected_conflict",
+        reason: "member_conflicts",
+        suggestion,
+        assignedMemberIds: [],
+        skippedConflictMemberIds,
+        conflicts: suggestion.conflicts,
+        applied: false,
+        saved: false,
+      });
+      continue;
+    }
+    const selectedMemberIds = conflictFreeMemberIds;
+    const selectedSet = new Set(selectedMemberIds);
+    const selectedSuggestion: AssignmentSuggestion = {
+      ...suggestion,
+      memberIds: selectedMemberIds,
+      members: suggestion.members.filter((member) => selectedSet.has(member.memberId)),
+      candidates: suggestion.candidates.map((candidate) => ({
+        ...candidate,
+        selected: selectedSet.has(candidate.memberId),
+      })),
+    };
+    const guards = await checkAssignmentGuards({
+      event: targetEvent,
+      definition,
+      memberIds: selectedMemberIds,
+      context,
+      overrideIncompatible: true,
+      overrideAvailability: true,
+      labels,
     });
     const assignees = await initializeAssignees(
       mergeAssigneeResponseState(
-        suggestion.memberIds.map((memberId) => ({
+        selectedMemberIds.map((memberId) => ({
           type: "member" as const,
           memberId,
           notified: false,
@@ -1069,80 +1867,570 @@ export async function autoAssignEvent(
       ctx.orgId,
       ctx.user.id,
     );
-    const previousMemberIds = new Set(
-      (existing?.assignees ?? []).flatMap((assignee) =>
-        assignee.type === "member" ? [assignee.memberId] : [],
-      ),
-    );
-    const assignment: StoredAssignment = {
-      id: existing?.id ?? randomUUID(),
+    const assignment = buildStoredAssignment({
+      existing,
       definitionId: definition.id,
-      ...(suggestion.ruleId ? { ruleId: suggestion.ruleId } : {}),
       assignees,
-      source: `auto:${suggestion.strategy}`,
-      status: aggregateAssignmentStatus(assignees, existing?.status ?? "pending"),
-    };
-    nextAssignments = replaceInRawAssignments(nextAssignments, definition.id, assignment);
-    if (!dryRun) {
-      pendingNotifications.push({
-        assignees,
-        responsibility: definition.label,
-        memberIds: suggestion.memberIds.filter((memberId) => !previousMemberIds.has(memberId)),
-      });
-    }
+      source: `auto:${selectedSuggestion.strategy}`,
+      ruleId: selectedSuggestion.ruleId,
+    });
+    const next = replaceInRawAssignments(nextAssignments, definition.id, assignment);
+    const changed = JSON.stringify(next) !== JSON.stringify(nextAssignments);
+    if (changed) plannedWrites += 1;
+    nextAssignments = next;
+    results.push({
+      definitionId: definition.id,
+      label: definition.label,
+      status: dryRun ? "suggested" : changed ? "assigned" : "unchanged",
+      reason: dryRun
+        ? selectedSuggestion.reason
+        : changed
+          ? "applied"
+          : "already_matches_suggestion",
+      suggestion: selectedSuggestion,
+      assignedMemberIds: selectedMemberIds,
+      skippedConflictMemberIds,
+      conflicts: [...suggestion.conflicts, ...guards.conflicts],
+      applied: !dryRun && changed,
+      saved: !dryRun && changed,
+    });
   }
-
+  const summary = {
+    total: results.length,
+    suggested: results.filter((result) => result.status === "suggested").length,
+    assigned: results.filter((result) => result.status === "assigned").length,
+    unchanged: results.filter((result) => result.status === "unchanged").length,
+    skipped: results.filter((result) => result.status.startsWith("skipped")).length,
+    rejected: results.filter((result) => result.status.startsWith("rejected")).length,
+    noSuggestion: results.filter((result) => result.status === "no_suggestion").length,
+  };
   if (dryRun) {
-    return { dryRun: true, event, results };
+    return {
+      dryRun: true,
+      saved: false,
+      changed: plannedWrites > 0,
+      event,
+      results,
+      summary,
+      verification: { verified: false, note: "Dry run only; nothing was written." },
+      notification: notRequestedNotification("dry_run"),
+    };
   }
-  const updated = await ctx.db.agendaEvent.update({
-    where: { id: event.id },
-    data: { responsibilities: nextAssignments },
-  });
-  await syncCache.invalidate(ctx.orgId, "agendaEvents");
-  await Promise.all(
-    pendingNotifications.map((notification) =>
-      notifyPendingAssignees({
-        organizationId: ctx.orgId,
-        assignees: notification.assignees,
-        responsibility: notification.responsibility,
-        eventTitle: event.title,
-        href: "/account/assignment-requests",
-        locale: ctx.locale,
-        onlyMemberIds: notification.memberIds,
-      }),
-    ),
+  if (plannedWrites === 0) {
+    return {
+      dryRun: false,
+      saved: true,
+      changed: false,
+      applied: false,
+      event,
+      results,
+      summary,
+      verification: { verified: true, persisted: true, note: "Assignments already matched suggestions." },
+      notification: notRequestedNotification("no_changes"),
+    };
+  }
+  if (!input.dryRun) requireWriteEntitlement(ctx);
+  const savedEvent = await saveResponsibilities(
+    ctx,
+    { ...event, updatedAt: event.updatedAt },
+    nextAssignments,
+    input.expectedUpdatedAt,
   );
+  const verified = verifyAutoAssignments(savedEvent.responsibilities, results);
+  if (!verified.ok) {
+    throw new McpToolError(
+      "INTERNAL_ERROR",
+      "Auto-assignment was written but verification failed.",
+      {
+        entity: "agendaEvent",
+        identifier: event.id,
+        retryable: true,
+        details: verified,
+        suggestedAction: "Call agenda_get to inspect the persisted responsibilities.",
+      },
+    );
+  }
+  const notificationOutcomes = input.notify
+    ? await Promise.all(
+        results
+          .filter((result) => result.status === "assigned" && (result.assignedMemberIds?.length ?? 0) > 0)
+          .map((result) =>
+            notifyAssignmentMembers(ctx, {
+              eventId: savedEvent.id,
+              definitionId: result.definitionId,
+              memberIds: result.assignedMemberIds ?? [],
+              kind: "assignment",
+            }),
+          ),
+      )
+    : [];
+  const notification = input.notify
+    ? combineNotificationOutcomes(notificationOutcomes)
+    : notRequestedNotification();
   return {
     dryRun: false,
-    event: { ...event, responsibilities: nextAssignments, updatedAt: updated.updatedAt },
+    saved: true,
+    changed: true,
+    applied: true,
+    event: savedEvent,
     results,
+    summary,
+    verification: { verified: true, persisted: true, ...verified },
+    notification,
+  };
+}
+
+function verifyAutoAssignments(
+  responsibilities: unknown,
+  results: Array<{
+    definitionId: string;
+    status: string;
+    assignedMemberIds?: string[];
+  }>,
+): { ok: boolean; missing: Array<{ definitionId: string; memberIds: string[] }> } {
+  const stored = normalizeStoredAssignments(responsibilities);
+  const missing: Array<{ definitionId: string; memberIds: string[] }> = [];
+  for (const result of results) {
+    if (result.status !== "assigned" || !result.assignedMemberIds?.length) continue;
+    const assignment = stored.find((entry) => entry.definitionId === result.definitionId);
+    const storedMemberIds = new Set(responsibleMemberIds(assignment ? [assignment] : []));
+    const absent = result.assignedMemberIds.filter((memberId) => !storedMemberIds.has(memberId));
+    if (absent.length > 0) {
+      missing.push({ definitionId: result.definitionId, memberIds: absent });
+    }
+  }
+  return { ok: missing.length === 0, missing };
+}
+
+export async function addAssignmentAssignees(
+  ctx: McpContext,
+  input: {
+    eventId: string;
+    definitionId: string;
+    memberIds?: string[];
+    externalNames?: string[];
+    status?: "pending" | "accepted" | "declined";
+    overrideIncompatible?: boolean;
+    overrideAvailability?: boolean;
+    expectedUpdatedAt?: string;
+    notify?: boolean;
+  },
+) {
+  requireWriteEntitlement(ctx);
+  if (input.notify) assertCanNotify(ctx);
+  const memberIds = uniqueMemberIds(input.memberIds);
+  const externalNames = normalizeExternalNames(input.externalNames);
+  if (memberIds.length === 0 && externalNames.length === 0) {
+    throw new McpToolError("INVALID_INPUT", "Provide at least one memberId or externalName to add.", {
+      entity: "agendaAssignment",
+      field: "memberIds",
+    });
+  }
+  const [event, definition] = await Promise.all([
+    loadEvent(ctx, input.eventId),
+    loadDefinition(ctx, input.definitionId),
+  ]);
+  assertExpectedUpdatedAt(event, input.expectedUpdatedAt);
+  await assertMemberReferences(ctx, memberIds);
+  const context = await loadPlanningContext(ctx, event);
+  const assignments = normalizeStoredAssignments(event.responsibilities);
+  const existing = assignments.find((assignment) => assignment.definitionId === definition.id);
+  const existingMemberIds = new Set(responsibleMemberIds(existing ? [existing] : []));
+  const existingExternalNames = new Set(
+    (existing?.assignees ?? []).flatMap((assignee) =>
+      assignee.type === "external" && "name" in assignee
+        ? [assignee.name.trim().toLocaleLowerCase()]
+        : [],
+    ),
+  );
+  const duplicateMemberIds = memberIds.filter((id) => existingMemberIds.has(id));
+  const duplicateExternalNames = externalNames.filter((name) =>
+    existingExternalNames.has(name.trim().toLocaleLowerCase()),
+  );
+  if (duplicateMemberIds.length > 0 || duplicateExternalNames.length > 0) {
+    throw new McpToolError(
+      "DUPLICATE_ASSIGNMENT",
+      "One or more assignees are already assigned to this responsibility.",
+      {
+        entity: "agendaAssignment",
+        identifier: duplicateMemberIds[0] ?? duplicateExternalNames[0],
+        field: duplicateMemberIds.length > 0 ? "memberIds" : "externalNames",
+        details: {
+          eventId: event.id,
+          definitionId: definition.id,
+          duplicateMemberIds,
+          duplicateExternalNames,
+        },
+        suggestedAction:
+          "Remove the existing assignee first with agenda_assignment_remove_assignee, or omit already assigned people.",
+      },
+    );
+  }
+  const labels = new Map<string, string>();
+  const guards = await checkAssignmentGuards({
+    event,
+    definition,
+    memberIds,
+    context,
+    overrideIncompatible: input.overrideIncompatible === true,
+    overrideAvailability: input.overrideAvailability === true,
+    labels,
+  });
+  const existingAssignees = existing?.assignees ?? [];
+  const additionsRaw = dedupeAssignees(memberIds, externalNames);
+  const mergedForInit = mergeAssigneeResponseState(additionsRaw, existingAssignees);
+  const initializedNew = await initializeAssignees(mergedForInit, ctx.orgId, ctx.user.id);
+  const assignees = [...existingAssignees, ...initializedNew];
+  const assignment = buildStoredAssignment({
+    existing,
+    definitionId: definition.id,
+    assignees,
+    source: "manual",
+    status: input.status ?? existing?.status,
+  });
+  const responsibilities = replaceInRawAssignments(
+    event.responsibilities,
+    definition.id,
+    assignment,
+  );
+  const savedEvent = await saveResponsibilities(
+    ctx,
+    event,
+    responsibilities,
+    input.expectedUpdatedAt,
+  );
+  const notification = input.notify
+    ? await notifyAssignmentMembers(ctx, {
+        eventId: savedEvent.id,
+        definitionId: definition.id,
+        memberIds,
+        kind: existing ? "change" : "assignment",
+      })
+    : notRequestedNotification();
+  return {
+    added: true,
+    saved: true,
+    event: savedEvent,
+    assignment,
+    addedMemberIds: memberIds,
+    addedExternalNames: externalNames,
+    conflicts: guards.conflicts,
+    incompatible: guards.incompatible,
+    memberAvailability: guards.memberAvailability,
+    warnings: guards.warnings,
+    notification,
+  };
+}
+
+export async function removeAssignmentAssignee(
+  ctx: McpContext,
+  input: {
+    eventId: string;
+    definitionId?: string;
+    memberId?: string;
+    externalName?: string;
+    expectedUpdatedAt?: string;
+    notify?: boolean;
+  },
+) {
+  requireWriteEntitlement(ctx);
+  if (input.notify) assertCanNotify(ctx);
+  if (!input.memberId && !input.externalName?.trim()) {
+    throw new McpToolError("INVALID_INPUT", "Provide memberId or externalName to remove.", {
+      entity: "agendaAssignment",
+      field: "memberId",
+    });
+  }
+  if (input.definitionId) {
+    assertIdentifier(input.definitionId, "responsibilityDefinition", "definitionId");
+  }
+  if (input.memberId) assertIdentifier(input.memberId, "member", "memberId");
+  const event = await loadEvent(ctx, input.eventId);
+  assertExpectedUpdatedAt(event, input.expectedUpdatedAt);
+  const assignments = normalizeStoredAssignments(event.responsibilities);
+  const normalizedExternal = input.externalName?.trim().toLocaleLowerCase();
+  const matchesAssignment = (assignment: StoredAssignment) => {
+    if (input.definitionId && assignment.definitionId !== input.definitionId) return false;
+    return assignment.assignees.some((assignee) => {
+      if (input.memberId && assignee.type === "member" && assignee.memberId === input.memberId) {
+        return true;
+      }
+      if (
+        normalizedExternal &&
+        assignee.type === "external" &&
+        "name" in assignee &&
+        assignee.name.trim().toLocaleLowerCase() === normalizedExternal
+      ) {
+        return true;
+      }
+      return false;
+    });
+  };
+  const matched = assignments.filter(matchesAssignment);
+  if (matched.length === 0) {
+    throw new McpToolError("NOT_FOUND", "Assignee not found on this event responsibility.", {
+      entity: "agendaAssignment",
+      identifier: input.memberId ?? input.externalName,
+      field: input.memberId ? "memberId" : "externalName",
+      details: {
+        eventId: event.id,
+        definitionId: input.definitionId ?? null,
+        memberId: input.memberId ?? null,
+        externalName: input.externalName ?? null,
+      },
+      suggestedAction: "Call agenda_get to inspect current responsibility assignees.",
+    });
+  }
+  if (!input.definitionId && matched.length > 1) {
+    throw new McpToolError(
+      "INVALID_INPUT",
+      "Assignee appears under multiple responsibilities. Pass definitionId to target one.",
+      {
+        entity: "agendaAssignment",
+        field: "definitionId",
+        details: {
+          eventId: event.id,
+          candidateDefinitionIds: matched.map((assignment) => assignment.definitionId),
+        },
+      },
+    );
+  }
+  const removed: Array<{
+    definitionId: string;
+    assignee: AssignmentAssignee;
+    responsibilityRemoved: boolean;
+  }> = [];
+  const rawAssignments = Array.isArray(event.responsibilities)
+    ? [...(event.responsibilities as unknown[])]
+    : [];
+  const nextRaw: unknown[] = [];
+  for (const raw of rawAssignments) {
+    if (!raw || typeof raw !== "object") {
+      nextRaw.push(raw);
+      continue;
+    }
+    const record = raw as Record<string, unknown>;
+    const definitionId = typeof record.definitionId === "string" ? record.definitionId : "";
+    const assignment = normalizeStoredAssignments([record])[0];
+    if (!assignment || !matchesAssignment(assignment)) {
+      nextRaw.push(raw);
+      continue;
+    }
+    const keep: unknown[] = [];
+    for (const assignee of assignment.assignees) {
+      const matches =
+        (input.memberId && assignee.type === "member" && assignee.memberId === input.memberId) ||
+        (normalizedExternal &&
+          assignee.type === "external" &&
+          "name" in assignee &&
+          assignee.name.trim().toLocaleLowerCase() === normalizedExternal);
+      if (matches) {
+        removed.push({ definitionId, assignee, responsibilityRemoved: false });
+      } else {
+        keep.push(assignee);
+      }
+    }
+    if (keep.length === 0) {
+      removed[removed.length - 1]!.responsibilityRemoved = true;
+      continue;
+    }
+    nextRaw.push({
+      ...record,
+      assignees: keep,
+      status: aggregateAssignmentStatus(keep, assignment.status),
+    });
+  }
+  const savedEvent = await saveResponsibilities(ctx, event, nextRaw, input.expectedUpdatedAt);
+  const removedMemberIds = removed.flatMap((entry) =>
+    entry.assignee.type === "member" ? [entry.assignee.memberId] : [],
+  );
+  const notification = input.notify
+    ? await notifyAssignmentMembers(ctx, {
+        eventId: savedEvent.id,
+        definitionId: input.definitionId ?? removed[0]?.definitionId,
+        memberIds: removedMemberIds,
+        kind: "removal",
+      })
+    : notRequestedNotification();
+  return {
+    removed: true,
+    saved: true,
+    event: savedEvent,
+    removedAssignees: removed,
+    notification,
+  };
+}
+
+export async function updateAssignment(
+  ctx: McpContext,
+  input: {
+    eventId: string;
+    definitionId: string;
+    updatedAt?: string;
+    status?: "pending" | "accepted" | "declined";
+    memberIds?: string[];
+    externalNames?: string[];
+    ruleId?: string;
+    overrideIncompatible?: boolean;
+    overrideAvailability?: boolean;
+    notify?: boolean;
+  },
+) {
+  requireWriteEntitlement(ctx);
+  if (input.notify) assertCanNotify(ctx);
+  if (input.memberIds === undefined && input.externalNames === undefined && !input.status) {
+    throw new McpToolError(
+      "INVALID_INPUT",
+      "Provide status, memberIds, or externalNames to update the assignment.",
+      { entity: "agendaAssignment", field: "status" },
+    );
+  }
+  const [event, definition] = await Promise.all([
+    loadEvent(ctx, input.eventId),
+    loadDefinition(ctx, input.definitionId),
+  ]);
+  assertExpectedUpdatedAt(event, input.updatedAt);
+  const existing = normalizeStoredAssignments(event.responsibilities).find(
+    (assignment) => assignment.definitionId === definition.id,
+  );
+  if (!existing) {
+    throw new McpToolError("NOT_FOUND", "This responsibility is not assigned on the event.", {
+      entity: "agendaAssignment",
+      identifier: definition.id,
+      field: "definitionId",
+      details: { eventId: event.id, definitionId: definition.id },
+      suggestedAction: "Use agenda_assignment_add or agenda_assignment_apply to create the assignment.",
+    });
+  }
+  if (input.memberIds === undefined && input.externalNames === undefined) {
+    const assignments = replaceInRawAssignments(event.responsibilities, definition.id, {
+      ...existing,
+      status: input.status ?? existing.status,
+    } as StoredAssignment);
+    const savedEvent = await saveResponsibilities(ctx, event, assignments, input.updatedAt);
+    const assignment = normalizeStoredAssignments(savedEvent.responsibilities).find(
+      (entry) => entry.definitionId === definition.id,
+    )!;
+    const notification = input.notify
+      ? await notifyAssignmentMembers(ctx, {
+          eventId: savedEvent.id,
+          definitionId: definition.id,
+          memberIds: responsibleMemberIds([existing]),
+          kind: "change",
+        })
+      : notRequestedNotification();
+    return {
+      updated: true,
+      saved: true,
+      event: savedEvent,
+      assignment,
+      notification,
+    };
+  }
+  const memberIds = uniqueMemberIds(input.memberIds);
+  const externalNames = normalizeExternalNames(input.externalNames);
+  await assertMemberReferences(ctx, memberIds);
+  const context = await loadPlanningContext(ctx, event);
+  const labels = new Map<string, string>();
+  const guards = await checkAssignmentGuards({
+    event,
+    definition,
+    memberIds,
+    context,
+    overrideIncompatible: input.overrideIncompatible === true,
+    overrideAvailability: input.overrideAvailability === true,
+    labels,
+  });
+  const nextAssigneesRaw = dedupeAssignees(memberIds, externalNames);
+  const merged = mergeAssigneeResponseState(nextAssigneesRaw, existing.assignees);
+  const assignees = await initializeAssignees(merged, ctx.orgId, ctx.user.id);
+  const assignment = buildStoredAssignment({
+    existing,
+    definitionId: definition.id,
+    assignees,
+    source: "manual",
+    ruleId: input.ruleId,
+    status: input.status,
+  });
+  const responsibilities = replaceInRawAssignments(event.responsibilities, definition.id, assignment);
+  const savedEvent = await saveResponsibilities(ctx, event, responsibilities, input.updatedAt);
+  const savedAssignment =
+    normalizeStoredAssignments(savedEvent.responsibilities).find(
+      (entry) => entry.definitionId === definition.id,
+    ) ?? assignment;
+  const notification = input.notify
+    ? await notifyAssignmentMembers(ctx, {
+        eventId: savedEvent.id,
+        definitionId: definition.id,
+        memberIds,
+        kind: "change",
+      })
+    : notRequestedNotification();
+  return {
+    updated: true,
+    saved: true,
+    event: savedEvent,
+    assignment: savedAssignment,
+    conflicts: guards.conflicts,
+    incompatible: guards.incompatible,
+    memberAvailability: guards.memberAvailability,
+    warnings: guards.warnings,
+    notification,
   };
 }
 
 export async function removeAssignment(
   ctx: McpContext,
-  input: { eventId: string; definitionId: string },
+  input: {
+    eventId: string;
+    definitionId: string;
+    expectedUpdatedAt?: string;
+    notify?: boolean;
+  },
 ) {
   requireWriteEntitlement(ctx);
+  if (input.notify) assertCanNotify(ctx);
+  assertIdentifier(input.definitionId, "responsibilityDefinition", "definitionId");
   const event = await loadEvent(ctx, input.eventId);
+  assertExpectedUpdatedAt(event, input.expectedUpdatedAt);
   const assignments = Array.isArray(event.responsibilities) ? event.responsibilities : [];
   const next = assignments.filter((assignment) => {
     if (!assignment || typeof assignment !== "object") return true;
     return (assignment as { definitionId?: unknown }).definitionId !== input.definitionId;
   });
   if (next.length === assignments.length) {
-    return { removed: false, eventId: event.id, definitionId: input.definitionId };
+    return {
+      removed: false,
+      saved: false,
+      eventId: event.id,
+      definitionId: input.definitionId,
+      event,
+      reason: "not_assigned" as const,
+      notification: notRequestedNotification("not_assigned"),
+    };
   }
-  const updated = await ctx.db.agendaEvent.update({
-    where: { id: event.id },
-    data: { responsibilities: next },
-  });
-  await syncCache.invalidate(ctx.orgId, "agendaEvents");
+  const priorAssignment = normalizeStoredAssignments(event.responsibilities).find(
+    (assignment) => assignment.definitionId === input.definitionId,
+  );
+  const previouslyAssignedMemberIds = responsibleMemberIds(
+    priorAssignment ? [priorAssignment] : [],
+  );
+  const savedEvent = await saveResponsibilities(ctx, event, next, input.expectedUpdatedAt);
+  const notification = input.notify
+    ? await notifyAssignmentMembers(ctx, {
+        eventId: savedEvent.id,
+        definitionId: input.definitionId,
+        memberIds: previouslyAssignedMemberIds,
+        kind: "removal",
+      })
+    : notRequestedNotification();
   return {
     removed: true,
+    saved: true,
     eventId: event.id,
     definitionId: input.definitionId,
-    event: { ...event, responsibilities: next, updatedAt: updated.updatedAt },
+    event: savedEvent,
+    removedMemberIds: previouslyAssignedMemberIds,
+    notification,
   };
 }

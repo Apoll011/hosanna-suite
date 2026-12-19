@@ -8,7 +8,6 @@ export const PLANNING_SETTINGS_TAB_IDS = [
   "services",
   "eventTypes",
   "responsibilities",
-  "features",
   "about",
 ] as const;
 
@@ -27,7 +26,6 @@ const TAB_RULES: Record<
   services: { requiresManage: true, requiresNetwork: true },
   eventTypes: { requiresManage: true, requiresNetwork: true },
   responsibilities: { requiresManage: true, requiresNetwork: true },
-  features: { requiresManage: false, requiresNetwork: false },
   about: { requiresManage: false, requiresNetwork: false },
 };
 

@@ -82,6 +82,11 @@ export const ServiceElementSchema = z
     content: z.string().nullable().optional().describe("Element body or scripture text"),
     position: z.number().int().optional().describe("Order position in the service"),
     songId: z.string().nullable().optional().describe("Associated song UUID when type is song"),
+    variantId: z
+      .string()
+      .nullable()
+      .optional()
+      .describe("Named song version id when type is song; omit for default version"),
     notes: z.string().nullable().optional().describe("Worship leader / musician notes"),
     passage: z.string().nullable().optional().describe("Scripture reference passage"),
     duration: z.number().int().nullable().optional().describe("Estimated duration in seconds"),

@@ -33,7 +33,9 @@ import {
   updateCollection,
   updateFolder,
 } from "../lib/libraryCrud.js";
+import { getAgendaConflicts, getAgendaHistory } from "../lib/agendaInsights.js";
 import { withClientRequestId } from "../lib/idempotency.js";
+import { identifierSchema } from "../lib/identifiers.js";
 import { searchMusicBrainzRecordings } from "../lib/musicbrainz.js";
 import {
   nativeWebFetch,
@@ -311,9 +313,12 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     "agenda_list",
     {
       title: "List agenda events",
-      description: "List upcoming organization agenda events.",
+      description:
+        "List organization agenda events (newest range first by date). Each event includes its canonical id (for example evt-<uuid>); pass that exact id to agenda_get, agenda_update, agenda_delete, assignment, availability, and notification tools. Dates are org-local YYYY-MM-DD.",
       inputSchema: z.object({
         from: z.string().optional().describe("YYYY-MM-DD lower bound (defaults to today)"),
+        to: z.string().optional().describe("Optional inclusive YYYY-MM-DD upper bound"),
+        type: z.string().optional().describe("Optional exact event type filter"),
         limit: z.number().int().min(1).max(50).optional(),
       }),
     },
@@ -330,8 +335,9 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     "agenda_get",
     {
       title: "Get agenda event",
-      description: "Get a single agenda event by id.",
-      inputSchema: z.object({ eventId: z.string().uuid() }),
+      description:
+        "Get a single agenda event using the exact id returned by agenda_list (including evt- prefixed ids). Returns responsibilities, assignees, linked service, and updatedAt needed for updates.",
+      inputSchema: z.object({ eventId: identifierSchema.describe("Event id exactly as returned by agenda_list") }),
     },
     async ({ eventId }) => {
       try {
@@ -342,10 +348,53 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     },
   );
 
+  server.registerTool(
+    "agenda_conflicts",
+    {
+      title: "Check agenda event conflicts",
+      description:
+        "Inspect an agenda event (eventId from agenda_list, including evt- prefixes) for (1) other events on the same date whose time range overlaps and (2) linked org members double-booked in overlapping events or assigned to mutually incompatible responsibilities on the same event. Read-only and org-scoped. External name-only assignees are reported as unchecked because names are not identities.",
+      inputSchema: z.object({
+        eventId: identifierSchema.describe("Event id exactly as returned by agenda_list"),
+      }),
+    },
+    async ({ eventId }) => {
+      try {
+        return jsonResult(await getAgendaConflicts(requireMcpContext(authInfo), { eventId }));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "agenda_history",
+    {
+      title: "Agenda event history",
+      description:
+        "Read saved agenda events and responsibility assignments for past or filtered dates, optionally filtered by org memberId (verified against the active organization) or responsibility definitionId. Use for rotation audits, assignment history, and checking who served recently. Returns flattened assignments with source/rule/status plus the matching events; org-local dates YYYY-MM-DD.",
+      inputSchema: z.object({
+        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD lower bound"),
+        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD upper bound"),
+        memberId: identifierSchema.optional().describe("Only assignments for this org member"),
+        definitionId: identifierSchema.optional().describe("Only assignments for this responsibility definition"),
+        type: z.string().optional().describe("Exact event type filter"),
+        limit: z.number().int().min(1).max(100).optional().default(30),
+      }),
+    },
+    async (args) => {
+      try {
+        return jsonResult(await getAgendaHistory(requireMcpContext(authInfo), args));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
   const legacyAgendaAssigneeSchema = z.object({
     id: z.string().optional(),
     name: z.string().min(1),
-    memberId: z.string().optional().describe("Better Auth member id from members_list / me"),
+    memberId: identifierSchema.optional().describe("Better Auth member id from members_list / me"),
     avatarUrl: z.string().optional(),
     unlinked: z
       .boolean()
@@ -357,7 +406,7 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
   const agendaAssigneeSchema = z.object({
     id: z.string().optional(),
     name: z.string().optional().describe("Name for external assignees"),
-    memberId: z.string().optional().describe("Better Auth member id from members_list / me"),
+    memberId: identifierSchema.optional().describe("Better Auth member id from members_list / me"),
     notified: z.boolean().optional(),
   });
   const agendaResponsibilitySchema = z.union([
@@ -389,7 +438,7 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Create agenda event",
       description:
-        "Create an agenda event (org-local date/time). Prefer responsibilities[].definitionId from responsibilities_list; legacy categoryId is still accepted. Assignees may be linked members (memberId) or name-only external people; name-only is valid and may return warning assignee_unlinked (not a blocking error). Use agenda_auto_assign after creating when definitions have rules.",
+        "Create an agenda event (org-local date/time). Use responsibilities[].definitionId from responsibilities_list; legacy categoryId is still accepted. Assignees may be linked members (memberId from members_list/me) or name-only external people; memberIds are validated against the active organization. Use agenda_auto_assign after creating when definitions have rules. Returns the saved event with its canonical id.",
       inputSchema: z.object({
         title: z.string().min(1),
         date: z
@@ -407,7 +456,7 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
         durationMinutes: z.number().int().positive().max(900).optional(),
         location: z.string().optional(),
         notes: z.string().optional(),
-        linkedServiceId: z.string().uuid().nullable().optional(),
+        linkedServiceId: identifierSchema.nullable().optional(),
         responsibilities: z.array(agendaResponsibilitySchema).optional(),
         clientRequestId: z
           .string()
@@ -437,9 +486,9 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     {
       title: "Update agenda event",
       description:
-        "Update an agenda event. Requires updatedAt. responsibilities replaces the full list when provided. Prefer definitionId assignments; use agenda_assignment_apply / agenda_auto_assign for rule-based fills.",
+        "Update an agenda event fields or full responsibilities list. Requires updatedAt from agenda_get/agenda_list; stale writes return CONCURRENT_MODIFICATION with the current event. When responsibilities is omitted existing assignments are preserved; when provided it replaces the full list. Prefer granular agenda_assignment_add/remove_assignee/update for assignee changes.",
       inputSchema: z.object({
-        eventId: z.string().uuid(),
+        eventId: identifierSchema.describe("Event id exactly as returned by agenda_list"),
         updatedAt: z.string(),
         title: z.string().min(1).optional(),
         date: z
@@ -454,7 +503,7 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
         durationMinutes: z.number().int().positive().max(900).optional(),
         location: z.string().nullable().optional(),
         notes: z.string().nullable().optional(),
-        linkedServiceId: z.string().uuid().nullable().optional(),
+        linkedServiceId: identifierSchema.nullable().optional(),
         responsibilities: z.array(agendaResponsibilitySchema).optional(),
       }),
     },
@@ -471,8 +520,9 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
     "agenda_delete",
     {
       title: "Delete agenda event",
-      description: "Soft-delete an agenda event.",
-      inputSchema: z.object({ eventId: z.string().uuid() }),
+      description:
+        "Soft-delete an agenda event. Accepts the exact id from agenda_list. Requires agenda.delete permission.",
+      inputSchema: z.object({ eventId: identifierSchema.describe("Event id exactly as returned by agenda_list") }),
     },
     async ({ eventId }) => {
       try {

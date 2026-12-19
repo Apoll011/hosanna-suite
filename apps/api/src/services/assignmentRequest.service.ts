@@ -61,6 +61,7 @@ export async function initializeAssignees<T>(
     const entry = memberAssignee(raw);
     return entry ? [entry] : [];
   });
+  if (members.length === 0) return assignees;
   const rows = await prisma.member.findMany({
     where: { organizationId: orgId, id: { in: members.map((entry) => entry.memberId) } },
     select: { id: true, userId: true, user: { select: { metadata: true } } },
@@ -134,58 +135,6 @@ export async function initializeAssignmentResponses<T extends AssignmentRecord>(
   );
 }
 
-export async function notifyPendingAssignees(input: {
-  organizationId: string;
-  assignees: unknown[];
-  responsibility: string;
-  eventTitle: string;
-  href: string;
-  locale?: string;
-  onlyMemberIds?: string[];
-  notify?: (payload: {
-    userId: string;
-    type: string;
-    title: string;
-    description?: string;
-    href?: string;
-  }) => Promise<void>;
-}): Promise<void> {
-  const only = input.onlyMemberIds ? new Set(input.onlyMemberIds) : null;
-  const pendingMemberIds = [
-    ...new Set(
-      input.assignees.flatMap((value) => {
-        const entry = memberAssignee(value);
-        return entry &&
-          readResponseStatus(entry.assignee.responseStatus) === "pending" &&
-          (!only || only.has(entry.memberId))
-          ? [entry.memberId]
-          : [];
-      }),
-    ),
-  ];
-  if (pendingMemberIds.length === 0) return;
-  const members = await prisma.member.findMany({
-    where: { organizationId: input.organizationId, id: { in: pendingMemberIds } },
-    select: { userId: true },
-  });
-  const locale = input.locale ?? DEFAULT_LOCALE;
-  const notify = input.notify ?? notifyUser;
-  await Promise.all(
-    members.map((member) =>
-      notify({
-        userId: member.userId,
-        type: "assignment.requested",
-        title: t(locale, "notification.assignment_requested_title"),
-        description: t(locale, "notification.assignment_requested_description", {
-          responsibility: input.responsibility,
-          event: input.eventTitle,
-        }),
-        href: input.href,
-      }),
-    ),
-  );
-}
-
 export class AssignmentRequestService {
   constructor(
     private readonly db: OrgScopedPrisma,
@@ -217,9 +166,12 @@ export class AssignmentRequestService {
     ];
     const definitions = await this.db.responsibilityDefinition.findMany({
       where: { id: { in: definitionIds } },
-      select: { id: true, label: true },
+      select: { id: true, label: true, description: true },
     });
     const labelById = new Map(definitions.map((definition) => [definition.id, definition.label]));
+    const descriptionById = new Map(
+      definitions.map((definition) => [definition.id, definition.description]),
+    );
     const assignerIds = [
       ...new Set(
         events.flatMap((event) =>
@@ -264,6 +216,8 @@ export class AssignmentRequestService {
               responsibilityName:
                 labelById.get(String(responsibility.definitionId ?? "")) ??
                 String(responsibility.definitionId ?? ""),
+              responsibilityDescription:
+                descriptionById.get(String(responsibility.definitionId ?? "")) ?? null,
               responseStatus: readResponseStatus(entry.assignee.responseStatus),
               responseAt:
                 typeof entry.assignee.responseAt === "string" ? entry.assignee.responseAt : null,
@@ -303,7 +257,9 @@ export class AssignmentRequestService {
     if (assigneeIndex < 0) throw AppError.forbidden();
     const assignee = object(assignees[assigneeIndex]);
     const current = readResponseStatus(assignee.responseStatus);
-    if (current === responseStatus) return { eventId, responsibilityId, responseStatus: current };
+    if (current === "accepted" || current === "declined") {
+      return { eventId, responsibilityId, responseStatus: current };
+    }
     assignees[assigneeIndex] = {
       ...assignee,
       responseStatus,

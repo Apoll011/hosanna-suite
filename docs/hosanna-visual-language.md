@@ -344,7 +344,7 @@ Collections, folders, and songs share one gesture set:
 
 ### Song score
 
-Inside the card, top-left, clear of the “…” control (top-right). Never on the card border. In tables, every row gets a score cell when scores are on; a folder cell is the average of songs directly inside it (rounded). No scored songs → em dash, not a blank.
+Compact score layouts (ring, dots, badge) sit inside the card in the top-left control slot when there is no selection checkbox. When the checkbox is shown, the score moves to the top-right control slot opposite it and gives way to the “…” control on hover or focus. The bar layout stays as a full-width footer. Never draw the score on the card border. In tables, every row gets a score cell when scores are on; a folder cell is the average of songs directly inside it (rounded). No scored songs → em dash, not a blank.
 
 ### Service
 

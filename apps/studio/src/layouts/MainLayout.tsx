@@ -122,6 +122,7 @@ export const MainLayout: React.FC = () => {
   useEffect(() => {
     if (needRefresh) {
       showToast({
+        id: "pwa-update",
         type: "info",
         title: t("layout.newVersionTitle"),
         description: t("layout.newVersionDesc"),
