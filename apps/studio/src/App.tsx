@@ -9,7 +9,6 @@ import { BrowserRouter, useLocation } from "react-router-dom";
 import { NavigationProgressBar } from "./components/NavigationProgressBar";
 import { InteractiveOnboardingController } from "./components/tour/InteractiveOnboardingController";
 import { AuthProvider } from "./contexts/AuthContext";
-import { CacheHydrationProvider } from "./contexts/CacheHydrationProvider";
 import { NavigationTransitionProvider } from "./contexts/NavigationTransitionContext";
 import { PrintRuntimeProvider } from "./contexts/PrintRuntimeProvider";
 import { StudioPermissionsProvider } from "./contexts/StudioPermissionsProvider";
@@ -80,18 +79,16 @@ export default function App() {
           <ThemeProvider>
             <SyncProvider>
               <WorkspaceDataBindingsProvider>
-                <CacheHydrationProvider>
-                  <PrintRuntimeProvider>
-                    <BrowserRouter>
-                      <NavigationTransitionProvider>
-                        <PageviewTracker />
-                        <NavigationProgressBar />
-                        <InteractiveOnboardingController />
-                        <AppRoutes />
-                      </NavigationTransitionProvider>
-                    </BrowserRouter>
-                  </PrintRuntimeProvider>
-                </CacheHydrationProvider>
+                <PrintRuntimeProvider>
+                  <BrowserRouter>
+                    <NavigationTransitionProvider>
+                      <PageviewTracker />
+                      <NavigationProgressBar />
+                      <InteractiveOnboardingController />
+                      <AppRoutes />
+                    </NavigationTransitionProvider>
+                  </BrowserRouter>
+                </PrintRuntimeProvider>
               </WorkspaceDataBindingsProvider>
             </SyncProvider>
           </ThemeProvider>
