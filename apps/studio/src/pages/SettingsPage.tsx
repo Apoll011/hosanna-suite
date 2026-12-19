@@ -9,16 +9,15 @@ import { useI18n } from "@/src/lib/i18n";
 import { Tabs, useOnline } from "@hosanna/ui";
 
 import { isDemoMode } from "@hosanna/demo";
-import { AppWindow, CloudOff, Info, Zap } from "lucide-react";
+import { AppWindow, CloudOff, Info } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AboutTab } from "../components/settings/AboutTab";
 import { AppearanceTab } from "../components/settings/AppearanceTab";
-import { FeaturesTab } from "../components/settings/FeaturesTab";
 
-type TabType = "app" | "features" | "about";
+type TabType = "app" | "about";
 
-const VALID_TABS: TabType[] = ["app", "features", "about"];
+const VALID_TABS: TabType[] = ["app", "about"];
 
 /** Old bookmarks whose tabs now live under Hosanna Planning or another Settings tab. */
 const SETTINGS_TAB_ALIASES: Record<string, TabType> = {
@@ -38,6 +37,7 @@ const MOVED_TO_AUTH: Record<string, string> = {
   notifications: "/account/organization/notifications",
   ai: "/account/organization/ai",
   printing: "/account/organization/printing",
+  features: "/account/features",
 };
 
 export const SettingsPage: React.FC = () => {
@@ -102,13 +102,6 @@ export const SettingsPage: React.FC = () => {
       show: true,
     },
     {
-      id: "features" as const,
-      label: t("settings.tabs.features"),
-      icon: <Zap className="w-4 h-4" />,
-      requiresNetwork: false,
-      show: true,
-    },
-    {
       id: "about" as const,
       label: t("settings.tabs.about"),
       icon: <Info className="w-4 h-4" />,
@@ -154,7 +147,6 @@ export const SettingsPage: React.FC = () => {
 
         <div className="pt-2 pb-12">
           <AppearanceTab active={activeTab === "app"} showToast={showToast} />
-          <FeaturesTab active={activeTab === "features"} />
           <AboutTab active={activeTab === "about"} />
         </div>
       </div>

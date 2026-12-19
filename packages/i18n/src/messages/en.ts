@@ -386,6 +386,7 @@ const baseEn: BaseSharedPt = {
       offlineTitle: "Offline Mode",
       offlineDesc: "Organization settings require an internet connection and are disabled.",
       features: {
+        pageDesc: "Explore early access features and get support.",
         earlyAccess: {
           title: "Early Access Features",
           subtitle: "Enable or disable beta features.",

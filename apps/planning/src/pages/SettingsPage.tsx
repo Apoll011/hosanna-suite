@@ -15,14 +15,14 @@ import {
   type PlanningSettingsTabId,
 } from "@/src/utils/settingsAccess";
 import {
+  ExternalAuthRedirect,
   SettingsAboutTab,
-  SettingsFeaturesTab,
   Tabs,
   useCan,
   useOnline,
   type SettingsAboutDependency,
 } from "@hosanna/ui";
-import { AppWindow, CalendarDays, Church, CloudOff, Info, Users, Zap } from "lucide-react";
+import { AppWindow, CalendarDays, Church, CloudOff, Info, Users } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
 const PLANNING_DEPENDENCIES: SettingsAboutDependency[] = [
@@ -42,8 +42,9 @@ export function SettingsPage() {
   const isOnline = useOnline();
   const { granted: canManage } = useCan("settings.manage");
   const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab");
 
-  const activeTab = resolvePlanningSettingsTab(searchParams.get("tab"), {
+  const activeTab = resolvePlanningSettingsTab(requestedTab, {
     canManage,
     online: isOnline,
   });
@@ -78,11 +79,6 @@ export function SettingsPage() {
       icon: <Users className="w-4 h-4" />,
     },
     {
-      id: "features" as const,
-      label: t("settings.tabs.features"),
-      icon: <Zap className="w-4 h-4" />,
-    },
-    {
       id: "about" as const,
       label: t("settings.tabs.about"),
       icon: <Info className="w-4 h-4" />,
@@ -99,6 +95,10 @@ export function SettingsPage() {
   const orgTabReadOnly =
     !canManage &&
     (activeTab === "services" || activeTab === "eventTypes" || activeTab === "responsibilities");
+
+  if (requestedTab === "features") {
+    return <ExternalAuthRedirect path="/account/features" />;
+  }
 
   return (
     <div className="h-full w-full overflow-y-auto bg-m3-bg text-m3-text p-6">
@@ -135,11 +135,6 @@ export function SettingsPage() {
           <ServiceBehaviorTab active={activeTab === "services"} />
           <EventTypesTab active={activeTab === "eventTypes"} />
           <ResponsibilitiesTab active={activeTab === "responsibilities"} />
-          <SettingsFeaturesTab
-            active={activeTab === "features"}
-            posthog={null}
-            language={language}
-          />
           <SettingsAboutTab
             active={activeTab === "about"}
             appName="Hosanna Planning"

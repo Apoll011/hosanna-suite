@@ -388,6 +388,7 @@ const basePt = {
       offlineTitle: "Modo Offline",
       offlineDesc: "As definições da organização requerem ligação à internet e estão desativadas.",
       features: {
+        pageDesc: "Explore funcionalidades em acesso antecipado e obtenha suporte.",
         earlyAccess: {
           title: "Funcionalidades em Acesso Antecipado",
           subtitle: "Ative ou desative funcionalidades beta.",

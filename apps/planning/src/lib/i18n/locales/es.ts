@@ -205,7 +205,6 @@ export const es: typeof pt = {
       services: "Cultos",
       eventTypes: "Tipos de evento",
       responsibilities: "Responsabilidades",
-      features: "Funciones y soporte",
       about: "Acerca de",
     },
     offlineTitle: "Modo Sin Conexión",

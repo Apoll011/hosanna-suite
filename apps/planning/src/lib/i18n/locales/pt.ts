@@ -202,7 +202,6 @@ export const pt = {
       services: "Cultos",
       eventTypes: "Tipos de evento",
       responsibilities: "Responsabilidades",
-      features: "Funcionalidades & Suporte",
       about: "Sobre",
     },
     offlineTitle: "Modo Offline",

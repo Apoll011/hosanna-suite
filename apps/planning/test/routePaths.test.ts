@@ -204,7 +204,6 @@ test("Planning settings tabs enforce role and connection scope", () => {
   assert.equal(canEditPlanningSettingsTab("responsibilities", { canManage: false }), false);
   assert.equal(canEditPlanningSettingsTab("services", { canManage: true }), true);
   assert.equal(canEditPlanningSettingsTab("app", { canManage: false }), true);
-  assert.equal(canEditPlanningSettingsTab("features", { canManage: false }), true);
   assert.equal(canEditPlanningSettingsTab("about", { canManage: false }), true);
 
   assert.equal(isPlanningSettingsTabDisabled("services", { online: false }), true);

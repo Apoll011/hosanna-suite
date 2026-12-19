@@ -392,6 +392,7 @@ const baseEs: BaseSharedPt = {
       offlineDesc:
         "La configuración de la organización requiere conexión a internet y está desactivada.",
       features: {
+        pageDesc: "Explora funciones de acceso anticipado y obtén soporte.",
         earlyAccess: {
           title: "Funciones de acceso anticipado",
           subtitle: "Activa o desactiva funciones beta.",

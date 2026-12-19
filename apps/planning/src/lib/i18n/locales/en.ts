@@ -202,7 +202,6 @@ export const en: typeof pt = {
       services: "Services",
       eventTypes: "Event types",
       responsibilities: "Responsibilities",
-      features: "Features & Support",
       about: "About",
     },
     offlineTitle: "Offline Mode",
