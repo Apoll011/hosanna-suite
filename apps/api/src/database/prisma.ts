@@ -114,6 +114,7 @@ export const ORG_SCOPED_MODELS = new Set([
   "CcliReportBatch",
   "OrgAiConfig",
   "OrgAiMemory",
+  "NotificationDispatch",
 ]);
 
 // Reuse the extended client across requests for the same org.
