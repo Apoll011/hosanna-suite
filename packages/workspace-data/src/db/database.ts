@@ -4,12 +4,20 @@
  *
  * Shared Hosanna workspace database over `@hosanna/replication`.
  *
- * On first call the DB is opened and all docs are loaded into memory;
- * subsequent calls return the same already-resolved promise (singleton).
+ * The database singleton and its collections survive transient IndexedDB
+ * connection closures: the connection is reopened on demand and collections
+ * persist through the latest handle. An explicit `resetDatabase()` discards
+ * the singleton so callers can delete or reseed the database.
  */
 
 import { parseChordPro } from "@hosanna/chordpro";
-import { _registerResetDatabase, HosanaCollection, idbGetAll, openIDB } from "@hosanna/replication";
+import {
+  HosanaCollection,
+  idbGetAll,
+  isConnectionClosed,
+  isConnectionClosedError,
+  openIDB,
+} from "@hosanna/replication";
 import {
   recalculateAllDerivedCounts,
   recalculateCollectionCounts,
@@ -29,7 +37,7 @@ import type {
 
 // Bump this number whenever store structure changes (new indexes etc.).
 // v2: collections store.
-// v3: `meta` store — durable org-slug stamp for local data isolation.
+// v3: `meta` store: durable org-slug stamp for local data isolation.
 // v4: responsibilityDefinitions store.
 // v5: availabilityBlockouts store.
 // Note: Checkpoints are stored in a SEPARATE dedicated IDB ("hosana_checkpoints")
@@ -58,6 +66,10 @@ type AsAgendaDoc = AgendaEventDocType & Record<string, unknown>;
 type AsResponsibilityDefinitionDoc = ResponsibilityDefinitionDocType & Record<string, unknown>;
 type AsAvailabilityBlockoutDoc = AvailabilityBlockoutDocType & Record<string, unknown>;
 
+export interface DatabaseConnection {
+  resolve: () => Promise<IDBDatabase>;
+}
+
 export interface HosanaDatabaseCollections {
   songs: HosanaCollection<AsSongDoc>;
   folders: HosanaCollection<AsFolderDoc>;
@@ -71,130 +83,140 @@ export interface HosanaDatabaseCollections {
 export type HosanaDatabase = HosanaDatabaseCollections & {
   /** @internal underlying IndexedDB handle (meta store, health checks). */
   readonly _idb: IDBDatabase;
+  /** @internal */
+  readonly _connection: DatabaseConnection;
 };
 
+let dbSingleton: HosanaDatabase | null = null;
 let dbPromise: Promise<HosanaDatabase> | null = null;
+let currentIdb: IDBDatabase | null = null;
+let idbPromise: Promise<IDBDatabase> | null = null;
 let openGeneration = 0;
 
-export async function getDatabase(): Promise<HosanaDatabase> {
-  if (!dbPromise) {
-    const pending = _open().catch((err) => {
-      if (dbPromise === pending) {
-        dbPromise = null;
-      }
-      throw err;
+function upgradeMainDatabase(db: IDBDatabase, oldVersion: number): void {
+  if (oldVersion < 1) {
+    const songsStore = db.createObjectStore(STORE_SONGS, { keyPath: "id" });
+    songsStore.createIndex("updatedAt", "updatedAt");
+    songsStore.createIndex("folderId", "folderId");
+    songsStore.createIndex("isDeleted", "isDeleted");
+    songsStore.createIndex("path", "path");
+
+    const foldersStore = db.createObjectStore(STORE_FOLDERS, {
+      keyPath: "id",
     });
-    dbPromise = pending;
+    foldersStore.createIndex("updatedAt", "updatedAt");
+    foldersStore.createIndex("isDeleted", "isDeleted");
+    foldersStore.createIndex("parentId", "parentId");
+
+    const servicesStore = db.createObjectStore(STORE_SERVICES, {
+      keyPath: "id",
+    });
+    servicesStore.createIndex("updatedAt", "updatedAt");
+    servicesStore.createIndex("isDeleted", "isDeleted");
+    servicesStore.createIndex("archived", "archived");
+
+    const agendaStore = db.createObjectStore(STORE_AGENDA, { keyPath: "id" });
+    agendaStore.createIndex("updatedAt", "updatedAt");
+    agendaStore.createIndex("date", "date");
+    agendaStore.createIndex("isDeleted", "isDeleted");
   }
-  return dbPromise;
-}
 
-/**
- * Bust the DB singleton so the next `getDatabase()` call reopens IDB fresh.
- * Call this after deleting the IndexedDB (e.g. demo logout / wipe).
- */
-export function resetDatabase(): void {
-  openGeneration += 1;
-  dbPromise = null;
-}
+  if (oldVersion < 2) {
+    if (!db.objectStoreNames.contains(STORE_COLLECTIONS)) {
+      const collectionsStore = db.createObjectStore(STORE_COLLECTIONS, {
+        keyPath: "id",
+      });
+      collectionsStore.createIndex("updatedAt", "updatedAt");
+      collectionsStore.createIndex("isDeleted", "isDeleted");
+    }
+  }
 
-/**
- * Close the open IndexedDB connection and bust the singleton.
- * Required before deleting a database in the same tab, otherwise the delete
- * request stays blocked and the old data survives the wipe.
- */
-export async function closeDatabase(): Promise<void> {
-  const pending = dbPromise;
-  resetDatabase();
-  if (!pending) return;
-  try {
-    const db = await pending;
-    db._idb.close();
-  } catch {
-    // A failed open has nothing to close.
+  if (oldVersion < 3) {
+    if (!db.objectStoreNames.contains(META_STORE)) {
+      db.createObjectStore(META_STORE, { keyPath: "key" });
+    }
+  }
+
+  if (oldVersion < 4) {
+    if (!db.objectStoreNames.contains(STORE_RESPONSIBILITIES)) {
+      const responsibilitiesStore = db.createObjectStore(STORE_RESPONSIBILITIES, {
+        keyPath: "id",
+      });
+      responsibilitiesStore.createIndex("updatedAt", "updatedAt");
+      responsibilitiesStore.createIndex("sortOrder", "sortOrder");
+    }
+  }
+
+  if (oldVersion < 5) {
+    if (!db.objectStoreNames.contains(STORE_AVAILABILITY)) {
+      const availabilityStore = db.createObjectStore(STORE_AVAILABILITY, {
+        keyPath: "id",
+      });
+      availabilityStore.createIndex("updatedAt", "updatedAt");
+      availabilityStore.createIndex("memberId", "memberId");
+      availabilityStore.createIndex("startDate", "startDate");
+    }
   }
 }
 
-// Wire the idb layer back to this module so it can clear the singleton
-// automatically when the IDB connection is closed (onversionchange / onclose).
-_registerResetDatabase(resetDatabase);
+export function getDatabaseConnection(): Promise<IDBDatabase> {
+  if (currentIdb && !isConnectionClosed(currentIdb)) {
+    return Promise.resolve(currentIdb);
+  }
+  if (idbPromise) return idbPromise;
 
-async function _open(retried = false): Promise<HosanaDatabase> {
   const gen = openGeneration;
-  const idb = await openIDB(getMainDbName(), DB_VERSION, (db, oldVersion) => {
-    if (oldVersion < 1) {
-      const songsStore = db.createObjectStore(STORE_SONGS, { keyPath: "id" });
-      songsStore.createIndex("updatedAt", "updatedAt");
-      songsStore.createIndex("folderId", "folderId");
-      songsStore.createIndex("isDeleted", "isDeleted");
-      songsStore.createIndex("path", "path");
-
-      const foldersStore = db.createObjectStore(STORE_FOLDERS, {
-        keyPath: "id",
-      });
-      foldersStore.createIndex("updatedAt", "updatedAt");
-      foldersStore.createIndex("isDeleted", "isDeleted");
-      foldersStore.createIndex("parentId", "parentId");
-
-      const servicesStore = db.createObjectStore(STORE_SERVICES, {
-        keyPath: "id",
-      });
-      servicesStore.createIndex("updatedAt", "updatedAt");
-      servicesStore.createIndex("isDeleted", "isDeleted");
-      servicesStore.createIndex("archived", "archived");
-
-      const agendaStore = db.createObjectStore(STORE_AGENDA, { keyPath: "id" });
-      agendaStore.createIndex("updatedAt", "updatedAt");
-      agendaStore.createIndex("date", "date");
-      agendaStore.createIndex("isDeleted", "isDeleted");
+  let handle: IDBDatabase | null = null;
+  let promiseRef: Promise<IDBDatabase> | null = null;
+  const promise = (async () => {
+    const opened = await openIDB(getMainDbName(), DB_VERSION, upgradeMainDatabase, {
+      onClose: () => {
+        if (currentIdb === handle) currentIdb = null;
+        if (idbPromise === promiseRef) idbPromise = null;
+      },
+    });
+    handle = opened;
+    if (gen !== openGeneration) {
+      try {
+        opened.close();
+      } catch {}
+      throw new Error("[hosana-db] connection superseded by database reset");
     }
-
-    if (oldVersion < 2) {
-      if (!db.objectStoreNames.contains(STORE_COLLECTIONS)) {
-        const collectionsStore = db.createObjectStore(STORE_COLLECTIONS, {
-          keyPath: "id",
-        });
-        collectionsStore.createIndex("updatedAt", "updatedAt");
-        collectionsStore.createIndex("isDeleted", "isDeleted");
-      }
+    if (currentIdb && currentIdb !== opened && !isConnectionClosed(currentIdb)) {
+      try {
+        opened.close();
+      } catch {}
+      return currentIdb;
     }
-
-    if (oldVersion < 3) {
-      if (!db.objectStoreNames.contains(META_STORE)) {
-        db.createObjectStore(META_STORE, { keyPath: "key" });
-      }
-    }
-
-    if (oldVersion < 4) {
-      if (!db.objectStoreNames.contains(STORE_RESPONSIBILITIES)) {
-        const responsibilitiesStore = db.createObjectStore(STORE_RESPONSIBILITIES, {
-          keyPath: "id",
-        });
-        responsibilitiesStore.createIndex("updatedAt", "updatedAt");
-        responsibilitiesStore.createIndex("sortOrder", "sortOrder");
-      }
-    }
-
-    if (oldVersion < 5) {
-      if (!db.objectStoreNames.contains(STORE_AVAILABILITY)) {
-        const availabilityStore = db.createObjectStore(STORE_AVAILABILITY, {
-          keyPath: "id",
-        });
-        availabilityStore.createIndex("updatedAt", "updatedAt");
-        availabilityStore.createIndex("memberId", "memberId");
-        availabilityStore.createIndex("startDate", "startDate");
-      }
-    }
+    currentIdb = opened;
+    return opened;
+  })();
+  promiseRef = promise;
+  idbPromise = promise;
+  return promise.finally(() => {
+    if (idbPromise === promiseRef) idbPromise = null;
   });
+}
 
+interface RawSnapshot {
+  songs: AsSongDoc[];
+  folders: AsFolderDoc[];
+  collections: AsCollectionDoc[];
+  services: AsServiceDoc[];
+  agenda: AsAgendaDoc[];
+  responsibilities: AsResponsibilityDefinitionDoc[];
+  availability: AsAvailabilityBlockoutDoc[];
+}
+
+async function readSnapshot(idb: IDBDatabase): Promise<RawSnapshot> {
   const [
-    rawSongs,
-    rawFolders,
-    rawCollections,
-    rawServices,
-    rawAgenda,
-    rawResponsibilities,
-    rawAvailability,
+    songs,
+    folders,
+    collections,
+    services,
+    agenda,
+    responsibilities,
+    availability,
   ] = await Promise.all([
     idbGetAll<AsSongDoc>(idb, STORE_SONGS),
     idbGetAll<AsFolderDoc>(idb, STORE_FOLDERS),
@@ -204,45 +226,161 @@ async function _open(retried = false): Promise<HosanaDatabase> {
     idbGetAll<AsResponsibilityDefinitionDoc>(idb, STORE_RESPONSIBILITIES),
     idbGetAll<AsAvailabilityBlockoutDoc>(idb, STORE_AVAILABILITY),
   ]);
+  return { songs, folders, collections, services, agenda, responsibilities, availability };
+}
 
-  const initialFolders = recalculateFolderCounts(rawFolders, rawSongs);
-  const initialCollections = recalculateCollectionCounts(rawCollections, rawSongs);
+async function readSnapshotWithReconnect(): Promise<{ idb: IDBDatabase; raw: RawSnapshot }> {
+  let idb = await getDatabaseConnection();
+  try {
+    return { idb, raw: await readSnapshot(idb) };
+  } catch (err) {
+    if (!isConnectionClosedError(err)) throw err;
+    if (currentIdb === idb) currentIdb = null;
+    idb = await getDatabaseConnection();
+    try {
+      return { idb, raw: await readSnapshot(idb) };
+    } catch (retryErr) {
+      if (isConnectionClosedError(retryErr) && currentIdb === idb) currentIdb = null;
+      throw retryErr;
+    }
+  }
+}
 
-  const db: HosanaDatabase = {
-    _idb: idb,
-    songs: new HosanaCollection<AsSongDoc>(idb, STORE_SONGS, rawSongs, {
+export function getDatabase(): Promise<HosanaDatabase> {
+  if (dbSingleton) {
+    const current = dbSingleton;
+    return getDatabaseConnection().then(() => {
+      if (dbSingleton !== current) {
+        throw new Error("[hosana-db] database was reset");
+      }
+      return current;
+    });
+  }
+  if (!dbPromise) {
+    const pending = openDatabase().catch((err) => {
+      if (dbPromise === pending) dbPromise = null;
+      throw err;
+    });
+    dbPromise = pending;
+  }
+  return dbPromise;
+}
+
+async function openDatabase(): Promise<HosanaDatabase> {
+  const gen = openGeneration;
+  const { idb, raw } = await readSnapshotWithReconnect();
+  if (gen !== openGeneration) {
+    throw new Error("[hosana-db] database reset during open");
+  }
+
+  const initialFolders = recalculateFolderCounts(raw.folders, raw.songs);
+  const initialCollections = recalculateCollectionCounts(raw.collections, raw.songs);
+
+  let databaseRef: HosanaDatabase;
+  const connection: DatabaseConnection = {
+    resolve: async () => {
+      if (dbSingleton !== databaseRef) {
+        throw new Error("[hosana-db] database was reset");
+      }
+      return getDatabaseConnection();
+    },
+  };
+
+  const database: HosanaDatabase = {
+    get _idb() {
+      return currentIdb ?? idb;
+    },
+    _connection: connection,
+    songs: new HosanaCollection<AsSongDoc>(idb, STORE_SONGS, raw.songs, {
       localFields: ["score"],
       computedFields: {
         score: (song) => parseChordPro(song.content).score(),
       },
+      resolveDb: connection.resolve,
     }),
     folders: new HosanaCollection<AsFolderDoc>(idb, STORE_FOLDERS, initialFolders, {
       localFields: ["songCount", "folderCount"],
+      resolveDb: connection.resolve,
     }),
-    collections: new HosanaCollection<AsCollectionDoc>(idb, STORE_COLLECTIONS, initialCollections, {
-      localFields: ["songCount"],
+    collections: new HosanaCollection<AsCollectionDoc>(
+      idb,
+      STORE_COLLECTIONS,
+      initialCollections,
+      {
+        localFields: ["songCount"],
+        resolveDb: connection.resolve,
+      },
+    ),
+    services: new HosanaCollection<AsServiceDoc>(idb, STORE_SERVICES, raw.services, {
+      resolveDb: connection.resolve,
     }),
-    services: new HosanaCollection<AsServiceDoc>(idb, STORE_SERVICES, rawServices),
-    agendaEvents: new HosanaCollection<AsAgendaDoc>(idb, STORE_AGENDA, rawAgenda),
+    agendaEvents: new HosanaCollection<AsAgendaDoc>(idb, STORE_AGENDA, raw.agenda, {
+      resolveDb: connection.resolve,
+    }),
     responsibilityDefinitions: new HosanaCollection<AsResponsibilityDefinitionDoc>(
       idb,
       STORE_RESPONSIBILITIES,
-      rawResponsibilities,
+      raw.responsibilities,
+      { resolveDb: connection.resolve },
     ),
     availabilityBlockouts: new HosanaCollection<AsAvailabilityBlockoutDoc>(
       idb,
       STORE_AVAILABILITY,
-      rawAvailability,
+      raw.availability,
+      { resolveDb: connection.resolve },
     ),
   };
+  databaseRef = database;
 
-  // Persist derived counts (memory already corrected above; this writes IDB).
-  await recalculateAllDerivedCounts(db);
-
-  if (gen !== openGeneration && !retried) {
-    dbPromise = null;
-    return _open(true);
+  dbSingleton = database;
+  try {
+    await recalculateAllDerivedCounts(database);
+  } catch (err) {
+    if (dbSingleton === database) dbSingleton = null;
+    throw err;
+  }
+  if (gen !== openGeneration) {
+    if (dbSingleton === database) dbSingleton = null;
+    throw new Error("[hosana-db] database reset during open");
   }
 
-  return db;
+  return database;
+}
+
+/**
+ * Bust the DB singleton so the next `getDatabase()` call reopens IDB fresh.
+ * Call this after deleting the IndexedDB (e.g. demo logout / wipe).
+ */
+export function resetDatabase(): void {
+  openGeneration += 1;
+  dbPromise = null;
+  dbSingleton = null;
+  idbPromise = null;
+  const handle = currentIdb;
+  currentIdb = null;
+  if (handle) {
+    try {
+      handle.close();
+    } catch {}
+  }
+}
+
+/**
+ * Close the open IndexedDB connection and bust the singleton.
+ * Required before deleting a database in the same tab, otherwise the delete
+ * request stays blocked and the old data survives the wipe.
+ */
+export async function closeDatabase(): Promise<void> {
+  const pendingConnection = idbPromise;
+  const pendingDatabase = dbPromise;
+  resetDatabase();
+  if (pendingConnection) {
+    try {
+      (await pendingConnection).close();
+    } catch {}
+  } else if (pendingDatabase) {
+    try {
+      await pendingDatabase;
+    } catch {}
+  }
 }

@@ -9,10 +9,12 @@ import {
   clearReplicationCollectionState,
   clearReplicationState as clearPkg,
   createReplicationManager,
+  isConnectionClosedError,
   resetReplicationManager,
   type ReplicationCollectionConfig,
   type ReplicationManager,
   type ReplicationOptions,
+  type SyncReadiness,
 } from "@hosanna/replication";
 import { getApiClient } from "../api";
 import { recalculateAllDerivedCounts } from "./counts";
@@ -23,7 +25,7 @@ import {
   getCheckpointLsPrefix,
   getEpochLsKey,
 } from "./dbNames";
-import { orgScopeAllowsSync } from "./orgScope";
+import { getOrgScopeReadiness } from "./orgScope";
 
 export const WORKSPACE_REPLICATION_COLLECTIONS = [
   { name: "services", wave: 0 },
@@ -86,6 +88,30 @@ function workspaceReplicationStorage() {
   };
 }
 
+export async function getWorkspaceSyncReadiness(
+  db: HosanaDatabase,
+  orgSlug: string | null | undefined,
+): Promise<SyncReadiness> {
+  const normalized = orgSlug?.trim() || null;
+  if (!normalized) {
+    return { ready: false, reason: "org_missing" };
+  }
+  const scope = await getOrgScopeReadiness(db, normalized);
+  switch (scope.state) {
+    case "ready":
+    case "demo":
+      return { ready: true };
+    case "org_unbound":
+      return { ready: false, reason: "org_unbound", orgSlug: normalized };
+    case "org_mismatch":
+      return { ready: false, reason: "org_mismatch", orgSlug: normalized };
+    case "org_missing":
+      return { ready: false, reason: "org_missing", orgSlug: normalized };
+    case "db_unavailable":
+      return { ready: false, reason: "db_unavailable", orgSlug: normalized, error: scope.error };
+  }
+}
+
 export function setupReplication(
   db: HosanaDatabase,
   orgSlug: string,
@@ -109,13 +135,20 @@ export function setupReplication(
         getApiClient().request(path, init) as Promise<T>,
     },
     canSync: async () => {
-      const allowed = await orgScopeAllowsSync(db, orgSlug);
-      if (!allowed) return false;
+      const readiness = await getWorkspaceSyncReadiness(db, orgSlug);
+      if (!readiness.ready) return readiness;
       if (!localScopePrepared) {
-        await clearUnconfiguredCollections(db, configured, storage);
-        localScopePrepared = true;
+        try {
+          await clearUnconfiguredCollections(db, configured, storage);
+          localScopePrepared = true;
+        } catch (err) {
+          if (isConnectionClosedError(err)) {
+            return { ready: false, reason: "db_unavailable", orgSlug, error: err };
+          }
+          throw err;
+        }
       }
-      return true;
+      return readiness;
     },
     storage,
     onAfterSync: async ({ db: syncedDb }) => {
