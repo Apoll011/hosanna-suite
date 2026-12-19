@@ -6,9 +6,17 @@ Private package — source exports only (no build step), same style as `@hosanna
 
 ## Engine
 
-- `HosanaCollection` — in-memory store + IndexedDB persistence
+- `HosanaCollection`: in-memory store + IndexedDB persistence
 - `openIDB` / `idb*` helpers
 - Reactive bus (`subscribe` / `notify` / local-change / push-baseline)
+
+### Connection and persistence lifecycle
+
+- Closed-connection IndexedDB operations reject with `ConnectionClosedError` (see `isConnectionClosedError`). They never resolve with fallback values or mutate the collection first.
+- `openIDB` accepts a per-connection `onClose` handler. Closing a checkpoint database does not reset the main database connection.
+- Collections accept `resolveDb`; a write that hits a closed connection reopens through the resolver and retries once. Only after durable IDB persistence succeeds does the collection update memory and notify subscribers.
+- `_countStored()` reads durable record counts for wipe detection. Server merges keep a newer local document instead of replacing it with a stale server row.
+- A collection write failure rejects to the caller and leaves both IndexedDB and in-memory state unchanged.
 
 ## Replication
 
@@ -40,11 +48,36 @@ manager.start();
 
 Collections are never hard-coded in this package — the host app supplies wave-ordered configs.
 
+## Sync readiness
+
+`canSync` can return a boolean or an explicit readiness result:
+
+```ts
+type SyncReadiness =
+  | { ready: true }
+  | { ready: false; reason: SyncBlockReason; orgSlug?: string; error?: unknown };
+
+type SyncBlockReason =
+  | "blocked"
+  | "unauthenticated"
+  | "unauthorized"
+  | "org_missing"
+  | "org_unbound"
+  | "org_mismatch"
+  | "db_unavailable";
+```
+
+When readiness is `false`, the manager makes no HTTP request, sets an explicit error/offline status, and logs the reason and org once until it changes. `db_unavailable` (including a thrown `ConnectionClosedError`) retries with capped exponential backoff.
+
+A sync cycle that hits a connection-closed error pauses and schedules recovery instead of issuing requests against the closed handle. Wipe detection compares the population epoch against durable `_countStored()` counts only when the in-memory view is empty, so a cold memory snapshot cannot trigger a false full pull. Concurrent `replicateNow()` calls share one in-flight cycle and coalesce one follow-up cycle.
+
 ## Manager API
 
 `{ start, stop, replicateNow, status$, getStatus }`
 
-Use `resetReplicationManager()` to tear down the singleton; `clearReplicationState(storage)` to wipe checkpoints / server-state cache / population epoch.
+Use `resetReplicationManager()` to tear down the singleton; `clearReplicationState(storage)` to wipe checkpoints, server-state cache, and population epoch.
+
+Checkpoint and server-state persistence use a dedicated IndexedDB connection with its own close/versionchange handler, separate from the main workspace database.
 
 ## License
 

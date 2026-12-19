@@ -11,7 +11,17 @@
  *   doc.patch / remove / toJSON
  */
 
-import { idbBulkDelete, idbBulkPut, idbClear, idbGetAll, idbPut } from "./idb";
+import {
+  createConnectionClosedError,
+  idbBulkDelete,
+  idbBulkPut,
+  idbClear,
+  idbCount,
+  idbGetAll,
+  idbPut,
+  isConnectionClosed,
+  isConnectionClosedError,
+} from "./idb";
 import {
   notify,
   notifyCollection,
@@ -80,18 +90,18 @@ function makeDoc<T extends AnyDoc>(raw: T, collection: HosanaCollection<T>): Hos
 
   doc.patch = async function (this: HosanaDoc<T>, fields: Partial<T>): Promise<void> {
     const next = { ...this._raw, ...fields } as T;
-    await this._collection._put(next);
-    Object.assign(this, fields);
-    (this as { _raw: T })._raw = next;
+    const stored = await this._collection._put(next);
+    Object.assign(this, stored);
+    (this as { _raw: T })._raw = stored;
   };
 
   doc.remove = async function (this: HosanaDoc<T>): Promise<void> {
     // Keep a local tombstone until replication successfully pushes `_deleted: true`
     // to the server. Hard-removing here would drop the delete and never sync it.
     const tombstone = { ...this._raw, _deleted: true } as T;
-    await this._collection._put(tombstone);
-    Object.assign(this, { _deleted: true });
-    (this as { _raw: T })._raw = this._collection.getRaw(this._raw.id) ?? tombstone;
+    const stored = await this._collection._put(tombstone);
+    Object.assign(this, stored);
+    (this as { _raw: T })._raw = stored;
   };
 
   return doc;
@@ -135,10 +145,11 @@ function matchesSelector<T extends AnyDoc>(doc: T, selector: Selector): boolean 
 export class HosanaCollection<T extends AnyDoc> {
   /** In-memory cache: id → raw doc */
   private _store = new Map<string, T>();
-  /** @internal */ readonly _db: IDBDatabase;
+  /** @internal */ _db: IDBDatabase;
   /** @internal */ readonly _storeName: string;
   private readonly _localFields: Set<string>;
   private readonly _computedFields: Record<string, (doc: T) => unknown>;
+  private readonly _resolveDb?: () => Promise<IDBDatabase>;
 
   constructor(
     db: IDBDatabase,
@@ -147,15 +158,35 @@ export class HosanaCollection<T extends AnyDoc> {
     options: {
       localFields?: string[];
       computedFields?: Record<string, (doc: T) => unknown>;
+      resolveDb?: () => Promise<IDBDatabase>;
     } = {},
   ) {
     this._db = db;
     this._storeName = storeName;
     this._localFields = new Set(options.localFields ?? []);
     this._computedFields = options.computedFields ?? {};
+    this._resolveDb = options.resolveDb;
     for (const doc of initialDocs) {
       this._store.set(doc.id, this._applyComputedFields(doc));
     }
+  }
+
+  private async _persist<R>(operation: (db: IDBDatabase) => Promise<R>): Promise<R> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (isConnectionClosed(this._db)) {
+        if (!this._resolveDb) throw createConnectionClosedError(this._storeName);
+        this._db = await this._resolveDb();
+      }
+      try {
+        return await operation(this._db);
+      } catch (err) {
+        if (!isConnectionClosedError(err) || !this._resolveDb || attempt === 1) {
+          throw err;
+        }
+        this._db = await this._resolveDb();
+      }
+    }
+    throw createConnectionClosedError(this._storeName);
   }
 
   /** @internal Used by doc.remove() / replication */
@@ -168,6 +199,11 @@ export class HosanaCollection<T extends AnyDoc> {
     return this._localFields;
   }
 
+  /** @internal Durable record count for wipe detection. */
+  async _countStored(): Promise<number> {
+    return this._persist((db) => idbCount(db, this._storeName));
+  }
+
   /**
    * @internal Put a raw record into memory + IDB and fire the bus.
    *
@@ -178,22 +214,21 @@ export class HosanaCollection<T extends AnyDoc> {
    *    `notifyLocalChange`, so a pull-triggered write can't loop back into
    *    another push/pull cycle.
    */
-  async _put(doc: T, origin: "local" | "remote" = "local"): Promise<void> {
-    if (origin === "local") {
-      const previous = this._store.get(doc.id);
-      if (previous) {
-        notifyPushBaseline(this._storeName, previous as unknown as Record<string, unknown>);
-      }
-    }
+  async _put(doc: T, origin: "local" | "remote" = "local"): Promise<T> {
+    const previous = origin === "local" ? this._store.get(doc.id) : undefined;
     const stamped: T =
       origin === "local" && "updatedAt" in doc
         ? ({ ...doc, updatedAt: new Date().toISOString() } as T)
         : doc;
     const enriched = this._applyComputedFields(stamped);
+    await this._persist((db) => idbPut(db, this._storeName, enriched));
+    if (previous) {
+      notifyPushBaseline(this._storeName, previous as unknown as Record<string, unknown>);
+    }
     this._store.set(enriched.id, enriched);
-    await idbPut(this._db, this._storeName, enriched);
     notify(this._storeName, enriched.id);
     if (origin === "local") notifyLocalChange(this._storeName);
+    return enriched;
   }
 
   /**
@@ -202,12 +237,11 @@ export class HosanaCollection<T extends AnyDoc> {
    */
   async _putBatch(docs: T[], origin: "local" | "remote" = "local"): Promise<void> {
     if (docs.length === 0) return;
+    const previousDocs: T[] = [];
     if (origin === "local") {
       for (const doc of docs) {
         const previous = this._store.get(doc.id);
-        if (previous) {
-          notifyPushBaseline(this._storeName, previous as unknown as Record<string, unknown>);
-        }
+        if (previous) previousDocs.push(previous);
       }
     }
     const stamped =
@@ -217,10 +251,13 @@ export class HosanaCollection<T extends AnyDoc> {
           )
         : docs;
     const enriched = stamped.map((d) => this._applyComputedFields(d));
+    await this._persist((db) => idbBulkPut(db, this._storeName, enriched));
+    for (const previous of previousDocs) {
+      notifyPushBaseline(this._storeName, previous as unknown as Record<string, unknown>);
+    }
     for (const d of enriched) {
       this._store.set(d.id, d);
     }
-    await idbBulkPut(this._db, this._storeName, enriched);
     notifyCollection(
       this._storeName,
       enriched.map((d) => d.id),
@@ -310,8 +347,8 @@ export class HosanaCollection<T extends AnyDoc> {
    */
   async _purgeIds(ids: string[]): Promise<void> {
     if (ids.length === 0) return;
+    await this._persist((db) => idbBulkDelete(db, this._storeName, ids));
     for (const id of ids) this._store.delete(id);
-    await idbBulkDelete(this._db, this._storeName, ids);
     notifyCollection(this._storeName, ids);
   }
 
@@ -436,8 +473,8 @@ export class HosanaCollection<T extends AnyDoc> {
 
   /** Wipe all data from this collection (used on logout). */
   async remove(): Promise<void> {
+    await this._persist((db) => idbClear(db, this._storeName));
     this._store.clear();
-    await idbClear(this._db, this._storeName);
     notifyCollection(this._storeName);
   }
 

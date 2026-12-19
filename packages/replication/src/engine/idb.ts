@@ -7,17 +7,28 @@
  */
 
 // Lazy import to avoid a circular dependency with host database modules.
-// We only call resetDatabase() inside event handlers, never at module-load time.
+// Legacy hook for callers that did not register per-connection close handlers.
 let _resetDatabase: (() => void) | null = null;
 export function _registerResetDatabase(fn: () => void): void {
   _resetDatabase = fn;
 }
+
+export type ConnectionCloseReason = "operation" | "close" | "versionchange";
+
+export interface OpenIDBOptions {
+  /** Called once when this connection closes or receives a versionchange. */
+  onClose?: (reason: ConnectionCloseReason) => void;
+}
+
+const closedConnections = new WeakSet<IDBDatabase>();
+const closeHandlers = new WeakMap<IDBDatabase, (reason: ConnectionCloseReason) => void>();
 
 export function isConnectionClosedError(err: unknown): boolean {
   if (!err || typeof err !== "object") return false;
   const name = (err as { name?: unknown }).name;
   const message = (err as { message?: unknown }).message;
   const msg = typeof message === "string" ? message : "";
+  if (name === "ConnectionClosedError") return true;
   if (name === "AbortError") {
     return msg === "" || /connection|closing/i.test(msg);
   }
@@ -27,31 +38,78 @@ export function isConnectionClosedError(err: unknown): boolean {
   return false;
 }
 
-function handleConnectionClosed(op: string): void {
-  console.warn(`[hosana-idb] ${op} aborted (connection closed)`);
-  _resetDatabase?.();
+export function createConnectionClosedError(op: string): Error {
+  const err = new Error(`[hosana-idb] ${op} aborted (connection closed)`);
+  err.name = "ConnectionClosedError";
+  return err;
+}
+
+function markConnectionClosed(
+  db: IDBDatabase,
+  reason: ConnectionCloseReason,
+  op?: string,
+): void {
+  if (closedConnections.has(db)) return;
+  closedConnections.add(db);
+
+  if (reason === "operation") {
+    console.warn(`[hosana-idb] ${op ?? "operation"} aborted (connection closed)`);
+  } else if (reason === "close") {
+    console.warn("[hosana-idb] connection closed (close)");
+  }
+
+  const handler = closeHandlers.get(db);
+  closeHandlers.delete(db);
+  if (handler) {
+    try {
+      handler(reason);
+    } catch (err) {
+      console.error("[hosana-idb] close handler failed:", err);
+    }
+  } else {
+    try {
+      _resetDatabase?.();
+    } catch {}
+  }
+}
+
+export function isConnectionClosed(db: IDBDatabase): boolean {
+  if (closedConnections.has(db)) return true;
+  try {
+    void db.objectStoreNames.length;
+    return false;
+  } catch (err) {
+    if (isConnectionClosedError(err)) {
+      markConnectionClosed(db, "operation", "connection-check");
+      return true;
+    }
+    return false;
+  }
 }
 
 function runReadRequest<T>(
   db: IDBDatabase,
   store: string,
   op: string,
-  fallback: T,
   start: (os: IDBObjectStore) => IDBRequest,
   mapResult: (result: unknown) => T,
 ): Promise<T> {
+  if (isConnectionClosed(db)) {
+    return Promise.reject(createConnectionClosedError(op));
+  }
+
   return new Promise((resolve, reject) => {
     let settled = false;
-    const settleFallback = () => {
+    const failClosed = () => {
       if (settled) return;
       settled = true;
-      handleConnectionClosed(op);
-      resolve(fallback);
+      markConnectionClosed(db, "operation", op);
+      reject(createConnectionClosedError(op));
     };
     const settleError = (err: unknown) => {
       if (settled) return;
-      if (isConnectionClosedError(err)) {
-        settleFallback();
+      if (err == null || isConnectionClosedError(err)) {
+        failClosed();
         return;
       }
       settled = true;
@@ -70,7 +128,7 @@ function runReadRequest<T>(
       tx.onerror = () => settleError(tx.error);
       tx.onabort = () => {
         if (tx.error == null) {
-          settleFallback();
+          failClosed();
           return;
         }
         settleError(tx.error);
@@ -87,18 +145,22 @@ function runWriteTx(
   op: string,
   write: (os: IDBObjectStore) => void,
 ): Promise<void> {
+  if (isConnectionClosed(db)) {
+    return Promise.reject(createConnectionClosedError(op));
+  }
+
   return new Promise((resolve, reject) => {
     let settled = false;
-    const settleSkip = () => {
+    const failClosed = () => {
       if (settled) return;
       settled = true;
-      handleConnectionClosed(op);
-      resolve();
+      markConnectionClosed(db, "operation", op);
+      reject(createConnectionClosedError(op));
     };
     const settleError = (err: unknown) => {
       if (settled) return;
-      if (isConnectionClosedError(err)) {
-        settleSkip();
+      if (err == null || isConnectionClosedError(err)) {
+        failClosed();
         return;
       }
       settled = true;
@@ -116,7 +178,7 @@ function runWriteTx(
       tx.onerror = () => settleError(tx.error);
       tx.onabort = () => {
         if (tx.error == null) {
-          settleSkip();
+          failClosed();
           return;
         }
         settleError(tx.error);
@@ -130,15 +192,14 @@ function runWriteTx(
 /**
  * Open an IndexedDB database.
  *
- * Key improvements over a naive open:
  * - `onblocked` logs when another connection holds an older version.
- * - `onversionchange` / `onclose` clear the host singleton so the next open
- *   gets a fresh connection instead of a closed one.
+ * - `onversionchange` / `onclose` notify only this connection's handler.
  */
 export function openIDB(
   name: string,
   version: number,
   upgrade: (db: IDBDatabase, oldVersion: number) => void,
+  options: OpenIDBOptions = {},
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(name, version);
@@ -150,19 +211,22 @@ export function openIDB(
     req.onsuccess = () => {
       const db = req.result;
 
-      const onConnectionClosed = (reason: string) => {
-        console.warn(`[hosana-idb] connection closed (${reason}) — resetting singleton`);
-        _resetDatabase?.();
-      };
+      if (options.onClose) {
+        closeHandlers.set(db, options.onClose);
+      }
 
       db.onversionchange = () => {
-        console.warn("[hosana-idb] versionchange received — closing connection to allow upgrade");
-        db.close();
-        onConnectionClosed("versionchange");
+        console.warn(
+          "[hosana-idb] versionchange received: closing connection to allow upgrade",
+        );
+        try {
+          db.close();
+        } catch {}
+        markConnectionClosed(db, "versionchange");
       };
 
       db.onclose = () => {
-        onConnectionClosed("close");
+        markConnectionClosed(db, "close");
       };
 
       resolve(db);
@@ -172,7 +236,7 @@ export function openIDB(
 
     req.onblocked = () => {
       console.warn(
-        "[hosana-idb] open blocked – another tab or connection holds the DB at an older version. " +
+        "[hosana-idb] open blocked: another tab or connection holds the DB at an older version. " +
           "Close other tabs or reload them to unblock.",
       );
     };
@@ -184,7 +248,6 @@ export function idbGet<T>(db: IDBDatabase, store: string, key: string): Promise<
     db,
     store,
     "idbGet",
-    undefined,
     (os) => os.get(key),
     (result) => result as T | undefined,
   );
@@ -195,7 +258,6 @@ export function idbGetAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
     db,
     store,
     "idbGetAll",
-    [],
     (os) => os.getAll(),
     (result) => (result as T[]) ?? [],
   );
@@ -211,7 +273,6 @@ export function idbGetAllByIndex<T>(
     db,
     store,
     "idbGetAllByIndex",
-    [],
     (os) => os.index(indexName).getAll(query),
     (result) => (result as T[]) ?? [],
   );
@@ -263,7 +324,6 @@ export function idbCount(db: IDBDatabase, store: string): Promise<number> {
     db,
     store,
     "idbCount",
-    0,
     (os) => os.count(),
     (result) => (typeof result === "number" ? result : 0),
   );

@@ -6,46 +6,102 @@
  * Population epoch detects spurious IDB wipes across sessions.
  */
 
-import { idbClear, idbDelete, idbGet, idbPut, openIDB } from "../engine/idb";
+import {
+  idbClear,
+  idbDelete,
+  idbGet,
+  idbPut,
+  isConnectionClosed,
+  openIDB,
+} from "../engine/idb";
 import type { Checkpoint, ReplicationStorage } from "./types";
 
 let _cpDb: IDBDatabase | null = null;
 let _cpDbName: string | null = null;
+let _cpDbPromise: Promise<IDBDatabase> | null = null;
+let _cpDbPromiseName: string | null = null;
 
 export const CP_IDB_VERSION = 2;
 export const CP_STORE = "checkpoints";
 export const CACHE_STORE = "server_state";
 
 export function clearCheckpointDbHandle(): void {
+  const previous = _cpDb;
   _cpDb = null;
   _cpDbName = null;
+  _cpDbPromise = null;
+  _cpDbPromiseName = null;
+  if (previous) {
+    try {
+      previous.close();
+    } catch {}
+  }
 }
 
 export async function getCheckpointDb(storage: ReplicationStorage): Promise<IDBDatabase> {
   const wantedName = storage.checkpointDbName();
-  if (_cpDb && _cpDbName === wantedName) {
-    try {
-      void _cpDb.objectStoreNames.length;
-      return _cpDb;
-    } catch {
-      _cpDb = null;
-      _cpDbName = null;
-    }
+  if (_cpDb && _cpDbName === wantedName && !isConnectionClosed(_cpDb)) {
+    return _cpDb;
   }
-  _cpDb = await openIDB(wantedName, CP_IDB_VERSION, (db, oldVersion) => {
-    if (oldVersion < 1) {
-      db.createObjectStore(CP_STORE, { keyPath: "collection" });
-    }
-    if (oldVersion < 2 && !db.objectStoreNames.contains(CACHE_STORE)) {
-      db.createObjectStore(CACHE_STORE, { keyPath: "collection" });
-    }
-  });
-  _cpDbName = wantedName;
-  _cpDb.onclose = () => {
+  if (_cpDb && _cpDbName !== wantedName) {
+    clearCheckpointDbHandle();
+  } else if (_cpDb && isConnectionClosed(_cpDb)) {
     _cpDb = null;
     _cpDbName = null;
-  };
-  return _cpDb;
+  }
+  if (_cpDbPromise && _cpDbPromiseName === wantedName) {
+    return _cpDbPromise;
+  }
+
+  let promiseRef: Promise<IDBDatabase> | null = null;
+  const promise = (async () => {
+    let handle: IDBDatabase | null = null;
+    const opened = await openIDB(
+      wantedName,
+      CP_IDB_VERSION,
+      (db, oldVersion) => {
+        if (oldVersion < 1) {
+          db.createObjectStore(CP_STORE, { keyPath: "collection" });
+        }
+        if (oldVersion < 2 && !db.objectStoreNames.contains(CACHE_STORE)) {
+          db.createObjectStore(CACHE_STORE, { keyPath: "collection" });
+        }
+      },
+      {
+        onClose: () => {
+          if (_cpDb === handle) {
+            _cpDb = null;
+            _cpDbName = null;
+          }
+          if (_cpDbPromise === promiseRef) {
+            _cpDbPromise = null;
+            _cpDbPromiseName = null;
+          }
+        },
+      },
+    );
+    handle = opened;
+    if (_cpDb && _cpDbName === wantedName && _cpDb !== opened) {
+      try {
+        opened.close();
+      } catch {}
+      return _cpDb;
+    }
+    _cpDb = opened;
+    _cpDbName = wantedName;
+    return opened;
+  })();
+  promiseRef = promise;
+  _cpDbPromise = promise;
+  _cpDbPromiseName = wantedName;
+  try {
+    return await promise;
+  } finally {
+    if (_cpDbPromise === promise) {
+      _cpDbPromise = null;
+      _cpDbPromiseName = null;
+    }
+  }
 }
 
 export async function loadCheckpoint(

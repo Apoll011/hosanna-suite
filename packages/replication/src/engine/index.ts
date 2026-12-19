@@ -14,8 +14,12 @@ export {
   idbBulkDelete,
   idbClear,
   idbCount,
+  isConnectionClosed,
   isConnectionClosedError,
+  createConnectionClosedError,
   _registerResetDatabase,
+  type ConnectionCloseReason,
+  type OpenIDBOptions,
 } from "./idb";
 
 export {

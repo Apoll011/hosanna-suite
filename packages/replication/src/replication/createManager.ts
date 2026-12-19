@@ -8,6 +8,7 @@
 
 import { subscribeLocalChange, subscribePushBaseline } from "../engine/bus";
 import type { HosanaCollection } from "../engine/collection";
+import { isConnectionClosedError } from "../engine/idb";
 import {
   clearCheckpointDbHandle,
   clearCheckpointPersistence,
@@ -24,6 +25,7 @@ import type {
   ReplicationStorage,
   ReplicationSyncState,
   SyncableDoc,
+  SyncReadiness,
 } from "./types";
 
 type AnyCollection = HosanaCollection<SyncableDoc & Record<string, unknown>>;
@@ -119,38 +121,100 @@ export function createReplicationManager<TDb>(
     }
   };
 
-  /**
-   * Detect whether the IDB appears to have been wiped since the last session.
-   * If the population epoch is > 0 (data was there before) but all configured
-   * collections are empty now, force a full pull.
-   */
-  const detectIdbWipe = (): boolean => {
-    if (getPopulationEpoch(storage) === 0) return false;
-    return countConfiguredDocs(dbBag, collections) === 0;
+  let lastBlockKey: string | null = null;
+  let recoveryTimer: ReturnType<typeof setTimeout> | null = null;
+  let recoveryAttempt = 0;
+
+  const clearRecoveryTimer = () => {
+    if (recoveryTimer) clearTimeout(recoveryTimer);
+    recoveryTimer = null;
   };
 
-  const runSyncOnce = async (forceFullPull: boolean) => {
+  function scheduleRecovery() {
+    if (!running || recoveryTimer) return;
+    const delay = Math.min(1_000 * 2 ** recoveryAttempt, 30_000);
+    recoveryAttempt += 1;
+    recoveryTimer = setTimeout(() => {
+      recoveryTimer = null;
+      if (running) void doSync();
+    }, delay);
+  }
+
+  function handleReadinessBlocked(readiness: Extract<SyncReadiness, { ready: false }>): void {
+    const key = `${readiness.reason}:${readiness.orgSlug ?? activeOrgSlug}`;
+    if (key !== lastBlockKey) {
+      lastBlockKey = key;
+      const closure =
+        isConnectionClosedError(readiness.error) ? " (IndexedDB connection closed)" : "";
+      console.warn(
+        `${logPrefix} sync blocked: reason=${readiness.reason} org="${readiness.orgSlug ?? activeOrgSlug}"${closure}`,
+      );
+    }
+    updateStatus(navigator.onLine ? "error" : "offline");
+    if (readiness.reason === "db_unavailable") scheduleRecovery();
+  }
+
+  async function normalizeReadiness(
+    value: Awaited<ReturnType<ReplicationOptions<TDb>["canSync"]>>,
+  ): Promise<SyncReadiness> {
+    if (typeof value === "boolean") {
+      return value
+        ? { ready: true }
+        : { ready: false, reason: "blocked", orgSlug: activeOrgSlug };
+    }
+    return value;
+  }
+
+  async function detectIdbWipe(): Promise<boolean> {
+    if (getPopulationEpoch(storage) === 0) return false;
+    if (countConfiguredDocs(dbBag, collections) > 0) return false;
+    let durableCount = 0;
+    for (const cfg of collections) {
+      const collection = dbBag[cfg.name] as unknown as AnyCollection | undefined;
+      if (!collection) continue;
+      durableCount +=
+        typeof collection._countStored === "function"
+          ? await collection._countStored()
+          : collection.getAllRaw().length;
+      if (durableCount > 0) return false;
+    }
+    return durableCount === 0;
+  }
+
+  async function runSyncOnce(forceFullPull: boolean) {
     if (!navigator.onLine) {
       updateStatus("offline");
       return;
     }
 
-    const scopeOk = await canSync();
-    if (!scopeOk) {
-      console.warn(
-        `${logPrefix} refusing sync — canSync() returned false for org "${activeOrgSlug}"`,
-      );
-      updateStatus("error");
+    let readiness: SyncReadiness;
+    try {
+      readiness = await normalizeReadiness(await canSync());
+    } catch (err) {
+      if (!isConnectionClosedError(err)) throw err;
+      readiness = {
+        ready: false,
+        reason: "db_unavailable",
+        orgSlug: activeOrgSlug,
+        error: err,
+      };
+    }
+    if (!readiness.ready) {
+      handleReadinessBlocked(readiness as Extract<SyncReadiness, { ready: false }>);
       return;
     }
+    lastBlockKey = null;
+    clearRecoveryTimer();
+    recoveryAttempt = 0;
 
     updateStatus("syncing");
     const shouldAbort = () => !running;
 
-    const idbWiped = forceFullPull || detectIdbWipe();
-    if (idbWiped) {
+    const idbWiped = forceFullPull || (await detectIdbWipe());
+    if (shouldAbort()) return;
+    if (idbWiped && !forceFullPull) {
       console.warn(
-        `${logPrefix} IDB appears empty after previously being populated — ` +
+        `${logPrefix} IDB appears empty after previously being populated; ` +
           "forcing full pull to restore data.",
       );
     }
@@ -171,9 +235,9 @@ export function createReplicationManager<TDb>(
     }
 
     updateStatus("synced");
-  };
+  }
 
-  const doSync = (forceFullPull = false): Promise<void> => {
+  function doSync(forceFullPull = false): Promise<void> {
     syncQueued = true;
     queuedForceFullPull = queuedForceFullPull || forceFullPull;
 
@@ -196,6 +260,18 @@ export function createReplicationManager<TDb>(
               await runSyncOnce(force);
               break;
             } catch (err) {
+              if (isConnectionClosedError(err)) {
+                const key = `db_unavailable:${activeOrgSlug}`;
+                if (key !== lastBlockKey) {
+                  lastBlockKey = key;
+                  console.warn(
+                    `${logPrefix} sync paused: IndexedDB connection closed; retrying after reconnect`,
+                  );
+                }
+                updateStatus(navigator.onLine ? "error" : "offline");
+                scheduleRecovery();
+                break;
+              }
               if (onSyncError) {
                 let action: Awaited<ReturnType<NonNullable<typeof onSyncError>>> = "unhandled";
                 try {
@@ -236,11 +312,14 @@ export function createReplicationManager<TDb>(
     })();
 
     return currentRun;
-  };
+  }
 
   const start = (opts?: { forceFullPull?: boolean }) => {
     if (running) return;
     running = true;
+    lastBlockKey = null;
+    recoveryAttempt = 0;
+    clearRecoveryTimer();
 
     void doSync(Boolean(opts?.forceFullPull));
 
@@ -262,6 +341,9 @@ export function createReplicationManager<TDb>(
 
   const stop = () => {
     running = false;
+    clearRecoveryTimer();
+    lastBlockKey = null;
+    recoveryAttempt = 0;
     if (interval) clearInterval(interval);
     interval = null;
     if (onlineListener) window.removeEventListener("online", onlineListener);

@@ -6,6 +6,8 @@ import {
   createReplicationManager,
   resetReplicationManager,
 } from "../src/replication/createManager.js";
+import { createConnectionClosedError } from "../src/engine/idb.js";
+import type { ReplicationSyncState } from "../src/replication/types.js";
 
 function installBrowserShims() {
   const g = globalThis as Record<string, unknown>;
@@ -42,15 +44,48 @@ function installBrowserShims() {
   };
 }
 
-function makeMockDb() {
+function makeMockCollection(options: {
+  docs?: Array<Record<string, unknown>>;
+  durableCount?: number;
+} = {}) {
+  let docs = [...(options.docs ?? [])];
   return {
-    songs: {
-      name: "songs",
-      getAllRaw: () => [],
-      getLocalFieldNames: () => new Set<string>(),
-      applyRemoteDocs: async () => {},
+    name: "songs",
+    getAllRaw: () => docs,
+    getLocalFieldNames: () => new Set<string>(),
+    _countStored: async () => options.durableCount ?? docs.length,
+    _mergeBatchFromServer: async (incoming: Array<Record<string, unknown>>) => {
+      docs = [...docs, ...incoming];
+    },
+    _purgeIds: async (ids: string[]) => {
+      docs = docs.filter((doc) => !ids.includes(String(doc.id)));
+    },
+    setDocs: (next: Array<Record<string, unknown>>) => {
+      docs = next;
     },
   };
+}
+
+function makeMockDb(options: Parameters<typeof makeMockCollection>[0] = {}) {
+  return { songs: makeMockCollection(options) };
+}
+
+function waitFor(predicate: () => boolean, timeoutMs = 3000): Promise<void> {
+  const started = Date.now();
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      if (predicate()) {
+        resolve();
+        return;
+      }
+      if (Date.now() - started > timeoutMs) {
+        reject(new Error("Timed out waiting for condition"));
+        return;
+      }
+      setTimeout(check, 10);
+    };
+    check();
+  });
 }
 
 const storage = {
@@ -162,3 +197,222 @@ describe("createReplicationManager onSyncError", () => {
     assert.notEqual(manager.getStatus(), "error");
   });
 });
+
+describe("createReplicationManager lifecycle readiness", () => {
+  let restoreShims: (() => void) | null = null;
+
+  beforeEach(() => {
+    resetReplicationManager();
+    restoreShims = installBrowserShims();
+  });
+
+  afterEach(() => {
+    resetReplicationManager();
+    restoreShims?.();
+    restoreShims = null;
+  });
+
+  function makeManager(overrides: Partial<Parameters<typeof createReplicationManager>[0]> & {
+    requests?: Array<{ path: string; body: unknown }>;
+  } = {}) {
+    const requests: Array<{ path: string; body: unknown }> = [];
+    const collection = makeMockCollection();
+    const manager = createReplicationManager({
+      db: { songs: collection } as never,
+      collections: [{ name: "songs", wave: 0, push: false }],
+      orgSlug: "test-org",
+      canSync: () => ({ ready: true }),
+      storage,
+      http: {
+        request: async <T>(path: string, init?: RequestInit) => {
+          const body = typeof init?.body === "string" ? JSON.parse(init.body) : init?.body;
+          requests.push({ path, body });
+          return { documents: [], checkpoint: null } as T;
+        },
+      },
+      ...overrides,
+    });
+    return { manager, requests, collection };
+  }
+
+  it("blocks sync with an explicit readiness reason and never calls HTTP", async () => {
+    let checks = 0;
+    const { manager, requests } = makeManager({
+      canSync: async () => {
+        checks += 1;
+        return { ready: false, reason: "org_mismatch", orgSlug: "test-org" };
+      },
+    });
+
+    await manager.replicateNow();
+
+    assert.equal(checks, 1);
+    assert.equal(requests.length, 0);
+    assert.equal(manager.getStatus(), "error");
+  });
+
+  it("keeps boolean canSync refusal as an explicit blocked state", async () => {
+    const statuses: ReplicationSyncState[] = [];
+    let checks = 0;
+    const { manager, requests } = makeManager({
+      canSync: () => {
+        checks += 1;
+        return false;
+      },
+    });
+    const sub = manager.status$.subscribe((status) => statuses.push(status));
+
+    await manager.replicateNow();
+    sub.unsubscribe();
+
+    assert.equal(checks, 1);
+    assert.equal(requests.length, 0);
+    assert.equal(statuses.at(-1), "error");
+  });
+
+  it("recovers from a db_unavailable readiness after backend recovery", async () => {
+    let checks = 0;
+    let errorEvents = 0;
+    const { manager, requests } = makeManager({
+      canSync: async () => {
+        checks += 1;
+        if (checks === 1) {
+          return {
+            ready: false,
+            reason: "db_unavailable",
+            orgSlug: "test-org",
+            error: createConnectionClosedError("canSync"),
+          };
+        }
+        return { ready: true };
+      },
+    });
+    const synced = new Promise<void>((resolve) => {
+      const sub = manager.status$.subscribe((status) => {
+        if (status === "error") errorEvents += 1;
+        if (status === "synced" && requests.length > 0) {
+          sub.unsubscribe();
+          resolve();
+        }
+      });
+    });
+
+    manager.start();
+    await synced;
+
+    assert.equal(checks, 2);
+    assert.equal(requests.length, 1);
+    assert.equal(errorEvents, 1);
+    assert.equal(manager.getStatus(), "synced");
+  });
+
+  it("pauses on a connection-closed sync error and retries after backoff without a loop", async () => {
+    let requestCount = 0;
+    const { manager } = makeManager({
+      http: {
+        request: async <T>() => {
+          requestCount += 1;
+          if (requestCount === 1) throw createConnectionClosedError("pull");
+          return { documents: [], checkpoint: null } as T;
+        },
+      },
+    });
+    const synced = new Promise<void>((resolve) => {
+      const sub = manager.status$.subscribe((status) => {
+        if (status === "synced" && requestCount >= 2) {
+          sub.unsubscribe();
+          resolve();
+        }
+      });
+    });
+
+    manager.start();
+    await waitFor(() => manager.getStatus() === "error");
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(requestCount, 1);
+
+    await synced;
+    assert.equal(requestCount, 2);
+  });
+
+  it("detects a durable wipe when memory is empty and stored counts are zero", async () => {
+    localStorage.setItem(storage.epochLsKey(), "1");
+    let forceSeen: boolean | null = null;
+    let allowed = false;
+    const { manager, requests, collection } = makeManager({
+      canSync: () => {
+        allowed = true;
+        return { ready: true };
+      },
+      onAfterSync: ({ forceFullPull }) => {
+        forceSeen = forceFullPull;
+      },
+    });
+    collection.setDocs([]);
+
+    await manager.replicateNow();
+
+    assert.equal(allowed, true);
+    assert.equal(forceSeen, true);
+    assert.equal(requests[0]?.body != null, true);
+  });
+
+  it("does not false-wipe when memory is empty but durable IDB still has documents", async () => {
+    localStorage.setItem(storage.epochLsKey(), "1");
+    let forceSeen: boolean | null = null;
+    const collection = makeMockCollection({ docs: [], durableCount: 4 });
+    const manager = createReplicationManager({
+      db: { songs: collection } as never,
+      collections: [{ name: "songs", wave: 0, push: false }],
+      orgSlug: "test-org",
+      canSync: () => ({ ready: true }),
+      storage,
+      http: {
+        request: async <T>() => ({ documents: [], checkpoint: null }) as T,
+      },
+      onAfterSync: ({ forceFullPull }) => {
+        forceSeen = forceFullPull;
+      },
+    });
+
+    await manager.replicateNow();
+
+    assert.equal(forceSeen, false);
+  });
+
+  it("single-flights concurrent sync callers and coalesces a follow-up cycle", async () => {
+    let active = 0;
+    let maxActive = 0;
+    let starts = 0;
+    let release: (() => void) | null = null;
+    const { manager } = makeManager({
+      http: {
+        request: async <T>() => {
+          starts += 1;
+          active += 1;
+          maxActive = Math.max(maxActive, active);
+          return new Promise<T>((resolve) => {
+            release = () => {
+              active -= 1;
+              resolve({ documents: [], checkpoint: null } as T);
+            };
+          });
+        },
+      },
+    });
+
+    const first = manager.replicateNow();
+    await waitFor(() => starts === 1);
+    const second = manager.replicateNow();
+    assert.equal(starts, 1);
+
+    release!();
+    await waitFor(() => starts === 2);
+    release!();
+    await Promise.all([first, second]);
+
+    assert.equal(maxActive, 1);
+    assert.equal(starts, 2);
+  });
+});
+

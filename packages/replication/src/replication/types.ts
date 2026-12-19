@@ -44,6 +44,24 @@ export type ReplicationStorage = {
 
 export type SyncErrorRecovery = "retry" | "handled" | "unhandled";
 
+export type SyncBlockReason =
+  | "blocked"
+  | "unauthenticated"
+  | "unauthorized"
+  | "org_missing"
+  | "org_unbound"
+  | "org_mismatch"
+  | "db_unavailable";
+
+export type SyncReadiness =
+  | { ready: true }
+  | { ready: false; reason: SyncBlockReason; orgSlug?: string; error?: unknown };
+
+export type SyncReadinessCheck = () =>
+  | boolean
+  | SyncReadiness
+  | Promise<boolean | SyncReadiness>;
+
 /**
  * Host database bag. Must expose named `HosanaCollection`s for each configured
  * collection; may also carry unrelated fields (e.g. `_idb`).
@@ -54,8 +72,8 @@ export type ReplicationOptions<TDb = Record<string, HosanaCollection<AnyDoc>>> =
   collections: ReplicationCollectionConfig[];
   orgSlug: string;
   http: ReplicationHttpClient;
-  /** Gate: return false to refuse sync. */
-  canSync: () => boolean | Promise<boolean>;
+  /** Gate: return false or an explicit readiness block to refuse sync. */
+  canSync: SyncReadinessCheck;
   storage: ReplicationStorage;
   /** After a successful full sync cycle (all waves done). Use for derived counts. */
   onAfterSync?: (ctx: { db: TDb; forceFullPull: boolean }) => void | Promise<void>;
