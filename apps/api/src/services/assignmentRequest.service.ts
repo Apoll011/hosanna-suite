@@ -61,6 +61,7 @@ export async function initializeAssignees<T>(
     const entry = memberAssignee(raw);
     return entry ? [entry] : [];
   });
+  if (members.length === 0) return assignees;
   const rows = await prisma.member.findMany({
     where: { organizationId: orgId, id: { in: members.map((entry) => entry.memberId) } },
     select: { id: true, userId: true, user: { select: { metadata: true } } },

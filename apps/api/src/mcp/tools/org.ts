@@ -7,6 +7,8 @@ import {
   getMe,
   getMember,
   getOrganization,
+  getOrgDiagnostics,
+  getOrgRoles,
   inviteMember,
   listMembers,
   listTeams,
@@ -36,7 +38,7 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
     {
       title: "List organization members",
       description:
-        "List members of the active organization (memberId, userId, name, email, role). Use to optionally link agenda assignees; name-only assignees do not require a member row.",
+        "List members of the active organization (memberId, userId, name, email, role). memberId is the Better Auth organization member id (not necessarily a UUID) and is the identifier required by assignment tools. Duplicate display names are reported in duplicateNames and flagged per member with duplicateDisplayName: choose by memberId, never by name alone. Accounts are never merged or deleted automatically. Use to link agenda/service-element assignees; name-only assignees do not require a member row.",
       inputSchema: z.object({
         search: z.string().optional().describe("Filter by name or email (case-insensitive)"),
         role: z.string().optional().describe("Filter by org role (owner, admin, musician, …)"),
@@ -57,7 +59,7 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
     {
       title: "Get organization member",
       description:
-        "Look up one member by memberId, userId, or name (partial). Optional helper for linking assignee.memberId when the person already has an account.",
+        "Look up one member by memberId, userId, or name (partial). Name searches return ambiguous=true with all candidates when multiple members match (including duplicate display names); pick candidate.memberId. memberId values are org-scoped and validated against the active organization before assignments.",
       inputSchema: z.object({
         memberId: z.string().optional(),
         userId: z.string().optional(),
@@ -78,7 +80,7 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
     {
       title: "Resolve member names",
       description:
-        "Optional helper: map people names to memberIds when they exist. Unresolved → nameOnlyOk=true; still assign by name on the agenda. Never refuse agenda work. After everything is saved you may mention who has no account — do not mix this with members_invite.",
+        "Optional helper: map people names to memberIds when they exist. Exact matches preferred; duplicate or partial ambiguity returns unresolved reason=ambiguous with candidates (pick by memberId). Unresolved → nameOnlyOk=true; still assign by name on the agenda. Never refuse agenda work. After everything is saved you may mention who has no account — do not mix this with members_invite.",
       inputSchema: z.object({
         names: z
           .array(
@@ -168,6 +170,40 @@ export function registerOrgTools(server: McpServer, authInfo?: AuthInfo): void {
     async () => {
       try {
         return jsonResult(await getOrganization(requireMcpContext(authInfo)));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "org_diagnostics",
+    {
+      title: "Organization diagnostics",
+      description:
+        "Read-only organization health summary for the active org: locale/timezone, counts (members, teams, responsibility definitions, agenda events, services, availability data), duplicate display-name groups with memberIds, members lacking availability data, and automatic responsibility definitions with no eligible pool. Use memberId values for assignments; diagnostics never merge, rename, or delete accounts.",
+      inputSchema: z.object({}),
+    },
+    async () => {
+      try {
+        return jsonResult(await getOrgDiagnostics(requireMcpContext(authInfo)));
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "org_roles",
+    {
+      title: "Organization roles and permissions",
+      description:
+        "List installed role ids (owner, org.admin, org.member, planning.coordinator, team.editor, platform.notifier, …), role presets, the full permission catalog, each role's permissions, and the current session's roles/effective permissions. Read-only; assign roles only through members_invite or the auth app.",
+      inputSchema: z.object({}),
+    },
+    async () => {
+      try {
+        return jsonResult(getOrgRoles(requireMcpContext(authInfo)));
       } catch (error) {
         return errorResult(error);
       }

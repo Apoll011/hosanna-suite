@@ -1,6 +1,14 @@
 # Domain: availability and member blockouts
 
-Availability blockouts mark a member as unavailable for calendar days. Planning uses them to avoid suggesting or assigning people who are away. Dates are local calendar days (`YYYY-MM-DD`), matching agenda events; they are never timezone-shifted.
+Availability blockouts mark a member as unavailable for calendar days. Planning uses them to avoid suggesting or assigning people who are away. Dates are local calendar days (`YYYY-MM-DD`) in the organization timezone (from `org_get`), matching agenda events; they are never timezone-shifted.
+
+`availability_check` returns one of three statuses per member:
+
+- `unavailable`: a matching blockout covers the checked date/range.
+- `available`: availability blockout data exists for that member, and no blockout matches.
+- `unknown`: no blockout or settings data exists for the member. Missing availability is never treated as available.
+
+Each result includes `available` (`null` for unknown), `unavailable`, `availabilityKnown`, `matchedBlockoutCount`, and optional settings. The response also returns `timezone`, `timePrecision: "date-only"`, `timeSpecificSupported: false`, and `availableMemberIds` / `unavailableMemberIds` / `unknownMemberIds`. Time-of-day conflicts are not evaluated by availability; check `agenda_conflicts` for event time overlaps. `eventId` accepts the exact id from `agenda_list`; multi-member checks accept up to 200 `memberIds`, all validated against the active organization (`MEMBER_NOT_IN_ORGANISATION` for unknown/foreign ids).
 
 ## Tool map
 

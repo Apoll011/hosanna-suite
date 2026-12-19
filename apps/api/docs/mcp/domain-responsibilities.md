@@ -8,7 +8,10 @@ Responsibilities are organization-defined slots ("Worship Leader", "Sound", "Pro
 | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | Inspect definitions      | `responsibilities_list`, `responsibilities_get`, `teams_list`, `members_list`                                |
 | Configure definitions    | `responsibilities_create`, `responsibilities_update`, `responsibilities_archive`, `responsibilities_reorder` |
-| Suggest or fill an event | `agenda_assignment_suggest`, `agenda_assignment_apply`, `agenda_auto_assign`, `agenda_assignment_remove`     |
+| Suggest or fill an event | `agenda_assignment_suggest`, `agenda_assignment_apply`, `agenda_auto_assign` |
+| Change individual assignees | `agenda_assignment_add`, `agenda_assignment_remove_assignee`, `agenda_assignment_update`, `agenda_assignment_remove` |
+| Inspect conflicts/history | `agenda_conflicts`, `agenda_history` |
+| Notify / check delivery | `notifications_send`, `notifications_status`, `notifications_retry`, `notifications_list` |
 
 Read `hosanna://skills/responsibilities-availability` for the workflow.
 
@@ -85,16 +88,35 @@ Read `hosanna://skills/responsibilities-availability` for the workflow.
 
 Sources are `manual` or `auto:<strategy>`. Status is `pending`, `accepted`, or `declined`. External people use `{ "type": "external", "name": "..." }`.
 
+## Identifiers and duplicate names
+
+- Event ids come from `agenda_list` exactly as returned (often `evt-<uuid>`). All agenda tools accept that exact id. Member ids come from `members_list`, `members_get`, or `me`; they are Better Auth organization member ids and are not always UUIDs. Never substitute a user id, email, or display name for `memberId`.
+- Duplicate display names are possible (for example two members named "Tiago Inês"). `members_list` returns `duplicateNames` groups and flags `duplicateDisplayName`; suggestions include `duplicateNames`; `members_get` / `members_resolve` return ambiguous candidates. Always choose by `memberId`, never merge or delete accounts.
+
+## Suggestions and eligibility
+
+`agenda_assignment_suggest` is read-only (`readOnly: true`, `saved: false`) and considers directory membership, teams, eligible pool, assignment rules, availability (`available` / `unavailable` / `unknown`), existing assignments, history/fairness, incompatible responsibilities, and time/event conflicts. Each candidate includes `memberId`, display name, `eligible`, `eligibilityReason`, availability, conflicts, history count/last date, `selected`, `rank`, and `confidence`; the response returns `ranking`, overall `confidence`, `incompatibleMemberIds`, `unavailableMemberIds`, `blockedMemberIds`, `duplicateNames`, and `conflicts`.
+
+Missing availability is `unknown`, never treated as available. `conflictBehavior: "warn"` surfaces warnings; `"block"` excludes/requires an explicit override.
+
+## Manual, auto, and granular operations
+
+- `agenda_assignment_apply` with `memberIds` and/or `externalNames` creates a manual assignment (`source: "manual"`). External/name-only assignees are supported and need no member account.
+- `agenda_assignment_add` adds assignees to an existing responsibility without replacing others; `agenda_assignment_remove_assignee` removes one member or external name; `agenda_assignment_update` changes status/source/assignees as requested; `agenda_assignment_remove` removes the whole responsibility assignment from the event.
+- Incompatible definitions are rejected consistently across suggest/apply/add/auto/update unless `overrideIncompatible: true`. Unavailable members with `conflictBehavior: "block"` require `overrideAvailability: true`. Duplicate assignees return `DUPLICATE_ASSIGNMENT`.
+- Manual assignments are never overwritten by suggestion or auto-assign unless `replaceManual` / `overwriteManual` is explicitly true. `agenda_auto_assign` defaults to `dryRun: true`, filters by `definitionIds`, preserves manual assignees, skips conflicted candidates, verifies the saved event, and reports `assigned` / `unchanged` / `skipped_*` / `rejected_*` / `no_suggestion` results with reasons.
+- All writes use `expectedUpdatedAt` / `updatedAt` optimistic checks where supplied; stale writes return `CONCURRENT_MODIFICATION` with `current`. Assignments report `saved: true` only after reload verification.
+- Notifications are optional (`notify: true`) and use the platform pipeline. `saved` and notification delivery status are reported separately; `notified: true` is set only for confirmed deliveries. Use `notifications_status` / `notifications_retry` for status and retries.
+
 ## Workflow
 
-1. `responsibilities_list` and `teams_list` / `members_list`.
+1. `responsibilities_list`, `teams_list`, `members_list`, and `org_get` / `org_diagnostics`.
 2. Create or update the definition with the pool, strategy, and rules.
-3. `agenda_assignment_suggest` for one slot, or `agenda_auto_assign` with `dryRun: true` for the whole event.
-4. Show the suggestions and conflicts to the user.
-5. After approval, call `agenda_assignment_apply` or `agenda_auto_assign` with `dryRun: false`.
-6. Availability conflicts come from `availability_check`; time overlaps are returned as `conflicts`.
-
-Automatic fills never overwrite manual assignees unless `replaceManual` / `overwriteManual` is true. Passing `memberIds` or `externalNames` to `agenda_assignment_apply` creates a manual assignment; `useSuggestion: true` ignores them and applies the computed suggestion.
+3. `agenda_get` for event date/time/current assignments; `availability_check` with the event id and member ids; `agenda_conflicts` for overlaps/incompatibilities.
+4. `agenda_assignment_suggest` for one slot, or `agenda_auto_assign` with `dryRun: true` for the whole event.
+5. Show suggestions, eligibility reasons, conflicts, and availability to the user.
+6. After approval, call `agenda_assignment_apply`, granular add/remove/update tools, or `agenda_auto_assign` with `dryRun: false`.
+7. Re-read `agenda_get` and report saved state. Notify and verify delivery only if requested.
 
 ## Concurrency and safety
 
