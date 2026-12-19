@@ -15,6 +15,29 @@ The browser apps import one workspace-data package, so they share the local sche
 
 Demo sessions use the shared `@hosanna/demo` fixtures with deterministic document IDs. Each app seeds its own isolated demo IndexedDB because browser storage is scoped to the app origin. Demo mode does not start remote replication.
 
+### Local persistence and recovery
+
+- Collections write to IndexedDB before mutating memory or notifying UI subscribers. A failed write rejects to the caller and leaves the prior local document intact.
+- A transient IndexedDB closure does not force a page reload. Operations reject with a connection-closed error, the main connection reopens through the shared resolver, and collections rebind and retry once. The database singleton survives the closure.
+- Checkpoint and server-state IndexedDB use a separate connection and close handler, so checkpoint cleanup cannot reset the main database.
+- `resetDatabase()` / `closeDatabase()` discard the main singleton. Logout closes the open connection before deleting databases so the delete is not blocked by the same tab. Demo cleanup uses the same close-before-delete path.
+- Sync wipe detection compares the population epoch with durable record counts (`_countStored`) when the in-memory view is empty. A false empty view does not trigger a full pull.
+
+### Organization scope and sync readiness
+
+The main database stores a durable `meta.orgSlug` stamp. Readiness is explicit instead of a boolean:
+
+- First initialization with usable local data and no slug adopts the active slug without deleting data.
+- A different stored slug clears every local collection and replication checkpoint/cache, then stamps the new slug.
+- No active org clears leftover collections and removes the stamp.
+- Database read failures surface as `db_unavailable`; they never clear data or masquerade as a missing slug.
+
+Replication uses the same readiness states (`blocked`, `unauthenticated`, `unauthorized`, `org_missing`, `org_unbound`, `org_mismatch`, `db_unavailable`). When blocked, the manager performs no HTTP calls, logs the reason and org once per change, and recovers `db_unavailable` with capped exponential backoff. A connection-closed error during a cycle pauses sync and schedules recovery. Concurrent sync requests coalesce into one in-flight cycle plus one follow-up cycle.
+
+### Song editor saves
+
+The Studio song editor tracks an explicit save state: `saved`, `dirty`, `saving`, or `failed`. Saves persist through IndexedDB before the editor reports success, and `song_saved` analytics fire only after durable persistence. Edits made during an in-flight save are written before the save resolves as saved. Autosave, visibility/pagehide, and unmount flushes protect unsaved chord content; failed saves remain dirty with a retry action. Remote pulls skip the editor while local content is dirty or saving, and stale save completions do not clear newer edits. Navigating between songs flushes the previous song's pending dirty content.
+
 ### Local row flags
 
 Typical fields on replicated docs:
