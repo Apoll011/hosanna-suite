@@ -31,7 +31,9 @@ Propose a coherent service plan grounded in the **organization’s real songs**,
    - Do **not** fabricate songs
 5. Optionally refine elements (order, scripture/message titles the user supplied). When the user asks for a specific song version, set that element’s `variantId` from the song’s `variants`; otherwise omit it (default version).
 6. `services_validate` on the final draft.
-7. Present plan + reasoning; save only with `services_save` after approval. Saved plans start as drafts, so publish with `draft=false` when the user approves the plan for the team.
+7. Present plan + reasoning; save only with `services_save` after approval. Saved plans start as drafts, so publish with `draft=false` only when the user explicitly asks.
+8. If the user names people for elements (welcome/prayer, Bible reading, children's presentation, video, music, message, final prayer), assign them after saving with `services_element_assign` using `services_get`'s `updatedAt`, current `memberIds` from `members_list` / `me`, or `externalNames` for guests. Call `services_element_unassign` to remove one person and `services_reorder_elements` to reorder. Inspect `linkedAgendaEvents` in `services_get` for event responsibilities; do not recreate an existing service or linked event.
+9. If notifications are requested, pass `notify: true` (or call `notifications_send`) and report assignment saved state separately from delivery status. Never claim notification success without confirmed delivery.
 
 ## Completing a partial service
 

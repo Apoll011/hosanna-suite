@@ -10,6 +10,27 @@ export const serviceElementTypeSchema = z.enum([
   "song",
 ]);
 
+export const serviceElementAssigneeSchema = z
+  .object({
+    id: z.string().trim().min(1).optional(),
+    memberId: z.string().trim().min(1).max(128).optional(),
+    name: z.string().trim().min(1).max(120).optional(),
+    role: z.string().trim().min(1).max(120).optional(),
+    notified: z.boolean().optional(),
+    status: z.enum(["pending", "accepted", "declined"]).optional(),
+  })
+  .superRefine((assignee, ctx) => {
+    if (!assignee.memberId && !assignee.name) {
+      ctx.addIssue({
+        code: "custom",
+        message: "element assignees require memberId or name",
+        path: ["memberId"],
+      });
+    }
+  });
+
+export type ServiceElementAssigneeInput = z.infer<typeof serviceElementAssigneeSchema>;
+
 export const serviceElementSchema = z
   .object({
     id: z.string().min(1),
@@ -29,6 +50,7 @@ export const serviceElementSchema = z
     notes: z.string().optional(),
     passage: z.string().optional(),
     duration: z.number().nonnegative().optional(),
+    assignees: z.array(serviceElementAssigneeSchema).max(20).optional(),
   })
   .superRefine((el, ctx) => {
     if (el.type === "song" && !el.songId) {

@@ -30,6 +30,8 @@ Build or modify worship service plans that validate against Hosanna’s element 
 | `announcement` | same pattern as message                                                                                                        |
 | `custom`       | `title`, `content`, …                                                                                                          |
 
+Every element may also include optional `assignees` (`memberId?` or `name`, optional `role`, `status`, `notified`). This supports element-level roles such as welcome/prayer, Bible reading, children's presentation, video playback, musical performance, message, and final prayer without creating a responsibility definition. Assign with `services_element_assign` / `services_element_unassign` using `services_get`'s `updatedAt`; reorder with `services_reorder_elements`.
+
 Every element needs a stable unique `id` string (UUID recommended) and contiguous `position` values (0-based). `duration` is always **seconds** (e.g. song ≈ 180–300, message ≈ 1500–2700).
 
 ## Critical rule: song references
@@ -55,6 +57,7 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 | Edit proposal   | `services_propose_edit`                                                   |
 | Validate        | `services_validate`                                                       |
 | Persist         | `services_save` (`create` or `update` + `updatedAt`)                      |
+| Assign elements | `services_element_assign`, `services_element_unassign`, `services_reorder_elements` |
 | Publish         | `services_save` `draft=false`, or `services_publish` (service + agenda)   |
 
 ## Lifecycle
@@ -84,6 +87,15 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 
 - Fix: resolve missing `songId`, bad types, broken ordering; explain each issue.
 - Complete: suggest structural gaps (e.g. no welcome) — do not invent scripture text or songs not in the library. Scripture body may be empty unless the user provides passage/text (Studio may fetch Bible text client-side; MCP does not).
+
+## Element assignments and notifications
+
+1. `services_get` returns elements including saved `assignees` and linked agenda events; note `updatedAt`.
+2. For linked people use `memberIds` from `members_list` / `me`; for name-only people use `externalNames`.
+3. Assign, unassign, or reorder one change at a time with the current `updatedAt`. Stale writes return `CONCURRENT_MODIFICATION` (reload first); duplicates return `DUPLICATE_ASSIGNMENT`. Re-read `services_get` or use the returned verified element/service state.
+4. `notify` defaults to false. With `notify: true`, the response reports assignment `saved: true` separately from `notification.status` (`sent` / `partial` / `failed` / `not_requested`). Use `notifications_status` / `notifications_retry` for delivery follow-up.
+5. Updating a service with `services_save` and omitting `elements` preserves existing elements and their assignees.
+6. Never publish or archive unless the user explicitly asks. `services_publish` requires `clientRequestId` and resumes partial runs; it never recreates a service when retrying.
 
 ## Notes storage
 

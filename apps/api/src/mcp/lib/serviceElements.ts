@@ -43,6 +43,24 @@ export async function validateServicePlan(
   let songWithDuration = 0;
 
   for (const [index, el] of (shape.elements ?? []).entries()) {
+    if (el.assignees?.length) {
+      const seenMembers = new Set<string>();
+      const seenNames = new Set<string>();
+      for (const assignee of el.assignees) {
+        if (assignee.memberId) {
+          if (seenMembers.has(assignee.memberId)) {
+            warnings.push(`Element "${el.title}" has duplicate assignee ${assignee.memberId}`);
+          }
+          seenMembers.add(assignee.memberId);
+        } else if (assignee.name) {
+          const key = assignee.name.trim().toLowerCase();
+          if (seenNames.has(key)) {
+            warnings.push(`Element "${el.title}" has duplicate external assignee "${assignee.name}"`);
+          }
+          seenNames.add(key);
+        }
+      }
+    }
     if (el.position != null) {
       if (positions.has(el.position)) {
         warnings.push(`Duplicate position ${el.position} at index ${index}`);

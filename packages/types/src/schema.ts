@@ -3249,6 +3249,15 @@ export interface operations {
             notes?: string;
             passage?: string;
             duration?: number;
+            assignees?: {
+              id?: string;
+              memberId?: string;
+              name?: string;
+              role?: string;
+              notified?: boolean;
+              /** @enum {string} */
+              status?: "pending" | "accepted" | "declined";
+            }[];
           }[];
         };
       };
@@ -3934,7 +3943,6 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          /** Format: uuid */
           memberId?: string;
           /** Format: date */
           startDate: string;
@@ -4001,7 +4009,6 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          /** Format: uuid */
           memberId?: string;
           /** @enum {string} */
           conflictBehavior?: "warn" | "block";
