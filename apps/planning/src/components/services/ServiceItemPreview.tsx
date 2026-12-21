@@ -12,12 +12,12 @@ import {
   parseKeyShiftValue,
   resolveChords,
 } from "@hosanna/chordpro";
-import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
+import { ChordProPreviewSettings, usePreviewSettings, type PreviewSettings } from "@hosanna/print";
 import { SpringDropdown, type SpringDropdownOption, Spinner } from "@hosanna/ui";
 import type { ServiceElement } from "@hosanna/workspace-data/types";
 import { useSong } from "@hosanna/workspace-data/react";
 import { LayoutTemplate, Settings2 } from "lucide-react";
-import React, { useDeferredValue, useMemo, useState } from "react";
+import React, { useCallback, useDeferredValue, useMemo, useState } from "react";
 
 export const ServiceItemPreview: React.FC<{
   element: ServiceElement;
@@ -74,6 +74,26 @@ export const ServiceItemPreview: React.FC<{
     directiveDefaults,
     effectiveVersionId,
   );
+  const [leaderShowChords, setLeaderShowChords] = useState(false);
+  const showChords = leaderMode ? leaderShowChords : settings.showChords;
+  const effectiveSettings = useMemo(
+    () => (leaderMode ? { ...settings, showChords } : settings),
+    [leaderMode, settings, showChords],
+  );
+  const handleUpdateSetting = useCallback(
+    <K extends keyof PreviewSettings>(key: K, value: PreviewSettings[K]) => {
+      if (leaderMode && key === "showChords") {
+        setLeaderShowChords(Boolean(value));
+        return;
+      }
+      updateSetting(key, value);
+    },
+    [leaderMode, updateSetting],
+  );
+  const handleResetSettings = useCallback(() => {
+    resetSettings();
+    if (leaderMode) setLeaderShowChords(false);
+  }, [leaderMode, resetSettings]);
 
   const supportsCapo = instrumentRegistry.get(settings.instrument)?.supportsCapo ?? false;
 
@@ -92,15 +112,15 @@ export const ServiceItemPreview: React.FC<{
   const transformedSong = useMemo(() => {
     const delta = settings.transposeVal - (supportsCapo ? settings.capoVal : 0);
     let transformed = selectedSong.transpose(delta).instrument(settings.instrument);
-    if (!settings.showChords) transformed = transformed.removeChords(true);
+    if (!showChords) transformed = transformed.removeChords(true);
     return transformed;
   }, [
     selectedSong,
     settings.instrument,
-    settings.showChords,
     settings.transposeVal,
     settings.capoVal,
     supportsCapo,
+    showChords,
   ]);
 
   if (isLoading) {
@@ -161,9 +181,9 @@ export const ServiceItemPreview: React.FC<{
           </div>
           <ChordProPreviewSettings
             isOpen={showSettings}
-            settings={settings}
-            updateSetting={updateSetting}
-            resetSettings={resetSettings}
+            settings={effectiveSettings}
+            updateSetting={handleUpdateSetting}
+            resetSettings={handleResetSettings}
             supportsCapo={supportsCapo}
           />
         </>
@@ -203,9 +223,9 @@ export const ServiceItemPreview: React.FC<{
           </div>
           <ChordProPreviewSettings
             isOpen={showSettings}
-            settings={settings}
-            updateSetting={updateSetting}
-            resetSettings={resetSettings}
+            settings={effectiveSettings}
+            updateSetting={handleUpdateSetting}
+            resetSettings={handleResetSettings}
             supportsCapo={supportsCapo}
           />
         </>
