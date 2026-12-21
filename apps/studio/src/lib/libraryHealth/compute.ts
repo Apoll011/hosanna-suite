@@ -18,6 +18,7 @@ export const SCORE_CRITERIA: ScoreMissingCriterion[] = [
   "key",
   "tempo",
   "songNumber",
+  "ccli",
   "youtube",
   "duration",
 ];

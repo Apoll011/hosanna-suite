@@ -98,6 +98,7 @@ describe("authoring — realistic song bodies", () => {
     assert.ok(result.missing.includes("title"));
     assert.ok(result.missing.includes("artist"));
     assert.ok(result.missing.includes("songNumber"));
+    assert.ok(result.missing.includes("ccli"));
     assert.ok(result.score < 100);
   });
 });

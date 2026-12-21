@@ -78,6 +78,7 @@ const METADATA_DIRECTIVE_BY_CRITERION: Partial<Record<string, string>> = {
   key: "key",
   tempo: "tempo",
   songNumber: "song_number",
+  ccli: "ccli",
   youtube: "youtube",
   duration: "duration",
 };
@@ -871,6 +872,7 @@ export const SongEditorPage: React.FC = () => {
                     ["key", "recommended"],
                     ["tempo", "recommended"],
                     ["songNumber", "optional"],
+                    ["ccli", "optional"],
                     ["youtube", "optional"],
                     ["duration", "optional"],
                   ] as const
