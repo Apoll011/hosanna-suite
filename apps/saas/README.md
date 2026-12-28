@@ -2,62 +2,41 @@
 
 > Part of the **hosanna-suite** monorepo (`apps/saas`). Brand assets live in `apps/saas/public`. See the [root README](../../README.md).
 
-**Production:** [hosanna.live](https://hosanna.live), Cloudflare Worker `saas`, deployed from `main` or `master` through `.github/workflows/deploy.yml` (config: `.github/deploy-apps.json`, GitHub `Production` environment).
+**Production:** [hosanna.live](https://hosanna.live), Cloudflare Worker `hosanna-saas`, deployed from `main` or `master` through `.github/workflows/deploy.yml` (config: `.github/deploy-apps.json`, GitHub `Production` environment).
 
-Marketing site for **Hosanna**, a ChordPro songbook and worship planning platform for churches (AGPL-3.0-only).
-
-Musicians get a mobile songbook with transpose, capo, chord diagrams, metronome, auto-scroll, PDF export, AI chart import, and offline sync. Leaders get **Hosanna Studio** for the song library and service setlists, and **Hosanna Planning** for the church calendar, events, services, and availability.
+Marketing site for the Hosanna suite: Account, Music (Studio), Planning, Presenter, Community and Finance for churches (AGPL-3.0-only).
 
 - Site: https://hosanna.live
-- Studio (Music): https://studio.hosanna.live
+- Music (Studio): https://studio.hosanna.live
 - Planning: https://planning.hosanna.live
 - Account: https://auth.hosanna.live
 - Mobile: https://github.com/Apoll011/Hosanna
 
-The app is a public landing site built with TanStack Router and Vite. It holds no tenant data and does not call product APIs.
-
-## What the product is
-
-Hosanna is best described as:
-
-> A church songbook app (ChordPro) with live-performance tools and a shared service planner.
-
-Capabilities called out on the site:
-
-- ChordPro song library with folders, collections, and search
-- Service and setlist planning with team notes
-- Per-musician transpose, capo, chord visibility, and font size
-- Built-in metronome and auto-scroll
-- Circle of fifths and guitar or piano chord diagrams
-- Print-ready song PDF on mobile; service, songbook, and event print from Studio
-- AI import from photo, gallery, or PDF to ChordPro
-- Offline-first mobile sync
-- Studio web dashboard for teams, roles, and agendas
-- Planning calendar for services, events, and availability
-- Open ChordPro import and export with no proprietary lock-in
-- Portuguese, English, and Spanish
-
-Hosanna combines stage tools (metronome, auto-scroll, PDF, ChordPro editor) with church team workflow (shared library, services, Studio, and Planning), rather than acting as a lyrics-only viewer.
+The app is a public marketing site built with TanStack Start, TanStack Router, React 19, Tailwind CSS v4 and Vite, rendered by a Nitro Cloudflare Worker. It holds no tenant data and does not call product APIs beyond the public pricing endpoint.
 
 ## Site structure
 
-| Route                | Content                                                   |
-| -------------------- | --------------------------------------------------------- |
-| `/`                  | Landing: features, how it works, pricing, FAQ, app stores |
-| `/docs`              | Documentation hub grouped by topic                        |
-| `/docs/chordpro`     | ChordPro reference for worship teams                      |
-| `/about`             | Founders and story                                        |
-| `/contact`           | Contact form                                              |
-| `/privacy`, `/terms` | Localized legal markdown                                  |
-| `/subprocessors`     | Hosanna Cloud providers and processing regions            |
+| Route                  | Content                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| `/`                    | Landing: suite overview, workflows, app showcases, FAQ, CTA                  |
+| `/products/$productId` | Product pages for Account, Music, Planning, Presenter, Community and Finance |
+| `/solutions`           | Solutions by role                                                            |
+| `/solutions/$role`     | Role-specific solutions page                                                 |
+| `/pricing`             | Plan details, monthly and annual pricing, FAQ                                |
+| `/about`               | Story, principles, open source                                               |
+| `/contact`             | Contact form                                                                 |
+| `/docs`                | Documentation hub                                                            |
+| `/docs/$slug`          | Documentation topics, including ChordPro                                     |
+| `/privacy`, `/terms`   | Localized legal markdown                                                     |
+| `/subprocessors`       | Hosanna Cloud providers and processing regions                               |
 
-Copy lives in `src/lib/i18n/locales/{pt,en,es}.ts`. SEO shells are `index.html` and `src/lib/seo.ts`.
+`/chordpro` redirects to `/docs/chordpro` for old links.
+
+Marketing copy lives in `src/i18n/{pt,en,es}.ts` and `src/i18n/sections/`. The app uses the shared `@hosanna/i18n` language model, `@hosanna/auth` personal settings for language and theme, `@hosanna/ui` hooks and styles, and `@hosanna/analytics` consent and PostHog helpers. Locale cookies and `localStorage` use the `hosanna_lang` key so the server can render the right language on first paint.
 
 ### Documentation content
 
 Docs are data, not routes. Add `src/docs/topics/<slug>.doc.ts` exporting `topic`, and the hub, sidebar, preload list, and `/docs/$slug` page pick it up. Content lives in Portuguese, English, and Spanish inside each topic module; shared UI copy lives under `docs.*` in the locale files. Reusable pieces are in `src/docs/types.ts`, `src/docs/registry.ts`, and `src/docs/components/`.
-
-`/chordpro` redirects to `/docs/chordpro` for old links.
 
 ### Search Console and sitemaps
 
@@ -74,7 +53,7 @@ pnpm install
 pnpm --filter @hosanna/saas dev        # http://localhost:8080
 ```
 
-Configure `VITE_DASHBOARD_URL`, `VITE_API_URL`, and optional PostHog keys in `apps/saas/.env`. See `.env.example`.
+Configure `VITE_DASHBOARD_URL`, `VITE_AUTH_URL`, `VITE_API_URL`, and optional PostHog keys in `apps/saas/.env`. See `.env.example`.
 
 ## Deploy
 
@@ -82,6 +61,8 @@ Configure `VITE_DASHBOARD_URL`, `VITE_API_URL`, and optional PostHog keys in `ap
 pnpm --filter @hosanna/saas build
 pnpm --filter @hosanna/saas deploy:production
 ```
+
+The build produces the Worker entry in `.output/server/index.mjs` and static assets in `.output/public`. `wrangler.jsonc` points Cloudflare at both.
 
 ## Related apps
 

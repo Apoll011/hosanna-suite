@@ -13,24 +13,22 @@ let currentClient: AnalyticsClient | null = null;
 
 function hasAnalyticsConsent(): boolean {
   if (typeof window === "undefined") return false;
-  const consent = getStoredConsent();
-  return consent?.choice === "all";
+  return getStoredConsent()?.choice === "all";
 }
 
-export function getSaasAnalytics(): AnalyticsClient {
+function getSaasAnalytics(): AnalyticsClient {
+  const config = resolvePostHogConfig(detectRuntimeEnv());
+  if (!hasAnalyticsConsent() || !config) {
+    return createAnalyticsClient({ appName: "saas", enabled: false });
+  }
   if (currentClient) return currentClient;
-
-  const env = detectRuntimeEnv();
-  const consentAllowed = hasAnalyticsConsent();
-  const config = resolvePostHogConfig(env);
 
   currentClient = createAnalyticsClient({
     appName: "saas",
-    apiKey: config?.token,
-    apiHost: config?.host,
-    enabled: Boolean(config && consentAllowed),
+    apiKey: config.token,
+    apiHost: config.host,
+    enabled: true,
   });
-
   setGlobalAnalyticsClient(currentClient);
   return currentClient;
 }
@@ -44,15 +42,11 @@ export function initAnalytics(): AnalyticsClient | null {
   }
 
   const client = getSaasAnalytics();
-  const rawPh = client.getPostHog();
-  if (rawPh) {
-    try {
-      rawPh.opt_in_capturing();
-    } catch {
-      /* ignore */
-    }
+  try {
+    client.getPostHog()?.opt_in_capturing();
+  } catch {
+    /* ignore */
   }
-
   return client;
 }
 
@@ -77,14 +71,17 @@ export function syncAnalyticsWithConsent(): void {
 }
 
 export function track(name: string, props?: Record<string, unknown>): void {
+  if (!hasAnalyticsConsent()) return;
   getSaasAnalytics().trackCustom(name, props);
 }
 
 export function trackPageview(url?: string, props?: Record<string, unknown>): void {
+  if (!hasAnalyticsConsent()) return;
   getSaasAnalytics().trackPageview(url, props);
 }
 
 export function captureException(error: unknown, props?: Record<string, unknown>): void {
+  if (!hasAnalyticsConsent()) return;
   getSaasAnalytics().captureException(error, props);
 }
 
@@ -93,7 +90,7 @@ export function identify(distinctId: string, props?: Record<string, unknown>): v
 }
 
 export function reset(): void {
-  getSaasAnalytics().reset();
+  currentClient?.reset();
 }
 
 export { posthog };

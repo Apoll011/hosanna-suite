@@ -1,13 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContactForm } from "@/components/hosanna/ContactForm";
-import { Nav } from "@/components/hosanna/HosannaLanding";
-import { CurtainLayout } from "@/components/ui/CurtainLayout";
+import { createFileRoute } from "@tanstack/react-router";
 
-export function Component() {
-  return (
-    <CurtainLayout className="text-white selection:bg-cyan-400/20">
-      <Nav />
-      <ContactForm />
-    </CurtainLayout>
-  );
-}
+import { ContactPage } from "@/components/sections/ContactPage";
+import { getDict } from "@/i18n";
+import { pageHead } from "@/lib/seo";
+
+export const Route = createFileRoute("/contact")({
+  head: () => {
+    const t = getDict();
+    return pageHead({
+      title: t.meta.contactTitle,
+      description: t.meta.contactDesc,
+      path: "/contact",
+      keywords: "contact hosanna, hosanna support, church software contact, contacto hosanna",
+    });
+  },
+  component: ContactPage,
+});

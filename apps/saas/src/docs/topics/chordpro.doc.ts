@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// oxlint-disable max-lines
 import type { DocTopic, Localized } from "../types";
 import { CHORDPRO_DIRECTIVE_GROUPS } from "../data/chordpro-directives";
 import { CHORDPRO_LINT_BLOCK } from "../data/chordpro-linter";

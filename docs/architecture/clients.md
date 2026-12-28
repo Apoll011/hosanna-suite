@@ -111,7 +111,7 @@ Songs → Services → Metronome → Circle of fifths → Folders → Settings
 
 ## Marketing (`hosanna-saas`)
 
-Static Vite/React site. CTAs point at the auth app (`VITE_DASHBOARD_URL`). Vercel Analytics. No product API calls. ChordPro **guide** page is narrative only.
+TanStack Start SSR site rendered by a Nitro Cloudflare Worker with static assets. CTAs point at the auth app (`VITE_DASHBOARD_URL` / `VITE_AUTH_URL`). Uses shared `@hosanna/analytics` consent gating and PostHog after opt-in. Its only product API call is the public Account pricing endpoint (`/api/billing/pricing`). ChordPro **guide** page is narrative only.
 
 ## Blog (`hosanna-blog`)
 

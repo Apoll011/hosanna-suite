@@ -1,0 +1,155 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.pricing-motion-selector {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--navy-deep), transparent 12%);
+  box-shadow: inset 0 0 0 1px var(--navy-line);
+}
+
+.pricing-motion-selector button {
+  position: relative;
+  z-index: 1;
+  min-width: 6rem;
+  height: 40px;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--navy-muted);
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: color 250ms;
+}
+
+.pricing-motion-selector button[aria-pressed="true"] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.pricing-motion-selector button:focus-visible {
+  outline: 2px solid var(--primary-bright);
+  outline-offset: 3px;
+}
+
+.pricing-motion-highlight {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  width: 6rem;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--navy-foreground);
+  box-shadow: 0 1px 3px oklch(0.08 0.02 255 / 28%);
+  pointer-events: none;
+  transform: translateX(4px);
+  will-change: transform, width;
+}
+
+.pricing-motion-selector[data-annual="true"] .pricing-motion-highlight {
+  transform: translateX(calc(4px + 6rem));
+}
+
+.pricing-motion-savings {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: oklch(0.74 0.15 153 / 18%);
+  color: oklch(0.83 0.17 153);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  transform-origin: 100% 50%;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.pricing-motion-number {
+  display: inline-flex;
+  height: 56px;
+  align-items: center;
+  font-family: var(--font-display);
+  font-size: 3.75rem;
+  font-weight: 600;
+  line-height: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pricing-motion-price {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--primary-bright);
+  font-family: var(--font-display);
+  font-size: 3.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.pricing-motion-price .pricing-motion-number {
+  font-size: inherit;
+}
+
+.pricing-motion-number:not(:empty) + .pricing-motion-number-fallback {
+  display: none;
+}
+
+.pricing-digit-column {
+  display: inline-block;
+  width: 0.62em;
+  height: 56px;
+  overflow: hidden;
+  mask-image: linear-gradient(180deg, transparent 0, #000 14%, #000 86%, transparent 100%);
+  will-change: width, opacity;
+}
+
+.pricing-digit-strip {
+  display: block;
+  will-change: transform;
+}
+
+.pricing-digit-strip i {
+  display: block;
+  height: 56px;
+  font-style: normal;
+  line-height: 56px;
+  text-align: center;
+}
+
+.pricing-motion-billing {
+  position: relative;
+  height: 22px;
+  overflow: hidden;
+}
+
+.pricing-motion-billing-track {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.pricing-motion-billing-track span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: 22px;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.pricing-motion-billing-track:not(:empty) + .pricing-motion-billing-fallback {
+  visibility: hidden;
+}
+
+.pricing-motion-billing-fallback {
+  display: block;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pricing-motion-selector button {
+    transition: none;
+  }
+}

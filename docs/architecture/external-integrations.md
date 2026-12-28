@@ -45,10 +45,11 @@ instance (local install or a Supabase project).
 
 | Service                | Used for                                                              |
 | ---------------------- | --------------------------------------------------------------------- |
-| **PostHog**            | Studio and Planning product analytics (client-side)                   |
-| **Vercel Analytics**   | Marketing site                                                        |
-| **Vercel**             | API (Fluid) + cron; Auth hosting; app SPA hosting                     |
-| **Cloudflare Workers** | Studio, Planning, and marketing static assets (Wrangler); Turnstile   |
+| **PostHog**            | Studio, Planning, and Marketing analytics (client-side, consent-gated) |
+| **Vercel**             | API (Fluid) + cron; Auth hosting; app SPA hosting                      |
+| **Cloudflare Workers** | Studio, Planning, and Marketing (SSR Worker + assets, Wrangler); Turnstile |
+| **Web3Forms**          | Marketing contact form submission                                      |
+| **Vercel Analytics**   | Legacy marketing analytics (removed with the TanStack Start site)      |
 | **Netlify**            | Alternate blog deploy target                                          |
 | **Google Tag Manager** | Blog, wired via `astro-gtm-lite`, disabled until a real GTM id is set |
 
@@ -59,7 +60,7 @@ Some SDKs talk to vendors directly from the device/browser:
 - Flutter / Studio / Planning → **Firebase** (messaging / Firestore listeners)
 - Flutter → **Google Sign-In** (native) then exchanges ID token with Better Auth
 - Studio and Planning → **PostHog**
-- Marketing → **Vercel Analytics**, GoFundMe iframe
+- Marketing → **PostHog** (after consent), **Web3Forms** (contact form), Google Fonts
 
 Auth owns: Stripe webhooks (via Better Auth), Resend, FCM _send_ (unified notifications). The API still owns: Firestore _writes_ for annotations/notes signals, LLM calls, YouTube server-side, scrapers. Domain code may still call `@hosanna/notifications` in-process for inbox/push when FCM env is present on the API.
 

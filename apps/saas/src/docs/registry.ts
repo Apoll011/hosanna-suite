@@ -6,7 +6,7 @@ const modules = import.meta.glob<{ topic: DocTopic }>("./topics/*.doc.ts", { eag
 export const DOC_TOPICS: DocTopic[] = Object.values(modules)
   .map((module) => module.topic)
   .filter((topic): topic is DocTopic => Boolean(topic))
-  .sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
+  .toSorted((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
 
 export function getDocTopic(slug: string): DocTopic | undefined {
   return DOC_TOPICS.find((topic) => topic.slug === slug);

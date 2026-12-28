@@ -1,16 +1,25 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "hosanna-saas",
-  "compatibility_date": "2026-08-20",
+  "compatibility_date": "2026-12-16",
   "workers_dev": true,
   "preview_urls": true,
   "observability": {
     "enabled": true,
   },
+  "main": "./.output/server/index.mjs",
   "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "directory": "./.output/public",
   },
+  "compatibility_flags": ["nodejs_compat"],
+  "no_bundle": true,
+  "rules": [
+    {
+      "type": "ESModule",
+      "globs": ["**/*.mjs", "**/*.js"],
+    },
+  ],
   "routes": [
     {
       "pattern": "hosanna.live",
