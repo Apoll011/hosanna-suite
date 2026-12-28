@@ -8,6 +8,7 @@ import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import {
   Badge,
   Button,
+  ConfirmDialog,
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuSeparator,
@@ -100,6 +101,8 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   const [poolDrawerOpen, setPoolDrawerOpen] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [attemptedSave, setAttemptedSave] = useState(false);
+  const [archiveConfirmId, setArchiveConfirmId] = useState<string | null>(null);
+  const [isArchiving, setIsArchiving] = useState(false);
   const eventTypes = resolveEventTypes(
     organizationSettings.agenda.eventTypes,
     getDefaultEventTypes(t),
@@ -333,17 +336,35 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
   };
 
   const changeArchivedState = async (id: string, action: "archive" | "restore") => {
-    if (action === "archive" && !window.confirm(t("settings.responsibilities.archiveConfirm"))) {
+    if (action === "archive") {
+      setArchiveConfirmId(id);
       return;
     }
     try {
-      await (action === "archive" ? archive(id) : restore(id));
+      await restore(id);
     } catch {
       showToast({
         type: "error",
         title: t("settings.toast.orgSaveError"),
         description: t("settings.saveErrorDescription"),
       });
+    }
+  };
+
+  const confirmArchive = async () => {
+    if (!archiveConfirmId) return;
+    setIsArchiving(true);
+    try {
+      await archive(archiveConfirmId);
+      setArchiveConfirmId(null);
+    } catch {
+      showToast({
+        type: "error",
+        title: t("settings.toast.orgSaveError"),
+        description: t("settings.saveErrorDescription"),
+      });
+    } finally {
+      setIsArchiving(false);
     }
   };
 
@@ -1154,6 +1175,17 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
           )}
         </Surface>
       </section>
+
+      <ConfirmDialog
+        isOpen={archiveConfirmId !== null}
+        onClose={() => !isArchiving && setArchiveConfirmId(null)}
+        onConfirm={() => void confirmArchive()}
+        title={t("settings.responsibilities.remove")}
+        message={t("settings.responsibilities.archiveConfirm")}
+        confirmText={t("settings.responsibilities.remove")}
+        cancelText={t("common.cancel")}
+        isLoading={isArchiving}
+      />
     </div>
   );
 };

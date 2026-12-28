@@ -6,6 +6,7 @@
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useSync } from "@/src/contexts/SyncContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
+import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { useI18n } from "@/src/lib/i18n";
 import { planningPagePath } from "@/src/routes/routePaths";
 import { BlockoutEditor } from "@/src/components/availability/BlockoutEditor";
@@ -77,8 +78,11 @@ export const AvailabilityPage: React.FC = () => {
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingBlockout, setEditingBlockout] = useState<AvailabilityBlockout | null>(null);
 
+  const { settings: planningSettings } = usePlanningSettings();
   const weekStartsOn =
-    (organization?.metadata?.settings?.general?.weekStartsOn as number | undefined) ?? 1;
+    planningSettings.weekStartsOn ??
+    (organization?.metadata?.settings?.general?.weekStartsOn as number | undefined) ??
+    1;
   const members = useMemo(() => organization?.members ?? [], [organization?.members]);
   const selfMember = members.find((member) => member.userId === user?.id);
   const selectedMember = canViewAll

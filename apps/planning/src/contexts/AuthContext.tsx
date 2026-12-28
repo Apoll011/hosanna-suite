@@ -493,10 +493,10 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (orgScopeNeedsReset && activeOrg && typeof window !== "undefined") {
         const path = window.location.pathname;
         const oldPrefix = previousCachedOrgSlug ? `/${previousCachedOrgSlug}` : null;
-        let suffix = "/calendar";
+        let suffix = "/home";
         if (oldPrefix && (path === oldPrefix || path.startsWith(`${oldPrefix}/`))) {
           const rest = path.slice(oldPrefix.length);
-          suffix = rest && rest !== "/" ? rest : "/calendar";
+          suffix = rest && rest !== "/" ? rest : "/home";
         }
         window.location.assign(
           `/${activeOrg.slug}${suffix}${window.location.search}${window.location.hash}`,
@@ -649,7 +649,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       track("org_switched", { from_org_id: organization?.id ?? null, to_org_id: org.id });
-      window.location.assign(`/${org.slug}/calendar`);
+      window.location.assign(`/${org.slug}/home`);
     },
     [organization?.id],
   );

@@ -18,6 +18,10 @@ import {
   Badge,
   Button,
   Can,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuSurface,
   EmptyState,
   MarqueeSelectionBox,
   useMarqueeSelection,
@@ -651,120 +655,105 @@ export const SongsPage: React.FC<SongsPageProps> = ({
         </table>
       </Table>
 
-      {contextMenu && (
-        <div
-          role="menu"
-          tabIndex={-1}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setContextMenu(null);
-          }}
-          style={{ top: contextMenu.y, left: contextMenu.x }}
-          className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {contextMenu.isMulti ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border/60 mb-0.5 truncate flex items-center justify-between">
-                <span>{t("songsPage.multiSelect")}</span>
-                <Badge variant="sky">{selectedSongIds.size}</Badge>
-              </div>
+      <ContextMenuSurface
+        open={Boolean(contextMenu)}
+        x={contextMenu?.x ?? 0}
+        y={contextMenu?.y ?? 0}
+        onClose={() => setContextMenu(null)}
+        ariaLabel={t("common.action")}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {contextMenu?.isMulti ? (
+          <>
+            <ContextMenuLabel>
+              <span>{t("songsPage.multiSelect")}</span>
+              <Badge variant="accent">{selectedSongIds.size}</Badge>
+            </ContextMenuLabel>
 
-              <Can permission="song.update">
-                <button
-                  type="button"
-                  onClick={() => {
-                    openModal?.("batch-move");
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-                >
-                  <FolderInput className="w-4 h-4 text-m3-secondary" />
-                  <span>{t("songsPage.moveCount", { count: selectedSongIds.size })}</span>
-                </button>
-              </Can>
-
-              <Can permission="song.delete">
-                <button
-                  type="button"
-                  onClick={() => {
-                    openModal?.("batch-delete");
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-danger hover:bg-m3-danger/10 font-semibold transition-colors text-left cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4 text-m3-danger" />
-                  <span>
-                    {t("songsPage.deleteCount", {
-                      count: selectedSongIds.size,
-                    })}
-                  </span>
-                </button>
-              </Can>
-
-              <div className="my-1 border-t border-m3-border/60" />
-
-              <button
-                type="button"
+            <Can permission="song.update">
+              <ContextMenuItem
                 onClick={() => {
-                  setSelectedSongIds(new Set());
+                  openModal?.("batch-move");
                   setContextMenu(null);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-secondary hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
               >
-                <X className="w-4 h-4 text-m3-secondary" />
-                <span>{t("songsPage.deselect")}</span>
-              </button>
-            </>
-          ) : contextMenu.song ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border/60 mb-0.5 truncate">
-                {contextMenu.song.title}
-              </div>
+                <FolderInput className="w-4 h-4 text-m3-secondary" />
+                <span>{t("songsPage.moveCount", { count: selectedSongIds.size })}</span>
+              </ContextMenuItem>
+            </Can>
 
-              <button
-                type="button"
+            <Can permission="song.delete">
+              <ContextMenuItem
                 onClick={() => {
-                  openSong(contextMenu.song!.id, "context_menu");
+                  openModal?.("batch-delete");
                   setContextMenu(null);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
+                className="text-m3-danger hover:bg-m3-danger/10"
               >
-                <FileText className="w-4 h-4 text-m3-secondary" />
-                <span>{t("songsPage.openInEditor")}</span>
-              </button>
+                <Trash2 className="w-4 h-4 text-m3-danger" />
+                <span>
+                  {t("songsPage.deleteCount", {
+                    count: selectedSongIds.size,
+                  })}
+                </span>
+              </ContextMenuItem>
+            </Can>
 
-              <Can permission="song.update">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMoveSongTarget?.(contextMenu.song);
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-                >
-                  <FolderInput className="w-4 h-4 text-m3-secondary" />
-                  <span>{t("songsPage.moveSong")}</span>
-                </button>
-              </Can>
+            <ContextMenuSeparator />
 
-              <Can permission="song.delete">
-                <div className="my-1 border-t border-m3-border/60" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeleteSongTarget?.(contextMenu.song);
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-danger hover:bg-m3-danger/10 font-semibold transition-colors text-left cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4 text-m3-danger" />
-                  <span>{t("songsPage.deleteSong")}</span>
-                </button>
-              </Can>
-            </>
-          ) : null}
-        </div>
-      )}
+            <ContextMenuItem
+              onClick={() => {
+                setSelectedSongIds(new Set());
+                setContextMenu(null);
+              }}
+              className="text-m3-secondary"
+            >
+              <X className="w-4 h-4 text-m3-secondary" />
+              <span>{t("songsPage.deselect")}</span>
+            </ContextMenuItem>
+          </>
+        ) : contextMenu?.song ? (
+          <>
+            <ContextMenuLabel>{contextMenu.song.title}</ContextMenuLabel>
+
+            <ContextMenuItem
+              onClick={() => {
+                openSong(contextMenu.song!.id, "context_menu");
+                setContextMenu(null);
+              }}
+            >
+              <FileText className="w-4 h-4 text-m3-secondary" />
+              <span>{t("songsPage.openInEditor")}</span>
+            </ContextMenuItem>
+
+            <Can permission="song.update">
+              <ContextMenuItem
+                onClick={() => {
+                  setMoveSongTarget?.(contextMenu.song);
+                  setContextMenu(null);
+                }}
+              >
+                <FolderInput className="w-4 h-4 text-m3-secondary" />
+                <span>{t("songsPage.moveSong")}</span>
+              </ContextMenuItem>
+            </Can>
+
+            <Can permission="song.delete">
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                onClick={() => {
+                  setDeleteSongTarget?.(contextMenu.song);
+                  setContextMenu(null);
+                }}
+                className="text-m3-danger hover:bg-m3-danger/10"
+              >
+                <Trash2 className="w-4 h-4 text-m3-danger" />
+                <span>{t("songsPage.deleteSong")}</span>
+              </ContextMenuItem>
+            </Can>
+          </>
+        ) : null}
+      </ContextMenuSurface>
 
       <MarqueeSelectionBox box={selectionBox} />
     </div>

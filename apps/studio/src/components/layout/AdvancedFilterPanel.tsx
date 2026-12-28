@@ -193,7 +193,7 @@ const FilterChip: React.FC<{
     onClick={onClick}
     className={`inline-flex min-h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors cursor-pointer ${
       selected
-        ? "border-m3-primary bg-m3-primary text-white"
+        ? "border-m3-primary bg-m3-primary text-m3-on-primary"
         : "border-m3-border bg-m3-card text-m3-secondary hover:border-m3-primary/50 hover:text-m3-primary"
     }`}
   >

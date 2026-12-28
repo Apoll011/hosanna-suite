@@ -10,13 +10,14 @@
 @import "@fontsource/jetbrains-mono/latin-400.css";
 @import "@fontsource/jetbrains-mono/latin-500.css";
 @import "@fontsource/jetbrains-mono/latin-600.css";
+@import "@hosanna/ui/tokens.css";
 @source "../../";
 @source "../../../packages";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Hosanna Auth — same design language as Studio; accent = suite registry `auth`
+ * Hosanna Auth — uses @hosanna/ui/tokens.css; accent = suite registry `auth`
  * (#0F766E). Keep in sync with SUITE_APP_REGISTRY / suiteAppAccentCssVars("auth").
  */
 
@@ -26,255 +27,21 @@
   --brand-400: #2dd4bf;
   --brand-100: #ccfbf1;
 
-  --success-500: #047857;
-  --warning-500: #b45309;
-  --danger-500: #be123c;
-
   --m3-primary: var(--brand-500);
   --m3-primary-light: var(--brand-100);
   --m3-primary-dark: var(--brand-600);
-  --m3-text: #1a1d24;
-  --m3-secondary: #5c6570;
-  --m3-bg: #f4f6f8;
-  --m3-sidebar: #eef1f4;
-  --m3-border: #d0d7e0;
-  --m3-control-border: #7e8896;
-  --m3-hover: #e8ecf0;
-  --m3-toolbar: #eef1f4;
-  --m3-card: #ffffff;
-  --m3-input: #6b7280;
-  --m3-on-primary: #ffffff;
-  --m3-on-danger: #ffffff;
-  --m3-success: var(--success-500);
-  --m3-warning: var(--warning-500);
-  --m3-danger: var(--danger-500);
-
-  --radius-sm: 0.375rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.875rem;
-  --radius-xl: 1.25rem;
-  --radius-pill: 9999px;
-
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
-  --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.1);
-
-  --font-sans: "Figtree", system-ui, -apple-system, sans-serif;
-  --font-display: "Figtree", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  --text-display: 1.5rem;
-  --text-title: 1.0625rem;
-  --text-body: 0.875rem;
-  --text-secondary: 0.8125rem;
-  --text-label: 0.75rem;
-  --text-caption: 0.6875rem;
 }
 
 .dark {
   --m3-primary: #2dd4bf;
   --m3-primary-light: #042f2e;
   --m3-primary-dark: #14b8a6;
-  --m3-bg: #0b0d12;
-  --m3-sidebar: #12151c;
-  --m3-toolbar: #12151c;
-  --m3-card: #181b23;
-  --m3-hover: #1f2330;
-  --m3-border: #2d3244;
-  --m3-control-border: #646e84;
-  --m3-text: #eceef2;
-  --m3-secondary: #9aa0b0;
-  --m3-input: #7b8496;
-  --m3-on-primary: #0b0d12;
-  --m3-on-danger: #0b0d12;
-  --m3-success: #34d399;
-  --m3-warning: #fbbf24;
-  --m3-danger: #fb7185;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
-}
-
-@theme inline {
-  --color-m3-primary: var(--m3-primary);
-  --color-m3-primary-light: var(--m3-primary-light);
-  --color-m3-primary-dark: var(--m3-primary-dark);
-  --color-m3-text: var(--m3-text);
-  --color-m3-secondary: var(--m3-secondary);
-  --color-m3-bg: var(--m3-bg);
-  --color-m3-sidebar: var(--m3-sidebar);
-  --color-m3-border: var(--m3-border);
-  --color-m3-control-border: var(--m3-control-border);
-  --color-m3-hover: var(--m3-hover);
-  --color-m3-toolbar: var(--m3-toolbar);
-  --color-m3-card: var(--m3-card);
-  --color-m3-input: var(--m3-input);
-  --color-m3-on-primary: var(--m3-on-primary);
-  --color-m3-on-danger: var(--m3-on-danger);
-  --color-m3-success: var(--m3-success);
-  --color-m3-warning: var(--m3-warning);
-  --color-m3-danger: var(--m3-danger);
-  --color-m3-text-secondary: var(--m3-secondary);
-
-  --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
-
-  --radius-sm: var(--radius-sm);
-  --radius-md: var(--radius-md);
-  --radius-lg: var(--radius-lg);
-  --radius-xl: var(--radius-xl);
-
-  --shadow-sm: var(--shadow-sm);
-  --shadow-md: var(--shadow-md);
-  --shadow-lg: var(--shadow-lg);
-}
-
-html {
-  color-scheme: light;
-  background-color: var(--m3-bg);
-  -webkit-tap-highlight-color: transparent;
-}
-
-html.dark {
-  color-scheme: dark;
 }
 
 @layer base {
   * {
     border-color: var(--m3-border);
   }
-
-  body {
-    font-family: var(--font-sans);
-    font-size: var(--text-body);
-    line-height: 1.5;
-    background-color: var(--m3-bg);
-    color: var(--m3-text);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-}
-
-.text-display {
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 1.05rem + 0.6vw, var(--text-display));
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.text-title {
-  font-family: var(--font-display);
-  font-size: var(--text-title);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
-.text-body {
-  font-size: var(--text-body);
-  font-weight: 400;
-  line-height: 1.5;
-}
-
-.text-muted {
-  font-size: var(--text-secondary);
-  font-weight: 500;
-  color: var(--m3-secondary);
-  line-height: 1.45;
-}
-
-.text-label {
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--m3-secondary);
-  letter-spacing: 0.01em;
-  line-height: 1.3;
-}
-
-.text-caption {
-  font-size: var(--text-caption);
-  font-weight: 500;
-  color: var(--m3-secondary);
-  line-height: 1.35;
-}
-
-.text-body-sm {
-  font-size: var(--text-body);
-  line-height: 1.5;
-}
-
-.surface {
-  background-color: var(--m3-card);
-  border: 1px solid var(--m3-border);
-  border-radius: var(--radius-lg);
-}
-
-.surface-quiet {
-  background-color: var(--m3-card);
-  border-radius: var(--radius-lg);
-}
-
-.surface-inset {
-  background-color: var(--m3-sidebar);
-  border: 1px solid color-mix(in srgb, var(--m3-border) 60%, transparent);
-  border-radius: var(--radius-md);
-}
-
-.shadow-float {
-  box-shadow: var(--shadow-md);
-}
-
-.shadow-float-lg {
-  box-shadow: var(--shadow-lg);
-}
-
-.bg-m3-primary {
-  color: var(--m3-on-primary);
-}
-
-.bg-m3-danger {
-  color: var(--m3-on-danger);
-}
-
-.focus-ring:focus-visible {
-  outline: 2px solid var(--m3-primary);
-  outline-offset: 2px;
-}
-
-button:focus-visible,
-a:focus-visible,
-[role="button"]:focus-visible,
-[role="tab"]:focus-visible,
-[role="menuitem"]:focus-visible,
-[role="radio"]:focus-visible,
-[role="checkbox"]:focus-visible,
-[tabindex]:not([tabindex="-1"]):focus-visible {
-  outline: 2px solid var(--m3-primary);
-  outline-offset: 2px;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.22s;
-  animation-timing-function: ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
-  }
-}
-
-html.theme-transition,
-html.theme-transition body {
-  transition:
-    background-color 0.2s ease,
-    color 0.2s ease !important;
 }
 
 .planning-todo-checkbox[data-checked] {

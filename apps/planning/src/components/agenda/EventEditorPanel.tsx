@@ -372,7 +372,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
                       }
                       className={`cursor-pointer rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${
                         active
-                          ? "border-m3-primary bg-m3-primary text-white"
+                          ? "border-m3-primary bg-m3-primary text-m3-on-primary"
                           : "border-m3-border text-m3-secondary hover:border-m3-primary/40 hover:text-m3-primary"
                       }`}
                     >

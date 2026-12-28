@@ -101,7 +101,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             onClick={() => onPageChange(Math.max(1, page - 1))}
             disabled={page <= 1}
-            className="p-1.5 rounded-lg text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius-md)] text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             title={t("table.prevPage")}
             aria-label={t("table.prevPage")}
           >
@@ -118,9 +118,9 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
                   type="button"
                   onClick={() => onPageChange(p)}
                   aria-current={page === p ? "page" : undefined}
-                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius-md)] text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                     page === p
-                      ? "bg-m3-primary text-white shadow-sm"
+                      ? "bg-m3-primary text-m3-on-primary shadow-sm"
                       : "hover:bg-m3-hover text-m3-text"
                   }`}
                 >
@@ -134,7 +134,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
             disabled={page >= totalPages}
-            className="p-1.5 rounded-lg text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-[var(--radius-md)] text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             title={t("table.nextPage")}
             aria-label={t("table.nextPage")}
           >

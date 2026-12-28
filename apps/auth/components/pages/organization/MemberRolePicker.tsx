@@ -143,7 +143,7 @@ export function MemberRolePicker({
                         className={cn(
                           "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border transition-colors",
                           checked
-                            ? "border-m3-primary bg-m3-primary text-white"
+                            ? "border-m3-primary bg-m3-primary text-m3-on-primary"
                             : "border-m3-border bg-m3-card text-transparent",
                         )}
                       >

@@ -48,22 +48,24 @@ export const EditorSettingsPanel: React.FC<EditorSettingsPanelProps> = ({
     <div
       aria-hidden={!isOpen}
       inert={!isOpen}
-      className={`absolute right-2 top-11 w-80 bg-m3-card dark:bg-m3-dark-card border border-m3-border dark:border-m3-dark-border rounded-xl shadow-2xl p-4 z-50 space-y-4 [--hosanna-origin:top_right] ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
+      className={`absolute right-2 top-11 w-80 bg-m3-card border border-m3-border rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] p-4 z-50 space-y-4 [--hosanna-origin:top_right] ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
     >
       <div className="flex items-center justify-between mb-1">
-        <h3 className="text-[10px] font-black uppercase tracking-widest text-m3-primary">
+        <h3 className="text-label uppercase tracking-wider text-m3-primary">
           {t("misc.editorSettings.title")}
         </h3>
         <button
+          type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
+          aria-label={t("common.close")}
+          className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-m3-secondary hover:bg-m3-hover hover:text-m3-text transition-colors cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+        <label className="text-label">
           {t("misc.editorSettings.theme")}
         </label>
         <SpringDropdown
@@ -77,7 +79,7 @@ export const EditorSettingsPanel: React.FC<EditorSettingsPanelProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+        <label className="text-label">
           {t("misc.editorSettings.fontSize", { size: settings.fontSize })}
         </label>
         <input

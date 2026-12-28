@@ -227,7 +227,7 @@ export const ServiceLeaderNotes: React.FC<ServiceLeaderNotesProps> = ({
           <button
             type="submit"
             disabled={!body.trim() || saving}
-            className="inline-flex min-h-10 items-center gap-2 rounded-md bg-m3-primary px-3 text-sm font-medium text-white hover:bg-m3-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md bg-m3-primary px-3 text-sm font-medium text-m3-on-primary hover:bg-m3-primary-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send className="h-4 w-4" aria-hidden="true" /> {t("serviceDetail.leaderSendNote")}
           </button>

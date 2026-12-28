@@ -73,7 +73,7 @@ export const InboxButton: React.FC<InboxButtonProps> = ({
       >
         <Bell className="w-5 h-5" />
         {inbox.unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-4.5 h-4.5 px-1 bg-red-500 text-white text-[10px] font-semibold rounded-full flex items-center justify-center shadow-sm animate-pulse">
+          <span className="absolute -top-1 -right-1 min-w-4.5 h-4.5 px-1 bg-m3-danger text-m3-on-danger text-[10px] font-semibold rounded-full flex items-center justify-center shadow-sm tabular-nums">
             {inboxBadgeLabel(inbox.unreadCount)}
           </span>
         )}

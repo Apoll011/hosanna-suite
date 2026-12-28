@@ -11,6 +11,10 @@ import {
 } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { Accordion } from "../src/primitives/Accordion.js";
+import { Alert } from "../src/primitives/Alert.js";
+import { Avatar } from "../src/primitives/Avatar.js";
+import { Checkbox } from "../src/primitives/Checkbox.js";
 import { CheckboxList } from "../src/primitives/CheckboxList.js";
 import { ConfirmDialog } from "../src/primitives/ConfirmDialog.js";
 import {
@@ -19,6 +23,7 @@ import {
   ContextMenuSeparator,
   ContextMenuSurface,
 } from "../src/primitives/ContextMenu.js";
+import { Drawer } from "../src/primitives/Drawer.js";
 import { FileDrop } from "../src/primitives/FileDrop.js";
 import { GoogleTextField } from "../src/primitives/GoogleTextField.js";
 import { HoldButton } from "../src/primitives/HoldButton.js";
@@ -27,11 +32,16 @@ import { LoadingBar } from "../src/primitives/LoadingBar.js";
 import { MarqueeSelectionBox } from "../src/primitives/MarqueeSelectionBox.js";
 import { Modal } from "../src/primitives/Modal.js";
 import { PageHeader } from "../src/primitives/PageHeader.js";
+import { Radio } from "../src/primitives/Radio.js";
+import { Select } from "../src/primitives/Select.js";
+import { Skeleton } from "../src/primitives/Skeleton.js";
 import { SpringDropdown } from "../src/primitives/SpringDropdown.js";
 import { SegmentedControl } from "../src/primitives/SegmentedControl.js";
 import { SpringInput } from "../src/primitives/SpringInput.js";
 import { Surface } from "../src/primitives/Surface.js";
+import { Switch } from "../src/primitives/Switch.js";
 import { Tabs } from "../src/primitives/Tabs.js";
+import { Textarea } from "../src/primitives/Textarea.js";
 import { ToastContainer, type ToastMessage } from "../src/primitives/Toast.js";
 import { NotificationChatBox } from "../src/suite/NotificationChatBox.js";
 import { BatchActionFloatingBar } from "../src/workspace/BatchActionFloatingBar.js";
@@ -473,7 +483,7 @@ describe("ToastContainer", () => {
     assert.match(html, /Preparing/);
     assert.match(html, /animate-spin/);
     assert.match(html, /stroke-dashoffset/);
-    assert.equal((html.match(/data-toast|fixed bottom-8/g) ?? []).length > 0, true);
+    assert.equal((html.match(/data-toast|fixed bottom-6/g) ?? []).length > 0, true);
   });
 });
 
@@ -722,7 +732,7 @@ describe("BatchActionFloatingBar", () => {
         language: "en",
       }),
     );
-    assert.match(html, /3 cultos selecionados/);
+    assert.match(html, /3 selected/);
     assert.match(html, new RegExp(en("songsPage.move")));
     assert.match(html, new RegExp(en("common.print")));
     assert.match(html, new RegExp(en("common.export")));
@@ -921,5 +931,64 @@ describe("DurationField", () => {
     assert.match(html, /disabled=""/);
     assert.doesNotMatch(html, /2:00/);
     assert.match(html, /00:00/);
+  });
+});
+
+describe("New shared primitives", () => {
+  it("renders Switch, Checkbox, and Radio with accessible roles and labels", () => {
+    const html = render(
+      el("div", {}, [
+        el(Switch, { key: "sw", checked: true, onCheckedChange: noop, label: "Email alerts" }),
+        el(Checkbox, { key: "cb", checked: true, onCheckedChange: noop, label: "Accept terms" }),
+        el(Radio, {
+          key: "rd",
+          checked: false,
+          onCheckedChange: noop,
+          label: "Option A",
+          name: "opt",
+        }),
+      ]),
+    );
+    assert.match(html, /role="switch"/);
+    assert.match(html, /aria-checked="true"/);
+    assert.match(html, /Email alerts/);
+    assert.match(html, /type="checkbox"/);
+    assert.match(html, /Accept terms/);
+    assert.match(html, /type="radio"/);
+    assert.match(html, /Option A/);
+  });
+
+  it("renders Textarea and Select with labels and error alerts", () => {
+    const html = render(
+      el("div", {}, [
+        el(Textarea, { key: "ta", label: "Notes", error: "Required" }),
+        el(Select, { key: "sl", label: "Timezone" }, el("option", { value: "UTC" }, "UTC")),
+      ]),
+    );
+    assert.match(html, /Notes/);
+    assert.match(html, /role="alert"/);
+    assert.match(html, /Required/);
+    assert.match(html, /Timezone/);
+    assert.match(html, /UTC/);
+  });
+
+  it("renders Alert, Avatar, Accordion, Skeleton, and Drawer", () => {
+    const html = render(
+      el("div", {}, [
+        el(Alert, { key: "al", variant: "warning", title: "Offline" }, "Changes saved locally."),
+        el(Avatar, { key: "av", name: "Ada Lovelace", src: "javascript:alert(1)" }),
+        el(Accordion, { key: "ac", title: "Advanced", defaultOpen: true }, "Details"),
+        el(Skeleton, { key: "sk", variant: "text" }),
+        el(Drawer, { key: "dr", isOpen: true, onClose: noop, title: "Inspector" }, "Body"),
+      ]),
+    );
+    assert.match(html, /Offline/);
+    assert.match(html, /Changes saved locally\./);
+    assert.match(html, /AL/);
+    assert.doesNotMatch(html, /javascript:/);
+    assert.match(html, /Advanced/);
+    assert.match(html, /aria-expanded="true"/);
+    assert.match(html, /role="dialog"/);
+    assert.match(html, /Inspector/);
   });
 });

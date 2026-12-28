@@ -391,7 +391,7 @@ export function OnboardingPage() {
                 onClick={() => setAnnual(false)}
                 disabled={checkoutLoading}
                 className={`flex-1 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
-                  !annual ? "bg-m3-primary text-white shadow-xs" : "text-m3-secondary"
+                  !annual ? "bg-m3-primary text-m3-on-primary shadow-xs" : "text-m3-secondary"
                 }`}
               >
                 {t("settings.billing.monthly")}
@@ -401,7 +401,7 @@ export function OnboardingPage() {
                 onClick={() => setAnnual(true)}
                 disabled={checkoutLoading}
                 className={`flex-1 px-3 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
-                  annual ? "bg-m3-primary text-white shadow-xs" : "text-m3-secondary"
+                  annual ? "bg-m3-primary text-m3-on-primary shadow-xs" : "text-m3-secondary"
                 }`}
               >
                 {t("settings.billing.annual")}

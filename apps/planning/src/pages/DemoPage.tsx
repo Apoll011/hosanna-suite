@@ -13,12 +13,12 @@ export function DemoPage() {
     const params = new URLSearchParams(window.location.search);
     const keepExisting = params.get("keep") === "1" && isDemoMode() && isDemoSeeded();
     if (keepExisting) {
-      window.location.replace(`/${DEMO_ORG_SLUG}/calendar`);
+      window.location.replace(`/${DEMO_ORG_SLUG}/home`);
       return;
     }
 
     void startDemoSession(navigator.language || "pt", window.location.search, { app: "planning" })
-      .then(() => window.location.replace(`/${DEMO_ORG_SLUG}/calendar`))
+      .then(() => window.location.replace(`/${DEMO_ORG_SLUG}/home`))
       .catch((error: unknown) => {
         console.error("[Planning demo] Failed to start:", error);
         setFailure(error instanceof Error ? error.message : String(error));
@@ -39,7 +39,7 @@ export function DemoPage() {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="min-h-10 rounded-md bg-m3-primary px-4 py-2 text-white"
+          className="min-h-10 rounded-md bg-m3-primary px-4 py-2 text-m3-on-primary"
         >
           Retry
         </button>

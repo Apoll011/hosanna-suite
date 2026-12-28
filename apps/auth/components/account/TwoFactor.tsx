@@ -3,10 +3,10 @@
 
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
-import { AlertTriangle, CheckCircle2, Shield } from "lucide-react";
+import { CheckCircle2, Shield } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
-import { Button, GoogleTextField } from "@hosanna/ui";
+import { Alert, Button, GoogleTextField, Modal } from "@hosanna/ui";
 
 export function TwoFactorSection({
   enabled,
@@ -137,22 +137,23 @@ export function TwoFactorSection({
           className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-all cursor-pointer shrink-0 ${
             enabled
               ? "bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-900/50"
-              : "bg-m3-primary text-white hover:bg-m3-primary-dark shadow-xs"
+              : "bg-m3-primary text-m3-on-primary hover:bg-m3-primary-dark shadow-xs"
           }`}
         >
           {enabled ? t("settings.twoFactor.disableBtn") : t("settings.twoFactor.enableBtn")}
         </button>
       </div>
 
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
-          <div className="w-full max-w-md rounded-2xl border border-m3-border bg-m3-card p-5 shadow-xl space-y-4">
-            <h2 className="text-sm font-bold text-m3-text">
-              {enabled
-                ? t("settings.twoFactor.disableModalTitle")
-                : t("settings.twoFactor.setupModalTitle")}
-            </h2>
-
+      <Modal
+        isOpen={isModalOpen}
+        onClose={closeModal}
+        title={
+          enabled
+            ? t("settings.twoFactor.disableModalTitle")
+            : t("settings.twoFactor.setupModalTitle")
+        }
+      >
+        <div className="space-y-4">
             {step === "password" && (
               <div className="space-y-4">
                 <p className="text-xs text-m3-secondary">
@@ -217,20 +218,17 @@ export function TwoFactorSection({
 
             {step === "backup" && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                <div className="flex items-center gap-2 text-m3-success">
                   <CheckCircle2 className="w-5 h-5" />
-                  <span className="text-sm font-bold">
+                  <span className="text-sm font-semibold">
                     {t("settings.twoFactor.backupSuccessTitle")}
                   </span>
                 </div>
-                <div className="bg-amber-50 dark:bg-amber-950/30 p-3 rounded-xl border border-amber-200 dark:border-amber-900/50 flex gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-500 shrink-0" />
-                  <p className="text-xs text-amber-800 dark:text-amber-400">
-                    {t("settings.twoFactor.backupWarning")}
-                  </p>
-                </div>
+                <Alert variant="warning">
+                  {t("settings.twoFactor.backupWarning")}
+                </Alert>
                 {backupCodes.length > 0 && (
-                  <div className="bg-m3-sidebar p-4 rounded-xl border border-m3-border">
+                  <div className="bg-m3-sidebar p-4 rounded-[var(--radius-md)] border border-m3-border">
                     <div className="grid grid-cols-2 gap-2 font-mono text-sm text-m3-text text-center">
                       {backupCodes.map((code) => (
                         <span
@@ -277,9 +275,8 @@ export function TwoFactorSection({
                 </div>
               </div>
             )}
-          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

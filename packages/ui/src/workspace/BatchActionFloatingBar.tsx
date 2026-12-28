@@ -20,7 +20,7 @@ export interface BatchActionFloatingBarProps {
 
 export const BatchActionFloatingBar: React.FC<BatchActionFloatingBarProps> = ({
   selectedCount,
-  itemLabel = "cultos",
+  itemLabel,
   selectedLabel,
   onArchive,
   onPrint,
@@ -33,12 +33,19 @@ export const BatchActionFloatingBar: React.FC<BatchActionFloatingBarProps> = ({
 }) => {
   const t = sharedUiT(language);
   if (selectedCount <= 1) return null;
+  const resolvedLabel =
+    selectedLabel ??
+    (itemLabel
+      ? t("common.selectedItems", { count: selectedCount, item: itemLabel })
+      : t("common.selectedCount", { count: selectedCount }));
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-m3-card text-m3-text border border-m3-border rounded-lg shadow-lg px-5 py-3 animate-in fade-in slide-in-from-bottom-4 duration-200">
-      <span className="text-label px-2">
-        {selectedLabel ?? `${selectedCount} ${itemLabel} selecionados`}
-      </span>
-      <div className="h-6 w-px bg-m3-border" />
+    <div
+      role="region"
+      aria-label={resolvedLabel}
+      className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-2rem)] overflow-x-auto bg-m3-card text-m3-text border border-m3-border rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)] px-3 sm:px-4 py-2 sm:py-2.5 animate-in fade-in slide-in-from-bottom-4 duration-200"
+    >
+      <span className="text-label px-2 whitespace-nowrap tabular-nums">{resolvedLabel}</span>
+      <div className="h-5 w-px shrink-0 bg-m3-border" aria-hidden="true" />
       {onMove && (
         <Button
           size="sm"

@@ -8,8 +8,8 @@ This is not a new brand brief. It records what already ships. Prefer tokens and 
 
 | Layer             | Where                                                                                                                                                                                                       |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSS tokens        | `packages/ui/src/styles/workspace.css`, imported by Studio and Planning; Auth mirrors the suite tokens in `apps/auth/app/globals.css`                                                                       |
-| Shared primitives | `packages/ui` (`Button`, `Input`, `Badge`, `Tabs`, `Modal`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
+| CSS tokens        | `packages/ui/src/styles/tokens.css`, imported by `packages/ui/src/styles/workspace.css` (Studio and Planning) and `apps/auth/app/globals.css` (Auth) |
+| Shared primitives | `packages/ui` (`Button`, `Input`, `Textarea`, `Select`, `Switch`, `Checkbox`, `Radio`, `Alert`, `Avatar`, `Accordion`, `Skeleton`, `Badge`, `Tabs`, `Modal`, `Drawer`, `ActionMenu`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
 | Workspace chrome  | `@hosanna/ui` workspace shell, shared tokens and primitives; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                |
 | Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                     |
 
@@ -68,8 +68,8 @@ Semantic tokens (`--m3-*`). One accent; status colors only for status.
 
 | Role                        | Token                           | Value     |
 | --------------------------- | ------------------------------- | --------- |
-| Accent                      | `--m3-primary`                  | `#0284c7` |
-| Accent pressed              | `--m3-primary-dark`             | `#0369a1` |
+| Accent                      | `--m3-primary`                  | `#0369a1` |
+| Accent pressed              | `--m3-primary-dark`             | `#075985` |
 | Accent tint                 | `--m3-primary-light`            | `#e0f2fe` |
 | Text                        | `--m3-text`                     | `#1a1d24` |
 | Secondary text              | `--m3-secondary`                | `#5c6570` |
@@ -95,7 +95,7 @@ Semantic tokens (`--m3-*`). One accent; status colors only for status.
 
 **Use accent for:** current selection, active nav, links, focus rings, primary commits.
 
-**Per-app accent:** Auth chrome uses suite registry `auth` (`#0F766E` teal). Studio / Music uses `music` (`#0284c7` sky). Apply via `applySuiteAppAccent` / `suiteAppAccentStyle` from `@hosanna/auth` so `--m3-primary*` stay in sync with the catalog. App tiles use each DTO’s `accent` wash behind `SuiteAppIcon`.
+**Per-app accent:** Auth chrome uses suite registry `auth` (`#0F766E` teal). Studio / Music uses `music` (`#0369a1` sky). Apply via `applySuiteAppAccent` / `suiteAppAccentStyle` from `@hosanna/auth` so `--m3-primary*` stay in sync with the catalog. App tiles use each DTO’s `accent` wash behind `SuiteAppIcon`.
 
 **Do not** paint menu icons emerald/amber/sky for decoration. Status color belongs on status: score, sync, destructive action, toast.
 

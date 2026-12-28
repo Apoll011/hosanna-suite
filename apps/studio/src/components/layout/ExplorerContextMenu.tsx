@@ -256,22 +256,30 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             </Can>
           )}
 
-          <CanAll permissions={["song.update", "folder.update"]}>
-            <button
-              onClick={() => {
-                onOpenModal("batch-move");
-                onClose();
-              }}
-              className={MENU_ITEM}
-            >
-              <Move className={MENU_ICON} />
-              <span>
-                {t("explorer.contextMenu.moveItemsCount", {
-                  count: totalSelectedCount,
-                })}
-              </span>
-            </button>
-          </CanAll>
+          {(() => {
+            const movePermissions = [
+              ...(selectedSongIds.size > 0 ? (["song.update"] as const) : []),
+              ...(selectedFolderIds.size > 0 ? (["folder.update"] as const) : []),
+            ];
+            return movePermissions.length > 0 ? (
+              <CanAll permissions={movePermissions}>
+                <button
+                  onClick={() => {
+                    onOpenModal("batch-move");
+                    onClose();
+                  }}
+                  className={MENU_ITEM}
+                >
+                  <Move className={MENU_ICON} />
+                  <span>
+                    {t("explorer.contextMenu.moveItemsCount", {
+                      count: totalSelectedCount,
+                    })}
+                  </span>
+                </button>
+              </CanAll>
+            ) : null;
+          })()}
 
           {onExportSelection && (
             <button
@@ -286,22 +294,30 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
             </button>
           )}
 
-          <CanAll permissions={["song.delete", "folder.delete"]}>
-            <button
-              onClick={() => {
-                onOpenModal("batch-delete");
-                onClose();
-              }}
-              className={MENU_ITEM_DANGER}
-            >
-              <Trash2 className="w-4 h-4 text-m3-danger" />
-              <span>
-                {t("explorer.contextMenu.deleteItemsCount", {
-                  count: totalSelectedCount,
-                })}
-              </span>
-            </button>
-          </CanAll>
+          {(() => {
+            const deletePermissions = [
+              ...(selectedSongIds.size > 0 ? (["song.delete"] as const) : []),
+              ...(selectedFolderIds.size > 0 ? (["folder.delete"] as const) : []),
+            ];
+            return deletePermissions.length > 0 ? (
+              <CanAll permissions={deletePermissions}>
+                <button
+                  onClick={() => {
+                    onOpenModal("batch-delete");
+                    onClose();
+                  }}
+                  className={MENU_ITEM_DANGER}
+                >
+                  <Trash2 className="w-4 h-4 text-m3-danger" />
+                  <span>
+                    {t("explorer.contextMenu.deleteItemsCount", {
+                      count: totalSelectedCount,
+                    })}
+                  </span>
+                </button>
+              </CanAll>
+            ) : null;
+          })()}
 
           <div className="my-1 border-t border-m3-border" />
 

@@ -7,11 +7,14 @@ import {
   BatchActionFloatingBar,
   Button,
   ConfirmDialog,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuSurface,
   Spinner,
   Badge,
   EmptyState,
   MarqueeSelectionBox,
-  activateOnKey,
   useCan,
   useMarqueeSelection,
   Can,
@@ -431,163 +434,137 @@ export const CollectionsPage: React.FC = () => {
         </div>
       )}
 
-      {contextMenu && (
-        <div
-          role="menu"
-          tabIndex={-1}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setContextMenu(null);
-          }}
-          style={{ top: contextMenu.y, left: contextMenu.x }}
-          className="fixed z-80 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
-          onClick={(e) => e.stopPropagation()}
-          onMouseDown={(e) => e.stopPropagation()}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          {contextMenu.id === null ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border mb-0.5 truncate">
-                {t("common.collections")}
-              </div>
-              <Can permission="collection.create">
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  onClick={() => {
-                    setContextMenu(null);
-                    setIsCreateModalOpen(true);
-                  }}
-                >
-                  <Plus className={MENU_ICON} />
-                  <span>{t("addressBar.newCollection")}</span>
-                </button>
-              </Can>
-              <button
-                type="button"
-                className={MENU_ITEM}
-                onClick={() => {
-                  setSelectedIds(new Set(filteredCollections.map((c) => c.id)));
-                  setContextMenu(null);
-                }}
-              >
-                <CheckSquare className={MENU_ICON} />
-                <span>{t("explorer.contextMenu.selectAll")}</span>
-              </button>
-            </>
-          ) : menuIsMulti ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border mb-0.5 truncate flex items-center justify-between">
-                <span>{t("explorer.contextMenu.multiSelect")}</span>
-                <Badge variant="accent">{selectedIds.size}</Badge>
-              </div>
-              <Can permission="export.pdf">
-                <button type="button" className={MENU_ITEM} onClick={printSelected}>
-                  <Printer className={MENU_ICON} />
-                  <span>{t("common.print")}</span>
-                </button>
-              </Can>
-              <button
-                type="button"
-                className={MENU_ITEM}
+      <ContextMenuSurface
+        open={Boolean(contextMenu)}
+        x={contextMenu?.x ?? 0}
+        y={contextMenu?.y ?? 0}
+        onClose={() => setContextMenu(null)}
+        ariaLabel={t("common.collections")}
+        onClick={(e) => e.stopPropagation()}
+        onMouseDown={(e) => e.stopPropagation()}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {contextMenu?.id === null ? (
+          <>
+            <ContextMenuLabel>{t("common.collections")}</ContextMenuLabel>
+            <Can permission="collection.create">
+              <ContextMenuItem
                 onClick={() => {
                   setContextMenu(null);
-                  void exportCollections(Array.from(selectedIds));
+                  setIsCreateModalOpen(true);
                 }}
               >
-                <Download className={MENU_ICON} />
-                <span>{t("explorer.contextMenu.exportSelection")}</span>
-              </button>
-              <Can permission="collection.delete">
-                <div className="my-1 border-t border-m3-border" />
-                <button
-                  type="button"
-                  className={MENU_ITEM_DANGER}
-                  onClick={() => requestDelete(Array.from(selectedIds))}
-                >
-                  <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
-                  <span>{t("collectionsPage.delete")}</span>
-                </button>
-              </Can>
-              <button
-                type="button"
-                className={MENU_ITEM}
-                onClick={() => {
-                  setSelectedIds(new Set());
-                  setContextMenu(null);
-                }}
+                <Plus className={MENU_ICON} />
+                <span>{t("addressBar.newCollection")}</span>
+              </ContextMenuItem>
+            </Can>
+            <ContextMenuItem
+              onClick={() => {
+                setSelectedIds(new Set(filteredCollections.map((c) => c.id)));
+                setContextMenu(null);
+              }}
+            >
+              <CheckSquare className={MENU_ICON} />
+              <span>{t("explorer.contextMenu.selectAll")}</span>
+            </ContextMenuItem>
+          </>
+        ) : menuIsMulti ? (
+          <>
+            <ContextMenuLabel>
+              <span>{t("explorer.contextMenu.multiSelect")}</span>
+              <Badge variant="accent">{selectedIds.size}</Badge>
+            </ContextMenuLabel>
+            <Can permission="export.pdf">
+              <ContextMenuItem onClick={printSelected}>
+                <Printer className={MENU_ICON} />
+                <span>{t("common.print")}</span>
+              </ContextMenuItem>
+            </Can>
+            <ContextMenuItem
+              onClick={() => {
+                setContextMenu(null);
+                void exportCollections(Array.from(selectedIds));
+              }}
+            >
+              <Download className={MENU_ICON} />
+              <span>{t("explorer.contextMenu.exportSelection")}</span>
+            </ContextMenuItem>
+            <Can permission="collection.delete">
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                className="text-m3-danger hover:bg-m3-danger/10"
+                onClick={() => requestDelete(Array.from(selectedIds))}
               >
-                <X className={MENU_ICON} />
-                <span>{t("explorer.contextMenu.deselect")}</span>
-              </button>
-            </>
-          ) : menuCollection ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border mb-0.5 truncate">
-                {menuCollection.name}
-              </div>
-              <button
-                type="button"
-                className={MENU_ITEM}
-                onClick={() => {
-                  setContextMenu(null);
-                  openCollection(menuCollection.id, "context_menu");
-                }}
-              >
-                <FolderOpen className={MENU_ICON} />
-                <span>{t("explorer.open")}</span>
-              </button>
-              <Can permission="collection.update">
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  onClick={() => {
-                    setContextMenu(null);
-                    setEditingCollection(menuCollection);
-                  }}
-                >
-                  <Edit2 className={MENU_ICON} />
-                  <span>{t("collectionsPage.edit")}</span>
-                </button>
-              </Can>
-              <Can permission="export.pdf">
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  onClick={() => {
-                    setContextMenu(null);
-                    void printCollection(menuCollection);
-                  }}
-                >
-                  <Printer className={MENU_ICON} />
-                  <span>{t("print.buttons.printCollection")}</span>
-                </button>
-              </Can>
-              <button
-                type="button"
-                className={MENU_ITEM}
+                <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
+                <span>{t("collectionsPage.delete")}</span>
+              </ContextMenuItem>
+            </Can>
+            <ContextMenuItem
+              onClick={() => {
+                setSelectedIds(new Set());
+                setContextMenu(null);
+              }}
+            >
+              <X className={MENU_ICON} />
+              <span>{t("explorer.contextMenu.deselect")}</span>
+            </ContextMenuItem>
+          </>
+        ) : menuCollection ? (
+          <>
+            <ContextMenuLabel>{menuCollection.name}</ContextMenuLabel>
+            <ContextMenuItem
+              onClick={() => {
+                setContextMenu(null);
+                openCollection(menuCollection.id, "context_menu");
+              }}
+            >
+              <FolderOpen className={MENU_ICON} />
+              <span>{t("explorer.open")}</span>
+            </ContextMenuItem>
+            <Can permission="collection.update">
+              <ContextMenuItem
                 onClick={() => {
                   setContextMenu(null);
-                  void exportCollections([menuCollection.id]);
+                  setEditingCollection(menuCollection);
                 }}
               >
-                <Download className={MENU_ICON} />
-                <span>{t("explorer.contextMenu.exportItem")}</span>
-              </button>
-              <Can permission="collection.delete">
-                <div className="my-1 border-t border-m3-border" />
-                <button
-                  type="button"
-                  className={MENU_ITEM_DANGER}
-                  onClick={() => requestDelete([menuCollection.id])}
-                >
-                  <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
-                  <span>{t("collectionsPage.delete")}</span>
-                </button>
-              </Can>
-            </>
-          ) : null}
-        </div>
-      )}
+                <Edit2 className={MENU_ICON} />
+                <span>{t("collectionsPage.edit")}</span>
+              </ContextMenuItem>
+            </Can>
+            <Can permission="export.pdf">
+              <ContextMenuItem
+                onClick={() => {
+                  setContextMenu(null);
+                  void printCollection(menuCollection);
+                }}
+              >
+                <Printer className={MENU_ICON} />
+                <span>{t("print.buttons.printCollection")}</span>
+              </ContextMenuItem>
+            </Can>
+            <ContextMenuItem
+              onClick={() => {
+                setContextMenu(null);
+                void exportCollections([menuCollection.id]);
+              }}
+            >
+              <Download className={MENU_ICON} />
+              <span>{t("explorer.contextMenu.exportItem")}</span>
+            </ContextMenuItem>
+            <Can permission="collection.delete">
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                className="text-m3-danger hover:bg-m3-danger/10"
+                onClick={() => requestDelete([menuCollection.id])}
+              >
+                <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
+                <span>{t("collectionsPage.delete")}</span>
+              </ContextMenuItem>
+            </Can>
+          </>
+        ) : null}
+      </ContextMenuSurface>
 
       <BatchActionFloatingBar
         selectedCount={selectedIds.size}
@@ -678,10 +655,7 @@ const CollectionCard: React.FC<CollectionItemProps> = ({
   return (
     <div
       data-item-id={collection.id}
-      role="button"
-      tabIndex={0}
       onClick={onClick}
-      onKeyDown={activateOnKey}
       onDoubleClick={(e) => {
         e.stopPropagation();
         if (openBehavior === "double") onOpen("collections");
@@ -813,10 +787,7 @@ const CollectionRow: React.FC<CollectionItemProps> = ({
   return (
     <div
       data-item-id={collection.id}
-      role="button"
-      tabIndex={0}
       onClick={onClick}
-      onKeyDown={activateOnKey}
       onDoubleClick={(e) => {
         e.stopPropagation();
         if (openBehavior === "double") onOpen("collections");

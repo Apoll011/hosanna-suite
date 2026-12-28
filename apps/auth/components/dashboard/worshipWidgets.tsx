@@ -1943,7 +1943,7 @@ export function AgendaCalendarWidget({ instance }: WidgetRendererProps) {
                   onClick={() => setSelectedDate(iso)}
                   className={`relative flex aspect-square max-h-9 w-full flex-col items-center justify-center rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-m3-primary text-white shadow-xs"
+                      ? "bg-m3-primary text-m3-on-primary shadow-xs"
                       : isToday
                         ? "border border-m3-primary text-m3-primary"
                         : "text-m3-text hover:bg-m3-hover"

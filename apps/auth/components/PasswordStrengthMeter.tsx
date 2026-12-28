@@ -1,49 +1,69 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
+import { useI18n } from "@/lib/ui/i18n";
+
 interface Requirement {
-  label: string;
+  key:
+    | "passwordStrength.reqMinLength"
+    | "passwordStrength.reqUppercase"
+    | "passwordStrength.reqLowercase"
+    | "passwordStrength.reqNumber"
+    | "passwordStrength.reqSpecial";
   test: (p: string) => boolean;
 }
 
 const REQUIREMENTS: Requirement[] = [
-  { label: "Mínimo 6 caracteres", test: (p) => p.length >= 6 },
-  { label: "Letra maiúscula", test: (p) => /[A-Z]/.test(p) },
-  { label: "Letra minúscula", test: (p) => /[a-z]/.test(p) },
-  { label: "Número", test: (p) => /\d/.test(p) },
-  { label: "Carácter especial", test: (p) => /[^A-Za-z0-9]/.test(p) },
+  { key: "passwordStrength.reqMinLength", test: (p) => p.length >= 6 },
+  { key: "passwordStrength.reqUppercase", test: (p) => /[A-Z]/.test(p) },
+  { key: "passwordStrength.reqLowercase", test: (p) => /[a-z]/.test(p) },
+  { key: "passwordStrength.reqNumber", test: (p) => /\d/.test(p) },
+  { key: "passwordStrength.reqSpecial", test: (p) => /[^A-Za-z0-9]/.test(p) },
 ];
 
 function getStrength(password: string): number {
   return REQUIREMENTS.filter((r) => r.test(password)).length;
 }
 
-const STRENGTH_LABELS = ["", "Muito fraca", "Fraca", "Razoável", "Forte", "Muito forte"];
+const STRENGTH_LABEL_KEYS = [
+  null,
+  "passwordStrength.veryWeak",
+  "passwordStrength.weak",
+  "passwordStrength.fair",
+  "passwordStrength.strong",
+  "passwordStrength.veryStrong",
+] as const;
+
 const STRENGTH_COLORS = [
   "",
   "bg-m3-danger",
-  "bg-orange-500",
-  "bg-amber-500",
-  "bg-emerald-500",
+  "bg-m3-warning",
+  "bg-m3-warning",
+  "bg-m3-success",
   "bg-m3-success",
 ];
 const STRENGTH_TEXT_COLORS = [
   "",
   "text-m3-danger",
-  "text-orange-600 dark:text-orange-400",
-  "text-amber-600 dark:text-amber-400",
-  "text-emerald-600 dark:text-emerald-400",
+  "text-m3-warning",
+  "text-m3-warning",
+  "text-m3-success",
   "text-m3-success",
 ];
 
 export function PasswordStrengthMeter({ password }: { password: string }) {
+  const { t } = useI18n();
   const strength = getStrength(password);
+  const strengthKey = STRENGTH_LABEL_KEYS[strength];
 
   return (
     <div className="space-y-2 px-1 animate-in fade-in duration-200" aria-live="polite">
       <div
         className="flex gap-1.5 h-1.5"
-        aria-label={`Password strength: ${strength} of ${REQUIREMENTS.length}`}
+        aria-label={t("passwordStrength.ariaLabel", {
+          strength,
+          total: REQUIREMENTS.length,
+        })}
       >
         {REQUIREMENTS.map((_, i) => (
           <div key={i} className="flex-1 overflow-hidden rounded-full bg-m3-border/70">
@@ -56,9 +76,9 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
       </div>
 
       <p
-        className={`text-xs font-semibold ${STRENGTH_TEXT_COLORS[strength] || "text-slate-400 dark:text-slate-500"}`}
+        className={`text-xs font-semibold ${STRENGTH_TEXT_COLORS[strength] || "text-m3-secondary"}`}
       >
-        {STRENGTH_LABELS[strength] || ""}
+        {strengthKey ? t(strengthKey) : ""}
       </p>
 
       <ul className="space-y-1">
@@ -66,13 +86,13 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
           const met = req.test(password);
           return (
             <li
-              key={req.label}
-              className={`text-[11px] flex items-center gap-1.5 font-medium ${met ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`}
+              key={req.key}
+              className={`text-[11px] flex items-center gap-1.5 font-medium ${met ? "text-m3-success" : "text-m3-secondary"}`}
             >
               <span
-                className={`w-1.5 h-1.5 rounded-full ${met ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-700"}`}
+                className={`w-1.5 h-1.5 rounded-full ${met ? "bg-m3-success" : "bg-m3-border"}`}
               />
-              {req.label}
+              {t(req.key)}
             </li>
           );
         })}

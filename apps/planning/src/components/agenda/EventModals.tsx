@@ -365,7 +365,7 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
                   onClick={() => setForm((f) => ({ ...f, durationMinutes: m }))}
                   className={`px-3 h-8 rounded-lg text-[11px] font-bold transition-colors cursor-pointer border ${
                     form.durationMinutes === m
-                      ? "bg-m3-primary text-white border-m3-primary"
+                      ? "bg-m3-primary text-m3-on-primary border-m3-primary"
                       : "bg-m3-sidebar border-m3-border text-m3-secondary hover:border-m3-primary/40"
                   }`}
                 >

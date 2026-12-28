@@ -30,7 +30,7 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { authClient } from "../lib/authClient";
@@ -89,7 +89,7 @@ function OutletLoader() {
 }
 
 export function PlanningLayout() {
-  const { t, tc, language } = useI18n();
+  const { t, tc, language, setPersonalLanguage } = useI18n();
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
   const { theme, setTheme, toggleDarkMode } = useTheme();
   const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck, lastSyncedAt } = useSync();
@@ -119,6 +119,13 @@ export function PlanningLayout() {
   const slugPrefix = organizationSlug ? `/${organizationSlug}` : "";
   const page = location.pathname.slice(slugPrefix.length).split("/").filter(Boolean);
   const activePage = page[0] ?? "home";
+  const prevActivePageRef = useRef(activePage);
+  useEffect(() => {
+    if (prevActivePageRef.current !== activePage) {
+      prevActivePageRef.current = activePage;
+      setSearchQuery("");
+    }
+  }, [activePage]);
   const serviceId = activePage === "services" ? (page[1] ?? null) : null;
   const serviceDetail = serviceId !== null;
   const { data: service, isLoading: isServiceLoading } = useService(serviceId);
@@ -279,6 +286,7 @@ export function PlanningLayout() {
     }
     const pageName = activePage;
     const pagePath: PlanningPagePath =
+      pageName === "calendar" ||
       pageName === "events" ||
       pageName === "home" ||
       pageName === "services" ||
@@ -459,7 +467,25 @@ export function PlanningLayout() {
                           onSignOut={logout}
                           language={language}
                           theme={{ value: theme, onChange: setTheme }}
-                          hide={{ language: true }}
+                          languageControl={
+                            <div className="flex items-center gap-1" role="group" aria-label={t("suite.accountMenu.language")}>
+                              {(["pt", "en", "es"] as const).map((code) => (
+                                <button
+                                  key={code}
+                                  type="button"
+                                  aria-pressed={language === code}
+                                  onClick={() => setPersonalLanguage(code)}
+                                  className={`min-h-7 px-2 rounded-[var(--radius-sm)] text-[11px] font-semibold uppercase transition-colors cursor-pointer ${
+                                    language === code
+                                      ? "bg-m3-primary text-m3-on-primary"
+                                      : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+                                  }`}
+                                >
+                                  {code}
+                                </button>
+                              ))}
+                            </div>
+                          }
                           links={accountLinks}
                           sections={(close) => (
                             <>

@@ -770,6 +770,17 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({ searchQuery: externa
                 })
               }
             />
+            {canCreateService ? (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                icon={<ListPlus className="h-4 w-4" />}
+                onClick={() => setIsCreateModalOpen(true)}
+              >
+                {t("servicesList.createFirst")}
+              </Button>
+            ) : null}
           </div>
         </div>
 

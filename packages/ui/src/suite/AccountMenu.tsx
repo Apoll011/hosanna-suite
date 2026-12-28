@@ -437,8 +437,8 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <span
               className={cn(
-                "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold text-white shadow-sm",
-                !safeUserImage && "bg-linear-to-br from-sky-500 to-indigo-600",
+                "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold shadow-sm",
+                safeUserImage ? "text-m3-text" : "bg-m3-primary/15 text-m3-primary",
               )}
             >
               {safeUserImage ? (
@@ -497,9 +497,9 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({
       >
         <span
           className={cn(
-            "flex h-7 w-7 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold leading-none text-white shadow-sm ring-2 ring-transparent transition-[box-shadow,ring] group-hover:ring-m3-primary/35",
+            "flex h-7 w-7 items-center justify-center overflow-hidden rounded-full text-[11px] font-bold leading-none shadow-sm ring-2 ring-transparent transition-[box-shadow,ring] group-hover:ring-m3-primary/35",
             open && "ring-m3-primary/50",
-            !safeUserImage && "bg-linear-to-br from-sky-500 to-indigo-600",
+            safeUserImage ? "text-m3-text" : "bg-m3-primary/15 text-m3-primary",
           )}
         >
           {safeUserImage ? (

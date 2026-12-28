@@ -2,6 +2,7 @@
 
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePresence } from "../hooks/usePresence";
 import { moveMenuFocus } from "../utils/a11y";
 import { cn } from "../utils/cn";
 
@@ -26,6 +27,7 @@ export function ContextMenuSurface({
 }: ContextMenuSurfaceProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ left: x, top: y });
+  const mounted = usePresence(open, 180);
 
   useEffect(() => {
     if (!open) return;
@@ -85,6 +87,8 @@ export function ContextMenuSurface({
     }
   };
 
+  if (!mounted) return null;
+
   return (
     <div
       {...props}
@@ -98,7 +102,8 @@ export function ContextMenuSurface({
         ...position,
       }}
       className={cn(
-        "fixed z-80 flex max-h-[min(24rem,calc(100dvh-1rem))] w-60 flex-col gap-0.5 overflow-y-auto rounded-xl border border-m3-border bg-m3-card p-1.5 text-xs shadow-lg hosanna-surface-enter",
+        "fixed z-80 flex max-h-[min(24rem,calc(100dvh-1rem))] w-56 flex-col gap-0.5 overflow-y-auto rounded-[var(--radius-xl)] border border-m3-border bg-m3-card p-1.5 text-xs shadow-[var(--shadow-lg)]",
+        open ? "hosanna-surface-enter" : "hosanna-surface-exit pointer-events-none",
         className,
       )}
     >

@@ -13,6 +13,7 @@ import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import {
   Button,
   Can,
+  Drawer,
   Modal,
   Spinner,
   SpringDropdown,
@@ -811,39 +812,13 @@ export const SongEditorPage: React.FC = () => {
           </div>
         </div>
       </div>
-      <div
-        inert={!showScoreDrawer}
-        className={`fixed inset-0 z-90 flex justify-end transition-all duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "" : "pointer-events-none"}`}
+      <Drawer
+        isOpen={showScoreDrawer}
+        onClose={() => setShowScoreDrawer(false)}
+        title={t("songEditor.scoreTitle")}
+        closeLabel={t("songEditor.scoreClose")}
+        size="md"
       >
-        <button
-          type="button"
-          className={`absolute inset-0 bg-black/30 transition-opacity duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "opacity-100" : "opacity-0"}`}
-          aria-label={t("songEditor.scoreClose")}
-          onClick={() => setShowScoreDrawer(false)}
-        />
-        <aside
-          role="dialog"
-          aria-modal="true"
-          aria-hidden={!showScoreDrawer}
-          aria-labelledby="song-score-title"
-          className={`relative flex h-full w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-lg transition-all duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}`}
-        >
-            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-m3-border px-5 py-4">
-              <div>
-                <h2 id="song-score-title" className="text-title">
-                  {t("songEditor.scoreTitle")}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowScoreDrawer(false)}
-                aria-label={t("songEditor.scoreClose")}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-m3-secondary hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </header>
-            <div className="flex-1 overflow-y-auto px-5 py-5">
               <div className="flex items-end gap-2">
                 <span className="text-4xl font-semibold tabular-nums text-m3-primary">
                   {songScore.score}
@@ -936,9 +911,7 @@ export const SongEditorPage: React.FC = () => {
                   );
                 })}
               </ul>
-            </div>
-          </aside>
-      </div>
+      </Drawer>
       <Modal
         isOpen={songConflict?.server.id === song.id}
         onClose={() => {}}

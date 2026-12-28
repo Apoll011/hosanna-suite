@@ -42,7 +42,7 @@ export function ResetPasswordPage() {
           </div>
           <Link
             href="/forgot-password"
-            className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-m3-primary hover:bg-m3-primary-dark text-white font-medium text-sm transition-all"
+            className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-m3-primary hover:bg-m3-primary-dark text-m3-on-primary font-medium text-sm transition-all"
           >
             {t("auth.forgotPassword.sendLinkBtn")}
           </Link>
@@ -102,7 +102,7 @@ export function ResetPasswordPage() {
           </div>
           <Link
             href="/login"
-            className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-m3-primary hover:bg-m3-primary-dark text-white font-medium text-sm transition-all"
+            className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-m3-primary hover:bg-m3-primary-dark text-m3-on-primary font-medium text-sm transition-all"
           >
             {t("auth.resetPassword.goToLoginBtn")}
           </Link>
@@ -125,7 +125,7 @@ export function ResetPasswordPage() {
           </div>
           <Link
             href="/forgot-password"
-            className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-m3-primary hover:bg-m3-primary-dark text-white font-medium text-sm transition-all"
+            className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-m3-primary hover:bg-m3-primary-dark text-m3-on-primary font-medium text-sm transition-all"
           >
             {t("auth.forgotPassword.sendLinkBtn")}
           </Link>

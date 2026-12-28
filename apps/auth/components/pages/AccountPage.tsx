@@ -376,7 +376,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
                       type="button"
                       onClick={() => avatarInputRef.current?.click()}
                       disabled={isCompressingAvatar}
-                      className="absolute bottom-0 right-0 p-1.5 bg-m3-primary text-white rounded-full shadow-sm hover:bg-m3-primary-dark transition-colors cursor-pointer disabled:opacity-50"
+                      className="absolute bottom-0 right-0 p-1.5 bg-m3-primary text-m3-on-primary rounded-full shadow-sm hover:bg-m3-primary-dark transition-colors cursor-pointer disabled:opacity-50"
                       title={t("settings.account.profile.changeAvatarTitle")}
                     >
                       <Camera className="w-3.5 h-3.5" />

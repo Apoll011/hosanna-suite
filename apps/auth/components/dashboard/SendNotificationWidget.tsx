@@ -665,7 +665,7 @@ export function SendNotificationWidget({ instance }: WidgetRendererProps) {
             aria-label={t("home.widgets.sendNotification.send")}
             className={`relative ml-auto flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full transition-colors cursor-pointer disabled:cursor-not-allowed ${
               canSend
-                ? "bg-m3-primary text-white hover:bg-m3-primary-dark"
+                ? "bg-m3-primary text-m3-on-primary hover:bg-m3-primary-dark"
                 : hasContent
                   ? "bg-m3-hover text-m3-text"
                   : "bg-m3-hover/60 text-m3-input"

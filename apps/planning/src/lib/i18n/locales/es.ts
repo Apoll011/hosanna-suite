@@ -207,6 +207,16 @@ export const es: typeof pt = {
       responsibilities: "Responsabilidades",
       about: "Acerca de",
     },
+    aboutDeps: {
+      auth: "Autenticación y RBAC",
+      routing: "Navegación",
+      icons: "Iconos",
+      uiFramework: "Framework UI",
+      styling: "Estilos",
+      calendar: "Calendario",
+      chordpro: "ChordPro",
+      sharedData: "Datos compartidos",
+    },
     offlineTitle: "Modo Sin Conexión",
     offlineDesc:
       "La configuración de la organización requiere conexión a internet y está desactivada.",

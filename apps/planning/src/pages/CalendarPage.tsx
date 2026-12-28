@@ -57,7 +57,7 @@ export function CalendarPage() {
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
   const { settings: organizationSettings } = useOrgSettings();
-  const { settings: planningSettings } = usePlanningSettings();
+  const { settings: planningSettings, updateSetting } = usePlanningSettings();
   const [isPhone, setIsPhone] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
   );
@@ -390,7 +390,10 @@ export function CalendarPage() {
             users={memberUsers}
             services={servicesQuery.data ?? []}
             view={effectiveCalendarView}
-            onViewChange={setCalendarView}
+            onViewChange={(nextView) => {
+              setCalendarView(nextView);
+              updateSetting("calendarView", nextView);
+            }}
             views={isPhone ? ["month", "agenda"] : undefined}
             eventSelectionView={isPhone ? "agenda" : "day"}
             workingHours={null}

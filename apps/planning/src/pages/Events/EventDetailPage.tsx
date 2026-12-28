@@ -308,6 +308,27 @@ export const EventDetailPage: React.FC = () => {
     );
   }
 
+  if (agenda.isError && !event) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-12 text-center">
+        <h2 className="text-title text-m3-text">{t("eventsList.errorTitle")}</h2>
+        <p className="max-w-md text-muted">{t("eventsList.errorDesc")}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="primary" onClick={() => agenda.reload()}>
+            {t("common.retry")}
+          </Button>
+          <Button
+            variant="ghost"
+            icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
+            onClick={() => navigate(eventsPath)}
+          >
+            {t("eventDetail.backToEvents")}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!event) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-12 text-center">

@@ -24,9 +24,9 @@ import {
 } from "@hosanna/logos-ai";
 import { AlertCircle } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { BatchActionFloatingBar, ToastContainer } from "@hosanna/ui";
+import { BatchActionFloatingBar, ToastContainer, useCan } from "@hosanna/ui";
 import {
   buildFolderTree,
   getFolderAncestors,
@@ -97,6 +97,18 @@ export const MainLayout: React.FC = () => {
     usePrint();
 
   const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck } = useSync();
+  const { granted: canUpdateSong } = useCan("song.update");
+  const { granted: canUpdateFolder } = useCan("folder.update");
+  const { granted: canDeleteSong } = useCan("song.delete");
+  const { granted: canDeleteFolder } = useCan("folder.delete");
+  const canBatchMove =
+    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
+    (selectedSongIds.size === 0 || canUpdateSong) &&
+    (selectedFolderIds.size === 0 || canUpdateFolder);
+  const canBatchDelete =
+    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
+    (selectedSongIds.size === 0 || canDeleteSong) &&
+    (selectedFolderIds.size === 0 || canDeleteFolder);
 
   const handleSwitchOrganization = useCallback(
     async (org: Parameters<typeof switchOrganization>[0]) => {
@@ -184,17 +196,38 @@ export const MainLayout: React.FC = () => {
     };
   }, [foldersQuery, songsQuery, triggerSyncCheck]);
 
-  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentFolderId = view === "explorer" ? (searchParams.get("id") || null) : null;
+
+  const setCurrentFolderId = useCallback(
+    (folderId: string | null) => {
+      if (view !== "explorer") {
+        navigate(
+          folderId
+            ? `${slugPrefix}/folders?id=${encodeURIComponent(folderId)}`
+            : `${slugPrefix}/folders`,
+        );
+        return;
+      }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (folderId) next.set("id", folderId);
+          else next.delete("id");
+          return next;
+        },
+        { replace: false },
+      );
+    },
+    [view, navigate, slugPrefix, setSearchParams],
+  );
 
   const handleSelectFolder = useCallback(
     (folderId: string | null) => {
       setCurrentFolderId(folderId);
       if (folderId) emitOnboardingEvent("folder-opened");
-      if (view !== "explorer") {
-        navigate(`${slugPrefix}/folders`);
-      }
     },
-    [view, navigate, slugPrefix],
+    [setCurrentFolderId],
   );
 
   const viewMode = settings.viewMode;
@@ -398,8 +431,7 @@ export const MainLayout: React.FC = () => {
   }, [currentSong]);
 
   const isSearchingOrFiltering = Boolean(searchQuery.trim());
-  const activeFiltersCount =
-    (searchQuery.trim() ? 1 : 0) + (selectedKey ? 1 : 0) + (selectedTag ? 1 : 0);
+  const activeFiltersCount = (selectedKey ? 1 : 0) + (selectedTag ? 1 : 0);
 
   const filteredSubfolders = useMemo(() => {
     let list: Folder[];
@@ -824,8 +856,11 @@ export const MainLayout: React.FC = () => {
           if (id) navigate(`${slugPrefix}/collections/${id}`);
           break;
         case "folder":
-          setCurrentFolderId(id ?? null);
-          navigate(`${slugPrefix}/folders`);
+          navigate(
+            id
+              ? `${slugPrefix}/folders?id=${encodeURIComponent(id)}`
+              : `${slugPrefix}/folders`,
+          );
           break;
         case "songs":
           navigate(`${slugPrefix}/songs`);
@@ -1738,11 +1773,7 @@ export const MainLayout: React.FC = () => {
       <BatchActionFloatingBar
         selectedCount={totalSelectedCount}
         itemLabel={t("layout.items")}
-        onMove={
-          selectedSongIds.size > 0 || selectedFolderIds.size > 0
-            ? () => openModal("batch-move")
-            : undefined
-        }
+        onMove={canBatchMove ? () => openModal("batch-move") : undefined}
         onPrint={() => {
           const sList = allSongs.filter((s) => selectedSongIds.has(s.id));
           const fList = allFolders
@@ -1776,7 +1807,7 @@ export const MainLayout: React.FC = () => {
             ]);
           }
         }}
-        onDelete={() => openModal("batch-delete")}
+        onDelete={canBatchDelete ? () => openModal("batch-delete") : undefined}
         onExport={() =>
           void exportSelection({
             folderIds: selectedFolderIds,
@@ -1912,7 +1943,6 @@ export const MainLayout: React.FC = () => {
         onBatchMoveConfirm={handleBatchMoveConfirm}
         selectedFolderObjects={selectedFolderObjects}
         onBatchDeleteConfirm={handleBatchDeleteConfirm}
-        onBatchTagConfirm={handleBatchTagConfirm}
         currentQuery={searchQuery}
         onApplyQuery={handleSearchChange}
         availableTags={availableTags}
@@ -1979,7 +2009,9 @@ export const MainLayout: React.FC = () => {
         setCurrentFolderId={setCurrentFolderId}
         openModal={openModal}
         handleViewModeChange={handleViewModeChange}
-        handlePrintSong={() => {}}
+        handlePrintSong={() => {
+          if (currentSong) printSong(currentSong);
+        }}
         setMoveSongTarget={setMoveSongTarget}
         setTargetSongFolderId={setTargetSongFolderId}
         setDeleteSongTarget={setDeleteSongTarget}

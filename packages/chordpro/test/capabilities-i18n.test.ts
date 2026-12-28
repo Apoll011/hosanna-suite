@@ -121,18 +121,25 @@ describe("ChordPro i18n messages", () => {
   });
 
   it("does not leak undefined placeholders", () => {
-    for (const messages of [chordProPt, chordProEn, chordProEs]) {
-      for (const value of Object.values(messages)) {
-        const text =
-          typeof value === "function"
-            ? (value as unknown as (...args: string[]) => string)(
-                ...Array.from({ length: value.length }, (_, index) => String(index + 1)),
-              )
-            : value;
-        assert.equal(typeof text, "string");
+    const visit = (node: unknown) => {
+      if (node && typeof node === "object") {
+        for (const value of Object.values(node)) visit(value);
+        return;
+      }
+      const text =
+        typeof node === "function"
+          ? (node as (...args: string[]) => string)(
+              ...Array.from({ length: node.length }, (_, index) => String(index + 1)),
+            )
+          : node;
+      assert.equal(typeof text, "string");
+      if (typeof text === "string") {
         assert.ok(text.length > 0);
         assert.equal(text.includes("undefined"), false, text);
       }
+    };
+    for (const messages of [chordProPt, chordProEn, chordProEs]) {
+      visit(messages);
     }
   });
 });

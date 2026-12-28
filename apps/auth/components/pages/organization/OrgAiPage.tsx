@@ -126,38 +126,29 @@ function AiSetupHero({ onConfigure }: { onConfigure: () => void }) {
   ] as const;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-m3-border bg-m3-card">
-      <div
-        className="pointer-events-none absolute inset-0 opacity-90"
-        aria-hidden
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 60% at 10% -10%, color-mix(in oklab, var(--m3-primary) 22%, transparent), transparent 55%), radial-gradient(ellipse 70% 50% at 95% 10%, color-mix(in oklab, var(--m3-primary) 12%, transparent), transparent 50%)",
-        }}
-      />
-      <div className="relative space-y-8 p-6 sm:p-8 lg:p-10">
-        <div className="max-w-2xl space-y-3">
-          <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-m3-primary">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden />
-            {t("ai.settings.setup.eyebrow")}
-          </p>
-          <h2 className="text-2xl font-semibold tracking-tight text-m3-text sm:text-3xl text-balance">
-            {t("ai.settings.setup.title")}
-          </h2>
-          <p className="text-sm leading-relaxed text-m3-secondary sm:text-base">
-            {t("ai.settings.setup.subtitle")}
-          </p>
-        </div>
+    <Surface className="space-y-8 p-6 sm:p-8">
+      <div className="max-w-2xl space-y-2.5">
+        <p className="inline-flex items-center gap-2 text-label uppercase tracking-wider text-m3-primary">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden />
+          {t("ai.settings.setup.eyebrow")}
+        </p>
+        <h2 className="text-display text-m3-text">
+          {t("ai.settings.setup.title")}
+        </h2>
+        <p className="text-muted">
+          {t("ai.settings.setup.subtitle")}
+        </p>
+      </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {features.map(({ icon: Icon, title, desc }) => (
-            <div
-              key={title}
-              className="rounded-xl border border-m3-border/80 bg-m3-sidebar/35 p-4 backdrop-blur-[2px]"
-            >
-              <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-m3-primary/10 text-m3-primary">
-                <Icon className="h-4 w-4" aria-hidden />
-              </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {features.map(({ icon: Icon, title, desc }) => (
+          <div
+            key={title}
+            className="rounded-[var(--radius-md)] border border-m3-border bg-m3-sidebar/40 p-4"
+          >
+            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-m3-primary/10 text-m3-primary">
+              <Icon className="h-4 w-4" aria-hidden />
+            </div>
               <h3 className="text-sm font-semibold text-m3-text">{title}</h3>
               <p className="mt-1 text-xs leading-relaxed text-m3-secondary">{desc}</p>
             </div>
@@ -173,7 +164,7 @@ function AiSetupHero({ onConfigure }: { onConfigure: () => void }) {
               {t("ai.settings.setup.privacyNote")}
             </p>
           </div>
-          <div className="shrink-0 space-y-1.5 sm:text-right">
+        <div className="shrink-0 space-y-1.5 sm:text-right">
             <Button
               variant="primary"
               icon={<ArrowRight className="h-4 w-4" />}
@@ -184,8 +175,7 @@ function AiSetupHero({ onConfigure }: { onConfigure: () => void }) {
             <p className="text-[11px] text-m3-secondary">{t("ai.settings.setup.ctaHint")}</p>
           </div>
         </div>
-      </div>
-    </div>
+    </Surface>
   );
 }
 

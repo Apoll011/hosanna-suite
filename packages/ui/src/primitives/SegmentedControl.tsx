@@ -42,7 +42,7 @@ export function SegmentedControl<Value extends string>({
             aria-pressed={selected}
             title={item.ariaLabel ?? item.label}
             onClick={() => onChange(item.value)}
-            className={`relative inline-flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-t-lg px-3 text-xs font-bold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary sm:text-sm ${
+            className={`relative inline-flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-t-md px-3 text-xs font-semibold transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-m3-primary sm:text-sm ${
               fullWidth ? "flex-1" : ""
             } ${
               selected

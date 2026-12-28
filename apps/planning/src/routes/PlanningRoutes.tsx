@@ -96,7 +96,7 @@ function RouteErrorFallback({ resetErrorBoundary }: { resetErrorBoundary: () => 
       <button
         type="button"
         onClick={resetErrorBoundary}
-        className="min-h-10 rounded-md bg-m3-primary px-4 py-2 text-white hover:bg-m3-primary-dark"
+        className="min-h-10 rounded-md bg-m3-primary px-4 py-2 text-m3-on-primary hover:bg-m3-primary-dark"
       >
         {t("routes.errorBoundary.reloadBtn")}
       </button>

@@ -168,7 +168,7 @@ export const ExplorerToolbar: React.FC<ExplorerToolbarProps> = ({
             <Filter className="w-4 h-4" />
             <span className="hidden sm:inline">{t("toolbar.filters")}</span>
             {activeFiltersCount > 0 && (
-              <span className="w-4.5 h-4.5 rounded-full bg-m3-primary text-white text-[10px] font-semibold flex items-center justify-center shadow-sm">
+              <span className="w-4.5 h-4.5 rounded-full bg-m3-primary text-m3-on-primary text-[10px] font-semibold flex items-center justify-center shadow-sm">
                 {activeFiltersCount}
               </span>
             )}
