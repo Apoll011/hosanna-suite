@@ -8,11 +8,10 @@ import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import {
   Badge,
   Button,
+  Drawer,
   SpringDropdown,
   getAvatarGradient,
   getInitials,
-  useFocusTrap,
-  usePresence,
 } from "@hosanna/ui";
 import type { SpringDropdownOption } from "@hosanna/ui";
 import type {
@@ -65,32 +64,7 @@ export const ResponsibilityStatusDrawer: React.FC<ResponsibilityStatusDrawerProp
 }) => {
   const { t } = useI18n();
   const { organization } = useAuth();
-  const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  const mounted = usePresence(isOpen, 220);
   const [updatingStatus, setUpdatingStatus] = useState<ResponsibilityStatus | null>(null);
-
-  useFocusTrap(isOpen && mounted, panelRef, { focusPanel: true });
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      onCloseRef.current();
-    };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen]);
 
   const memberById = useMemo(
     () => new Map((organization?.members ?? []).map((member) => [member.id, member])),
@@ -125,60 +99,35 @@ export const ResponsibilityStatusDrawer: React.FC<ResponsibilityStatusDrawerProp
   );
   const showStatusSelector = canUpdate && Boolean(onStatusChange) && !hasMemberResponses;
 
-  if (!mounted) return null;
-
-  const Icon = ICON_MAP[category?.icon ?? "custom"];
-  const colors = COLOR_MAP[category?.color ?? "slate"];
-
   return (
-    <div className="fixed inset-0 z-50 overscroll-contain">
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        className={`absolute inset-0 bg-m3-bg/55 ${
-          isOpen ? "planning-drawer-scrim-in" : "planning-drawer-scrim-out"
-        }`}
-      />
-
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none ${
-          isOpen ? "planning-drawer-in" : "planning-drawer-out"
-        }`}
-      >
-        <header className="flex items-start justify-between gap-3 border-b border-m3-border px-5 py-4 sm:px-6">
-          <div className="flex min-w-0 items-start gap-3">
-            <span
-              aria-hidden="true"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${colors.bg} ${colors.text}`}
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title={category?.label ?? t("agenda.responsibility")}
+      subtitle={t("agenda.assignmentDetails")}
+      closeLabel={t("common.close")}
+      size="md"
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          {canUpdate && onEditAssignees && (
+            <Button
+              variant="outline"
+              size="md"
+              onClick={onEditAssignees}
+              icon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
             >
-              <Icon className="h-4.5 w-4.5" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-label">{t("agenda.assignmentDetails")}</p>
-              <h2 id={titleId} className="mt-0.5 truncate text-title text-m3-text">
-                {category?.label ?? t("agenda.responsibility")}
-              </h2>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            title={t("common.close")}
-            className="-m-1 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </header>
-
-        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
-          <section>
-            <h3 className="text-label">{t("agenda.assignedPeople")}</h3>
+              {t("agenda.editAssignments")}
+            </Button>
+          )}
+          <Button variant="ghost" size="md" onClick={onClose}>
+            {t("common.close")}
+          </Button>
+        </div>
+      }
+    >
+      <div>
+        <section>
+          <h3 className="text-label">{t("agenda.assignedPeople")}</h3>
             {people.length === 0 ? (
               <p className="mt-3 text-sm text-m3-secondary">{t("agenda.noPeopleAssigned")}</p>
             ) : (
@@ -253,24 +202,7 @@ export const ResponsibilityStatusDrawer: React.FC<ResponsibilityStatusDrawerProp
               </div>
             </section>
           )}
-        </div>
-
-        <footer className="flex items-center justify-end gap-2 border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">
-          {canUpdate && onEditAssignees && (
-            <Button
-              variant="outline"
-              size="md"
-              onClick={onEditAssignees}
-              icon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
-            >
-              {t("agenda.editAssignments")}
-            </Button>
-          )}
-          <Button variant="ghost" size="md" onClick={onClose}>
-            {t("common.close")}
-          </Button>
-        </footer>
       </div>
-    </div>
+    </Drawer>
   );
 };

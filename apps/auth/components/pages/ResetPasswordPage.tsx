@@ -9,7 +9,7 @@ import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, GoogleTextField } from "@hosanna/ui";
+import { Button, Checkbox, GoogleTextField } from "@hosanna/ui";
 
 type State = "form" | "success" | "expired" | "error";
 
@@ -161,17 +161,11 @@ export function ResetPasswordPage() {
         />
 
         <div className="flex items-center justify-between px-0.5">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={(e) => setShowPassword(e.target.checked)}
-              className="w-4 h-4 rounded-[4px] border-m3-border text-m3-primary focus:ring-m3-primary bg-m3-card cursor-pointer"
-            />
-            <span className="text-xs sm:text-sm text-m3-secondary">
-              {t("auth.register.showPassword")}
-            </span>
-          </label>
+          <Checkbox
+            checked={showPassword}
+            onCheckedChange={setShowPassword}
+            label={<span className="text-xs sm:text-sm text-m3-secondary">{t("auth.register.showPassword")}</span>}
+          />
         </div>
 
         {password.length > 0 && <PasswordStrengthMeter password={password} />}

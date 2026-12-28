@@ -13,7 +13,7 @@ import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import { Button, GoogleTextField } from "@hosanna/ui";
+import { Button, Checkbox, GoogleTextField } from "@hosanna/ui";
 
 export function LoginPage() {
   const { t } = useI18n();
@@ -127,17 +127,11 @@ export function LoginPage() {
           />
 
           <div className="flex items-center justify-between pt-1">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="w-4 h-4 rounded-sm border-m3-border text-m3-primary focus:ring-m3-primary bg-m3-card cursor-pointer"
-              />
-              <span className="text-xs sm:text-sm text-m3-secondary">
-                {t("auth.login.rememberMe")}
-              </span>
-            </label>
+            <Checkbox
+              checked={rememberMe}
+              onCheckedChange={setRememberMe}
+              label={<span className="text-xs sm:text-sm text-m3-secondary">{t("auth.login.rememberMe")}</span>}
+            />
 
             <Link
               href="/forgot-password"

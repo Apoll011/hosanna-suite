@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Button, Input, SpringDropdown, useFocusTrap, usePresence } from "@hosanna/ui";
+import { Button, Drawer, Input, SpringDropdown } from "@hosanna/ui";
 import type {
   ResponsibilityAssignmentRule,
   ResponsibilityRulePool,
@@ -56,23 +56,6 @@ export function ResponsibilityRuleEditor({
   onRemove,
 }: AssignmentRuleEditorProps) {
   const { t } = useI18n();
-  const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const mounted = usePresence(expanded, 220);
-  useFocusTrap(expanded && mounted, panelRef, { focusPanel: true });
-
-  useEffect(() => {
-    if (!expanded) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onToggle();
-    };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [expanded, onToggle]);
 
   const setStrategy = (strategy: Strategy) => {
     const avoidTogether = Array.isArray(rule.strategyConfig.avoidTogether)
@@ -204,60 +187,28 @@ export function ResponsibilityRuleEditor({
         </div>
       </div>
 
-      {mounted && (
-        <div className="fixed inset-0 z-50 overscroll-contain">
-          <button
-            type="button"
-            aria-label={t("common.close")}
-            onClick={onToggle}
-            className={`absolute inset-0 cursor-default bg-m3-bg/55 ${
-              expanded ? "planning-drawer-scrim-in" : "planning-drawer-scrim-out"
-            }`}
+      <Drawer
+        isOpen={expanded}
+        onClose={onToggle}
+        title={rule.name || t("settings.responsibilities.newRule")}
+        subtitle={t("settings.responsibilities.rulesTitle")}
+        closeLabel={t("common.close")}
+        size="md"
+      >
+        <div className="space-y-5">
+          <Input
+            label={t("settings.responsibilities.ruleName")}
+            value={rule.name}
+            onChange={(event) => onChange({ ...rule, name: event.target.value })}
+            disabled={disabled}
+            maxLength={80}
           />
-          <div
-            ref={panelRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            tabIndex={-1}
-            className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none ${
-              expanded ? "planning-drawer-in" : "planning-drawer-out"
-            }`}
-          >
-            <header className="flex items-start justify-between gap-3 border-b border-m3-border px-5 py-4 sm:px-6">
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-label">
-                  <UserPlus className="h-3.5 w-3.5 shrink-0 text-m3-primary" aria-hidden="true" />
-                  <span>{t("settings.responsibilities.rulesTitle")}</span>
-                </p>
-                <h2 id={titleId} className="mt-1 truncate text-title text-m3-text">
-                  {rule.name || t("settings.responsibilities.newRule")}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={onToggle}
-                aria-label={t("common.close")}
-                title={t("common.close")}
-                className="-m-1 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </header>
-            <div className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5">
-              <Input
-                label={t("settings.responsibilities.ruleName")}
-                value={rule.name}
-                onChange={(event) => onChange({ ...rule, name: event.target.value })}
-                disabled={disabled}
-                maxLength={80}
-              />
 
-              <section className="space-y-3">
-                <h5 className="text-sm font-semibold text-m3-text">
-                  {t("settings.responsibilities.when")}
-                </h5>
-                {rule.conditionType === "weekday" && (
+          <section className="space-y-3">
+            <h5 className="text-sm font-semibold text-m3-text">
+              {t("settings.responsibilities.when")}
+            </h5>
+            {rule.conditionType === "weekday" && (
                   <div>
                     <span className="mb-1.5 block text-label">
                       {t("settings.responsibilities.ruleWeekdays")}
@@ -620,9 +571,7 @@ export function ResponsibilityRuleEditor({
                 )}
               </section>
             </div>
-          </div>
-        </div>
-      )}
+      </Drawer>
     </article>
   );
 }

@@ -7,6 +7,7 @@ import { useI18n } from "@/src/lib/i18n";
 import {
   Button,
   ConfirmDialog,
+  Drawer,
   Input,
   SpringDropdown,
   useFocusTrap,
@@ -173,38 +174,38 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   const panel = (
     <div
       ref={panelRef}
-      role="dialog"
-      aria-modal={narrow ? "true" : undefined}
-      aria-labelledby={titleId}
-      tabIndex={-1}
+      role={narrow ? undefined : "dialog"}
+      aria-modal={undefined}
+      aria-labelledby={narrow ? undefined : titleId}
+      tabIndex={narrow ? undefined : -1}
       className={
         narrow
-          ? `absolute inset-y-0 right-0 flex w-full flex-col border-l border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none ${
-              isOpen ? "planning-drawer-in" : "planning-drawer-out"
-            }`
+          ? "flex flex-col"
           : "planning-page-enter flex w-[380px] shrink-0 flex-col border-l border-m3-border bg-m3-card outline-none xl:w-[420px]"
       }
     >
-      <header className="flex items-start justify-between gap-3 border-b border-m3-border px-4 py-3 sm:px-5">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-label">
-            <CalendarDays className="h-3.5 w-3.5 shrink-0 text-m3-primary" aria-hidden="true" />
-            <span className="truncate">{t("common.agenda")}</span>
-          </p>
-          <h2 id={titleId} className="mt-1 text-title text-m3-text">
-            {mode === "edit" ? t("agenda.editEvent") : t("agenda.newEvent")}
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={requestClose}
-          aria-label={t("common.close")}
-          title={t("common.close")}
-          className="-m-1 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </header>
+      {!narrow && (
+        <header className="flex items-start justify-between gap-3 border-b border-m3-border px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-label">
+              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-m3-primary" aria-hidden="true" />
+              <span className="truncate">{t("common.agenda")}</span>
+            </p>
+            <h2 id={titleId} className="mt-1 text-title text-m3-text">
+              {mode === "edit" ? t("agenda.editEvent") : t("agenda.newEvent")}
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={requestClose}
+            aria-label={t("common.close")}
+            title={t("common.close")}
+            className="-m-1 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </header>
+      )}
 
       <form onSubmit={(event) => void handleSubmit(event)} className="flex min-h-0 flex-1 flex-col">
         <div className="custom-scrollbar min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5">
@@ -477,15 +478,17 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   if (!narrow) return panel;
 
   return (
-    <div className="fixed inset-0 z-50 overscroll-contain">
-      <div
-        aria-hidden="true"
-        onClick={requestClose}
-        className={`absolute inset-0 bg-m3-bg/55 ${
-          isOpen ? "planning-drawer-scrim-in" : "planning-drawer-scrim-out"
-        }`}
-      />
-      {panel}
-    </div>
+    <Drawer
+      isOpen={isOpen}
+      onClose={requestClose}
+      title={mode === "edit" ? t("agenda.editEvent") : t("agenda.newEvent")}
+      subtitle={t("common.agenda")}
+      closeLabel={t("common.close")}
+      size="md"
+    >
+      <div className="-mx-6 -my-5 flex flex-col">
+        <div className="flex flex-col">{panel}</div>
+      </div>
+    </Drawer>
   );
 };

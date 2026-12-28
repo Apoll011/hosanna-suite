@@ -8,10 +8,9 @@ import { useI18n } from "@/lib/ui/i18n";
 import {
   DEFAULT_GENERAL,
   readOrgGeneral,
-  selectClass,
   type OrgGeneralSettings,
 } from "@/lib/organization/ui";
-import { Button, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
+import { Button, PageHeader, Select, Spinner, Surface, useCan } from "@hosanna/ui";
 import { Lock, Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
@@ -125,52 +124,44 @@ export function OrgRegionalPage() {
 
         <form onSubmit={(e) => void handleSave(e)}>
           <Surface className="space-y-6">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-label">{t("settings.general.orgLanguage")}</label>
-              <select
-                disabled={isSaving}
-                value={general.locale}
-                onChange={(e) => update("locale", e.target.value)}
-                className={selectClass}
-              >
-                <option value="pt-PT">{t("settings.general.locales.ptPT")}</option>
-                <option value="pt-BR">{t("settings.general.locales.ptBR")}</option>
-                <option value="en-US">{t("settings.general.locales.enUS")}</option>
-                <option value="es-ES">{t("settings.general.locales.esES")}</option>
-              </select>
-            </div>
+            <Select
+              label={t("settings.general.orgLanguage")}
+              disabled={isSaving}
+              value={general.locale}
+              onChange={(e) => update("locale", e.target.value)}
+            >
+              <option value="pt-PT">{t("settings.general.locales.ptPT")}</option>
+              <option value="pt-BR">{t("settings.general.locales.ptBR")}</option>
+              <option value="en-US">{t("settings.general.locales.enUS")}</option>
+              <option value="es-ES">{t("settings.general.locales.esES")}</option>
+            </Select>
 
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="org-timezone" className="text-label">
-                {t("settings.general.timezone")}
-              </label>
-              <select
-                id="org-timezone"
-                aria-label={t("settings.general.timezone")}
-                disabled={isSaving}
-                value={general.timezone}
-                onChange={(e) => update("timezone", e.target.value)}
-                className={selectClass}
-              >
-                <optgroup label={t("settings.general.timezones.portugalGroup")}>
-                  <option value="Europe/Lisbon">{t("settings.general.timezones.lisbon")}</option>
-                  <option value="Atlantic/Azores">{t("settings.general.timezones.azores")}</option>
-                </optgroup>
-                <optgroup label={t("settings.general.timezones.brazilGroup")}>
-                  <option value="America/Sao_Paulo">
-                    {t("settings.general.timezones.saoPaulo")}
-                  </option>
-                  <option value="America/Manaus">{t("settings.general.timezones.manaus")}</option>
-                </optgroup>
-                <optgroup label={t("settings.general.timezones.otherRegionsGroup")}>
-                  <option value="Europe/London">{t("settings.general.timezones.london")}</option>
-                  <option value="America/New_York">
-                    {t("settings.general.timezones.newYork")}
-                  </option>
-                  <option value="UTC">{t("settings.general.timezones.utc")}</option>
-                </optgroup>
-              </select>
-            </div>
+            <Select
+              id="org-timezone"
+              label={t("settings.general.timezone")}
+              aria-label={t("settings.general.timezone")}
+              disabled={isSaving}
+              value={general.timezone}
+              onChange={(e) => update("timezone", e.target.value)}
+            >
+              <optgroup label={t("settings.general.timezones.portugalGroup")}>
+                <option value="Europe/Lisbon">{t("settings.general.timezones.lisbon")}</option>
+                <option value="Atlantic/Azores">{t("settings.general.timezones.azores")}</option>
+              </optgroup>
+              <optgroup label={t("settings.general.timezones.brazilGroup")}>
+                <option value="America/Sao_Paulo">
+                  {t("settings.general.timezones.saoPaulo")}
+                </option>
+                <option value="America/Manaus">{t("settings.general.timezones.manaus")}</option>
+              </optgroup>
+              <optgroup label={t("settings.general.timezones.otherRegionsGroup")}>
+                <option value="Europe/London">{t("settings.general.timezones.london")}</option>
+                <option value="America/New_York">
+                  {t("settings.general.timezones.newYork")}
+                </option>
+                <option value="UTC">{t("settings.general.timezones.utc")}</option>
+              </optgroup>
+            </Select>
 
             <div className="flex flex-col gap-1.5">
               <label className="text-label">{t("settings.general.weekStartsOn")}</label>

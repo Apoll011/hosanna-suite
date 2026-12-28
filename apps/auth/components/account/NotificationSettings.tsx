@@ -7,7 +7,7 @@ import {
   type NotificationPreference,
 } from "@/lib/services/notifications-api";
 import { useI18n } from "@/lib/ui/i18n";
-import { Button, Spinner, Surface } from "@hosanna/ui";
+import { Button, Spinner, Surface, Switch } from "@hosanna/ui";
 import {
   Bell,
   CalendarDays,
@@ -71,23 +71,13 @@ function Toggle({
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <Switch
+      checked={checked}
+      onCheckedChange={onChange}
       aria-label={label}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full ring-1 ring-inset ring-black/10 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-        checked ? "bg-m3-primary" : "bg-m3-secondary/60"
-      }`}
-    >
-      <span
-        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
-          checked ? "translate-x-[18px]" : "translate-x-1"
-        }`}
-      />
-    </button>
+      size="sm"
+    />
   );
 }
 

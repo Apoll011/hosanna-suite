@@ -13,7 +13,7 @@ import { useI18n } from "@/lib/ui/i18n";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { Button, GoogleTextField } from "@hosanna/ui";
+import { Button, Checkbox, GoogleTextField } from "@hosanna/ui";
 
 export function RegisterPage() {
   const { t } = useI18n();
@@ -165,41 +165,30 @@ export function RegisterPage() {
         </div>
 
         <div className="flex items-center justify-between px-0.5">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={(e) => setShowPassword(e.target.checked)}
-              className="w-4 h-4 rounded-sm border-m3-border text-m3-primary focus:ring-m3-primary bg-m3-card cursor-pointer"
-            />
-            <span className="text-xs sm:text-sm text-m3-secondary">
-              {t("auth.register.showPassword")}
-            </span>
-          </label>
+          <Checkbox
+            checked={showPassword}
+            onCheckedChange={setShowPassword}
+            label={<span className="text-xs sm:text-sm text-m3-secondary">{t("auth.register.showPassword")}</span>}
+          />
         </div>
 
-        <div className="flex items-start gap-2.5">
-          <input
-            id="register-terms"
-            type="checkbox"
-            checked={acceptedTerms}
-            onChange={(event) => setAcceptedTerms(event.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded-sm border-m3-border text-m3-primary focus:ring-m3-primary cursor-pointer"
-          />
-          <label
-            htmlFor="register-terms"
-            className="text-xs leading-snug text-m3-secondary cursor-pointer select-none"
-          >
-            {t("auth.register.termsPrefix")}{" "}
-            <Link href="https://hosanna.live/terms" className="text-m3-primary hover:underline">
-              {t("auth.register.termsLink")}
-            </Link>{" "}
-            {t("auth.register.termsAnd")}{" "}
-            <Link href="https://hosanna.live/privacy" className="text-m3-primary hover:underline">
-              {t("auth.register.privacyLink")}
-            </Link>
-          </label>
-        </div>
+        <Checkbox
+          id="register-terms"
+          checked={acceptedTerms}
+          onCheckedChange={setAcceptedTerms}
+          label={
+            <span className="text-xs leading-snug text-m3-secondary">
+              {t("auth.register.termsPrefix")}{" "}
+              <Link href="https://hosanna.live/terms" className="text-m3-primary hover:underline">
+                {t("auth.register.termsLink")}
+              </Link>{" "}
+              {t("auth.register.termsAnd")}{" "}
+              <Link href="https://hosanna.live/privacy" className="text-m3-primary hover:underline">
+                {t("auth.register.privacyLink")}
+              </Link>
+            </span>
+          }
+        />
 
         {password.length > 0 && <PasswordStrengthMeter password={password} />}
 

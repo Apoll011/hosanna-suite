@@ -4,7 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
-import { Button, Input, useFocusTrap, usePresence } from "@hosanna/ui";
+import { Button, Drawer, Input } from "@hosanna/ui";
 import type { ResponsibilityRulePool } from "@hosanna/workspace-data/types";
 import { Check, Search, Users, UserRound, X } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
@@ -33,32 +33,9 @@ export function ResponsibilityPoolDrawer({
   onClose,
 }: ResponsibilityPoolDrawerProps) {
   const { t, tc } = useI18n();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  const mounted = usePresence(isOpen, 220);
   const [tab, setTab] = useState<PoolTab>("people");
   const [search, setSearch] = useState("");
   const [prevOpen, setPrevOpen] = useState(isOpen);
-
-  useFocusTrap(isOpen && mounted, panelRef, { focusPanel: true });
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onCloseRef.current();
-    };
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isOpen]);
 
   if (isOpen !== prevOpen) {
     setPrevOpen(isOpen);
@@ -67,8 +44,6 @@ export function ResponsibilityPoolDrawer({
       setSearch("");
     }
   }
-
-  if (!mounted) return null;
 
   const filtered =
     tab === "people"
@@ -86,41 +61,29 @@ export function ResponsibilityPoolDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-[60] overscroll-contain">
-      <button
-        type="button"
-        aria-label={t("common.close")}
-        onClick={onClose}
-        className={`absolute inset-0 cursor-default bg-m3-bg/55 ${
-          isOpen ? "planning-drawer-scrim-in" : "planning-drawer-scrim-out"
-        }`}
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none ${
-          isOpen ? "planning-drawer-in" : "planning-drawer-out"
-        }`}
-      >
-        <header className="flex items-start justify-between gap-3 border-b border-m3-border px-5 py-4 sm:px-6">
-          <div className="min-w-0">
-            <p className="text-label">{t("settings.responsibilities.pool")}</p>
-            <h2 className="mt-1 text-title text-m3-text">{title}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="-m-1 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex items-center gap-2 border-b border-m3-border px-3 py-3 sm:gap-3 sm:px-6">
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      subtitle={t("settings.responsibilities.pool")}
+      closeLabel={t("common.close")}
+      size="md"
+      footer={
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-caption">
+            {tc(
+              "settings.responsibilities.poolCount",
+              pool.teamIds.length + pool.memberIds.length,
+            )}
+          </span>
+          <Button type="button" variant="primary" onClick={onClose}>
+            {t("common.close")}
+          </Button>
+        </div>
+      }
+    >
+      <div className="-mx-6 -my-5 flex flex-col">
+        <div className="flex items-center gap-2 border-b border-m3-border px-3 py-3 sm:gap-3 sm:px-6">
             <div className="inline-flex shrink-0 rounded-lg bg-m3-hover p-1" role="tablist">
               {(["people", "teams"] as const).map((nextTab) => {
                 const isSelected = tab === nextTab;
@@ -196,21 +159,7 @@ export function ResponsibilityPoolDrawer({
               </p>
             )}
           </div>
-          <footer className="border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-caption">
-                {tc(
-                  "settings.responsibilities.poolCount",
-                  pool.teamIds.length + pool.memberIds.length,
-                )}
-              </span>
-              <Button type="button" variant="primary" onClick={onClose}>
-                {t("common.close")}
-              </Button>
-            </div>
-          </footer>
         </div>
-      </div>
-    </div>
+    </Drawer>
   );
 }

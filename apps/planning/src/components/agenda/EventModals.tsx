@@ -6,7 +6,7 @@
 import { useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
-import { Button, Input, Modal, SpringDropdown, useFocusTrap, usePresence } from "@hosanna/ui";
+import { Button, Drawer, Input, Modal, SpringDropdown, useFocusTrap, usePresence } from "@hosanna/ui";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {
@@ -689,77 +689,55 @@ export const EditAssigneesModal: React.FC<EditAssigneesModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!mounted) return null;
-
   return (
-    <div className="fixed inset-0 z-50 overscroll-contain">
-      <button
-        type="button"
-        aria-label={t("common.close")}
-        onClick={onClose}
-        className={`absolute inset-0 cursor-default bg-m3-bg/55 ${isOpen ? "planning-drawer-scrim-in" : "planning-drawer-scrim-out"}`}
-      />
-      <div
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        className={`absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none ${isOpen ? "planning-drawer-in" : "planning-drawer-out"}`}
-      >
-        <header className="flex items-center justify-between gap-3 border-b border-m3-border px-5 py-4 sm:px-6">
-          <h2 id={titleId} className="text-title text-m3-text">
-            {t("agenda.assigneesTitle", { category: categoryLabel })}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("common.close")}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-md text-m3-secondary hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </header>
-        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-          <SectionHeader
-            icon={<Users className="w-3.5 h-3.5" />}
-            title={categoryLabel}
-            hint={
-              value.length > 0
-                ? tc("agenda.assignedAssignees", value.length)
-                : t("agenda.noAssigneesYet")
-            }
-          />
-          <AssigneeTagInput
-            assignees={value}
-            onChange={setValue}
-            manualSuggestions={manualSuggestions}
-            eligibleMemberIds={eligibleMemberIds}
-            unavailableMemberIds={unavailableMemberIds}
-          />
-          {exclusiveLabels.length > 0 ? (
-            <p
-              role="status"
-              className="flex items-start gap-1.5 rounded-md border border-m3-warning/25 bg-m3-warning/[0.06] px-2.5 py-2 text-caption text-m3-warning"
-            >
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {t("agenda.exclusiveConflict", {
-                  responsibilities: exclusiveLabels.join(", "),
-                })}
-              </span>
-            </p>
-          ) : null}
-        </div>
-        <footer className="flex justify-end gap-2 border-t border-m3-border bg-m3-sidebar/40 px-5 py-4 sm:px-6">
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      title={t("agenda.assigneesTitle", { category: categoryLabel })}
+      closeLabel={t("common.close")}
+      size="md"
+      footer={
+        <div className="flex justify-end gap-2">
           <Button variant="ghost" type="button" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button variant="primary" type="button" onClick={() => onSubmit(value)}>
             {t("common.save")}
           </Button>
-        </footer>
+        </div>
+      }
+    >
+      <div className="space-y-5">
+        <SectionHeader
+          icon={<Users className="w-3.5 h-3.5" />}
+          title={categoryLabel}
+          hint={
+            value.length > 0
+              ? tc("agenda.assignedAssignees", value.length)
+              : t("agenda.noAssigneesYet")
+          }
+        />
+        <AssigneeTagInput
+          assignees={value}
+          onChange={setValue}
+          manualSuggestions={manualSuggestions}
+          eligibleMemberIds={eligibleMemberIds}
+          unavailableMemberIds={unavailableMemberIds}
+        />
+        {exclusiveLabels.length > 0 ? (
+          <p
+            role="status"
+            className="flex items-start gap-1.5 rounded-md border border-m3-warning/25 bg-m3-warning/[0.06] px-2.5 py-2 text-caption text-m3-warning"
+          >
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {t("agenda.exclusiveConflict", {
+                responsibilities: exclusiveLabels.join(", "),
+              })}
+            </span>
+          </p>
+        ) : null}
       </div>
-    </div>
+    </Drawer>
   );
 };
