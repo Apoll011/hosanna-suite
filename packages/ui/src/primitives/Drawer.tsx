@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { X } from "lucide-react";
-import React, { useEffect, useId, useRef } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { useFocusTrap } from "../hooks/useFocusTrap";
 import { usePresence } from "../hooks/usePresence";
 import { cn } from "../utils/cn";
@@ -40,12 +40,28 @@ export const Drawer: React.FC<DrawerProps> = ({
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   const mounted = usePresence(isOpen, 220);
+  const [shown, setShown] = useState(false);
 
   useFocusTrap(isOpen, panelRef, { focusPanel: true });
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setShown(false);
+      return;
+    }
+    let frame2 = 0;
+    const frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => setShown(true));
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      if (frame2) cancelAnimationFrame(frame2);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -65,7 +81,7 @@ export const Drawer: React.FC<DrawerProps> = ({
     <div
       className={cn(
         "fixed inset-0 z-50 flex bg-m3-bg/75 backdrop-blur-xs transition-opacity duration-200",
-        isOpen ? "opacity-100" : "opacity-0 pointer-events-none",
+        shown ? "opacity-100" : "opacity-0 pointer-events-none",
       )}
       role="presentation"
       onMouseDown={(e) => {
@@ -85,7 +101,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           "fixed inset-y-0 flex w-full flex-col border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none transition-transform",
           sidePosition,
           SIZE_CLASSES[size],
-          isOpen ? "translate-x-0 duration-300" : `${hiddenTranslate} duration-200`,
+          shown ? "translate-x-0 duration-300" : `${hiddenTranslate} duration-200`,
           className,
         )}
       >

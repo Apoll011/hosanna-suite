@@ -129,7 +129,6 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
       songBreadcrumbs.forEach((folder) =>
         current(folder.id, folder.name, <FolderIcon className="h-4 w-4 opacity-70" />, () => {
           onSelectFolder(folder.id);
-          navigate(`${slugPrefix}/folders`);
         }),
       );
       if (currentSong) current("song", currentSongFileName, <FileText className="h-4 w-4" />);

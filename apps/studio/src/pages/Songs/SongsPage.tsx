@@ -413,69 +413,6 @@ export const SongsPage: React.FC<SongsPageProps> = ({
             />
           ) : undefined
         }
-        header={
-          <table className="w-full text-left border-collapse select-none">
-            <thead>
-              <tr className="bg-m3-sidebar/40 border-b border-m3-border text-label">
-                <th className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-2.5 pl-4 pr-1 w-11"}>
-                  <SelectionCheckbox
-                    checked={
-                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
-                    }
-                    hasAnySelection={selectedSongIds.size > 0}
-                    openBehavior={openBehavior}
-                    compact={isCompact}
-                    label={
-                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
-                        ? t("songsPage.deselect")
-                        : t("explorer.contextMenu.selectAll")
-                    }
-                    onToggle={() => {
-                      const allSelected =
-                        songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id));
-                      setSelectedSongIds(
-                        allSelected ? new Set() : new Set(songsData.map((s) => s.id)),
-                      );
-                      setLastClickedId(null);
-                    }}
-                  />
-                </th>
-                <th
-                  className={
-                    isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"
-                  }
-                >
-                  {t("songsPage.titlePath")}
-                </th>
-                <th
-                  className={`hidden sm:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.artist")}
-                </th>
-                <th
-                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.folder")}
-                </th>
-                <th
-                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.tags")}
-                </th>
-                <th
-                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.updatedAt")}
-                </th>
-                <th
-                  className={`${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"} text-right`}
-                >
-                  <span className="sr-only">{t("songsPage.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-          </table>
-        }
         pagination={{
           page,
           totalItems: totalSongs,
@@ -490,6 +427,65 @@ export const SongsPage: React.FC<SongsPageProps> = ({
         }}
       >
         <table className="w-full text-left border-collapse select-none">
+          <thead className="sticky top-0 z-10 bg-m3-sidebar border-b border-m3-border text-label">
+            <tr>
+              <th className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-2.5 pl-4 pr-1 w-11"}>
+                <SelectionCheckbox
+                  checked={
+                    songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
+                  }
+                  hasAnySelection={selectedSongIds.size > 0}
+                  openBehavior={openBehavior}
+                  compact={isCompact}
+                  label={
+                    songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
+                      ? t("songsPage.deselect")
+                      : t("explorer.contextMenu.selectAll")
+                  }
+                  onToggle={() => {
+                    const allSelected =
+                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id));
+                    setSelectedSongIds(
+                      allSelected ? new Set() : new Set(songsData.map((s) => s.id)),
+                    );
+                    setLastClickedId(null);
+                  }}
+                />
+              </th>
+              <th
+                className={
+                  isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"
+                }
+              >
+                {t("songsPage.titlePath")}
+              </th>
+              <th
+                className={`hidden sm:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.artist")}
+              </th>
+              <th
+                className={`hidden lg:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.folder")}
+              </th>
+              <th
+                className={`hidden lg:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.tags")}
+              </th>
+              <th
+                className={`hidden lg:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.updatedAt")}
+              </th>
+              <th
+                className={`${isCompact ? "px-3 py-2 sm:py-2.5" : "px-4 py-2.5 sm:py-3"} text-right`}
+              >
+                <span className="sr-only">{t("songsPage.actions")}</span>
+              </th>
+            </tr>
+          </thead>
           <tbody
             className={`divide-y divide-m3-border/40 ${
               isCompact ? "text-xs" : "text-[13px]"
@@ -526,7 +522,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                       onToggle={(e) => handleCheckboxToggle(e, song.id)}
                     />
                   </td>
-                  <td className={`${isCompact ? "py-2.5 px-4" : "py-3 px-5"} max-w-xs sm:max-w-md`}>
+                  <td className={`${isCompact ? "py-1.5 px-4" : "py-2 px-5"} max-w-xs sm:max-w-md`}>
                     <button
                       type="button"
                       onKeyDown={(e) => {
@@ -559,12 +555,12 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   </td>
 
                   <td
-                    className={`hidden sm:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-m3-secondary max-w-40 truncate font-normal`}
+                    className={`hidden sm:table-cell ${isCompact ? "py-1.5 px-4" : "py-2 px-5"} text-m3-secondary max-w-40 truncate font-normal`}
                   >
                     {song.artist || "—"}
                   </td>
 
-                  <td className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                  <td className={`hidden lg:table-cell ${isCompact ? "py-1.5 px-4" : "py-2 px-5"}`}>
                     {folderName ? (
                       <Badge variant="sky">{folderName}</Badge>
                     ) : (
@@ -573,19 +569,19 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   </td>
 
                   <td
-                    className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} max-w-56`}
+                    className={`hidden lg:table-cell ${isCompact ? "py-1.5 px-4" : "py-2 px-5"} max-w-56`}
                   >
                     <OverflowTagList tags={song.tags} />
                   </td>
 
                   <td
-                    className={`hidden lg:table-cell tabular-nums ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-caption whitespace-nowrap`}
+                    className={`hidden lg:table-cell tabular-nums ${isCompact ? "py-1.5 px-4" : "py-2 px-5"} text-caption whitespace-nowrap`}
                   >
                     {new Date(song.updatedAt).toLocaleDateString(locale)}
                   </td>
 
                   <td
-                    className={`${isCompact ? "py-2.5 px-3" : "py-3 px-4"} text-right`}
+                    className={`${isCompact ? "py-1.5 px-3" : "py-2 px-4"} text-right`}
                     onClick={(e) => e.stopPropagation()}
                     onDoubleClick={(e) => e.stopPropagation()}
                   >
@@ -607,7 +603,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           onClick={() => openSong(song.id, "action")}
                           title={t("songsPage.openEditor")}
                           aria-label={t("songsPage.openEditor")}
-                          className="min-h-10 min-w-10 inline-flex items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
+                          className="h-9 w-9 sm:h-8 sm:w-8 inline-flex items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
                         >
                           <FileText className="w-4 h-4" />
                         </button>
@@ -618,7 +614,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           onClick={() => setMoveSongTarget?.(song)}
                           title={t("songsPage.move")}
                           aria-label={t("songsPage.move")}
-                          className="hidden md:inline-flex min-h-10 min-w-10 items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
+                          className="hidden md:inline-flex h-8 w-8 items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
                         >
                           <FolderInput className="w-4 h-4" />
                         </button>
@@ -629,7 +625,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           onClick={() => setDeleteSongTarget?.(song)}
                           title={t("songsPage.delete")}
                           aria-label={t("songsPage.delete")}
-                          className="hidden md:inline-flex min-h-10 min-w-10 items-center justify-center text-m3-secondary hover:text-m3-danger hover:bg-m3-danger/10 rounded-md cursor-pointer transition-colors"
+                          className="hidden md:inline-flex h-8 w-8 items-center justify-center text-m3-secondary hover:text-m3-danger hover:bg-m3-danger/10 rounded-md cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

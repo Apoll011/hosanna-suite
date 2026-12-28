@@ -101,14 +101,6 @@ export const MainLayout: React.FC = () => {
   const { granted: canUpdateFolder } = useCan("folder.update");
   const { granted: canDeleteSong } = useCan("song.delete");
   const { granted: canDeleteFolder } = useCan("folder.delete");
-  const canBatchMove =
-    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
-    (selectedSongIds.size === 0 || canUpdateSong) &&
-    (selectedFolderIds.size === 0 || canUpdateFolder);
-  const canBatchDelete =
-    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
-    (selectedSongIds.size === 0 || canDeleteSong) &&
-    (selectedFolderIds.size === 0 || canDeleteFolder);
 
   const handleSwitchOrganization = useCallback(
     async (org: Parameters<typeof switchOrganization>[0]) => {
@@ -527,6 +519,14 @@ export const MainLayout: React.FC = () => {
   const [selectedFolderIds, setSelectedFolderIds] = useState<Set<string>>(new Set());
   const [selectedSongIds, setSelectedSongIds] = useState<Set<string>>(new Set());
   const [lastClickedId, setLastClickedId] = useState<string | null>(null);
+  const canBatchMove =
+    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
+    (selectedSongIds.size === 0 || canUpdateSong) &&
+    (selectedFolderIds.size === 0 || canUpdateFolder);
+  const canBatchDelete =
+    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
+    (selectedSongIds.size === 0 || canDeleteSong) &&
+    (selectedFolderIds.size === 0 || canDeleteFolder);
 
   const viewItems = useMemo(() => {
     const folders = filteredSubfolders.map((f) => ({
