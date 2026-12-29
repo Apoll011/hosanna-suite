@@ -203,7 +203,10 @@ export function useFolders() {
   );
 
   const moveFolder = useCallback(
-    async ({ id, parentId }: { id: string; parentId: string | null; updatedAt?: string }) => {
+    async (
+      { id, parentId }: { id: string; parentId: string | null; updatedAt?: string },
+      options: { silent?: boolean } = {},
+    ) => {
       setIsMoving(true);
       try {
         const db = await getDatabase();
@@ -241,7 +244,7 @@ export function useFolders() {
             await updateFolderCounts(db, targetParentId);
           }
         }
-        showToast(t("workspaceData.hooks.folders.moved"), "success");
+        if (!options.silent) showToast(t("workspaceData.hooks.folders.moved"), "success");
         track("folder_moved", { parent_id: parentId ?? null });
       } catch (err: unknown) {
         if (err && typeof err === "object" && "message" in err)

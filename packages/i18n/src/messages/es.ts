@@ -36,6 +36,7 @@ const baseEs: BaseSharedPt = {
         created: "Canción creada correctamente.",
         imported: "Canción importada correctamente.",
         moved: "Canción movida correctamente.",
+        movedMany: "{count} canciones movidas correctamente.",
         deleted: "Canción enviada a la papelera.",
         updated: "Canción actualizada correctamente.",
         restored: "Canción restaurada correctamente.",

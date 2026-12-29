@@ -331,16 +331,19 @@ export function useSongMutations() {
   );
 
   const moveSong = useCallback(
-    async ({
-      id,
-      folderId,
-      newPath,
-    }: {
-      id: string;
-      folderId: string | null;
-      updatedAt?: string;
-      newPath?: string;
-    }) => {
+    async (
+      {
+        id,
+        folderId,
+        newPath,
+      }: {
+        id: string;
+        folderId: string | null;
+        updatedAt?: string;
+        newPath?: string;
+      },
+      options: { silent?: boolean } = {},
+    ) => {
       setIsUpdating(true);
       try {
         const db = await getDatabase();
@@ -367,7 +370,7 @@ export function useSongMutations() {
         }
         invalidateSongsCache();
 
-        showToast(t("workspaceData.hooks.songs.moved"), "success");
+        if (!options.silent) showToast(t("workspaceData.hooks.songs.moved"), "success");
         track("song_moved", { to_folder_id: targetFolderId });
         return songDoc.toJSON() as Song;
       } catch (err: unknown) {

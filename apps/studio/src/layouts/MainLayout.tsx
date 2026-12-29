@@ -1318,33 +1318,57 @@ export const MainLayout: React.FC = () => {
     async (targetFolderId: string | null) => {
       const folderList = Array.from(selectedFolderIds);
       const songList = Array.from(selectedSongIds);
+      if (folderList.length === 0 && songList.length === 0) return;
 
       try {
+        let movedFolders = 0;
+        let movedSongs = 0;
         for (const fId of folderList) {
           const f = allFolders.find((x) => x.id === fId);
-          if (f)
-            await moveFolder({
-              id: fId,
-              parentId: targetFolderId,
-              updatedAt: f.updatedAt!,
-            });
+          if (f) {
+            await moveFolder(
+              {
+                id: fId,
+                parentId: targetFolderId,
+                updatedAt: f.updatedAt!,
+              },
+              { silent: true },
+            );
+            movedFolders++;
+          }
         }
         for (const sId of songList) {
           const s = allSongs.find((x) => x.id === sId);
-          if (s)
-            await moveSong({
-              id: sId,
-              folderId: targetFolderId,
-              updatedAt: s.updatedAt,
-            });
+          if (s) {
+            await moveSong(
+              {
+                id: sId,
+                folderId: targetFolderId,
+                updatedAt: s.updatedAt,
+              },
+              { silent: true },
+            );
+            movedSongs++;
+          }
         }
 
-        showToast(
-          t("layout.movedItems", {
-            count: folderList.length + songList.length,
-          }),
-          "success",
-        );
+        if (movedSongs > 0 && movedFolders === 0) {
+          showToast(
+            movedSongs === 1
+              ? t("workspaceData.hooks.songs.moved")
+              : t("workspaceData.hooks.songs.movedMany", { count: movedSongs }),
+            "success",
+          );
+        } else if (movedSongs === 0 && movedFolders === 1) {
+          showToast(t("workspaceData.hooks.folders.moved"), "success");
+        } else if (movedFolders + movedSongs > 0) {
+          showToast(
+            t("layout.movedItems", {
+              count: movedFolders + movedSongs,
+            }),
+            "success",
+          );
+        }
         clearSelection();
       } catch (error) {
         showToast(t("layout.moveError"), "error");

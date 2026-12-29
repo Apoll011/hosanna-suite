@@ -35,6 +35,7 @@ const basePt = {
         created: "Cântico criado com sucesso!",
         imported: "Cântico importado com sucesso!",
         moved: "Cântico movido com sucesso!",
+        movedMany: "{count} cânticos movidos com sucesso!",
         deleted: "Cântico enviado para a lixeira.",
         updated: "Cântico atualizado com sucesso!",
         restored: "Cântico restaurado com sucesso!",
