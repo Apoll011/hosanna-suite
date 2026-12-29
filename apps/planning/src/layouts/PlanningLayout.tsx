@@ -19,8 +19,8 @@ import {
 } from "@hosanna/ui";
 import { useService } from "@hosanna/workspace-data/react";
 import {
-  Building2,
   BarChart3,
+  Building2,
   CalendarClock,
   CalendarDays,
   CalendarRange,
@@ -33,18 +33,18 @@ import {
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { authClient } from "../lib/authClient";
-import { useAuth } from "../contexts/AuthContext";
-import { useTheme } from "../contexts/ThemeContext";
-import { useSync } from "../contexts/SyncContext";
-import { useAgendaEvent } from "../hooks/useAgendaEvent";
-import { usePlanningSettings } from "../hooks/usePersonalSettings";
-import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
-import { useI18n } from "../lib/i18n";
-import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
 import { PlanningCommandPalette } from "../components/PlanningCommandPalette";
 import { PlanningCreateMenu } from "../components/PlanningCreateMenu";
+import { useAuth } from "../contexts/AuthContext";
+import { useSync } from "../contexts/SyncContext";
+import { useTheme } from "../contexts/ThemeContext";
+import { useAgendaEvent } from "../hooks/useAgendaEvent";
+import { useAppNavigate } from "../hooks/useAppNavigate";
+import { usePlanningSettings } from "../hooks/usePersonalSettings";
+import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
+import { authClient } from "../lib/authClient";
+import { useI18n } from "../lib/i18n";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
@@ -467,25 +467,6 @@ export function PlanningLayout() {
                           onSignOut={logout}
                           language={language}
                           theme={{ value: theme, onChange: setTheme }}
-                          languageControl={
-                            <div className="flex items-center gap-1" role="group" aria-label={t("suite.accountMenu.language")}>
-                              {(["pt", "en", "es"] as const).map((code) => (
-                                <button
-                                  key={code}
-                                  type="button"
-                                  aria-pressed={language === code}
-                                  onClick={() => setPersonalLanguage(code)}
-                                  className={`min-h-7 px-2 rounded-[var(--radius-sm)] text-[11px] font-semibold uppercase transition-colors cursor-pointer ${
-                                    language === code
-                                      ? "bg-m3-primary text-m3-on-primary"
-                                      : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-                                  }`}
-                                >
-                                  {code}
-                                </button>
-                              ))}
-                            </div>
-                          }
                           links={accountLinks}
                           sections={(close) => (
                             <>
