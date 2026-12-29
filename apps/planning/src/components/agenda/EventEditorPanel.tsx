@@ -17,6 +17,7 @@ import {
   CalendarDays,
   Clock,
   Clock3,
+  ExternalLink,
   FileText,
   MapPin,
   Minus,
@@ -45,12 +46,14 @@ export type EventEditorMode = "create" | "edit";
 interface EventEditorPanelProps {
   isOpen: boolean;
   mode: EventEditorMode;
+  embedded?: boolean;
   initial?: Partial<EventDraft>;
   defaults: EventDraftDefaults;
   eventTypes: string[];
   onClose: () => void;
   onSubmit: (draft: EventDraft) => Promise<void> | void;
   onDelete?: () => void;
+  onOpenEvent?: () => void;
   isDeleting?: boolean;
 }
 
@@ -83,12 +86,14 @@ function useIsNarrow(): boolean {
 export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   isOpen,
   mode,
+  embedded = false,
   initial,
   defaults,
   eventTypes,
   onClose,
   onSubmit,
   onDelete,
+  onOpenEvent,
   isDeleting = false,
 }) => {
   const { t } = useI18n();
@@ -99,6 +104,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const mounted = usePresence(isOpen, 220);
   const narrow = useIsNarrow();
+  const useDrawer = !embedded && narrow;
 
   const [draft, setDraft] = useState<EventDraft>(() => buildEventDraft(initial, defaults));
   const [baseline] = useState<EventDraft>(() => buildEventDraft(initial, defaults));
@@ -106,7 +112,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
 
-  useFocusTrap(isOpen && narrow && mounted, panelRef, { focusPanel: false });
+  useFocusTrap(isOpen && useDrawer && mounted, panelRef, { focusPanel: false });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -174,17 +180,19 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
   const panel = (
     <div
       ref={panelRef}
-      role={narrow ? undefined : "dialog"}
+      role={useDrawer ? undefined : "dialog"}
       aria-modal={undefined}
-      aria-labelledby={narrow ? undefined : titleId}
-      tabIndex={narrow ? undefined : -1}
+      aria-labelledby={useDrawer ? undefined : titleId}
+      tabIndex={useDrawer ? undefined : -1}
       className={
-        narrow
+        useDrawer
           ? "flex flex-col"
-          : "planning-page-enter flex w-[380px] shrink-0 flex-col border-l border-m3-border bg-m3-card outline-none xl:w-[420px]"
+          : embedded
+            ? "planning-page-enter flex h-full min-h-0 w-full min-w-0 flex-col bg-m3-card outline-none"
+            : "planning-page-enter flex w-[380px] shrink-0 flex-col border-l border-m3-border bg-m3-card outline-none xl:w-[420px]"
       }
     >
-      {!narrow && (
+      {!useDrawer && (
         <header className="flex items-start justify-between gap-3 border-b border-m3-border px-4 py-3 sm:px-5">
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-label">
@@ -195,15 +203,28 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
               {mode === "edit" ? t("agenda.editEvent") : t("agenda.newEvent")}
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={requestClose}
-            aria-label={t("common.close")}
-            title={t("common.close")}
-            className="-m-1 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          <div className="flex shrink-0 items-center gap-0.5">
+            {mode === "edit" && onOpenEvent && (
+              <button
+                type="button"
+                onClick={onOpenEvent}
+                aria-label={t("calendar.openEvent")}
+                title={t("calendar.openEvent")}
+                className="-my-1 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={requestClose}
+              aria-label={t("common.close")}
+              title={t("common.close")}
+              className="-my-1 -mr-1 shrink-0 cursor-pointer rounded-md p-2 text-m3-secondary transition-colors hover:bg-m3-hover hover:text-m3-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
         </header>
       )}
 
@@ -475,7 +496,7 @@ export const EventEditorPanel: React.FC<EventEditorPanelProps> = ({
     </div>
   );
 
-  if (!narrow) return panel;
+  if (!useDrawer) return panel;
 
   return (
     <Drawer

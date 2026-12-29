@@ -5,7 +5,7 @@ import { createContext, useContext, useMemo, useState } from "react";
 import { getEventStart } from "../helpers";
 import { resolveWeekStartsOn } from "../utils/locale";
 
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type {
   AgendaEvent,
   EventCreateRequest,
@@ -46,8 +46,11 @@ export interface CalendarProviderProps {
   isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
+  onOpenEvent?: (event: AgendaEvent) => void;
   onRequestCreateEvent?: (request?: EventCreateRequest) => void;
   onRequestEditEvent?: (event: AgendaEvent) => void;
+  editingEventId?: string | null;
+  renderEventEditor?: (event: AgendaEvent) => ReactNode;
   canCreate?: boolean;
   canUpdate?: boolean;
   canDelete?: boolean;
@@ -89,8 +92,11 @@ interface ICalendarContext {
   isNotifying: boolean;
   printEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
+  onOpenEvent?: (event: AgendaEvent) => void;
   onRequestCreateEvent?: (request?: EventCreateRequest) => void;
   onRequestEditEvent?: (event: AgendaEvent) => void;
+  editingEventId?: string | null;
+  renderEventEditor?: (event: AgendaEvent) => ReactNode;
   canCreate: boolean;
   canUpdate: boolean;
   canDelete: boolean;
@@ -130,8 +136,11 @@ export function CalendarProvider({
   isNotifying = false,
   onPrintEvent,
   onOpenService,
+  onOpenEvent,
   onRequestCreateEvent,
   onRequestEditEvent,
+  editingEventId,
+  renderEventEditor,
   canCreate = true,
   canUpdate = true,
   canDelete = true,
@@ -241,8 +250,11 @@ export function CalendarProvider({
         isNotifying,
         printEvent: onPrintEvent,
         onOpenService,
+        onOpenEvent,
         onRequestCreateEvent,
         onRequestEditEvent,
+        editingEventId,
+        renderEventEditor,
         canCreate,
         canUpdate,
         canDelete,

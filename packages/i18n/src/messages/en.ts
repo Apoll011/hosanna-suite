@@ -116,6 +116,7 @@ const baseEn: BaseSharedPt = {
     nextMonth: "Next month",
     collapseSidebar: "Collapse sidebar",
     printEvent: "Print event",
+    openEvent: "Open event",
     closeDetails: "Close details",
     options: "Options",
     noAssignee: "No assignee",

@@ -117,6 +117,7 @@ const baseEs: BaseSharedPt = {
     nextMonth: "Mes siguiente",
     collapseSidebar: "Contraer barra lateral",
     printEvent: "Imprimir evento",
+    openEvent: "Abrir evento",
     closeDetails: "Cerrar detalles",
     options: "Opciones",
     noAssignee: "Sin responsable",

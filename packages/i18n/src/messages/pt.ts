@@ -116,6 +116,7 @@ const basePt = {
     nextMonth: "Mês seguinte",
     collapseSidebar: "Recolher barra lateral",
     printEvent: "Imprimir evento",
+    openEvent: "Abrir evento",
     closeDetails: "Fechar detalhes",
     options: "Opções",
     noAssignee: "Sem responsável",

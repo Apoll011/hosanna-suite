@@ -965,6 +965,11 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
         eventTypes={eventTypes}
         onSubmit={handleEditorSubmit}
         onClose={closeEditor}
+        onOpenEvent={
+          editor.mode === "edit" && editor.eventId
+            ? () => navigate(`${slugPrefix}/events/${editor.eventId}?tab=details`)
+            : undefined
+        }
         onDelete={
           editor.mode === "edit" && canDeleteEvent
             ? () => {

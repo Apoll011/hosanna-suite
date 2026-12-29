@@ -22,6 +22,7 @@ import type {
   ResponsibilityCategory,
   Service,
 } from "../interfaces";
+import type { ReactNode } from "react";
 import type { TCalendarView, TVisibleHours, TWorkingHours } from "../types";
 
 export interface CalendarProps {
@@ -52,8 +53,11 @@ export interface CalendarProps {
   isNotifying?: boolean;
   onPrintEvent?: (event: AgendaEvent) => void;
   onOpenService?: (serviceId: string) => void;
+  onOpenEvent?: (event: AgendaEvent) => void;
   onRequestCreateEvent?: (request?: EventCreateRequest) => void;
   onRequestEditEvent?: (event: AgendaEvent) => void;
+  editingEventId?: string | null;
+  renderEventEditor?: (event: AgendaEvent) => ReactNode;
   canCreate?: boolean;
   canUpdate?: boolean;
   canDelete?: boolean;
@@ -92,8 +96,11 @@ export function Calendar({
   isNotifying = false,
   onPrintEvent,
   onOpenService,
+  onOpenEvent,
   onRequestCreateEvent,
   onRequestEditEvent,
+  editingEventId,
+  renderEventEditor,
   canCreate = true,
   canUpdate = true,
   canDelete = true,
@@ -133,8 +140,11 @@ export function Calendar({
       isNotifying={isNotifying}
       onPrintEvent={onPrintEvent}
       onOpenService={onOpenService}
+      onOpenEvent={onOpenEvent}
       onRequestCreateEvent={onRequestCreateEvent}
       onRequestEditEvent={onRequestEditEvent}
+      editingEventId={editingEventId}
+      renderEventEditor={renderEventEditor}
       canCreate={canCreate}
       canUpdate={canUpdate}
       canDelete={canDelete}
