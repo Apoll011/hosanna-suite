@@ -1347,6 +1347,7 @@ export const es: typeof pt = {
       tabs: {
         ariaLabel: "Secciones del calendario",
         schedule: "Agenda",
+        requests: "Solicitudes de asignación",
         availability: "Disponibilidad",
         subscription: "Suscribirse",
       },

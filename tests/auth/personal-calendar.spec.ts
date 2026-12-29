@@ -172,6 +172,30 @@ test.describe("Personal calendar", () => {
       }),
     );
 
+    await page.route(/\/api\/assignment-requests(\?|$)/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify([
+          {
+            eventId: "event-1",
+            eventTitle: "Sunday Service",
+            eventDate: today,
+            eventTime: "10:00",
+            serviceId: null,
+            serviceName: null,
+            responsibilityId: "resp-1",
+            responsibilityName: "Worship leader",
+            responseStatus: "pending",
+            responseAt: null,
+            createdAt: new Date().toISOString(),
+            assignedByUserId: "user-2",
+            assignedByName: "Planner",
+          },
+        ]),
+      }),
+    );
+
     let subscription: {
       id: string;
       url: string;
@@ -199,6 +223,13 @@ test.describe("Personal calendar", () => {
 
     await expect(page.getByRole("heading", { name: "My calendar" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Calendar" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Assignment requests" })).toHaveCount(0);
+    await expect(page.getByRole("tab")).toHaveText([
+      "Schedule",
+      "Assignment requests",
+      "Availability",
+      "Subscribe",
+    ]);
     await expect(page.getByRole("button", { name: "Refresh" })).toBeVisible();
 
     const eventBadge = page
@@ -218,6 +249,13 @@ test.describe("Personal calendar", () => {
 
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
+
+    await page.getByRole("tab", { name: "Assignment requests" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Assignment requests", exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Awaiting your response" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Worship leader" })).toBeVisible();
 
     await page.getByRole("tab", { name: "Availability" }).click();
     await expect(page.getByRole("heading", { name: "Availability", exact: true })).toBeVisible();

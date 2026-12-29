@@ -1324,6 +1324,7 @@ export const en: typeof pt = {
       tabs: {
         ariaLabel: "Calendar sections",
         schedule: "Schedule",
+        requests: "Assignment requests",
         availability: "Availability",
         subscription: "Subscribe",
       },

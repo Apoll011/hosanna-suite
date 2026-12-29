@@ -719,8 +719,9 @@ the operation idempotent across repeated pushes and retries.
 
 Assignment requests are only rendered in the auth app:
 
-- **Auth** `/account/assignment-requests` (personal account nav) uses
-  `apiFetch` with the active organization.
+- **Auth** shows assignment requests in the calendar's Assignment requests tab
+  (second tab) using `apiFetch` with the active organization. The
+  `/account/assignment-requests` route remains for notification links.
 - **Planning** has no assignment requests page; assignment requests live only in Auth.
 
 ### Notifications

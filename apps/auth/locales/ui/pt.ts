@@ -1339,6 +1339,7 @@ export const pt = {
       tabs: {
         ariaLabel: "Secções do calendário",
         schedule: "Agenda",
+        requests: "Pedidos de atribuição",
         availability: "Disponibilidade",
         subscription: "Subscrever",
       },
