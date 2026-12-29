@@ -12,7 +12,7 @@ Architecture, product, and design documentation for the suite.
 | [hosanna-visual-language.md](./hosanna-visual-language.md)                               | Shared visual language for Studio, Planning, Auth, and UI     |
 | [openapi.md](./openapi.md)                                                               | OpenAPI contract ownership and regeneration                   |
 | [FUTURE_DIRECTION.md](./FUTURE_DIRECTION.md)                                             | Shipped suite surface and longer-term product direction       |
-| [legal/](./legal/)                                                                       | Data processing agreement and subprocessors                   |
+| [legal/](./legal/)                                                                       | Subprocessors working draft                                   |
 | [scketch/](./scketch/)                                                                   | Excalidraw architecture and product sketches                  |
 
 MCP and AI:

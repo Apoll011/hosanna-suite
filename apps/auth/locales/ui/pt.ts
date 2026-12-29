@@ -1154,8 +1154,7 @@ export const pt = {
       acceptBtn: "Aceitar acordo",
       acceptSuccess: "Acordo de Tratamento de Dados aceite com sucesso.",
       acceptError: "Não foi possível aceitar o acordo: {error}",
-      subprocessorsNote:
-        "Consulte a lista pública de subcontratantes secundários em hosanna.live/subprocessors.",
+      dpaPageNote: "Consulte o Acordo de Tratamento de Dados completo em hosanna.live/dpa.",
     },
     danger: {
       title: "Zona de perigo",

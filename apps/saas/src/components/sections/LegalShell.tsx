@@ -7,7 +7,7 @@ import { links } from "@/config/links";
 import { useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-export type LegalTab = "privacy" | "terms" | "subprocessors";
+export type LegalTab = "privacy" | "terms" | "dpa";
 
 export const CONTACT_EMAIL = links.contactEmail;
 
@@ -47,7 +47,7 @@ function LegalTabs({ active }: { active: LegalTab }) {
   const tabs: { kind: LegalTab; to: string; label: string }[] = [
     { kind: "privacy", to: "/privacy", label: t.footer.privacy },
     { kind: "terms", to: "/terms", label: t.footer.terms },
-    { kind: "subprocessors", to: "/subprocessors", label: t.footer.subprocessors },
+    { kind: "dpa", to: "/dpa", label: t.footer.dpa },
   ];
 
   return (

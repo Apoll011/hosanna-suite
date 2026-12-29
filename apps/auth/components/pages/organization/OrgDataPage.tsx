@@ -387,12 +387,12 @@ export function OrgDataPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-m3-border/60">
             <a
-              href="https://hosanna.live/subprocessors"
+              href="https://hosanna.live/dpa"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs text-m3-secondary hover:text-m3-primary transition-colors"
             >
-              <span>{t("org.dpa.subprocessorsNote")}</span>
+              <span>{t("org.dpa.dpaPageNote")}</span>
               <ExternalLink className="w-3 h-3" />
             </a>
             <div className="flex items-center gap-2">
@@ -691,6 +691,16 @@ export function OrgDataPage() {
                 </p>
               ) : null}
             </div>
+
+            <a
+              href="https://hosanna.live/dpa"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-m3-primary hover:underline"
+            >
+              {t("org.dpa.dpaPageNote")}
+              <ExternalLink className="w-3 h-3" />
+            </a>
 
             <div className="space-y-3">
               <div>

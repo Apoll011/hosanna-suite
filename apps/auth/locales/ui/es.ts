@@ -1160,8 +1160,7 @@ export const es: typeof pt = {
       acceptBtn: "Aceptar acuerdo",
       acceptSuccess: "Acuerdo de Tratamiento de Datos aceptado con éxito.",
       acceptError: "No se pudo aceptar el acuerdo: {error}",
-      subprocessorsNote:
-        "Consulte la lista pública de subencargados en hosanna.live/subprocessors.",
+      dpaPageNote: "Consulte el Acuerdo de Tratamiento de Datos completo en hosanna.live/dpa.",
     },
     danger: {
       title: "Zona de peligro",

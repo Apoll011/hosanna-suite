@@ -2,6 +2,9 @@
 import { useMemo, type ReactNode } from "react";
 import { ArrowUp } from "lucide-react";
 
+import dpaEn from "@/content/dpa.en.md?raw";
+import dpaEs from "@/content/dpa.es.md?raw";
+import dpaPt from "@/content/dpa.pt.md?raw";
 import privacyEn from "@/content/pp.en.md?raw";
 import privacyEs from "@/content/pp.es.md?raw";
 import privacyPt from "@/content/pp.pt.md?raw";
@@ -17,11 +20,12 @@ import {
 import { useLang, useT, type Locale } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-type LegalPageKind = "privacy" | "terms";
+type LegalPageKind = "privacy" | "terms" | "dpa";
 
 const documents: Record<LegalPageKind, Record<Locale, string>> = {
   privacy: { en: privacyEn, pt: privacyPt, es: privacyEs },
   terms: { en: termsEn, pt: termsPt, es: termsEs },
+  dpa: { en: dpaEn, pt: dpaPt, es: dpaEs },
 };
 
 const pageCopy: Record<Locale, Record<LegalPageKind, { title: string; subtitle: string }>> = {
@@ -34,6 +38,10 @@ const pageCopy: Record<Locale, Record<LegalPageKind, { title: string; subtitle: 
       title: "Terms of Service",
       subtitle: "Terms and conditions for using Hosanna applications and services.",
     },
+    dpa: {
+      title: "Data Processing Agreement",
+      subtitle: "How Hosanna processes personal data on behalf of churches under GDPR Article 28.",
+    },
   },
   pt: {
     privacy: {
@@ -44,6 +52,11 @@ const pageCopy: Record<Locale, Record<LegalPageKind, { title: string; subtitle: 
     terms: {
       title: "Termos de Serviço",
       subtitle: "Os termos e condições de utilização da plataforma e aplicações Hosanna.",
+    },
+    dpa: {
+      title: "Acordo de Tratamento de Dados",
+      subtitle:
+        "Como a Hosanna trata dados pessoais por conta das igrejas ao abrigo do Artigo 28.º do RGPD.",
     },
   },
   es: {
@@ -56,15 +69,23 @@ const pageCopy: Record<Locale, Record<LegalPageKind, { title: string; subtitle: 
       title: "Términos de Servicio",
       subtitle: "Los términos y condiciones de uso de la plataforma y aplicaciones Hosanna.",
     },
+    dpa: {
+      title: "Acuerdo de Tratamiento de Datos",
+      subtitle:
+        "Cómo Hosanna trata datos personales por cuenta de las iglesias conforme al Artículo 28 del RGPD.",
+    },
   },
 };
 
-type LegalListItem = { text: string; children: LegalListItem[] };
+type LegalList = { ordered: boolean; items: LegalListItem[] };
+
+type LegalListItem = { text: string; children: LegalList | null };
 
 type LegalBlock =
   | { kind: "heading"; text: string }
   | { kind: "paragraph"; text: string }
-  | { kind: "list"; ordered: boolean; items: LegalListItem[] };
+  | ({ kind: "list" } & LegalList)
+  | { kind: "table"; headers: string[]; rows: string[][] };
 
 type LegalSection = {
   id: string;
@@ -73,7 +94,12 @@ type LegalSection = {
   blocks: LegalBlock[];
 };
 
-type ParsedDocument = { updated: string; sections: LegalSection[] };
+type ParsedDocument = {
+  updated: string;
+  version: string;
+  intro: LegalBlock[];
+  sections: LegalSection[];
+};
 
 function stripNumber(title: string): string {
   return title.replace(/^\d+(?:\.\d+)*\.\s+/, "");
@@ -90,34 +116,74 @@ function joinParagraph(lines: string[]): string {
 
 function parseDocument(source: string): ParsedDocument {
   const sections: LegalSection[] = [];
+  const intro: LegalBlock[] = [];
   let current: LegalSection | null = null;
   let updated = "";
+  let version = "";
+  let metaAllowed = true;
   let paragraph: string[] = [];
-  let roots: LegalListItem[] = [];
-  let stack: LegalListItem[][] = [];
-  let ordered = false;
+  let list: LegalList | null = null;
+  let lastItems: Array<LegalListItem | undefined> = [];
+  let tableLines: string[] = [];
+
+  const pushBlock = (block: LegalBlock) => {
+    if (current) current.blocks.push(block);
+    else intro.push(block);
+  };
 
   const flushParagraph = () => {
     if (!paragraph.length) return;
     const text = joinParagraph(paragraph);
-    if (text && current) current.blocks.push({ kind: "paragraph", text });
+    if (text) pushBlock({ kind: "paragraph", text });
     paragraph = [];
   };
 
   const flushList = () => {
-    if (!roots.length) return;
-    if (current) current.blocks.push({ kind: "list", ordered, items: roots });
-    roots = [];
-    stack = [];
+    if (!list) return;
+    if (list.items.length > 0) {
+      pushBlock({ kind: "list", ordered: list.ordered, items: list.items });
+    }
+    list = null;
+    lastItems = [];
+  };
+
+  const flushTable = () => {
+    if (!tableLines.length) return;
+    const rows = tableLines
+      .map((line) => line.trim())
+      .filter((line) => !/^\|?[\s:|-]+\|?$/.test(line))
+      .map((line) =>
+        line
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((cell) => cell.trim()),
+      )
+      .filter((row) => row.length > 0);
+    if (rows.length > 0) {
+      const [headers = [], ...body] = rows;
+      pushBlock({ kind: "table", headers, rows: body });
+    }
+    tableLines = [];
   };
 
   const flushAll = () => {
     flushParagraph();
     flushList();
+    flushTable();
   };
 
   for (const rawLine of source.split(/\r?\n/)) {
     const line = rawLine.trimEnd();
+
+    if (line.trim().startsWith("|")) {
+      flushParagraph();
+      flushList();
+      tableLines.push(line);
+      metaAllowed = false;
+      continue;
+    }
+    if (tableLines.length) flushTable();
 
     if (!line.trim()) {
       flushAll();
@@ -130,6 +196,7 @@ function parseDocument(source: string): ParsedDocument {
       const level = heading[1]?.length ?? 1;
       const text = (heading[2] ?? "").trim();
       if (level === 1) continue;
+      metaAllowed = false;
       if (level === 2) {
         current = {
           id: `legal-${sections.length + 1}`,
@@ -138,8 +205,8 @@ function parseDocument(source: string): ParsedDocument {
           blocks: [],
         };
         sections.push(current);
-      } else if (current) {
-        current.blocks.push({ kind: "heading", text });
+      } else {
+        pushBlock({ kind: "heading", text });
       }
       continue;
     }
@@ -149,58 +216,74 @@ function parseDocument(source: string): ParsedDocument {
       continue;
     }
 
-    const meta = line.match(/^\*\*[^*]+:\*\*\s*(.+)$/);
-    if (meta && !current) {
-      updated = (meta[1] ?? "").trim();
+    const meta = line.match(/^\*\*([^*]+):\*\*\s*(.+)$/);
+    if (meta && metaAllowed && !current) {
+      const label = (meta[1] ?? "").toLowerCase();
+      const value = (meta[2] ?? "").trim();
+      if (/updated|atualiz|actualiz/.test(label)) updated = value;
+      else if (/version|vers[ãá]o|versi[óo]n/.test(label)) version = value;
+      else if (!updated) updated = value;
+      else if (!version) version = value;
       continue;
     }
 
     const boldHeading = line.match(/^\*\*(.+?)\*\*\s*$/);
-    if (boldHeading && current && !(boldHeading[1] ?? "").trim().endsWith(":")) {
+    if (boldHeading && !(boldHeading[1] ?? "").trim().endsWith(":")) {
       flushAll();
-      current.blocks.push({ kind: "heading", text: (boldHeading[1] ?? "").trim() });
+      metaAllowed = false;
+      pushBlock({ kind: "heading", text: (boldHeading[1] ?? "").trim() });
       continue;
     }
 
     const item = line.match(/^(\s*)([-*]|\d+\.)\s+(.+)$/);
     if (item) {
       flushParagraph();
+      metaAllowed = false;
       const indent = item[1]?.length ?? 0;
       const marker = item[2] ?? "-";
       const text = item[3] ?? "";
       const isOrdered = /^\d/.test(marker);
-
-      if (!roots.length || isOrdered !== ordered) {
-        flushList();
-        ordered = isOrdered;
-        roots = [];
-        stack = [roots];
-      }
-
       const depth = Math.min(Math.floor(indent / 2), 3);
-      while (stack.length > depth + 1) stack.pop();
-      while (stack.length < depth + 1) {
-        const parentList = stack[stack.length - 1];
-        const parent = parentList?.[parentList.length - 1];
-        if (parent) {
-          parent.children = [];
-          stack.push(parent.children);
-        } else {
-          const empty: LegalListItem[] = [];
-          stack.push(empty);
+
+      if (!list) list = { ordered: isOrdered, items: [] };
+
+      if (depth === 0) {
+        if (list.ordered !== isOrdered) {
+          flushList();
+          list = { ordered: isOrdered, items: [] };
         }
+        const listItem: LegalListItem = { text, children: null };
+        list.items.push(listItem);
+        lastItems = [listItem];
+        continue;
       }
 
-      stack[stack.length - 1]?.push({ text, children: [] });
+      let parentDepth = depth - 1;
+      while (parentDepth >= 0 && !lastItems[parentDepth]) parentDepth -= 1;
+      const parent = parentDepth >= 0 ? lastItems[parentDepth] : undefined;
+
+      if (!parent) {
+        const listItem: LegalListItem = { text, children: null };
+        list.items.push(listItem);
+        lastItems = [listItem];
+        continue;
+      }
+
+      if (!parent.children) parent.children = { ordered: isOrdered, items: [] };
+      const listItem: LegalListItem = { text, children: null };
+      parent.children.items.push(listItem);
+      lastItems = lastItems.slice(0, parentDepth + 1);
+      lastItems[parentDepth + 1] = listItem;
       continue;
     }
 
     flushList();
+    metaAllowed = false;
     paragraph.push(rawLine);
   }
 
   flushAll();
-  return { updated, sections };
+  return { updated, version, intro, sections };
 }
 
 function renderInline(text: string): ReactNode[] {
@@ -264,20 +347,28 @@ function splitLabel(text: string): { label: string; rest: string } | null {
   return { label: (match[1] ?? "").trim(), rest: match[2] ?? "" };
 }
 
-function NestedList({ items }: { items: LegalListItem[] }) {
+function NestedList({ list }: { list: LegalList }) {
+  const List = list.ordered ? "ol" : "ul";
   return (
-    <ul className="mt-2 space-y-2 border-l border-border pl-4">
-      {items.map((item, index) => (
-        <li key={index} className="relative pl-3 text-sm leading-7 text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-[0.8rem] h-1 w-1 rounded-full bg-primary/45"
-          />
+    <List
+      className={cn(
+        "mt-2 space-y-2 border-l border-border pl-4 text-sm leading-7 text-muted-foreground",
+        list.ordered ? "list-decimal pl-7 marker:font-semibold marker:text-primary" : "pl-4",
+      )}
+    >
+      {list.items.map((item, index) => (
+        <li key={index} className={cn("relative", !list.ordered && "pl-3")}>
+          {!list.ordered && (
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-[0.8rem] h-1 w-1 rounded-full bg-primary/45"
+            />
+          )}
           {renderInline(item.text)}
-          {item.children.length > 0 && <NestedList items={item.children} />}
+          {item.children && <NestedList list={item.children} />}
         </li>
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -298,7 +389,7 @@ function LegalList({ block }: { block: Extract<LegalBlock, { kind: "list" }> }) 
               <span className="text-sm font-semibold leading-7 text-foreground">{parts.label}</span>
               <div className="min-w-0 text-sm leading-7 text-muted-foreground">
                 {renderInline(parts.rest)}
-                {item.children.length > 0 && <NestedList items={item.children} />}
+                {item.children && <NestedList list={item.children} />}
               </div>
             </li>
           );
@@ -325,10 +416,49 @@ function LegalList({ block }: { block: Extract<LegalBlock, { kind: "list" }> }) 
             />
           )}
           {renderInline(item.text)}
-          {item.children.length > 0 && <NestedList items={item.children} />}
+          {item.children && <NestedList list={item.children} />}
         </li>
       ))}
     </List>
+  );
+}
+
+function LegalTable({ block }: { block: Extract<LegalBlock, { kind: "table" }> }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
+      <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-border bg-muted/60">
+            {block.headers.map((header, index) => (
+              <th
+                key={index}
+                scope="col"
+                className="px-4 py-3 text-xs font-semibold tracking-wider text-primary-dark uppercase"
+              >
+                {renderInline(header)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/70">
+          {block.rows.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              {row.map((cell, cellIndex) => (
+                <td
+                  key={cellIndex}
+                  className={cn(
+                    "px-4 py-3 align-top leading-6",
+                    cellIndex === 0 ? "font-medium text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {renderInline(cell)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -348,6 +478,8 @@ function LegalBlockView({ block }: { block: LegalBlock }) {
       </p>
     );
   }
+
+  if (block.kind === "table") return <LegalTable block={block} />;
 
   return <LegalList block={block} />;
 }
@@ -371,6 +503,7 @@ export function LegalDocumentPage({ kind }: { kind: LegalPageKind }) {
 
   const meta = [
     parsed.updated ? `${t.legal.updated} · ${parsed.updated}` : "",
+    parsed.version ? `${t.legal.version} ${parsed.version}` : "",
     t.legal.readingTime.replace("{count}", String(readingTime)),
   ].filter(Boolean);
 
@@ -406,11 +539,21 @@ export function LegalDocumentPage({ kind }: { kind: LegalPageKind }) {
       <div className="mx-auto grid max-w-7xl gap-12 px-5 pb-24 pt-10 sm:px-8 md:pt-14 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-16">
         <article className="min-w-0">
           <div className="max-w-[74ch]">
+            {parsed.intro.length > 0 && (
+              <div className="space-y-5">
+                {parsed.intro.map((block, blockIndex) => (
+                  <LegalBlockView key={blockIndex} block={block} />
+                ))}
+              </div>
+            )}
             {parsed.sections.map((section, index) => (
               <section
                 key={section.id}
                 id={section.id}
-                className={cn("scroll-mt-32", index > 0 && "mt-10 border-t border-border pt-10")}
+                className={cn(
+                  "scroll-mt-32",
+                  (index > 0 || parsed.intro.length > 0) && "mt-10 border-t border-border pt-10",
+                )}
               >
                 <div className="flex items-baseline gap-3 sm:gap-4">
                   <span className="font-mono text-[11px] font-medium tracking-wider text-primary/80">

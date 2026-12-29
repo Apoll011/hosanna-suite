@@ -109,8 +109,8 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/subprocessors" className={fl}>
-                {t.footer.subprocessors}
+              <Link to="/dpa" className={fl}>
+                {t.footer.dpa}
               </Link>
             </li>
             <li>

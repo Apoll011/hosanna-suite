@@ -46,13 +46,22 @@ test.describe("SaaS content pages", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Terms of Service" })).toBeVisible();
   });
 
-  test("subprocessors page renders", async ({ page }) => {
-    await gotoApp(page, "/subprocessors");
-    await expect(page).toHaveTitle(/Subprocessors \| Hosanna/i);
-    await expect(page.getByRole("heading", { level: 1, name: "Subprocessors" })).toBeVisible();
+  test("data processing agreement page renders", async ({ page }) => {
+    await gotoApp(page, "/dpa");
+    await expect(page).toHaveTitle(/Data Processing Agreement \| Hosanna/i);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Data Processing Agreement" }),
+    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Authorized Sub-processors" })).toBeVisible();
   });
 
-  test("footer legal links reach privacy and terms", async ({ page }) => {
+  test("footer legal links reach privacy, terms, and dpa", async ({ page }) => {
+    await gotoApp(page, "/");
+    const dpa = page.getByRole("link", { name: "Data Processing Agreement", exact: true }).first();
+    await expect(dpa).toBeVisible();
+    await dpa.click();
+    await expect(page).toHaveURL(/\/dpa$/);
+
     await gotoApp(page, "/");
     const privacy = page.getByRole("link", { name: "Privacy Policy", exact: true }).first();
     await expect(privacy).toBeVisible();

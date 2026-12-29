@@ -1156,7 +1156,7 @@ export const en: typeof pt = {
       acceptBtn: "Accept agreement",
       acceptSuccess: "Data Processing Agreement accepted successfully.",
       acceptError: "Failed to accept agreement: {error}",
-      subprocessorsNote: "Review the public sub-processors list at hosanna.live/subprocessors.",
+      dpaPageNote: "Read the full Data Processing Agreement at hosanna.live/dpa.",
     },
     danger: {
       title: "Danger zone",

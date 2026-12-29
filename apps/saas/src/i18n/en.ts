@@ -49,8 +49,8 @@ export type Dict = {
     | "termsDesc"
     | "privacyTitle"
     | "privacyDesc"
-    | "subprocessorsTitle"
-    | "subprocessorsDesc",
+    | "dpaTitle"
+    | "dpaDesc",
     string
   >;
   nav: Record<
@@ -276,6 +276,7 @@ export type Dict = {
     | "eyebrow"
     | "onThisPage"
     | "updated"
+    | "version"
     | "readingTime"
     | "related"
     | "contactTitle"
@@ -311,7 +312,7 @@ export type Dict = {
     docs: string;
     terms: string;
     privacy: string;
-    subprocessors: string;
+    dpa: string;
     contact: string;
     blog: string;
   };
@@ -375,8 +376,8 @@ export const en: Dict = {
     termsDesc: "Terms of Service for the Hosanna platform and applications.",
     privacyTitle: "Privacy Policy | Hosanna",
     privacyDesc: "Hosanna privacy policy: how we protect your data and Google account data.",
-    subprocessorsTitle: "Subprocessors | Hosanna",
-    subprocessorsDesc: "Service providers and processing regions used by Hosanna.",
+    dpaTitle: "Data Processing Agreement | Hosanna",
+    dpaDesc: "How Hosanna processes personal data on behalf of churches under GDPR Article 28.",
   },
   nav: {
     products: "Products",
@@ -705,6 +706,7 @@ export const en: Dict = {
     eyebrow: "Legal",
     onThisPage: "On this page",
     updated: "Last updated",
+    version: "Version",
     readingTime: "{count} min read",
     related: "Legal documents",
     contactTitle: "Questions about this document?",
@@ -739,7 +741,7 @@ export const en: Dict = {
     docs: "Documentation",
     terms: "Terms of Service",
     privacy: "Privacy Policy",
-    subprocessors: "Subprocessors",
+    dpa: "Data Processing Agreement",
     contact: "Contact",
     blog: "Blog",
   },

@@ -30,8 +30,9 @@ export const es: Dict = {
     privacyTitle: "Política de Privacidad | Hosanna",
     privacyDesc:
       "Política de Privacidad de Hosanna: cómo protegemos tus datos y los datos de tu cuenta de Google.",
-    subprocessorsTitle: "Subencargados | Hosanna",
-    subprocessorsDesc: "Proveedores de servicios y regiones de tratamiento usados por Hosanna.",
+    dpaTitle: "Acuerdo de Tratamiento de Datos | Hosanna",
+    dpaDesc:
+      "Cómo Hosanna trata datos personales por cuenta de las iglesias conforme al Artículo 28 del RGPD.",
   },
   nav: {
     products: "Productos",
@@ -420,6 +421,7 @@ export const es: Dict = {
     eyebrow: "Información legal",
     onThisPage: "En esta página",
     updated: "Última actualización",
+    version: "Versión",
     readingTime: "{count} min de lectura",
     related: "Documentos legales",
     contactTitle: "¿Dudas sobre este documento?",
@@ -454,7 +456,7 @@ export const es: Dict = {
     docs: "Documentación",
     terms: "Términos de Servicio",
     privacy: "Política de Privacidad",
-    subprocessors: "Subencargados",
+    dpa: "Acuerdo de Tratamiento de Datos",
     contact: "Contacto",
     blog: "Blog",
   },

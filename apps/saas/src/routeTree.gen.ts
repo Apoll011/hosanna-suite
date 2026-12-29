@@ -13,9 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ChordproRouteImport } from './routes/chordpro'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DpaRouteImport } from './routes/dpa'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as SubprocessorsRouteImport } from './routes/subprocessors'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as DocsIndexRouteImport } from './routes/docs/index'
 import { Route as DocsSlugRouteImport } from './routes/docs/$slug'
@@ -43,6 +43,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DpaRoute = DpaRouteImport.update({
+  id: '/dpa',
+  path: '/dpa',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PricingRoute = PricingRouteImport.update({
   id: '/pricing',
   path: '/pricing',
@@ -51,11 +56,6 @@ const PricingRoute = PricingRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SubprocessorsRoute = SubprocessorsRouteImport.update({
-  id: '/subprocessors',
-  path: '/subprocessors',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -94,9 +94,9 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/chordpro': typeof ChordproRoute
   '/contact': typeof ContactRoute
+  '/dpa': typeof DpaRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
-  '/subprocessors': typeof SubprocessorsRoute
   '/terms': typeof TermsRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -109,9 +109,9 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/chordpro': typeof ChordproRoute
   '/contact': typeof ContactRoute
+  '/dpa': typeof DpaRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
-  '/subprocessors': typeof SubprocessorsRoute
   '/terms': typeof TermsRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -125,9 +125,9 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/chordpro': typeof ChordproRoute
   '/contact': typeof ContactRoute
+  '/dpa': typeof DpaRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
-  '/subprocessors': typeof SubprocessorsRoute
   '/terms': typeof TermsRoute
   '/docs/$slug': typeof DocsSlugRoute
   '/products/$productId': typeof ProductsProductIdRoute
@@ -142,9 +142,9 @@ export interface FileRouteTypes {
     | '/about'
     | '/chordpro'
     | '/contact'
+    | '/dpa'
     | '/pricing'
     | '/privacy'
-    | '/subprocessors'
     | '/terms'
     | '/docs/$slug'
     | '/products/$productId'
@@ -157,9 +157,9 @@ export interface FileRouteTypes {
     | '/about'
     | '/chordpro'
     | '/contact'
+    | '/dpa'
     | '/pricing'
     | '/privacy'
-    | '/subprocessors'
     | '/terms'
     | '/docs/$slug'
     | '/products/$productId'
@@ -172,9 +172,9 @@ export interface FileRouteTypes {
     | '/about'
     | '/chordpro'
     | '/contact'
+    | '/dpa'
     | '/pricing'
     | '/privacy'
-    | '/subprocessors'
     | '/terms'
     | '/docs/$slug'
     | '/products/$productId'
@@ -188,9 +188,9 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   ChordproRoute: typeof ChordproRoute
   ContactRoute: typeof ContactRoute
+  DpaRoute: typeof DpaRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
-  SubprocessorsRoute: typeof SubprocessorsRoute
   TermsRoute: typeof TermsRoute
   DocsSlugRoute: typeof DocsSlugRoute
   ProductsProductIdRoute: typeof ProductsProductIdRoute
@@ -229,6 +229,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dpa': {
+      id: '/dpa'
+      path: '/dpa'
+      fullPath: '/dpa'
+      preLoaderRoute: typeof DpaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pricing': {
       id: '/pricing'
       path: '/pricing'
@@ -241,13 +248,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/subprocessors': {
-      id: '/subprocessors'
-      path: '/subprocessors'
-      fullPath: '/subprocessors'
-      preLoaderRoute: typeof SubprocessorsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -300,9 +300,9 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   ChordproRoute: ChordproRoute,
   ContactRoute: ContactRoute,
+  DpaRoute: DpaRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
-  SubprocessorsRoute: SubprocessorsRoute,
   TermsRoute: TermsRoute,
   DocsSlugRoute: DocsSlugRoute,
   ProductsProductIdRoute: ProductsProductIdRoute,

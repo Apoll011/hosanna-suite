@@ -91,17 +91,7 @@ O Hosanna utiliza tecnologias necessárias para autenticação e funcionamento o
 - **Análise opcional:** A análise PostHog nas aplicações Hosanna Cloud e no site só é ativada após consentimento. Os visitantes podem alterar a escolha em Definições de cookies no site.
 - **Sem rastreadores publicitários:** O Hosanna não vende dados pessoais nem utiliza cookies publicitários.
 
-## 9. Acordo de Tratamento de Dados (DPA)
-
-Quando o Hosanna atua como Subcontratante para organizações de igrejas ao abrigo do RGPD:
-
-- Tratamos os dados pessoais unicamente de acordo com as instruções documentadas da organização;
-- Garantimos que o pessoal autorizado a tratar dados está sujeito a rigorosos deveres de confidencialidade;
-- Implementamos medidas de segurança técnicas e organizativas adequadas;
-- Auxiliamos a organização na resposta aos direitos dos titulares dos dados;
-- Eliminamos ou devolvemos os dados da organização após o término da subscrição, salvo obrigação legal de conservação.
-
-## 10. Direitos dos Titulares dos Dados
+## 9. Direitos dos Titulares dos Dados
 
 Ao abrigo do RGPD e da legislação de proteção de dados aplicável, tem o direito de:
 
@@ -114,7 +104,7 @@ Ao abrigo do RGPD e da legislação de proteção de dados aplicável, tem o dir
 Para exercer qualquer um destes direitos, contacte-nos através de **[hosanna.songbook@gmail.com](mailto:hosanna.songbook@gmail.com)**.
 Também pode apresentar uma reclamação à autoridade de controlo portuguesa, a [Comissão Nacional de Proteção de Dados (CNPD)](https://www.cnpd.pt/).
 
-## 11. Informações Legais e Contacto
+## 10. Informações Legais e Contacto
 
 **Responsável pelo Tratamento:**  
 Tiago Rodrigo dos Reis Inês  

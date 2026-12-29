@@ -27,8 +27,7 @@ The app is a public marketing site built with TanStack Start, TanStack Router, R
 | `/contact`             | Contact form                                                                 |
 | `/docs`                | Documentation hub                                                            |
 | `/docs/$slug`          | Documentation topics, including ChordPro                                     |
-| `/privacy`, `/terms`   | Localized legal markdown                                                     |
-| `/subprocessors`       | Hosanna Cloud providers and processing regions                               |
+| `/privacy`, `/terms`, `/dpa` | Localized legal markdown                                               |
 
 `/chordpro` redirects to `/docs/chordpro` for old links.
 
