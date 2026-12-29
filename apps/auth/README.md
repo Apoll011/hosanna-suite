@@ -47,7 +47,7 @@ API:
 - `/api/backup`, `/api/backup/restore`
 - `/api/cron/agenda-reminders`
 
-See [docs/architecture/notifications.md](../../docs/architecture/notifications.md) and [suite hub + personal preferences](../../docs/architecture/suite-hub-and-preferences.md).
+See [docs/architecture/notifications.md](../../docs/architecture/platform/notifications.md) and [suite hub + personal preferences](../../docs/architecture/platform/suite-hub-and-preferences.md).
 
 ## Deploy
 

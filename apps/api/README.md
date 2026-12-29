@@ -11,11 +11,11 @@ This project is API-only. No frontend assets are served. Studio, Planning, and t
 End-to-end system docs:
 
 - **[Architecture docs](../../docs/architecture/README.md)**: index
-- [System diagrams](../../docs/architecture/diagram.md)
-- [Clients](../../docs/architecture/clients.md) · [Backend internals](../../docs/architecture/backend-internals.md)
-- [Data and sync](../../docs/architecture/data-and-sync.md) · [Auth and billing](../../docs/architecture/auth-and-billing.md)
-- [Availability](../../docs/architecture/availability.md) · [Service responsibilities](../../docs/architecture/service-responsibilities.md)
-- [External integrations](../../docs/architecture/external-integrations.md) · [Object storage](../../docs/architecture/storage.md)
+- [System diagrams](../../docs/architecture/core/diagram.md)
+- [Clients](../../docs/architecture/core/clients.md) · [Backend internals](../../docs/architecture/core/backend-internals.md)
+- [Data and sync](../../docs/architecture/core/data-and-sync.md) · [Auth and billing](../../docs/architecture/platform/auth-and-billing.md)
+- [Availability](../../docs/architecture/workspace/availability.md) · [Service responsibilities](../../docs/architecture/workspace/service-responsibilities.md)
+- [External integrations](../../docs/architecture/platform/external-integrations.md) · [Object storage](../../docs/architecture/platform/storage.md)
 
 ## Stack
 
@@ -89,7 +89,7 @@ Important optional: `STUDIO_URL`, `MCP_RESOURCE_URL`, `CRON_SECRET`, `FCM_*`,
 For live note pings and **song annotation sync**, set `FCM_PROJECT_ID`,
 `FCM_CLIENT_EMAIL`, and `FCM_PRIVATE_KEY`, enable Firestore, and deploy
 `firestore.rules`. Firebase Storage is not required. See
-[data and sync](../../docs/architecture/data-and-sync.md#annotations-and-notes-live-path).
+[data and sync](../../docs/architecture/core/data-and-sync.md#annotations-and-notes-live-path).
 
 ## Scripts
 

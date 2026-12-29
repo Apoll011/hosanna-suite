@@ -34,4 +34,4 @@ pnpm metrics -- --package @hosanna/cache --format html --output .metrics/cache.h
 - Istanbul is an instrumentation/reporting ecosystem, not a test runner. The CLI reads Istanbul JSON automatically when it exists. Node test workspaces use Monocart's V8 collection without changing their test runner.
 - Existing reports are compared with production source file modification times. A report older than source changes is flagged as stale. Rerun the affected tests before relying on its numbers.
 
-See [metrics architecture and CLI guidance](../../docs/architecture/metrics.md) for all commands, formats, filters, and interpretation notes.
+See [metrics architecture and CLI guidance](../../docs/architecture/guides/metrics.md) for all commands, formats, filters, and interpretation notes.

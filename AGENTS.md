@@ -55,15 +55,15 @@ pnpm openapi:check                       # fail on stale spec/types (run in CI)
 | Task                                                            | Read first                                                                                                                                                               |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Anything cross-cutting / “where does X live?”                   | [`docs/architecture/README.md`](docs/architecture/README.md)                                                                                                             |
-| Auth, sessions, RBAC, Stripe                                    | [`docs/architecture/auth-and-billing.md`](docs/architecture/auth-and-billing.md)                                                                                         |
-| Home, App Switcher, AccountMenu, personal settings / app scopes | [`docs/architecture/suite-hub-and-preferences.md`](docs/architecture/suite-hub-and-preferences.md)                                                                       |
+| Auth, sessions, RBAC, Stripe                                    | [`docs/architecture/platform/auth-and-billing.md`](docs/architecture/platform/auth-and-billing.md)                                                                                         |
+| Home, App Switcher, AccountMenu, personal settings / app scopes | [`docs/architecture/platform/suite-hub-and-preferences.md`](docs/architecture/platform/suite-hub-and-preferences.md)                                                                       |
 | UI / visual work                                                | [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) **and** current tokens in `apps/studio/src/index.css` / `apps/auth/app/globals.css` / `packages/ui` |
 | Longer product direction                                        | [`docs/FUTURE_DIRECTION.md`](docs/FUTURE_DIRECTION.md) (vision; do not treat unfinished ideas as shipped)                                                                |
 
 ### Optional / deeper (as needed)
 
-- [`docs/architecture/data-and-sync.md`](docs/architecture/data-and-sync.md), [`clients.md`](docs/architecture/clients.md), [`backend-internals.md`](docs/architecture/backend-internals.md)
-- [`docs/architecture/notifications.md`](docs/architecture/notifications.md), [`mcp-domain-packs.md`](docs/architecture/mcp-domain-packs.md)
+- [`docs/architecture/core/data-and-sync.md`](docs/architecture/core/data-and-sync.md), [`docs/architecture/core/clients.md`](docs/architecture/core/clients.md), [`docs/architecture/core/backend-internals.md`](docs/architecture/core/backend-internals.md)
+- [`docs/architecture/platform/notifications.md`](docs/architecture/platform/notifications.md), [`docs/architecture/guides/mcp-domain-packs.md`](docs/architecture/guides/mcp-domain-packs.md)
 - App READMEs under `apps/*/README.md`
 - MCP skill docs under `apps/api/docs/mcp/`
 
@@ -288,7 +288,7 @@ This environment often uses **real production-like data** on local and hosted **
 
 ## 11. Personal settings & suite shell (pointer only)
 
-Canonical write-up: [`docs/architecture/suite-hub-and-preferences.md`](docs/architecture/suite-hub-and-preferences.md).
+Canonical write-up: [`docs/architecture/platform/suite-hub-and-preferences.md`](docs/architecture/platform/suite-hub-and-preferences.md).
 
 Short rules:
 
