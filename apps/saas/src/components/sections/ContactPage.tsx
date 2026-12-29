@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Link } from "@tanstack/react-router";
-import { BookOpen, ChevronDown, Clock, Github, Mail, MessageSquare, Send } from "lucide-react";
+import { BookOpen, ChevronDown, Github, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { links } from "@/config/links";
 import { useT } from "@/i18n";
 import { submitContactForm } from "@/lib/contact";
 import { CONTACT_EMAIL } from "./LegalShell";
-import { Container, Eyebrow, ExternalLink, buttonStyles } from "./Section";
+import { Container, ExternalLink, buttonStyles } from "./Section";
 
 const SUBJECTS = [
   { value: "technical", key: "subjectTechnical" },
@@ -65,54 +65,34 @@ export function ContactPage() {
     <section className="py-14 lg:py-20">
       <Container className="grid gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-16">
         <div className="lg:sticky lg:top-24">
-          <Eyebrow>{c.eyebrow}</Eyebrow>
-          <h1 className="mt-4 font-display text-4xl leading-[1.04] font-medium tracking-tight text-balance text-foreground sm:text-5xl">
+          <p className="text-sm font-medium text-primary-dark">{c.eyebrow}</p>
+          <h1 className="mt-3 font-display text-4xl leading-[1.04] font-medium tracking-tight text-balance text-foreground sm:text-5xl">
             {c.title}
           </h1>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
             {c.body}
           </p>
 
-          <div className="mt-10 divide-y divide-border border-y border-border">
-            <div className="py-5">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                <Mail className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>{c.emailTitle}</span>
-              </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">{c.emailBody}</p>
-              <a
-                href={`mailto:${CONTACT_EMAIL}`}
-                className="mt-2 inline-flex break-all text-sm font-semibold text-primary-dark transition-colors hover:text-primary"
-              >
-                {CONTACT_EMAIL}
-              </a>
-            </div>
+          <div className="mt-10 border-t border-border pt-7">
+            <p className="text-xs font-medium text-muted-foreground">{c.emailTitle}</p>
+            <a
+              href={`mailto:${CONTACT_EMAIL}`}
+              className="mt-2 inline-flex font-display text-xl font-medium break-all text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-primary-dark hover:decoration-primary sm:text-2xl"
+            >
+              {CONTACT_EMAIL}
+            </a>
+            <p className="mt-2 text-sm text-muted-foreground">{c.responseBody}</p>
+          </div>
 
-            <div className="py-5">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>{c.responseTitle}</span>
-              </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">{c.responseBody}</p>
-            </div>
-
-            <div className="py-5">
-              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                <span>{c.communityTitle}</span>
-              </div>
-              <p className="mt-1.5 text-sm text-muted-foreground">{c.communityBody}</p>
-              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                <ExternalLink href={links.blog} className={buttonStyles.link}>
-                  <BookOpen className="h-4 w-4" aria-hidden="true" />
-                  {c.blogCta}
-                </ExternalLink>
-                <ExternalLink href={links.githubSuite} className={buttonStyles.link}>
-                  <Github className="h-4 w-4" aria-hidden="true" />
-                  {c.githubCta}
-                </ExternalLink>
-              </div>
-            </div>
+          <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-6">
+            <ExternalLink href={links.blog} className={buttonStyles.link}>
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+              {c.blogCta}
+            </ExternalLink>
+            <ExternalLink href={links.githubSuite} className={buttonStyles.link}>
+              <Github className="h-4 w-4" aria-hidden="true" />
+              {c.githubCta}
+            </ExternalLink>
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarCheck, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarCheck, Check, Code2 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ProductMark, StatusBadge } from "@/components/products/ProductMark";
@@ -77,9 +77,6 @@ export function PricingPage() {
     maximumFractionDigits: 1,
   }).format(annualSavings);
 
-  const liveProducts = products.filter((p) => p.status === "live");
-  const soonProducts = products.filter((p) => p.status === "soon");
-
   return (
     <>
       <section className="surface-night overflow-hidden py-16 lg:py-24">
@@ -146,63 +143,83 @@ export function PricingPage() {
         </Container>
       </section>
 
-      <section className="border-b border-border bg-background py-16 lg:py-20">
+      <section className="border-b border-border bg-background py-16 lg:py-24">
         <Container>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div className="grid gap-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start">
             <div>
-              <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
-                {t.nav.products}
-              </p>
-              <h2 className="mt-2 font-display text-3xl font-medium text-foreground">
-                {t.home.exploreTitle}
+              <h2 className="font-display text-3xl font-medium text-foreground sm:text-4xl">
+                {t.about.openSourceTitle}
               </h2>
+              <p className="mt-4 text-base leading-relaxed text-muted-foreground">
+                {t.about.openSourceBody}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <ExternalLink href={links.githubSuite} className={buttonStyles.secondary}>
+                  {t.about.openSourceSuiteCta}
+                  <ArrowUpRight className="h-4 w-4" />
+                </ExternalLink>
+                <ExternalLink href={links.githubApp} className={buttonStyles.link}>
+                  {t.about.openSourceAppCta}
+                  <ArrowUpRight className="h-4 w-4" />
+                </ExternalLink>
+              </div>
             </div>
-            <p className="max-w-md text-sm text-muted-foreground">{t.pricing.planDesc}</p>
-          </div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {liveProducts.map((p) => (
-              <Link
-                key={p.id}
-                to="/products/$productId"
-                params={{ productId: p.id }}
-                className="group flex flex-col rounded-xl border border-border bg-card p-6 transition-shadow hover:shadow-soft"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <ProductMark product={p} size={40} />
-                    <span className="font-display text-xl font-medium text-foreground">
-                      {t.products[p.id].name}
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-border bg-secondary/40 px-5 py-3.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                <span>{t.nav.pricing}</span>
+                <span className="w-24 text-center text-primary-dark">{t.pricing.planName}</span>
+                <span className="w-24 text-center">{t.about.openSourceLicense}</span>
+              </div>
+              <div className="divide-y divide-border">
+                {t.pricing.features.map((f) => (
+                  <div
+                    key={f}
+                    className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 px-5 py-3.5 text-sm"
+                  >
+                    <span className="text-foreground">{f}</span>
+                    <span className="flex w-24 justify-center">
+                      <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+                    </span>
+                    <span className="flex w-24 justify-center text-muted-foreground">
+                      <Code2 className="h-4 w-4" aria-hidden="true" />
                     </span>
                   </div>
-                  <StatusBadge status={p.status} />
-                </div>
-                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                  {t.products[p.id].summary}
-                </p>
-                <span className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold text-primary-dark group-hover:text-primary">
-                  {t.common.learnMore}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-            ))}
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="mt-8 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <StatusBadge status="soon" />
+          <div className="mt-16 border-t border-border pt-12">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+              <h2 className="font-display text-2xl font-medium text-foreground">
+                {t.home.exploreTitle}
+              </h2>
               <p className="text-sm text-muted-foreground">{t.common.soonNote}</p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              {soonProducts.map((p) => (
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((p) => (
                 <Link
                   key={p.id}
                   to="/products/$productId"
                   params={{ productId: p.id }}
-                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                  className={cn(
+                    "group flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/40",
+                    p.status === "soon" && "opacity-75 hover:opacity-100",
+                  )}
                 >
-                  <ProductMark product={p} size={20} round />
-                  <span>{t.products[p.id].name}</span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <ProductMark product={p} size={36} />
+                    <div className="min-w-0">
+                      <p className="font-ui text-sm font-semibold text-foreground group-hover:text-primary-dark">
+                        {t.products[p.id].name}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {t.products[p.id].tagline}
+                      </p>
+                    </div>
+                  </div>
+                  <StatusBadge status={p.status} />
                 </Link>
               ))}
             </div>

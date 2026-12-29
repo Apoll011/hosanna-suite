@@ -18,7 +18,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-2 lg:grid-cols-[1.4fr_repeat(5,minmax(0,1fr))]">
         <div className="max-w-xs">
           <div className="flex items-center gap-2.5">
-            <img src={studioLogo} alt="" width={24} height={32} className="h-7 w-auto" />
+            <img src={studioLogo} alt="" width={24} height={32} className="h-7 w-auto rounded-lg" />
             <span className="font-display text-lg font-semibold">Hosanna</span>
           </div>
           <p className="mt-4 text-sm leading-relaxed text-navy-muted">{t.footer.tagline}</p>

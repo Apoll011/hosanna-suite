@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { LANGUAGES, getLanguageMeta, type Language } from "@hosanna/i18n";
 import { usePresence } from "@hosanna/ui";
-import { Check, Globe } from "lucide-react";
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useLang, useSetLang, useT } from "@/i18n";
@@ -31,7 +31,12 @@ export function LanguageLinks({ onPick, className }: { onPick?: () => void; clas
                 : "text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
-            <span>{option.nativeLabel}</span>
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" className="text-base leading-none">
+                {option.flag}
+              </span>
+              <span>{option.nativeLabel}</span>
+            </span>
             <span className="flex items-center gap-2">
               <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                 {option.code}
@@ -75,7 +80,9 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         onClick={() => setIsOpen((open) => !open)}
         className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 text-xs font-semibold tracking-[0.08em] text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
-        <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+        <span aria-hidden="true" className="text-sm leading-none">
+          {current.flag}
+        </span>
         <span>{current.code.toUpperCase()}</span>
       </button>
 
@@ -106,7 +113,12 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <span>{language.nativeLabel}</span>
+                <span className="flex items-center gap-2">
+                  <span aria-hidden="true" className="text-base leading-none">
+                    {language.flag}
+                  </span>
+                  <span>{language.nativeLabel}</span>
+                </span>
                 <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   {language.code}
                 </span>

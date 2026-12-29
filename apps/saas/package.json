@@ -2,7 +2,7 @@
   "name": "@hosanna/saas",
   "private": true,
   "type": "module",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "scripts": {
     "dev": "vite dev --host 127.0.0.1 --port 8080",
     "build": "vite build",

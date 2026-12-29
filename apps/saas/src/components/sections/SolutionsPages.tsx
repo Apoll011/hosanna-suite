@@ -86,18 +86,31 @@ export function SolutionsIndex() {
       </Container>
 
       <Container className="pb-20">
-        <h2 className="mb-4 font-display text-2xl text-foreground">{s.exploreTitle}</h2>
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
+          <h2 className="font-display text-2xl text-foreground">{s.exploreTitle}</h2>
+          <div className="flex flex-wrap gap-2">
+            {roleIds.map((r) => (
+              <Link
+                key={r}
+                to="/solutions/$role"
+                params={{ role: r }}
+                className="rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+              >
+                {s.roles[r].title}
+              </Link>
+            ))}
+          </div>
+        </div>
         <div className="divide-y divide-border border-y border-border">
-          {roleIds.map((r, i) => {
+          {roleIds.map((r) => {
             const c = s.roles[r];
             return (
               <Link
                 key={r}
                 to="/solutions/$role"
                 params={{ role: r }}
-                className="group grid gap-5 py-9 md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-start"
+                className="group grid gap-5 py-9 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_auto] md:items-start"
               >
-                <span className="font-mono text-sm text-muted-foreground">0{i + 1}</span>
                 <div className="min-w-0">
                   <p className="font-display text-2xl text-foreground group-hover:text-primary-dark">
                     {c.title}
