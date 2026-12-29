@@ -56,7 +56,7 @@ The existing localStorage favorites key is copied into the settings scope once. 
 
 Widgets fetch from their domain endpoints. The current Auth widgets use GET /api/suite/apps, GET /api/services, GET /api/songs, and Auth GET /api/billing/entitlement. Song and service endpoints keep their existing server-side permission and subscription checks. Widget data cache keys include the organization ID, and the suite catalog URL includes the active organization ID because its app URLs can be organization-specific.
 
-For adding consumer-owned widgets, see [Creating dashboard widgets](./dashboard-widgets.md).
+For adding consumer-owned widgets, see [Creating dashboard widgets](../guides/dashboard-widgets.md).
 
 ---
 
@@ -193,7 +193,7 @@ export const planningSettings = createAppSettingsAccessor(myScope);
 
 ### 5.3 Studio scope (reference implementation)
 
-[`apps/studio/src/lib/studioSettings.ts`](../../apps/studio/src/lib/studioSettings.ts) registers `id: "studio"` with:
+[`apps/studio/src/lib/studioSettings.ts`](../../../apps/studio/src/lib/studioSettings.ts) registers `id: "studio"` with:
 
 - Explorer: `viewMode`, `explorerDensity`, `explorerOpenBehavior`, `showSongScore`, `songScoreLayout`
 - Library defaults: `defaultSortBy`, `defaultSortOrder`, `libraryPageSize`
@@ -263,4 +263,4 @@ Example stored blob after Studio has run:
 | Auth configure host                | `apps/auth/components/providers.tsx`            |
 | Studio configure host              | `apps/studio/src/hooks/usePersonalSettings.tsx` |
 
-Product-level intent for home + switcher also appears in [FUTURE_DIRECTION.md](../FUTURE_DIRECTION.md) §4.1.
+Product-level intent for home + switcher also appears in [FUTURE_DIRECTION.md](../../FUTURE_DIRECTION.md) §4.1.

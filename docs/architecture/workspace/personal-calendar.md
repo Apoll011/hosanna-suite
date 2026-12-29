@@ -123,4 +123,4 @@ steps for Google Calendar, Apple Calendar, and Outlook.
 
 Member blockouts remain separate from the schedule. The old Availability tab on
 `/account` now lives as the second tab of `/account/calendar`, including conflict
-preferences and blockout management. See [availability.md](./availability.md).
+preferences and blockout management. See [availability.md](availability.md).

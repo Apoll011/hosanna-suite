@@ -15,7 +15,7 @@ This is not a new brand brief. It records what already ships. Prefer tokens and 
 
 When Studio and Auth disagree, **Studio tokens win** and Auth should catch up — except Auth has no lyric/score surface, so it may omit `--font-lyric`.
 
-Cross-app prefs and suite catalog behavior: [`architecture/suite-hub-and-preferences.md`](./architecture/suite-hub-and-preferences.md).
+Cross-app prefs and suite catalog behavior: [`architecture/platform/suite-hub-and-preferences.md`](architecture/platform/suite-hub-and-preferences.md).
 
 ---
 

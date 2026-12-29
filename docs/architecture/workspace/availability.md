@@ -2,7 +2,7 @@
 
 Members can mark days they cannot serve. Planning surfaces those days when a
 planner assigns responsibilities, and members manage their own entries from the
-Availability tab of the Auth [personal calendar](./personal-calendar.md).
+Availability tab of the Auth [personal calendar](personal-calendar.md).
 
 ## Model
 

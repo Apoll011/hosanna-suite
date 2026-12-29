@@ -132,9 +132,9 @@ Studio client uses `authClient.subscription.*` (list, upgrade, portal); display 
 
 Auth also hosts the post-login **home** (`/home`), session-gated **suite app catalog** (`GET /api/suite/apps`), and the shared store for **theme / language** plus per-app preference scopes under `user.metadata`.
 
-See [suite-hub-and-preferences.md](./suite-hub-and-preferences.md) for App Switcher, AccountMenu, caching, and how to `registerAppSettingsScope` for a new suite app.
+See [suite-hub-and-preferences.md](suite-hub-and-preferences.md) for App Switcher, AccountMenu, caching, and how to `registerAppSettingsScope` for a new suite app.
 
-Account and organization deletion state, intended full-erasure workflow, and store coverage are documented in [data-erasure.md](./data-erasure.md). The official Hosanna Cloud provider list and configured regions are in [subprocessors-draft.md](../legal/subprocessors-draft.md).
+Account and organization deletion state, intended full-erasure workflow, and store coverage are documented in [data-erasure.md](data-erasure.md). The official Hosanna Cloud provider list and configured regions are in [subprocessors-draft.md](../../legal/subprocessors-draft.md).
 
 Expected `hosanna-cloud` Global Config JSON:
 
@@ -159,4 +159,4 @@ Expected `hosanna-cloud` Global Config JSON:
 
 ## Email & notifications
 
-Transactional mail still goes through **Resend** + Handlebars on the auth app. Product and org fan-out (inbox / push / email) go through the unified dispatcher — see [notifications.md](./notifications.md).
+Transactional mail still goes through **Resend** + Handlebars on the auth app. Product and org fan-out (inbox / push / email) go through the unified dispatcher — see [notifications.md](notifications.md).

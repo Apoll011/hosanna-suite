@@ -2,7 +2,7 @@
 
 Hosanna’s notification system is a **unified multi-channel dispatcher** hosted on the **auth app** (`auth.hosanna.live`). Producers (Studio, Planning, auth UI, Flutter, Stripe hooks, agenda cron, domain events) call one API; delivery fans out through **inbox**, **push (FCM)**, and **email** according to type defaults, caller overrides, and per-user preferences.
 
-Package: [`packages/notifications`](../../packages/notifications) (`@hosanna/notifications`).
+Package: [`packages/notifications`](../../../packages/notifications) (`@hosanna/notifications`).
 
 ## Why it moved off the API
 
@@ -167,7 +167,7 @@ Domain REST (songs, replication, etc.) still uses `HOSANNA_API_URL`.
 
 ## Related docs
 
-- [auth-and-billing.md](./auth-and-billing.md) — Stripe + entitlement (probes on auth)
-- [clients.md](./clients.md) — Studio / Flutter clients
-- [external-integrations.md](./external-integrations.md) — FCM / Resend
-- [data-and-sync.md](./data-and-sync.md) — backup lives on auth now
+- [auth-and-billing.md](auth-and-billing.md) — Stripe + entitlement (probes on auth)
+- [clients.md](../core/clients.md) — Studio / Flutter clients
+- [external-integrations.md](external-integrations.md) — FCM / Resend
+- [data-and-sync.md](../core/data-and-sync.md) — backup lives on auth now

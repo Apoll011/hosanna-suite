@@ -366,7 +366,7 @@ A full Finance **fund** domain is the intended first end-to-end pilot (auth doma
 
 ## Related
 
-- MCP resource/skill docs: [`apps/api/docs/mcp/README.md`](../../apps/api/docs/mcp/README.md)
-- Future product direction: [`../FUTURE_DIRECTION.md`](../FUTURE_DIRECTION.md)
-- Auth / billing: [`./auth-and-billing.md`](./auth-and-billing.md)
-- Clients (Studio, MCP): [`./clients.md`](./clients.md)
+- MCP resource/skill docs: [`apps/api/docs/mcp/README.md`](../../../apps/api/docs/mcp/README.md)
+- Future product direction: [`../FUTURE_DIRECTION.md`](../../FUTURE_DIRECTION.md)
+- Auth / billing: [`./auth-and-billing.md`](../platform/auth-and-billing.md)
+- Clients (Studio, MCP): [`./clients.md`](../core/clients.md)

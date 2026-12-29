@@ -23,7 +23,7 @@
 
 - `better-auth` with plugins: i18n, dash, sentinel (infra), inbox, twoFactor, stripe, organization (+ teams)
 - Session via `credentials: "include"`; org must be active; trial/subscription gates onboarding
-- Suite chrome: App Switcher + AccountMenu against auth `GET /api/suite/apps`; personal prefs via `@hosanna/auth` (core theme/language + registered `apps.studio` scope). See [suite-hub-and-preferences.md](./suite-hub-and-preferences.md).
+- Suite chrome: App Switcher + AccountMenu against auth `GET /api/suite/apps`; personal prefs via `@hosanna/auth` (core theme/language + registered `apps.studio` scope). See [suite-hub-and-preferences.md](../platform/suite-hub-and-preferences.md).
 
 **API base**
 
@@ -127,7 +127,7 @@ External AI tools connect to `POST /mcp` (Streamable HTTP) or stdio (`npm run mc
 2. Authorize in Studio (`/login` → `/oauth/consent`)
 3. Call MCP with audience = `MCP_RESOURCE_URL`
 
-ChordPro tools can work without org context; library/service tools need session + permissions (+ subscription for writes). See [MCP docs](../../apps/api/docs/mcp/README.md).
+ChordPro tools can work without org context; library/service tools need session + permissions (+ subscription for writes). See [MCP docs](../../../apps/api/docs/mcp/README.md).
 
 ---
 
