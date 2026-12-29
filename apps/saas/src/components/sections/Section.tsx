@@ -71,7 +71,7 @@ export function Heading({
 }
 
 const btn =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold transition-[background-color,color,box-shadow,transform] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 export const buttonStyles = {
   primary: cn(btn, "bg-primary text-primary-foreground hover:bg-primary-dark"),
   secondary: cn(btn, "bg-card text-foreground ring-1 ring-border hover:bg-accent"),

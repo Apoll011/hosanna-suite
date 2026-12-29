@@ -25,15 +25,19 @@ export function LanguageLinks({ onPick, className }: { onPick?: () => void; clas
               onPick?.();
             }}
             className={cn(
-              "flex min-h-10 w-full items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors",
+              "flex min-h-10 w-full items-center justify-between gap-2.5 rounded-md px-3 py-2 text-left text-sm transition-colors",
               selected
                 ? "bg-primary-tint font-semibold text-foreground"
                 : "text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
-            <span aria-hidden="true">{option.flag}</span>
             <span>{option.nativeLabel}</span>
-            {selected ? <Check className="ml-auto h-4 w-4 text-primary" /> : null}
+            <span className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                {option.code}
+              </span>
+              {selected ? <Check className="h-4 w-4 text-primary" /> : null}
+            </span>
           </button>
         );
       })}
@@ -69,10 +73,9 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         aria-haspopup="true"
         aria-label={t.nav.language}
         onClick={() => setIsOpen((open) => !open)}
-        className="inline-flex min-h-10 items-center gap-2 rounded-full border border-border/80 bg-card px-3 text-xs font-semibold tracking-[0.08em] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3 text-xs font-semibold tracking-[0.08em] text-muted-foreground transition-[background-color,color,transform] duration-150 hover:bg-accent hover:text-foreground active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-        <span aria-hidden="true">{current.flag}</span>
         <span>{current.code.toUpperCase()}</span>
       </button>
 
@@ -103,10 +106,7 @@ export function LanguageSwitcher({ className }: { className?: string }) {
                     : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
-                <span className="flex items-center gap-2">
-                  <span aria-hidden="true">{language.flag}</span>
-                  <span>{language.nativeLabel}</span>
-                </span>
+                <span>{language.nativeLabel}</span>
                 <span className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
                   {language.code}
                 </span>

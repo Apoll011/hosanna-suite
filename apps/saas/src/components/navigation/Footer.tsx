@@ -18,8 +18,8 @@ export function Footer() {
       <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-2 lg:grid-cols-[1.4fr_repeat(5,minmax(0,1fr))]">
         <div className="max-w-xs">
           <div className="flex items-center gap-2.5">
-            <img src={studioLogo} alt="" width={24} height={32} className="h-8 w-auto" />
-            <span className="font-display text-lg font-semibold">Hosanna Studio</span>
+            <img src={studioLogo} alt="" width={24} height={32} className="h-7 w-auto" />
+            <span className="font-display text-lg font-semibold">Hosanna</span>
           </div>
           <p className="mt-4 text-sm leading-relaxed text-navy-muted">{t.footer.tagline}</p>
         </div>
@@ -132,9 +132,15 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-navy-line">
-        <p className="mx-auto max-w-7xl px-5 py-6 text-xs text-navy-muted sm:px-8">
-          © Hosanna. {t.footer.rights}
-        </p>
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-6 text-xs text-navy-muted sm:px-8">
+          <p>© Hosanna. {t.footer.rights}</p>
+          <div className="flex items-center gap-4">
+            <span>AGPL-3.0</span>
+            <ExternalLink href={links.githubSuite} className="hover:text-navy-foreground">
+              GitHub
+            </ExternalLink>
+          </div>
+        </div>
       </div>
     </footer>
   );

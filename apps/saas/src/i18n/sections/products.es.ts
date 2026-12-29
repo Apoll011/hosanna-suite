@@ -3,7 +3,7 @@ import type { Dict } from "../en";
 
 export const products: Dict["products"] = {
   account: {
-    name: "Cuenta",
+    name: "Account",
     tagline: "La base de la suite",
     summary:
       "Inicio de sesión, organización de la iglesia, miembros, funciones y el acceso a todas las aplicaciones Hosanna.",
@@ -46,7 +46,7 @@ export const products: Dict["products"] = {
       "Todas las aplicaciones Hosanna dependen de Cuenta para identidad, organizaciones y permisos.",
   },
   music: {
-    name: "Música",
+    name: "Music",
     tagline: "El espacio de trabajo del equipo de alabanza",
     summary:
       "El repertorio compartido de la iglesia con acordes ChordPro, colecciones, listas y colaboración en equipo.",
@@ -85,7 +85,7 @@ export const products: Dict["products"] = {
     relation: "Planificación usa canciones de Música, así que los cultos nunca duplican canciones.",
   },
   planning: {
-    name: "Planificación",
+    name: "Planning",
     tagline: "Qué pasa, cuándo y quién participa",
     summary:
       "Calendario de la iglesia, eventos, cultos, disponibilidad y responsabilidades en un solo espacio.",
@@ -158,7 +158,7 @@ export const products: Dict["products"] = {
     relation: "Está previsto que Presenter lea cultos de Planificación y canciones de Música.",
   },
   community: {
-    name: "Comunidad",
+    name: "Community",
     tagline: "Personas, grupos y vida de la iglesia",
     summary: "Aplicación prevista para personas, familias, grupos, comunicación y participación.",
     heroTitle: "Cuidar a las personas más allá del domingo.",
@@ -189,7 +189,7 @@ export const products: Dict["products"] = {
       "Está previsto que Comunidad comparta personas y permisos a través de Cuenta y se conecte con Planificación.",
   },
   finance: {
-    name: "Finanzas",
+    name: "Finance",
     tagline: "Ofrendas y mayordomía, con claridad",
     summary: "Aplicación prevista para ofrendas, fondos, presupuestos, gastos e informes.",
     heroTitle: "Mayordomía con claridad.",

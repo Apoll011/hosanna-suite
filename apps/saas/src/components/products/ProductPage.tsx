@@ -29,8 +29,8 @@ export function ProductPage({ product }: { product: Product }) {
   return (
     <>
       <section
-        className="relative overflow-hidden"
-        style={{ background: `linear-gradient(180deg, ${product.tint}, var(--background) 85%)` }}
+        className="relative overflow-hidden border-b border-border/60"
+        style={{ background: `linear-gradient(180deg, ${product.tint}, var(--background) 88%)` }}
       >
         <Container
           className={cn(
@@ -89,8 +89,8 @@ export function ProductPage({ product }: { product: Product }) {
       </section>
 
       {!live ? (
-        <Container>
-          <div className="flex items-start gap-3 rounded-lg border border-dashed border-border bg-card p-4 text-sm text-muted-foreground">
+        <Container className="pt-8">
+          <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: product.accent }} />
             {t.common.soonNote}
           </div>
@@ -99,8 +99,13 @@ export function ProductPage({ product }: { product: Product }) {
 
       <section className="py-20">
         <Container className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-          <div className="reveal">
-            <Eyebrow className="text-[var(--a)]">{c.tagline}</Eyebrow>
+          <div>
+            <p
+              className="text-xs font-semibold tracking-[0.16em] uppercase"
+              style={{ color: product.accent }}
+            >
+              {c.tagline}
+            </p>
             <h2 className="mt-3 font-display text-3xl font-medium text-foreground sm:text-4xl">
               {c.purposeTitle}
             </h2>
@@ -108,7 +113,7 @@ export function ProductPage({ product }: { product: Product }) {
           </div>
           <div className="grid gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-2">
             {c.capabilities.map((cap) => (
-              <div key={cap.t} className="reveal min-h-32 bg-card p-5 sm:p-6">
+              <div key={cap.t} className="min-h-32 bg-card p-5 sm:p-6">
                 <span
                   className="block h-1 w-6 rounded-full"
                   style={{ background: product.accent }}
@@ -129,15 +134,18 @@ export function ProductPage({ product }: { product: Product }) {
 
       <section className="border-y border-border bg-card py-20">
         <Container>
-          <Heading title={c.workflowTitle} className="reveal" />
+          <Heading title={c.workflowTitle} />
           <ol className="mt-10 grid gap-4 md:grid-cols-4">
             {c.workflow.map((w, i) => (
               <li
                 key={w}
-                className="reveal rounded-xl p-5 ring-1 ring-border"
+                className="rounded-xl p-5 ring-1 ring-border"
                 style={{ background: i === 0 ? product.tint : undefined }}
               >
-                <span className="font-chord text-xs" style={{ color: product.accent }}>
+                <span
+                  className="font-chord text-xs font-semibold"
+                  style={{ color: product.accent }}
+                >
                   0{i + 1}
                 </span>
                 <p className="mt-2 text-sm leading-relaxed text-foreground">{w}</p>
@@ -217,7 +225,7 @@ function MusicMigration() {
   if (!currentSource) return null;
 
   return (
-    <section className="surface-night overflow-hidden py-16 text-white sm:py-20">
+    <section className="surface-night overflow-hidden py-16 text-navy-foreground sm:py-20">
       <Container>
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="font-display text-3xl leading-tight font-medium text-balance sm:text-4xl lg:text-5xl">
@@ -248,15 +256,15 @@ function MusicMigration() {
                     className={cn(
                       "flex w-full items-center gap-3.5 rounded-xl border px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-bright",
                       isSelected
-                        ? "border-primary/50 bg-white text-foreground shadow-soft"
-                        : "border-white/15 bg-white/5 text-white hover:border-primary-bright/50 hover:bg-white/10",
+                        ? "border-primary/50 bg-card text-foreground shadow-soft"
+                        : "border-navy-line bg-navy-soft/70 text-navy-foreground hover:border-primary-bright/50 hover:bg-navy-raised/70",
                     )}
                   >
                     <span
                       aria-hidden="true"
                       className={cn(
                         "h-2 w-2 shrink-0 rounded-full",
-                        isSelected ? "bg-primary" : "bg-white/35",
+                        isSelected ? "bg-primary" : "bg-navy-muted/45",
                       )}
                     />
                     <span className="min-w-0 flex-1">
@@ -267,7 +275,7 @@ function MusicMigration() {
                             "rounded-full px-2 py-0.5 text-[10px] font-semibold",
                             source.status === "live"
                               ? "bg-emerald-100 text-emerald-900"
-                              : "bg-white/10 text-navy-muted",
+                              : "bg-navy-line text-navy-muted",
                           )}
                         >
                           {status}

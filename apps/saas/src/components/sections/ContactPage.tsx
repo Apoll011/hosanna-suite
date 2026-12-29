@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Clock, Github, Mail, MessageSquare, Send } from "lucide-react";
+import { BookOpen, ChevronDown, Clock, Github, Mail, MessageSquare, Send } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ type SubmitStatus = "idle" | "sending" | "success" | "error";
 
 const fieldLabel = "text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase";
 const selectClass =
-  "flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base text-foreground shadow-sm transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:text-sm";
+  "flex min-h-11 w-full appearance-none rounded-md border border-input bg-background px-3 py-2 pr-10 text-base text-foreground shadow-sm transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring md:text-sm";
 
 export function ContactPage() {
   const t = useT();
@@ -62,67 +62,61 @@ export function ContactPage() {
   };
 
   return (
-    <>
-      <header className="relative overflow-hidden border-b border-border">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--primary-tint),transparent_58%)]"
-        />
-        <Container className="relative pt-16 pb-12 md:pt-20 md:pb-16">
+    <section className="py-14 lg:py-20">
+      <Container className="grid gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start lg:gap-16">
+        <div className="lg:sticky lg:top-24">
           <Eyebrow>{c.eyebrow}</Eyebrow>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.04] font-medium tracking-tight text-balance text-foreground sm:text-5xl md:text-6xl">
+          <h1 className="mt-4 font-display text-4xl leading-[1.04] font-medium tracking-tight text-balance text-foreground sm:text-5xl">
             {c.title}
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
+          <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground md:text-lg">
             {c.body}
           </p>
-        </Container>
-      </header>
 
-      <Container className="grid gap-10 py-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14 lg:py-20">
-        <div className="space-y-6">
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary-tint text-primary">
-              <Mail className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 font-display text-2xl text-foreground">{c.emailTitle}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.emailBody}</p>
-            <a
-              href={`mailto:${CONTACT_EMAIL}`}
-              className="mt-3 inline-flex break-all text-sm font-semibold text-primary transition-colors hover:text-primary-dark"
-            >
-              {CONTACT_EMAIL}
-            </a>
-          </section>
-
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary-tint text-primary">
-              <Clock className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 font-display text-2xl text-foreground">{c.responseTitle}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.responseBody}</p>
-          </section>
-
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-soft">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary/20 bg-primary-tint text-primary">
-              <MessageSquare className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 font-display text-2xl text-foreground">{c.communityTitle}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.communityBody}</p>
-            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              <ExternalLink href={links.blog} className={buttonStyles.link}>
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                {c.blogCta}
-              </ExternalLink>
-              <ExternalLink href={links.githubSuite} className={buttonStyles.link}>
-                <Github className="h-4 w-4" aria-hidden="true" />
-                {c.githubCta}
-              </ExternalLink>
+          <div className="mt-10 divide-y divide-border border-y border-border">
+            <div className="py-5">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                <Mail className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span>{c.emailTitle}</span>
+              </div>
+              <p className="mt-1.5 text-sm text-muted-foreground">{c.emailBody}</p>
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                className="mt-2 inline-flex break-all text-sm font-semibold text-primary-dark transition-colors hover:text-primary"
+              >
+                {CONTACT_EMAIL}
+              </a>
             </div>
-          </section>
+
+            <div className="py-5">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                <Clock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span>{c.responseTitle}</span>
+              </div>
+              <p className="mt-1.5 text-sm text-muted-foreground">{c.responseBody}</p>
+            </div>
+
+            <div className="py-5">
+              <div className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span>{c.communityTitle}</span>
+              </div>
+              <p className="mt-1.5 text-sm text-muted-foreground">{c.communityBody}</p>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                <ExternalLink href={links.blog} className={buttonStyles.link}>
+                  <BookOpen className="h-4 w-4" aria-hidden="true" />
+                  {c.blogCta}
+                </ExternalLink>
+                <ExternalLink href={links.githubSuite} className={buttonStyles.link}>
+                  <Github className="h-4 w-4" aria-hidden="true" />
+                  {c.githubCta}
+                </ExternalLink>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <section className="rounded-2xl border border-border bg-card p-6 shadow-soft sm:p-8">
+        <section className="rounded-xl border border-border bg-card p-6 shadow-soft sm:p-8">
           <h2 className="font-display text-3xl text-foreground">{c.formTitle}</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{c.formBody}</p>
 
@@ -182,22 +176,28 @@ export function ContactPage() {
               <Label htmlFor="contact-subject" className={fieldLabel}>
                 {c.subjectLabel}
               </Label>
-              <select
-                id="contact-subject"
-                name="subject"
-                value={subject}
-                onChange={(event) => {
-                  const next = SUBJECTS.find((entry) => entry.value === event.target.value);
-                  if (next) setSubject(next.value);
-                }}
-                className={selectClass}
-              >
-                {SUBJECTS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {c[option.key]}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="contact-subject"
+                  name="subject"
+                  value={subject}
+                  onChange={(event) => {
+                    const next = SUBJECTS.find((entry) => entry.value === event.target.value);
+                    if (next) setSubject(next.value);
+                  }}
+                  className={selectClass}
+                >
+                  {SUBJECTS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {c[option.key]}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
 
             <div className="grid gap-2">
@@ -258,6 +258,6 @@ export function ContactPage() {
           </form>
         </section>
       </Container>
-    </>
+    </section>
   );
 }

@@ -14,13 +14,11 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { captureException, trackPageview } from "@/lib/analytics";
-import { buildThemeBootScript } from "@hosanna/auth";
 import "@/lib/personal-settings";
 import { CookieBanner } from "@/components/ui/CookieBanner";
 import { LocaleProvider, getActiveLocale, getDict, useT } from "@/i18n";
 import { Footer } from "@/components/navigation/Footer";
 import { Header } from "@/components/navigation/Header";
-import { useSuiteTheme } from "@/hooks/useSuiteTheme";
 import { LANGUAGE_BOOT_SCRIPT } from "@/lib/locale-boot";
 import {
   DEFAULT_ROBOTS,
@@ -30,8 +28,6 @@ import {
   SITE_JSON_LD,
 } from "@/lib/seo";
 import { useServiceWorkerRegistration } from "@/lib/service-worker";
-
-const THEME_BOOT_SCRIPT = buildThemeBootScript();
 
 function NotFoundComponent() {
   const t = useT();
@@ -125,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
         {
           rel: "stylesheet",
-          href: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&display=swap",
+          href: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:wght@400;600&display=swap",
         },
       ],
     };
@@ -141,7 +137,6 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang={initialLocale} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LANGUAGE_BOOT_SCRIPT }} />
         <HeadContent />
       </head>
@@ -166,7 +161,6 @@ function RootComponent() {
   const { initialLocale } = Route.useLoaderData();
   usePageviewTracking();
   useServiceWorkerRegistration();
-  useSuiteTheme();
 
   useEffect(() => {
     document.documentElement.dataset.hydrated = "true";

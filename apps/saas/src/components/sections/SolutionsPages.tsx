@@ -127,63 +127,49 @@ export function SolutionsIndex() {
 
       <section className="surface-night overflow-hidden py-20 lg:py-24">
         <Container>
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center">
-            <div>
-              <h2 className="font-display text-3xl font-medium text-balance text-navy-foreground sm:text-4xl">
-                {s.flowTitle}
-              </h2>
-              <p className="mt-4 max-w-xl leading-relaxed text-navy-muted">{s.flowBody}</p>
-            </div>
-            <div className="rounded-2xl bg-navy-deep/60 p-5 ring-1 ring-navy-line sm:p-7">
-              <div className="mx-auto max-w-sm rounded-xl bg-navy-foreground/10 p-4">
-                <div className="flex items-center gap-3">
-                  <ProductMark product={getProduct("account")!} size={40} />
-                  <div>
-                    <p className="font-ui font-semibold text-navy-foreground">{s.flow[0]?.t}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-navy-muted">{s.flow[0]?.b}</p>
-                  </div>
-                </div>
-              </div>
-              <div className="mx-auto h-7 w-px bg-navy-line" />
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(["music", "planning"] as const).map((id, i) => {
-                  const product = getProduct(id);
-                  const item = s.flow[i + 1];
-                  if (!product || !item) return null;
-                  return (
-                    <div key={id} className="rounded-xl bg-navy-foreground/10 p-4">
-                      <div className="flex items-center gap-2">
-                        <ProductMark product={product} size={32} />
-                        <p className="font-ui font-semibold text-navy-foreground">{item.t}</p>
-                      </div>
-                      <p className="mt-3 text-sm leading-relaxed text-navy-muted">{item.b}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          <div className="max-w-2xl">
+            <h2 className="font-display text-3xl font-medium text-balance text-navy-foreground sm:text-4xl">
+              {s.flowTitle}
+            </h2>
+            <p className="mt-4 leading-relaxed text-navy-muted">{s.flowBody}</p>
           </div>
-          <div className="mt-10 border-t border-navy-line pt-7">
-            <div className="grid gap-5 sm:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] sm:items-center">
-              <div>
-                <h3 className="font-display text-xl text-navy-foreground">{s.futureTitle}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-navy-muted">{s.futureBody}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {(["presenter", "community", "finance"] as const).map((id) => {
-                  const product = getProduct(id);
-                  return product ? (
-                    <span
-                      key={id}
-                      className="inline-flex items-center gap-2 rounded-full bg-navy-foreground/5 py-1 pr-3 pl-1 ring-1 ring-navy-line"
-                    >
-                      <ProductMark product={product} size={24} round />
-                      <span className="text-sm text-navy-foreground">{t.products[id].name}</span>
-                      <StatusBadge status="soon" />
-                    </span>
-                  ) : null;
-                })}
-              </div>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {(["account", "music", "planning"] as const).map((id, i) => {
+              const product = getProduct(id);
+              const item = s.flow[i];
+              if (!product || !item) return null;
+              return (
+                <div key={id} className="rounded-xl border border-navy-line bg-navy-soft/60 p-5">
+                  <div className="flex items-center gap-2.5">
+                    <ProductMark product={product} size={32} />
+                    <p className="font-ui font-semibold text-navy-foreground">{item.t}</p>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-navy-muted">{item.b}</p>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-10 flex flex-col gap-4 border-t border-navy-line pt-7 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h3 className="font-display text-xl text-navy-foreground">{s.futureTitle}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-navy-muted">{s.futureBody}</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {(["presenter", "community", "finance"] as const).map((id) => {
+                const product = getProduct(id);
+                return product ? (
+                  <Link
+                    key={id}
+                    to="/products/$productId"
+                    params={{ productId: id }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-navy-line bg-navy-soft/50 px-3 py-1.5 text-sm text-navy-foreground transition-colors hover:bg-navy-raised/60"
+                  >
+                    <ProductMark product={product} size={22} round />
+                    <span>{t.products[id].name}</span>
+                    <span className="text-xs text-navy-muted">· {t.status.soon}</span>
+                  </Link>
+                ) : null;
+              })}
             </div>
           </div>
         </Container>
@@ -216,17 +202,14 @@ export function SolutionsIndex() {
 function AppChipsStatic({ role }: { role: RoleId }) {
   const t = useT();
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       {roleApps[role].map((id) => {
         const p = getProduct(id);
         return p ? (
-          <span
-            key={id}
-            className="flex items-center gap-1.5 rounded-full bg-card py-0.5 pr-2.5 pl-0.5 text-xs text-muted-foreground ring-1 ring-border"
-          >
-            <ProductMark product={p} size={24} round />
-            {t.products[id].name}
-            {p.status === "soon" ? ` · ${t.status.soon}` : ""}
+          <span key={id} className="inline-flex items-center gap-1.5">
+            <ProductMark product={p} size={20} round />
+            <span className="font-medium text-foreground">{t.products[id].name}</span>
+            {p.status === "soon" ? <span>· {t.status.soon}</span> : null}
           </span>
         ) : null;
       })}

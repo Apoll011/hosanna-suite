@@ -21,11 +21,10 @@ export function Problem() {
           eyebrow={t.home.problemEyebrow}
           title={t.home.problemTitle}
           body={t.home.problemBody}
-          className="reveal"
         />
         <div className="grid gap-px overflow-hidden rounded-xl bg-border ring-1 ring-border sm:grid-cols-2">
           {t.home.problems.map((p, i) => (
-            <div key={p.t} className="reveal bg-card p-6">
+            <div key={p.t} className="bg-card p-6">
               <p className="font-chord text-xs text-muted-foreground">0{i + 1}</p>
               <p className="mt-3 font-ui text-base font-semibold text-foreground">{p.t}</p>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{p.b}</p>
@@ -42,26 +41,24 @@ const foundationIcons = [KeyRound, Users, ShieldCheck, Mail];
 export function Foundation() {
   const t = useT();
   return (
-    <section className="border-y border-border bg-card py-20 lg:py-28">
+    <section className="py-20 lg:py-24">
       <Container>
         <Heading
           eyebrow={t.home.foundationEyebrow}
           title={t.home.foundationTitle}
           body={t.home.foundationBody}
-          className="reveal [&_p:first-child]:text-[var(--app-account)]"
+          className="[&_p:first-child]:text-[var(--app-account)]"
         />
-        <div className="mt-12 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {t.home.foundationItems.map((f, i) => {
             const Icon = foundationIcons[i] ?? KeyRound;
             return (
-              <div key={f.t} className="reveal grid grid-cols-[auto_minmax(0,1fr)] gap-4">
-                <span className="grid h-10 w-10 place-items-center rounded-lg bg-card text-[var(--app-account)] ring-1 ring-border">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-ui font-semibold text-foreground">{f.t}</p>
-                  <p className="mt-1 text-sm text-muted-foreground">{f.b}</p>
+              <div key={f.t} className="border-t border-border pt-5">
+                <div className="flex items-center gap-2 text-foreground">
+                  <Icon className="h-4 w-4 shrink-0 text-[var(--app-account)]" aria-hidden="true" />
+                  <p className="font-ui font-semibold">{f.t}</p>
                 </div>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.b}</p>
               </div>
             );
           })}
@@ -123,10 +120,6 @@ export function FinalCta() {
   const t = useT();
   return (
     <section className="surface-night overflow-hidden py-24 lg:py-32">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-2/3 bg-[radial-gradient(50%_80%_at_50%_100%,var(--navy-glow),transparent)] opacity-45"
-      />
       <Container className="relative text-center">
         <h2 className="mx-auto max-w-3xl font-display text-4xl leading-tight font-medium text-balance sm:text-5xl">
           {t.home.ctaTitle}

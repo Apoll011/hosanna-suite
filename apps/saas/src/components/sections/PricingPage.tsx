@@ -1,8 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight, CalendarCheck, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ProductMark, StatusBadge } from "@/components/products/ProductMark";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import {
   type Pricing,
   checkoutUrl,
@@ -11,6 +18,7 @@ import {
   parsePricing,
   pricingEndpoint,
 } from "@/config/pricing";
+import { links } from "@/config/links";
 import { products } from "@/data/products";
 import { useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -69,10 +77,13 @@ export function PricingPage() {
     maximumFractionDigits: 1,
   }).format(annualSavings);
 
+  const liveProducts = products.filter((p) => p.status === "live");
+  const soonProducts = products.filter((p) => p.status === "soon");
+
   return (
     <>
-      <section className="surface-night overflow-hidden py-20 lg:py-28">
-        <Container className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-start">
+      <section className="surface-night overflow-hidden py-16 lg:py-24">
+        <Container className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center">
           <div>
             <Heading
               level={1}
@@ -113,8 +124,11 @@ export function PricingPage() {
             </div>
             <p className="mt-2 text-sm text-navy-muted">{t.pricing.planDesc}</p>
             <p className="mt-3 text-sm text-navy-muted">{t.pricing.perChurch}</p>
-            <div className="mt-6 flex items-start gap-3 rounded-lg bg-navy-deep/60 p-4 ring-1 ring-navy-line">
-              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary-bright" />
+            <div className="mt-6 flex items-start gap-3 border-t border-navy-line pt-5">
+              <CalendarCheck
+                className="mt-0.5 h-4 w-4 shrink-0 text-primary-bright"
+                aria-hidden="true"
+              />
               <p className="text-sm">
                 <span className="font-semibold">{t.pricing.trial}.</span>{" "}
                 <span className="text-navy-muted">{t.pricing.trialNote}</span>
@@ -132,43 +146,107 @@ export function PricingPage() {
         </Container>
       </section>
 
-      <Container className="py-20">
-        <div className="grid gap-12 lg:grid-cols-2">
-          <div>
-            <h2 className="font-display text-2xl text-foreground">{t.nav.products}</h2>
-            <div className="mt-4 divide-y divide-border rounded-xl bg-card ring-1 ring-border">
-              {products.map((p) => (
-                <div
-                  key={p.id}
-                  className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-4"
-                >
-                  <ProductMark product={p} size={36} />
-                  <span className="min-w-0">
-                    <span className="block font-ui font-semibold text-foreground">
+      <section className="border-b border-border bg-background py-16 lg:py-20">
+        <Container>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.16em] text-primary uppercase">
+                {t.nav.products}
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-medium text-foreground">
+                {t.home.exploreTitle}
+              </h2>
+            </div>
+            <p className="max-w-md text-sm text-muted-foreground">{t.pricing.planDesc}</p>
+          </div>
+
+          <div className="mt-10 grid gap-5 md:grid-cols-3">
+            {liveProducts.map((p) => (
+              <Link
+                key={p.id}
+                to="/products/$productId"
+                params={{ productId: p.id }}
+                className="group flex flex-col rounded-xl border border-border bg-card p-6 transition-shadow hover:shadow-soft"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <ProductMark product={p} size={40} />
+                    <span className="font-display text-xl font-medium text-foreground">
                       {t.products[p.id].name}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {t.products[p.id].tagline}
-                    </span>
-                  </span>
+                  </div>
                   <StatusBadge status={p.status} />
                 </div>
+                <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                  {t.products[p.id].summary}
+                </p>
+                <span className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold text-primary-dark group-hover:text-primary">
+                  {t.common.learnMore}
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-8 flex flex-col gap-4 rounded-xl border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <StatusBadge status="soon" />
+              <p className="text-sm text-muted-foreground">{t.common.soonNote}</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              {soonProducts.map((p) => (
+                <Link
+                  key={p.id}
+                  to="/products/$productId"
+                  params={{ productId: p.id }}
+                  className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+                >
+                  <ProductMark product={p} size={20} round />
+                  <span>{t.products[p.id].name}</span>
+                </Link>
               ))}
             </div>
           </div>
-          <div>
-            <h2 className="font-display text-2xl text-foreground">{t.pricing.faqTitle}</h2>
-            <dl className="mt-4 grid gap-6">
-              {t.pricing.faq.map((f) => (
-                <div key={f.q}>
-                  <dt className="font-ui font-semibold text-foreground">{f.q}</dt>
-                  <dd className="mt-1 text-muted-foreground">{f.a}</dd>
-                </div>
-              ))}
-            </dl>
+        </Container>
+      </section>
+
+      <section className="bg-card py-16 lg:py-20">
+        <Container className="grid gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)]">
+          <div className="flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="font-display text-3xl text-foreground">{t.pricing.faqTitle}</h2>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
+                {t.home.faqBody}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-background p-5">
+              <p className="font-ui text-sm font-semibold text-foreground">{t.contact.title}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t.contact.responseBody}</p>
+              <div className="mt-4 flex flex-wrap gap-4">
+                <Link to="/contact" className={buttonStyles.link}>
+                  {t.nav.contact}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <ExternalLink href={links.musicDemo} className={buttonStyles.link}>
+                  {t.common.tryDemo}
+                </ExternalLink>
+              </div>
+            </div>
           </div>
-        </div>
-      </Container>
+          <Accordion type="single" collapsible className="w-full border-t border-border">
+            {t.pricing.faq.map((f, index) => (
+              <AccordionItem key={f.q} value={`pricing-faq-${index}`} className="border-border">
+                <AccordionTrigger className="py-4 text-left font-ui text-base font-semibold text-foreground hover:no-underline">
+                  {f.q}
+                </AccordionTrigger>
+                <AccordionContent className="pb-4 leading-relaxed text-muted-foreground">
+                  {f.a}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </Container>
+      </section>
     </>
   );
 }
