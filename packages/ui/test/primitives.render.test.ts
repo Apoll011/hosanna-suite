@@ -669,6 +669,22 @@ describe("WorkspaceAddressBar", () => {
     assert.match(html, /disabled=""/);
     assert.match(html, /bg-m3-primary\/10/);
   });
+
+  it("styles breadcrumb drop targets and disabled drop targets", () => {
+    const html = render(
+      el(WorkspaceAddressBar, {
+        ...props,
+        breadcrumbs: [
+          { id: "home", label: "Home", onSelect: noop, isDropTarget: true, onDrop: noop },
+          { id: "folder", label: "Folder", onSelect: noop, isDropDisabled: true, onDrop: noop },
+          { id: "current", label: "Current", current: true },
+        ],
+      }),
+    );
+    assert.match(html, /bg-m3-primary\/15/);
+    assert.match(html, /cursor-not-allowed/);
+    assert.match(html, /opacity-40/);
+  });
 });
 
 describe("SyncStatusBadge", () => {

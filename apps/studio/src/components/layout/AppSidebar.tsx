@@ -63,6 +63,13 @@ interface AppSidebarProps {
   toggleExpand: (id: string) => void;
   navigate: (path: string) => void;
   logout: () => void;
+  isInternalDragActive?: boolean;
+  canDropOnNavigation?: boolean;
+  navigationDropTargetFolderId?: string | null;
+  dragDisabledFolderIds?: ReadonlySet<string>;
+  onNavigationDragOver?: (e: React.DragEvent, targetFolderId: string | null) => void;
+  onNavigationDragLeave?: (e: React.DragEvent, targetFolderId: string | null) => void;
+  onNavigationDrop?: (e: React.DragEvent, targetFolderId: string | null) => void;
 }
 
 export const AppSidebar: React.FC<AppSidebarProps> = ({
@@ -91,6 +98,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   toggleExpand,
   navigate,
   logout,
+  isInternalDragActive = false,
+  canDropOnNavigation = false,
+  navigationDropTargetFolderId = null,
+  dragDisabledFolderIds,
+  onNavigationDragOver,
+  onNavigationDragLeave,
+  onNavigationDrop,
 }) => {
   const { t, language } = useI18n();
   const { theme, setTheme } = useTheme();
@@ -308,6 +322,13 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             onContextMenu={onContextMenu}
             expandedFolderIds={expandedFolderIds}
             toggleExpand={toggleExpand}
+            isInternalDragActive={isInternalDragActive}
+            canDropOnNavigation={canDropOnNavigation}
+            dropTargetFolderId={navigationDropTargetFolderId}
+            dragDisabledFolderIds={dragDisabledFolderIds}
+            onFolderDragOver={onNavigationDragOver}
+            onFolderDragLeave={onNavigationDragLeave}
+            onFolderDrop={onNavigationDrop}
           />
         ))}
       </div>

@@ -27,12 +27,37 @@ export const FolderTreeItemNode: React.FC<{
   onContextMenu: (e: React.MouseEvent, type: "folder", item: Folder) => void;
   expandedFolderIds: Set<string>;
   toggleExpand: (id: string) => void;
+  isInternalDragActive?: boolean;
+  canDropOnNavigation?: boolean;
+  dropTargetFolderId?: string | null;
+  dragDisabledFolderIds?: ReadonlySet<string>;
+  onFolderDragOver?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDragLeave?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDrop?: (e: React.DragEvent, folderId: string) => void;
 }> = React.memo(
-  ({ node, currentFolderId, onSelectFolder, onContextMenu, expandedFolderIds, toggleExpand }) => {
+  ({
+    node,
+    currentFolderId,
+    onSelectFolder,
+    onContextMenu,
+    expandedFolderIds,
+    toggleExpand,
+    isInternalDragActive = false,
+    canDropOnNavigation = false,
+    dropTargetFolderId = null,
+    dragDisabledFolderIds,
+    onFolderDragOver,
+    onFolderDragLeave,
+    onFolderDrop,
+  }) => {
     const { t } = useI18n();
     const isActive = currentFolderId === node.folder.id;
     const hasChildren = node.children.length > 0;
     const isExpanded = expandedFolderIds.has(node.folder.id);
+    const isDropDisabled =
+      !canDropOnNavigation || Boolean(dragDisabledFolderIds?.has(node.folder.id));
+    const isDropTarget = dropTargetFolderId === node.folder.id && !isDropDisabled;
+    const showDisabledDuringDrag = isInternalDragActive && isDropDisabled;
 
     return (
       <div className="flex flex-col w-full">
@@ -42,11 +67,16 @@ export const FolderTreeItemNode: React.FC<{
           aria-expanded={hasChildren ? isExpanded : undefined}
           tabIndex={0}
           onKeyDown={activateOnKey}
+          onDragOver={onFolderDragOver ? (e) => onFolderDragOver(e, node.folder.id) : undefined}
+          onDragLeave={onFolderDragLeave ? (e) => onFolderDragLeave(e, node.folder.id) : undefined}
+          onDrop={onFolderDrop ? (e) => onFolderDrop(e, node.folder.id) : undefined}
           className={`w-full flex items-center justify-between py-2 pr-3 rounded-xl text-[13px] font-bold transition-colors cursor-pointer group ${
-            isActive
-              ? "bg-m3-primary/10 text-m3-primary border border-m3-primary/20 shadow-sm"
-              : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-          }`}
+            isDropTarget
+              ? "bg-m3-primary/15 text-m3-primary ring-2 ring-inset ring-m3-primary/50 shadow-sm"
+              : isActive
+                ? "bg-m3-primary/10 text-m3-primary border border-m3-primary/20 shadow-sm"
+                : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+          } ${showDisabledDuringDrag ? "opacity-40 cursor-not-allowed" : ""}`}
           style={{ paddingLeft: `${8 + node.level * 16}px` }}
           onClick={() => onSelectFolder(node.folder.id)}
           onContextMenu={(e) => onContextMenu(e, "folder", node.folder)}
@@ -121,6 +151,13 @@ export const FolderTreeItemNode: React.FC<{
                 onContextMenu={onContextMenu}
                 expandedFolderIds={expandedFolderIds}
                 toggleExpand={toggleExpand}
+                isInternalDragActive={isInternalDragActive}
+                canDropOnNavigation={canDropOnNavigation}
+                dropTargetFolderId={dropTargetFolderId}
+                dragDisabledFolderIds={dragDisabledFolderIds}
+                onFolderDragOver={onFolderDragOver}
+                onFolderDragLeave={onFolderDragLeave}
+                onFolderDrop={onFolderDrop}
               />
             ))}
           </div>
