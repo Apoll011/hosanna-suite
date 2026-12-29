@@ -1,104 +1,76 @@
 # Hosanna API
 
-> Part of the **hosanna-suite** monorepo (`apps/api`). Prisma lives in `@hosanna/db`. MCP docs stay in `docs/mcp/` and ship with the build. See the [root README](../../README.md).
+Part of the **hosanna-suite** monorepo (`apps/api`). See the [root README](../../README.md).
 
-Production REST API for Hosanna Music (Studio), Planning, and the Flutter musician app: songs, folders, collections, worship services, agenda events, availability, replication sync, AI, storage, and MCP. Backed by PostgreSQL (Supabase) via Prisma. Auth is **Better Auth** (cookies and Bearer), not legacy JWT admin tokens.
-
-This project is API-only. No frontend assets are served. Studio, Planning, and the Flutter app talk to this server over HTTP.
+REST, replication, AI, and MCP backend for Hosanna Studio, Planning, Auth, and the mobile app. It does not serve product frontend assets. It uses PostgreSQL via Prisma (`@hosanna/db`), Better Auth sessions and bearer tokens, Zod validation, and `@hosanna/chordpro`.
 
 ## Architecture
 
-End-to-end system docs:
-
-- **[Architecture docs](../../docs/architecture/README.md)**: index
+- [Architecture docs](../../docs/architecture/README.md)
 - [System diagrams](../../docs/architecture/core/diagram.md)
-- [Clients](../../docs/architecture/core/clients.md) · [Backend internals](../../docs/architecture/core/backend-internals.md)
-- [Data and sync](../../docs/architecture/core/data-and-sync.md) · [Auth and billing](../../docs/architecture/platform/auth-and-billing.md)
-- [Availability](../../docs/architecture/workspace/availability.md) · [Service responsibilities](../../docs/architecture/workspace/service-responsibilities.md)
-- [External integrations](../../docs/architecture/platform/external-integrations.md) · [Object storage](../../docs/architecture/platform/storage.md)
+- [Clients](../../docs/architecture/core/clients.md) and [backend internals](../../docs/architecture/core/backend-internals.md)
+- [Data and sync](../../docs/architecture/core/data-and-sync.md) and [auth and billing](../../docs/architecture/platform/auth-and-billing.md)
+- [Availability](../../docs/architecture/workspace/availability.md) and [service responsibilities](../../docs/architecture/workspace/service-responsibilities.md)
+- [External integrations](../../docs/architecture/platform/external-integrations.md) and [object storage](../../docs/architecture/platform/storage.md)
 
-## Stack
+## Routes
 
-Node.js, TypeScript, Express, Prisma ORM, PostgreSQL, Zod, Better Auth,
-Stripe, `@hosanna/chordpro`, Model Context Protocol (`@modelcontextprotocol/server`).
+- Public: `GET /api/health`, `/api/openapi.json`, `/api/docs`, and public calendar feeds under `/api/calendar`.
+- Cron: `/api/cron/purge-trash` (`GET` or `POST`) requires `Authorization: Bearer <CRON_SECRET>`.
+- Authenticated: `/api/replication`, `/api/songs`, `/api/songs/import`, `/api/folders`, `/api/collections`, `/api/services`, `/api/agenda-events`, `/api/calendar` subscriptions, `/api/responsibilities`, `/api/assignment-requests`, `/api/availability`, `/api/reporting`, `/api/cifra`, `/api/youtube`, `/api/ai`, `/api/trash`, and `/api/annotation`.
+- MCP: `/mcp` is mounted outside `/api` as a Streamable HTTP endpoint. OAuth protected resource metadata is served at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp`.
+
+Domain routes use Better Auth sessions, and several plan-backed routes also check the organization subscription.
 
 ## MCP server
 
-Hosanna exposes an MCP interface for AI clients (songs, services, ChordPro):
+Hosanna exposes songs, services, responsibilities, availability, notifications, and ChordPro tooling to MCP clients.
 
-- **HTTP:** `POST /mcp` (Streamable HTTP). Auth is optional for ChordPro tools; song/service tools need an org context.
-- **OAuth 2.1:** Resource server is this API (`MCP_RESOURCE_URL`, e.g. `https://api.hosanna.live/mcp`). Authorization server is the auth app (`AUTH_URL/api/auth`). This API serves `/.well-known/oauth-protected-resource[/mcp]` pointing at that issuer; authorize/token/register/OIDC live on auth. Login/consent go through Studio. Session Bearer tokens still work. Claude / ChatGPT / Cursor need DCR + CORS/trustedOrigins for their hosts.
-- **Propagate chords:** `chordpro.propagate_chords` copies `[Am]` / `[G]` / … from the first chorded verse onto later verses at the same lyric offsets (does not invent chords).
-- **stdio:** `HOSANNA_BEARER_TOKEN=<token> npm run mcp`
+- Authentication is optional for ChordPro tools. Organization-scoped tools enforce Better Auth permissions.
+- OAuth 2.1 resource metadata points clients to `AUTH_URL/api/auth` for authorization, token, registration, and OIDC endpoints. Session bearer tokens also work.
+- `MCP_RESOURCE_URL` defaults to `http://127.0.0.1:<PORT>/mcp`. In production or on Vercel it must be a public `https://.../mcp` URL without credentials, query string, or fragment.
+- Resources are served under `hosanna://`, including the ChordPro guide, domain docs, examples, and workflow skills. Skills also live in `docs/mcp/skills/` and are exposed as `hosanna://skills/{name}`.
+- stdio mode: `HOSANNA_BEARER_TOKEN=<token> pnpm run mcp`.
 
-Resources live under `hosanna://…` (guide, schemas, skills). Task prompts include `songs.*` and `services.*`. Workflow skills are in `docs/mcp/skills/` and also served as MCP resources.
-
-## Project layout
-
-```
-src/
-  config/          env loading
-  database/        Prisma client singleton
-  lib/             Better Auth, email, i18n, …
-  middleware/      auth guards, Zod validation, error handler, subscription
-  mcp/             MCP tools, resources, prompts (HTTP + stdio)
-  repositories/    Prisma data-access layer
-  routes/          Express routers
-  services/        business logic
-  validators/      Zod schemas
-  utils/
-  types/
-  index.mts        app entrypoint
-../../docs/mcp/          ChordPro guide, domain docs, and AI workflow skills
-                   (copied to dist/mcp/docs on build for Vercel)
-```
-
-The Prisma schema, migrations, and generated client live in the
-[`@hosanna/db`](../../packages/db) workspace package. RBAC statements and roles
-live in [`@hosanna/auth`](../../packages/auth).
+MCP docs live in `apps/api/docs/mcp/` and are copied to `dist/mcp/docs/` by the build. The Prisma schema, migrations, and generated client live in [`@hosanna/db`](../../packages/db), and RBAC roles and statements live in [`@hosanna/auth`](../../packages/auth).
 
 ## Running locally
 
 ```bash
-pnpm install                       # from the monorepo root; also runs prisma generate
-cp .env.example .env               # fill required vars from .env.example
-cp ../../packages/db/.env.example ../../packages/db/.env   # DATABASE_URL / DIRECT_URL for the Prisma CLI
-pnpm run prisma:migrate
-pnpm run dev                       # tsx watch, http://localhost:3000
+pnpm install
+cp apps/api/.env.example apps/api/.env
+cp packages/db/.env.example packages/db/.env
+pnpm --filter @hosanna/api run prisma:migrate
+pnpm --filter @hosanna/api dev
 ```
 
-## Environment variables
+The API listens on `http://localhost:3000` by default.
 
-See **`.env.example`** for the full list. Required at process start (`src/config/env.ts`):
+## Environment
 
-| Variable                                      | Purpose                                   |
-| --------------------------------------------- | ----------------------------------------- |
-| `DATABASE_URL`                                | Postgres (prefer Supabase pooler `:6543`) |
-| `BETTER_AUTH_SECRET`                          | Session signing (`openssl rand -hex 32`)  |
-| `PUBLIC_APP_URL`                              | Public API origin                         |
-| `AUTH_URL`                                    | Auth app origin and Better Auth issuer    |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`   | Google OAuth                              |
-| `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Org billing                               |
-| `TURNSTILE_SECRET_KEY`                        | Cloudflare Turnstile                      |
-| `RESEND_API_KEY`                              | Transactional email                       |
+Required at startup:
 
-Important optional: `STUDIO_URL`, `MCP_RESOURCE_URL`, `CRON_SECRET`, `FCM_*`,
-`AI_SETTINGS_ENCRYPTION_KEY`, `YOUTUBE_API_KEY`, `CORS_ORIGIN`,
-`RATE_LIMIT_DISABLED`, `DIRECT_URL` (migrations).
+| Variable             | Purpose                                           |
+| -------------------- | ------------------------------------------------- |
+| `DATABASE_URL`       | Postgres connection (Supabase pooler recommended) |
+| `AUTH_URL`           | Auth app origin and Better Auth issuer            |
+| `BETTER_AUTH_SECRET` | Session signing (`openssl rand -hex 32`)          |
+| `PUBLIC_APP_URL`     | Public API origin                                 |
 
-For live note pings and **song annotation sync**, set `FCM_PROJECT_ID`,
-`FCM_CLIENT_EMAIL`, and `FCM_PRIVATE_KEY`, enable Firestore, and deploy
-`firestore.rules`. Firebase Storage is not required. See
-[data and sync](../../docs/architecture/core/data-and-sync.md#annotations-and-notes-live-path).
+Optional variables include `PORT`, `NODE_ENV`, `REDIS_URL`, `CALENDAR_TOKEN_SECRET`, `CRON_SECRET`, `FCM_*`, `AI_SETTINGS_ENCRYPTION_KEY`, `MCP_RESOURCE_URL`, `YOUTUBE_API_KEY`, `CORS_ORIGIN`, `RATE_LIMIT_DISABLED`, `DB_POOL_MAX`, and `DEV_MODE`. See `.env.example` for local values. The Prisma CLI reads `packages/db/.env` for `DATABASE_URL` and `DIRECT_URL`.
+
+For live note pings and song annotation sync, configure `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, and `FCM_PRIVATE_KEY`, enable Firestore, and deploy `firestore.rules`. Firebase Storage is not required. See [data and sync](../../docs/architecture/core/data-and-sync.md#annotations-and-notes-live-path).
 
 ## Scripts
 
-- `pnpm run dev`: watch mode (tsx)
-- `pnpm run build` / `pnpm start`: compile to `dist/` and run
-- `pnpm test`: unit / contract tests
-- `pnpm run prisma:migrate:dev`: create/apply a migration in development
-- `pnpm run prisma:migrate`: apply pending migrations (production)
-- `pnpm run typecheck`: `tsc --noEmit`
+From `apps/api` or with `pnpm --filter @hosanna/api run <script>`:
+
+- `dev`: watch mode with tsx
+- `build` / `start`: compile to `dist/` and run
+- `mcp`: run the stdio MCP server
+- `test`, `typecheck`, `lint`
+- `prisma:generate`, `prisma:migrate`, `prisma:migrate:dev`, `prisma:push`
+- `openapi:generate`: rebuild the OpenAPI contract
 
 ## License
 

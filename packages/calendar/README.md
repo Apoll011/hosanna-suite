@@ -3,10 +3,10 @@
 Reusable React event calendar components with day, week, month, year, and agenda views.
 
 ```tsx
-import { Calendar, type IEvent } from "@hosanna/calendar";
+import { Calendar, type AgendaEvent } from "@hosanna/calendar";
 import "@hosanna/calendar/styles.css";
 
-export function Schedule({ events }: { events: IEvent[] }) {
+export function Schedule({ events }: { events: AgendaEvent[] }) {
   return (
     <Calendar
       events={events}
@@ -19,7 +19,15 @@ export function Schedule({ events }: { events: IEvent[] }) {
 }
 ```
 
-`CalendarProvider` and the individual view components are also exported for custom shells. Events are managed locally by default, while create and update callbacks let an application persist changes.
+`Calendar` renders the supplied `events`. When `events` is empty, it keeps local state for created, updated, and deleted events. Pass `onEventCreate`, `onEventUpdate`, and `onEventDelete` to persist changes in the host app.
+
+## Exports
+
+- `Calendar`, `CalendarProps`, `CalendarProvider`, `useCalendar`, and `useUpdateEvent`.
+- View components: `CalendarAgendaView`, `CalendarDayView`, `CalendarWeekView`, `CalendarMonthView`, `CalendarYearView`, `SideMonthCalendar`, and `AvailabilityMonthCalendar`.
+- Supporting pieces: `UserSelectDropdown`, `EventFormModal`, `ServiceLinkField`, `serviceTotalMinutes`, `AvatarStack`, helpers, interfaces, and types.
+
+The package is a private source-only workspace package. Import `@hosanna/calendar/styles.css` alongside the components.
 
 ## License
 

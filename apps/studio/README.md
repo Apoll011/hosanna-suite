@@ -1,43 +1,39 @@
 # Hosanna Studio
 
-> Part of the **hosanna-suite** monorepo (`apps/studio`). Brand assets live in `apps/studio/public`. Architecture docs: [docs/architecture](../../docs/architecture/README.md). See the [root README](../../README.md).
+Part of the **hosanna-suite** monorepo (`apps/studio`). See the [root README](../../README.md), [architecture docs](../../docs/architecture/README.md), and the product site at [hosanna.live](https://hosanna.live).
 
-**Hosanna Studio** is the Music web app for [Hosanna](https://hosanna.live), the ChordPro songbook and worship platform for churches. Leaders build the church song library and plan services here. Musicians play from the [Hosanna mobile app](https://github.com/Apoll011/Hosanna) with the same library and setlists, offline on stage.
+**Hosanna Studio** is the Music web app and PWA for the Hosanna suite. It manages ChordPro song libraries and collaborates with the [Hosanna mobile app](https://github.com/Apoll011/Hosanna) and the Planning workspace.
 
-The suite catalog calls this product **Music**. It still serves from the Studio origin while the rename ships.
-
-Live: [studio.hosanna.live](https://studio.hosanna.live)  
-Preview (`develop`): [dev.studio.hosanna.live](https://dev.studio.hosanna.live), Worker `studio-preview`  
-Production (`main`): [studio.hosanna.live](https://studio.hosanna.live), Worker `studio`
+- Production: [studio.hosanna.live](https://studio.hosanna.live)
+- Preview (`develop`): [dev.studio.hosanna.live](https://dev.studio.hosanna.live)
 
 ## What Studio does
 
-- Build the church **ChordPro song library**: create, edit, import, and export songs
-- Organize songs in **folders** and **collections** (a song can sit in several collections)
-- Plan **services**: date, title, song order, notes, announcements, and scripture cues
-- Manage **teams**, roles, and permissions so the right people can edit or only view
-- Work with the **agenda** for upcoming gatherings and responsibilities
-- Recover deleted items from **trash**
-- Run **organization** settings, onboarding, subscriptions, billing, and Logos AI
-- Search and navigate with a **command palette**
-- Install as a **PWA** and try it at `/demo` without registering
+- Create and edit ChordPro songs with an Ace-based editor, preview, and diff review for AI proposals.
+- Import songs and sheet music, and export PDFs when permissions allow.
+- Organize songs in nested folders and collections.
+- Recover deleted items from trash, adjust app settings, and view library analytics.
+- Use the shared command palette, suite chrome, and Logos AI assistant.
+- Run the deterministic demo at `/demo` without registering.
 
-Studio is a static Vite frontend. It talks to the Hosanna API for all data; the API owns persistence, sync, and business rules.
+Studio is a static Vite frontend. It talks to the Hosanna API for persistence, sync, and domain rules; it does not include Planning services, events, availability, or team administration.
+
+## Routes
+
+- External auth redirects: `/login`, `/register`, `/new`, `/onboarding`, and related auth and account paths.
+- Protected workspace: `/:slug/folders`, `/:slug/songs`, `/:slug/songs/:id`, `/:slug/collections`, `/:slug/collections/:id`, `/:slug/trash`, `/:slug/settings`, and `/:slug/analytics`.
+- Public demo: `/demo`, which seeds the shared demo workspace with `{ app: "studio" }`, supports `?keep=1`, and redirects to `/${DEMO_ORG_SLUG}/folders` unless `redirect` is provided.
 
 ## Local data and auth
 
-- `@hosanna/workspace-data` over `@hosanna/replication` stores songs, folders, collections, services, and agenda events in IndexedDB.
+- `@hosanna/workspace-data` over `@hosanna/replication` stores the Studio collections in IndexedDB: songs, folders, and collections.
 - Replication runs push then pull on an interval, on `online`, and on local changes.
-- Sessions and organizations come from the auth app (`VITE_AUTH_URL`). Suite chrome (App Switcher and AccountMenu) and personal settings come from `@hosanna/ui` and `@hosanna/auth`.
-- Demo mode seeds a local-only database and keeps remote replication off.
+- Sessions and organizations come from the auth app (`VITE_AUTH_URL`). Suite chrome and personal settings come from `@hosanna/ui` and `@hosanna/auth`.
+- Demo mode seeds a local-only database and keeps remote replication off. Browser storage is origin-scoped, so each app keeps its own demo copy.
 
 ## Stack
 
-Preact, TypeScript, Vite, React Router, Tailwind CSS, Lucide, React Hook Form, Better Auth, PostHog, Ace editor, `@hosanna/chordpro`, and Atlassian pragmatic drag-and-drop.
-
-```text
-Hosanna Studio (Preact + Vite) --> Hosanna API (auth, sync, domain rules)
-```
+Preact, TypeScript, Vite, React Router, Tailwind CSS, Lucide, Ace editor, `@hosanna/chordpro`, `@hosanna/workspace-data`, `@hosanna/replication`, `@hosanna/logos-ai`, `@hosanna/print`, and `@hosanna/analytics`.
 
 ## Develop
 
@@ -54,23 +50,25 @@ Copy `apps/studio/.env.example` to `apps/studio/.env` and set:
 - `VITE_API_URL`, for example `http://localhost:3000/api`
 - `VITE_AUTH_URL`, for example `http://localhost:5174`
 - `VITE_TURNSTILE_SITE_KEY` for the login captcha
-- Optional PostHog keys; analytics only initialize in production unless `VITE_PUBLIC_POSTHOG_DEV=true`
+- Optional PostHog keys (`VITE_PUBLIC_POSTHOG_KEY`, `VITE_PUBLIC_POSTHOG_HOST`, `VITE_PUBLIC_POSTHOG_DEV`)
+
+Analytics only initialize in production unless `VITE_PUBLIC_POSTHOG_DEV=true`.
+
+## PWA and SEO
+
+- `vite-plugin-pwa` generates the manifest and service worker during `pnpm build`; updates use the prompt flow.
+- `public/sitemap.xml` lists the landing page, `/demo`, `/new`, `/register`, and `/login`.
+- `public/robots.txt` allows those public pages and marks workspace routes private.
 
 ## Deploy
 
 ```bash
-pnpm turbo run build --filter=@hosanna/studio
-pnpm --filter @hosanna/studio deploy:preview      # studio-preview / dev.studio.hosanna.live
-pnpm --filter @hosanna/studio deploy:production   # studio / studio.hosanna.live
+pnpm --filter @hosanna/studio build
+pnpm --filter @hosanna/studio deploy:preview
+pnpm --filter @hosanna/studio deploy:production
 ```
 
-CI uses `.github/workflows/deploy.yml` and `.github/deploy-apps.json`: `develop` targets the GitHub `Preview` environment, `main` and `master` target `Production`.
-
-## SEO
-
-- `public/sitemap.xml` covers the demo, signup, and login pages.
-- `public/robots.txt` allows those public pages and discourages crawling private `/:slug/*` workspaces.
-- For Search Console, use a `hosanna.live` domain property and submit both the marketing and Studio sitemaps.
+CI deploys through `.github/workflows/deploy.yml` and `.github/deploy-apps.json`: `develop` publishes the preview to `dev.studio.hosanna.live`, and `main` or `master` publishes production to `studio.hosanna.live` on the Cloudflare Worker.
 
 ## Related
 

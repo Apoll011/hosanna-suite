@@ -1,22 +1,20 @@
-# `@hosanna/replication`
+# @hosanna/replication
 
-Local-first IndexedDB collection engine and configurable HTTP replication for Hosanna apps.
-
-Private package — source exports only (no build step), same style as `@hosanna/logos-ai` / `@hosanna/ui`.
+Local-first IndexedDB collection engine and configurable HTTP replication for Hosanna apps. This is a private source-only workspace package with three entry points: `@hosanna/replication`, `@hosanna/replication/engine`, and `@hosanna/replication/replication`.
 
 ## Engine
 
-- `HosanaCollection`: in-memory store + IndexedDB persistence
-- `openIDB` / `idb*` helpers
-- Reactive bus (`subscribe` / `notify` / local-change / push-baseline)
+- `HosanaCollection`: in-memory store with durable IndexedDB persistence.
+- `openIDB` and `idb*` helpers for reads, writes, counts, and deletes.
+- Reactive bus helpers for collection, local-change, and push-baseline events.
 
-### Connection and persistence lifecycle
+Connection and persistence guarantees:
 
-- Closed-connection IndexedDB operations reject with `ConnectionClosedError` (see `isConnectionClosedError`). They never resolve with fallback values or mutate the collection first.
-- `openIDB` accepts a per-connection `onClose` handler. Closing a checkpoint database does not reset the main database connection.
-- Collections accept `resolveDb`; a write that hits a closed connection reopens through the resolver and retries once. Only after durable IDB persistence succeeds does the collection update memory and notify subscribers.
-- `_countStored()` reads durable record counts for wipe detection. Server merges keep a newer local document instead of replacing it with a stale server row.
+- IndexedDB operations on a closed connection reject with `ConnectionClosedError`; they do not resolve with fallback values or mutate memory first. Use `isConnectionClosed`, `isConnectionClosedError`, and `createConnectionClosedError` to handle them.
+- `openIDB` accepts a per-connection `onClose` handler. Closing a checkpoint database does not reset the main workspace database.
+- Collections accept `resolveDb`; a write that hits a closed connection reopens through the resolver and retries once. Memory and subscribers update only after durable IndexedDB persistence succeeds.
 - A collection write failure rejects to the caller and leaves both IndexedDB and in-memory state unchanged.
+- Server merges ignore a stale server row when the local document has a newer `updatedAt`. `_countStored()` supports wipe detection from durable counts.
 
 ## Replication
 
@@ -38,25 +36,22 @@ const manager = createReplicationManager({
     checkpointLsPrefix: () => "app_repl_checkpoint",
     epochLsKey: () => "app_repl_epoch",
   },
-  onAfterSync: async ({ db }) => {
-    // e.g. recalculate derived local-only counts
+  onAfterSync: async ({ db, forceFullPull }) => {
+    void db;
+    void forceFullPull;
   },
 });
 
 manager.start();
 ```
 
-Collections are never hard-coded in this package — the host app supplies wave-ordered configs.
+Collections are never hard-coded in this package. The host supplies wave-ordered configs; lower waves run first and collections in the same wave run in parallel. A collection config can set `push: false` for read-only downloads.
 
 ## Sync readiness
 
-`canSync` can return a boolean or an explicit readiness result:
+`canSync` returns a boolean or an explicit `SyncReadiness` value:
 
 ```ts
-type SyncReadiness =
-  | { ready: true }
-  | { ready: false; reason: SyncBlockReason; orgSlug?: string; error?: unknown };
-
 type SyncBlockReason =
   | "blocked"
   | "unauthenticated"
@@ -67,17 +62,20 @@ type SyncBlockReason =
   | "db_unavailable";
 ```
 
-When readiness is `false`, the manager makes no HTTP request, sets an explicit error/offline status, and logs the reason and org once until it changes. `db_unavailable` (including a thrown `ConnectionClosedError`) retries with capped exponential backoff.
+When readiness returns `{ ready: false }`, the manager makes no HTTP request, sets an explicit error or offline status, and logs the reason and organization once until they change. `db_unavailable`, including a thrown `ConnectionClosedError`, retries with capped exponential backoff.
 
-A sync cycle that hits a connection-closed error pauses and schedules recovery instead of issuing requests against the closed handle. Wipe detection compares the population epoch against durable `_countStored()` counts only when the in-memory view is empty, so a cold memory snapshot cannot trigger a false full pull. Concurrent `replicateNow()` calls share one in-flight cycle and coalesce one follow-up cycle.
+A sync cycle that hits a connection-closed error pauses and schedules recovery instead of issuing requests against the closed handle. Wipe detection compares the population epoch against durable stored counts only when the in-memory view is empty, so a cold memory snapshot cannot trigger a false full pull. Concurrent `replicateNow()` calls share one in-flight cycle and coalesce one follow-up cycle.
 
 ## Manager API
 
-`{ start, stop, replicateNow, status$, getStatus }`
+`createReplicationManager` returns the singleton manager. Its API is `{ start, stop, replicateNow, status$, getStatus }`.
 
-Use `resetReplicationManager()` to tear down the singleton; `clearReplicationState(storage)` to wipe checkpoints, server-state cache, and population epoch.
+- `start({ forceFullPull?: boolean })` begins syncing.
+- `stop()` stops background work.
+- `replicateNow()` triggers a cycle and returns when it settles.
+- `status$` and `getStatus()` expose sync state.
 
-Checkpoint and server-state persistence use a dedicated IndexedDB connection with its own close/versionchange handler, separate from the main workspace database.
+Use `resetReplicationManager()` to tear down the singleton. `clearReplicationState(storage)` wipes checkpoints, server-state cache, and the population epoch; `clearReplicationCollectionState(storage, collection)` clears one collection. Checkpoint and server-state persistence use a dedicated IndexedDB connection with its own close and versionchange handling.
 
 ## License
 

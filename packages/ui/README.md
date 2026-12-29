@@ -1,69 +1,64 @@
-# `@hosanna/ui`
+# @hosanna/ui
 
-Shared UI primitives, hooks, suite chrome, RBAC helpers, workspace shell, and design tokens for Hosanna web applications (`studio`, `planning`, `auth`, and `saas`) and shared UI packages.
+Shared UI primitives, hooks, suite chrome, RBAC helpers, command palette, settings components, workspace shell, icons, and design tokens for Hosanna web apps (`studio`, `planning`, `auth`, and `saas`) and shared UI packages.
 
-Private package with source exports only (no build step). Consumers transpile and bundle TypeScript/TSX directly.
+This is a private workspace package with source exports only. Consumers transpile and bundle TypeScript and TSX directly; there is no build step.
 
 ## Directory structure
 
-```
+```text
 src/
-  index.ts                # Root convenience barrel re-exporting all public modules
-  styles/                 # Shared CSS tokens, base workspace styles, and component/motion styles
-  utils/                  # Pure utilities: cn, a11y, avatar helpers, image compression, i18n, motion math
-  hooks/                  # Reusable React hooks (usePresence, useFocusTrap, useOnline, useMarqueeSelection, usePersonalSettings)
-  icons/                  # Shared brand/social SVG icons
-  primitives/             # Domain-agnostic UI building blocks (Button, Input, Modal, Tabs, SpringDropdown, Toast, ...)
-  command-palette/        # CommandPaletteProvider, useCommandPalette, CommandPalette, CommandPaletteTrigger
-  permissions/            # RBAC PermissionsProvider, permission/role hooks, cache helpers, and gate components
-  suite/                  # Cross-app Hosanna suite chrome (AccountMenu, AppSwitcher, SuiteAppIcon, catalog cache/labels, inbox/)
-  workspace/              # Workspace shell and worship-planning components shared across Studio and Planning
-    shell/                # WorkspaceFrame, WorkspaceSidebar, WorkspaceNavItem, WorkspaceAddressBar
-    services/             # ServiceExplorerItems, ServiceForm, service-modals/
+  primitives/        Domain-agnostic controls, overlays, feedback, and layout blocks
+  hooks/             useFocusTrap, useMarqueeSelection, useOnline, usePersonalSettings, usePresence
+  utils/             Pure helpers: cn, accessibility, avatar, image compression, i18n, motion math
+  icons/             Shared brand and social SVG icons
+  command-palette/   CommandPaletteProvider, useCommandPalette, CommandPalette, trigger
+  permissions/       RBAC PermissionsProvider, permission and role hooks, cache helpers, gates
+  suite/             Suite chrome: AccountMenu, AppSwitcher, SuiteAppIcon, inbox, catalog helpers
+  settings/          SettingsAboutTab and SettingsFeaturesTab
+  workspace/         Workspace shell, service forms and modals, batch bar, duration field, sync badge
+  styles/            global.css, tokens.css, workspace.css, and CSS type declarations
 ```
 
 ## Where new code belongs
 
-1. **Reusable UI primitives (`src/primitives/`):**
-   Domain-agnostic controls, overlays, feedback, and layout building blocks (`Button`, `Input`, `Modal`, `Tabs`, `Surface`, `SpringDropdown`, `ToastContainer`). Must not embed Hosanna catalog URLs, auth redirects, or worship domain concepts.
-2. **Hooks & pure utilities (`src/hooks/`, `src/utils/`):**
-   Reusable browser/React hooks and pure helpers (motion math, class merging, accessibility helpers, shared `@hosanna/i18n` resolution).
-3. **Suite-level chrome (`src/suite/`):**
-   Components shared across multiple Hosanna suite products (`auth`, `studio`, `planning`), such as `AccountMenu`, `AppSwitcher`, `SuiteAppIcon`, `ExternalAuthRedirect`, `InboxButton`/`InboxPanel`, and suite catalog cache/localization helpers.
-4. **Workspace & shared domain UI (`src/workspace/`):**
-   Layout shell and worship-planning components shared between workspace apps (`studio` and `planning`), such as `WorkspaceSidebar`, `WorkspaceAddressBar`, `SyncStatusBadge`, `BatchActionFloatingBar`, `DurationField`, `ServiceForm`, `ServiceExplorerItems`, and `service-modals/`.
-5. **App-specific code (stays in `apps/<app>/`):**
-   Route-specific pages, app data bindings, local business workflows, and single-app modals stay in the host app.
+- **Primitives:** domain-agnostic UI building blocks such as `Button`, `Input`, `Modal`, `Tabs`, `SpringDropdown`, and toasts. They must not embed Hosanna catalog URLs, auth redirects, or worship domain concepts.
+- **Hooks and utilities:** reusable browser or React hooks and pure helpers, including motion math, class merging, accessibility helpers, and shared `@hosanna/i18n` resolution.
+- **Suite chrome:** components shared across Hosanna products, such as `AccountMenu`, `AppSwitcher`, `SuiteAppIcon`, `ExternalAuthRedirect`, and inbox components.
+- **Workspace components:** layout and worship-planning components shared by workspace apps, including `WorkspaceFrame`, `WorkspaceSidebar`, `WorkspaceAddressBar`, `SyncStatusBadge`, `BatchActionFloatingBar`, `DurationField`, and service components and modals.
+- **App-specific code:** route pages, app data bindings, local workflows, and single-app modals stay in `apps/<app>/`.
 
-## Package entry points
+## Entry points
 
-Root `@hosanna/ui` re-exports all public symbols for convenience. Focused subpath exports are available when you only need one area:
+Root `@hosanna/ui` re-exports the main public modules. Focused subpath exports are available for narrower imports:
 
 - `@hosanna/ui/primitives`
 - `@hosanna/ui/hooks`
 - `@hosanna/ui/utils`
-- `@hosanna/ui/motion`
+- `@hosanna/ui/motion` (`src/utils/motion.ts`)
 - `@hosanna/ui/icons`
 - `@hosanna/ui/command-palette`
 - `@hosanna/ui/permissions`
 - `@hosanna/ui/suite`
+- `@hosanna/ui/settings`
 - `@hosanna/ui/workspace`
 - `@hosanna/ui/spring-dropdown`
 - `@hosanna/ui/notification-chat-box`
 - `@hosanna/ui/css` (`src/styles/global.css`)
+- `@hosanna/ui/tokens.css` (`src/styles/tokens.css`)
 - `@hosanna/ui/workspace.css` (`src/styles/workspace.css`)
 
-## Internal import conventions
+## Internal conventions
 
-- Because `@hosanna/ui` is consumed directly from TypeScript source across Vite and Next.js apps, internal imports within `src/` must use relative paths (not `@/` tsconfig path aliases, which belong to host apps).
-- Each top-level module directory exposes an `index.ts` barrel that `src/index.ts` and subpath exports reference.
-- Keep `"use client"` directives on modules that use React client hooks, DOM refs, or browser-only event listeners, and keep pure helpers (`utils/`, `suite/suiteAppsCache.ts`, `suite/suiteLabels.ts`) free of client-only directives.
+- Internal imports within `src/` use relative paths, not `@/` aliases, because apps consume the package directly from source.
+- Top-level module directories expose an `index.ts` barrel used by `src/index.ts` and subpath exports.
+- Keep `"use client"` directives on modules that use React client hooks, DOM refs, or browser event listeners.
 
 ## Scripts
 
 ```bash
-pnpm --filter @hosanna/ui test
 pnpm --filter @hosanna/ui typecheck
+pnpm --filter @hosanna/ui test
 pnpm --filter @hosanna/ui lint
 ```
 
