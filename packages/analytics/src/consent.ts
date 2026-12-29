@@ -116,10 +116,10 @@ export function useCookieConsent() {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    if (consent === null) {
+    if (getStoredConsent() === null) {
       setIsOpen(true);
     }
-  }, [consent]);
+  }, []);
 
   useEffect(() => {
     const handleReopen = () => setIsOpen(true);
