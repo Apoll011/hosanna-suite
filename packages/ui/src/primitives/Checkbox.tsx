@@ -3,8 +3,10 @@ import { Check } from "lucide-react";
 import React, { useId } from "react";
 import { cn } from "../utils/cn";
 
-export interface CheckboxProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "onChange"> {
+export interface CheckboxProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "type" | "onChange"
+> {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   label?: React.ReactNode;

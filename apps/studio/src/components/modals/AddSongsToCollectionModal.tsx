@@ -107,7 +107,7 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
           )}
         </div>
 
-        <div className="flex-1 min-h-48 max-h-72 overflow-y-auto rounded-[var(--radius-lg)] border border-m3-border divide-y divide-m3-border/60">
+        <div className="flex-1 min-h-48 max-h-72 overflow-y-auto rounded-lg border border-m3-border divide-y divide-m3-border/60">
           {availableSongs.length === 0 ? (
             <div className="py-12 text-center text-m3-secondary text-xs">
               {t("misc.collectionModals.noAvailableSongs")}
@@ -131,7 +131,7 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-5 h-5 rounded-[var(--radius-sm)] border flex items-center justify-center shrink-0 transition-colors ${
+                      className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 transition-colors ${
                         isSelected
                           ? "bg-m3-primary border-m3-primary text-m3-on-primary"
                           : "border-m3-control-border bg-m3-card"
@@ -144,14 +144,12 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
                       <span className="text-sm font-medium text-m3-text truncate">
                         {song.title}
                       </span>
-                      <span className="text-xs text-m3-secondary truncate">
-                        {song.artist}
-                      </span>
+                      <span className="text-xs text-m3-secondary truncate">{song.artist}</span>
                     </div>
                   </div>
 
                   {keyMatch && (
-                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-[var(--radius-sm)] bg-m3-sidebar text-m3-secondary border border-m3-border">
+                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-sm bg-m3-sidebar text-m3-secondary border border-m3-border">
                       {keyMatch}
                     </span>
                   )}

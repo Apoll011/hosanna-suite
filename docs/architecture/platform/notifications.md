@@ -8,13 +8,13 @@ Package: [`packages/notifications`](../../../packages/notifications) (`@hosanna/
 
 Identity-adjacent concerns (sessions, devices, prefs, Resend, org membership) already live on auth. Notifications, billing probes, backup, and agenda reminders now sit there too. The API keeps the music data plane and **`/api/cron/purge-trash`** only.
 
-| Concern                                           | Host                                                                  |
-| ------------------------------------------------- | --------------------------------------------------------------------- |
-| `POST /api/notifications` (+ prefs, devices)      | **auth**                                                              |
-| `GET /api/billing/pricing`, `/entitlement`        | **auth**                                                              |
-| `GET/POST /api/backup*`                           | **auth**                                                              |
-| `GET\|POST /api/cron/agenda-reminders`            | **auth**                                                              |
-| `GET\|POST /api/cron/purge-trash`                 | **api**                                                               |
+| Concern                                           | Host                                                   |
+| ------------------------------------------------- | ------------------------------------------------------ |
+| `POST /api/notifications` (+ prefs, devices)      | **auth**                                               |
+| `GET /api/billing/pricing`, `/entitlement`        | **auth**                                               |
+| `GET/POST /api/backup*`                           | **auth**                                               |
+| `GET\|POST /api/cron/agenda-reminders`            | **auth**                                               |
+| `GET\|POST /api/cron/purge-trash`                 | **api**                                                |
 | Domain `notifyOrg`/`notifyUser` from API services | signed `POST {auth}/api/internal/notifications` (HMAC) |
 
 ## Mental model

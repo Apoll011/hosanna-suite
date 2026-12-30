@@ -32,7 +32,9 @@ export function registerNotificationTools(server: McpServer, authInfo?: AuthInfo
           .array(identifierSchema)
           .max(200)
           .optional()
-          .describe("Optional explicit recipient memberIds (must be assigned except for removal notices)"),
+          .describe(
+            "Optional explicit recipient memberIds (must be assigned except for removal notices)",
+          ),
         kind: z
           .enum(["assignment", "change", "removal", "reminder"])
           .optional()

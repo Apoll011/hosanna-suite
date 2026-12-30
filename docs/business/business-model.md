@@ -10,7 +10,7 @@ Hosanna sells **one plan per church**: **€12/month** (or ~€120/year with an 
 
 **Multi-Campus lever:** churches operating more than one physical site pay **€12/month per additional campus**, with the same unlimited-user access at each site. This is the only axis pricing scales on — organizational footprint, not team size — so a growing worship team never triggers a bigger bill, but a church that becomes a multi-site institution pays proportionally to what it now is.
 
-This is a deliberate structural bet against how the category is currently priced, and it's the spine of the go-to-market story: *"Your whole worship team, however big it grows — one price."*
+This is a deliberate structural bet against how the category is currently priced, and it's the spine of the go-to-market story: _"Your whole worship team, however big it grows — one price."_
 
 ### Why this works as a wedge
 
@@ -26,7 +26,7 @@ This matters strategically, not just functionally:
 
 - **It raises switching cost in your favor.** Once a church's entire service — readings, announcements, sermon notes, and songs — lives in Hosanna, replacing it means replacing more than a chord chart app; that's a real retention lever without needing to lock anyone in artificially.
 
-- **It differentiates from both competitor categories at once.** Planning Center Services is music/team-scheduling focused; OnSong is purely a chord-chart reader. Neither is built as a single place for the *whole* service run-of-show. This is a legitimate feature gap, not just a nice-to-have.
+- **It differentiates from both competitor categories at once.** Planning Center Services is music/team-scheduling focused; OnSong is purely a chord-chart reader. Neither is built as a single place for the _whole_ service run-of-show. This is a legitimate feature gap, not just a nice-to-have.
 
 - **Keep it included in the one price, not a paywalled add-on.** Gating it behind a higher tier would recreate the exact "pay more per feature" pattern Hosanna is positioned against. It should ship as part of the same €12/month plan.
 
@@ -82,15 +82,15 @@ No sales calls, no demos-by-appointment. The entire funnel should be completable
 
 ## 6. Unit Economics (early-stage assumptions)
 
-|  |  |  |
-|----|----|----|
-| Metric | Assumption | Note |
-| Price | €12/month or ~€120/year per church, + €12/mo per additional campus | Flat, unlimited users |
-| Hosting/infra cost per tenant | Low — shared Postgres/Node infra, near-zero marginal cost per added musician user | Adding non-song content (readings/announcements) is still lightweight text data, doesn't materially change infra cost |
-| CAC | Near-zero at launch (organic/content/word-of-mouth) | No sales team |
-| Expansion revenue | Only via the Multi-Campus lever | By design — no per-seat expansion |
-| Revenue at scale (illustrative) | 100 churches ≈ €14,400/yr · 500 churches ≈ €72,000/yr | Assumes minimal multi-campus mix; multi-campus adoption pushes this higher |
-| Churn risk | Concentrated around volunteer/staff leadership turnover at a church | Mitigate with strong onboarding docs/handoff notes built into the product itself |
+|                                 |                                                                                   |                                                                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Metric                          | Assumption                                                                        | Note                                                                                                                  |
+| Price                           | €12/month or ~€120/year per church, + €12/mo per additional campus                | Flat, unlimited users                                                                                                 |
+| Hosting/infra cost per tenant   | Low — shared Postgres/Node infra, near-zero marginal cost per added musician user | Adding non-song content (readings/announcements) is still lightweight text data, doesn't materially change infra cost |
+| CAC                             | Near-zero at launch (organic/content/word-of-mouth)                               | No sales team                                                                                                         |
+| Expansion revenue               | Only via the Multi-Campus lever                                                   | By design — no per-seat expansion                                                                                     |
+| Revenue at scale (illustrative) | 100 churches ≈ €14,400/yr · 500 churches ≈ €72,000/yr                             | Assumes minimal multi-campus mix; multi-campus adoption pushes this higher                                            |
+| Churn risk                      | Concentrated around volunteer/staff leadership turnover at a church               | Mitigate with strong onboarding docs/handoff notes built into the product itself                                      |
 
 Because there's no per-seat expansion revenue, growth is driven by **logo count**, which is why self-serve signup and word-of-mouth (now from two audiences — musicians and service planners) matter more here than in a typical per-seat SaaS.
 

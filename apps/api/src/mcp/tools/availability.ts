@@ -86,10 +86,9 @@ const checkSchema = z
     (value) => Boolean(value.eventId) || Boolean(value.date) || Boolean(value.from && value.to),
     { message: "Provide eventId, date, or a from/to range." },
   )
-  .refine(
-    (value) => !(value.from && !value.to) && !(value.to && !value.from),
-    { message: "Provide both from and to for a range." },
-  )
+  .refine((value) => !(value.from && !value.to) && !(value.to && !value.from), {
+    message: "Provide both from and to for a range.",
+  })
   .refine((value) => !(value.from && value.to) || value.from <= value.to, {
     message: "from must be on or before to.",
   });
@@ -260,13 +259,9 @@ export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo
         const { ctx, availability } = service(authInfo);
         requirePermission(ctx, "availability.self");
         const self = await availability.selfMemberId();
-        const rawRequested = args.memberIds?.length
-          ? args.memberIds
-          : [args.memberId ?? self];
+        const rawRequested = args.memberIds?.length ? args.memberIds : [args.memberId ?? self];
         const requested = [
-          ...new Set(
-            rawRequested.map((id) => assertIdentifier(id, "member", "memberIds")),
-          ),
+          ...new Set(rawRequested.map((id) => assertIdentifier(id, "member", "memberIds"))),
         ];
         if (requested.length > 200) {
           throw new McpToolError("INVALID_INPUT", "At most 200 members can be checked at once.", {
@@ -319,7 +314,9 @@ export function registerAvailabilityTools(server: McpServer, authInfo?: AuthInfo
           ]),
         );
         const results = resolvedMembers.map((member) => {
-          const memberBlockouts = blockouts.filter((blockout) => blockout.memberId === member.memberId);
+          const memberBlockouts = blockouts.filter(
+            (blockout) => blockout.memberId === member.memberId,
+          );
           const evaluation = evaluateMemberAvailability(memberBlockouts, from, to);
           const settingsInfo = settingsByMember.get(member.memberId)
             ? settingsByMember.get(member.memberId)!

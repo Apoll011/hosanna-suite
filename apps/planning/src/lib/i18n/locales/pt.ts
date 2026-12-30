@@ -1068,7 +1068,8 @@ export const pt = {
     booksLoading: "A carregar livros...",
     booksError: "Não foi possível carregar a lista de livros da Bíblia.",
     emptyTitle: "Encontre uma passagem",
-    emptyDesc: "Pesquise uma referência para ler os versículos e escolher o que adicionar a este culto.",
+    emptyDesc:
+      "Pesquise uma referência para ler os versículos e escolher o que adicionar a este culto.",
     loadingPassage: "A carregar passagem...",
     selectAll: "Selecionar todos",
     clear: "Limpar",

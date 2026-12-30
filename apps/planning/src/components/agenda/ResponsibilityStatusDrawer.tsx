@@ -5,14 +5,7 @@
 
 import { useI18n } from "@/src/lib/i18n";
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
-import {
-  Badge,
-  Button,
-  Drawer,
-  SpringDropdown,
-  getAvatarGradient,
-  getInitials,
-} from "@hosanna/ui";
+import { Badge, Button, Drawer, SpringDropdown, getAvatarGradient, getInitials } from "@hosanna/ui";
 import type { SpringDropdownOption } from "@hosanna/ui";
 import type {
   Responsibility,
@@ -128,80 +121,75 @@ export const ResponsibilityStatusDrawer: React.FC<ResponsibilityStatusDrawerProp
       <div>
         <section>
           <h3 className="text-label">{t("agenda.assignedPeople")}</h3>
-            {people.length === 0 ? (
-              <p className="mt-3 text-sm text-m3-secondary">{t("agenda.noPeopleAssigned")}</p>
-            ) : (
-              <ul className="mt-2 divide-y divide-m3-border/60">
-                {people.map((person) => {
-                  const StatusIcon = STATUS_ICON[person.status];
-                  return (
-                    <li
-                      key={person.key}
-                      className="flex items-center justify-between gap-3 py-3 first:pt-0"
-                    >
-                      <div className="flex min-w-0 items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-tr text-xs font-extrabold text-white ${getAvatarGradient(person.name)}`}
-                        >
-                          {person.avatarUrl ? (
-                            <img
-                              src={person.avatarUrl}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            getInitials(person.name)
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-m3-text">
-                            {person.name}
-                          </p>
-                          {!person.member && (
-                            <p className="text-caption">{t("agenda.externalAssignee")}</p>
-                          )}
-                        </div>
-                      </div>
-                      <Badge
-                        variant={STATUS_BADGE_VARIANT[person.status]}
-                        className="shrink-0 gap-1"
+          {people.length === 0 ? (
+            <p className="mt-3 text-sm text-m3-secondary">{t("agenda.noPeopleAssigned")}</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-m3-border/60">
+              {people.map((person) => {
+                const StatusIcon = STATUS_ICON[person.status];
+                return (
+                  <li
+                    key={person.key}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-linear-to-tr text-xs font-extrabold text-white ${getAvatarGradient(person.name)}`}
                       >
-                        <StatusIcon className="h-3 w-3" aria-hidden="true" />
-                        {t(`agenda.status.${person.status}`)}
-                      </Badge>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-
-          {showStatusSelector && onStatusChange && (
-            <section className="mt-6 border-t border-m3-border pt-5">
-              <p className="text-label">{t("agenda.updateAssignmentStatus")}</p>
-              <div className="mt-2">
-                <SpringDropdown<ResponsibilityStatus>
-                  mode="single"
-                  ariaLabel={t("agenda.updateAssignmentStatus")}
-                  options={
-                    (["pending", "accepted", "declined"] as const).map((status) => ({
-                      id: status,
-                      label: t(`agenda.status.${status}`),
-                    })) satisfies SpringDropdownOption<ResponsibilityStatus>[]
-                  }
-                  selected={responsibility.status}
-                  onChange={(status) => {
-                    setUpdatingStatus(status);
-                    void Promise.resolve(onStatusChange(status)).finally(() =>
-                      setUpdatingStatus(null),
-                    );
-                  }}
-                  disabled={!canUpdate || updatingStatus !== null}
-                />
-              </div>
-            </section>
+                        {person.avatarUrl ? (
+                          <img
+                            src={person.avatarUrl}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          getInitials(person.name)
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-m3-text">{person.name}</p>
+                        {!person.member && (
+                          <p className="text-caption">{t("agenda.externalAssignee")}</p>
+                        )}
+                      </div>
+                    </div>
+                    <Badge variant={STATUS_BADGE_VARIANT[person.status]} className="shrink-0 gap-1">
+                      <StatusIcon className="h-3 w-3" aria-hidden="true" />
+                      {t(`agenda.status.${person.status}`)}
+                    </Badge>
+                  </li>
+                );
+              })}
+            </ul>
           )}
+        </section>
+
+        {showStatusSelector && onStatusChange && (
+          <section className="mt-6 border-t border-m3-border pt-5">
+            <p className="text-label">{t("agenda.updateAssignmentStatus")}</p>
+            <div className="mt-2">
+              <SpringDropdown<ResponsibilityStatus>
+                mode="single"
+                ariaLabel={t("agenda.updateAssignmentStatus")}
+                options={
+                  (["pending", "accepted", "declined"] as const).map((status) => ({
+                    id: status,
+                    label: t(`agenda.status.${status}`),
+                  })) satisfies SpringDropdownOption<ResponsibilityStatus>[]
+                }
+                selected={responsibility.status}
+                onChange={(status) => {
+                  setUpdatingStatus(status);
+                  void Promise.resolve(onStatusChange(status)).finally(() =>
+                    setUpdatingStatus(null),
+                  );
+                }}
+                disabled={!canUpdate || updatingStatus !== null}
+              />
+            </div>
+          </section>
+        )}
       </div>
     </Drawer>
   );

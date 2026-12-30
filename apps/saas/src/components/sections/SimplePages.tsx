@@ -157,7 +157,7 @@ export function AboutPage() {
                 <Link
                   to="/products/$productId"
                   params={{ productId: "account" }}
-                  className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-[var(--app-account-tint)] p-3"
+                  className="mt-3 flex items-center gap-3 rounded-lg border border-border bg-(--app-account-tint) p-3"
                 >
                   <ProductMark product={account} size={34} />
                   <span className="min-w-0">
@@ -177,7 +177,7 @@ export function AboutPage() {
               className="scroll-mt-24 flex flex-col gap-6 border-t border-border pt-10 sm:flex-row sm:items-end sm:justify-between"
             >
               <div className="max-w-lg">
-                <div className="flex items-center gap-2 text-sm font-semibold text-[var(--app-music)]">
+                <div className="flex items-center gap-2 text-sm font-semibold text-(--app-music)">
                   <Code2 className="h-4 w-4" />
                   {a.openSourceLicense}
                 </div>

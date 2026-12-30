@@ -144,8 +144,9 @@ export function createReplicationManager<TDb>(
     const key = `${readiness.reason}:${readiness.orgSlug ?? activeOrgSlug}`;
     if (key !== lastBlockKey) {
       lastBlockKey = key;
-      const closure =
-        isConnectionClosedError(readiness.error) ? " (IndexedDB connection closed)" : "";
+      const closure = isConnectionClosedError(readiness.error)
+        ? " (IndexedDB connection closed)"
+        : "";
       console.warn(
         `${logPrefix} sync blocked: reason=${readiness.reason} org="${readiness.orgSlug ?? activeOrgSlug}"${closure}`,
       );
@@ -158,9 +159,7 @@ export function createReplicationManager<TDb>(
     value: Awaited<ReturnType<ReplicationOptions<TDb>["canSync"]>>,
   ): Promise<SyncReadiness> {
     if (typeof value === "boolean") {
-      return value
-        ? { ready: true }
-        : { ready: false, reason: "blocked", orgSlug: activeOrgSlug };
+      return value ? { ready: true } : { ready: false, reason: "blocked", orgSlug: activeOrgSlug };
     }
     return value;
   }

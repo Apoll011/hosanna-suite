@@ -54,13 +54,9 @@ export type SyncBlockReason =
   | "db_unavailable";
 
 export type SyncReadiness =
-  | { ready: true }
-  | { ready: false; reason: SyncBlockReason; orgSlug?: string; error?: unknown };
+  { ready: true } | { ready: false; reason: SyncBlockReason; orgSlug?: string; error?: unknown };
 
-export type SyncReadinessCheck = () =>
-  | boolean
-  | SyncReadiness
-  | Promise<boolean | SyncReadiness>;
+export type SyncReadinessCheck = () => boolean | SyncReadiness | Promise<boolean | SyncReadiness>;
 
 /**
  * Host database bag. Must expose named `HosanaCollection`s for each configured

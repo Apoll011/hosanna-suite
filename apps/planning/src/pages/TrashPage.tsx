@@ -3,7 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Badge, Button, EmptyState, PageHeader, Spinner, Surface, useCan, useCanAny } from "@hosanna/ui";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  PageHeader,
+  Spinner,
+  Surface,
+  useCan,
+  useCanAny,
+} from "@hosanna/ui";
 import { Calendar, CalendarClock, RotateCcw, ShieldAlert, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useAppNavigate } from "../hooks/useAppNavigate";

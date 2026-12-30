@@ -13,7 +13,12 @@ import {
   normalizeResponsibilities,
   type OrgResponsibility,
 } from "./orgDirectory.js";
-import { assertIdentifier, loadAgendaEvent, findAgendaEventById, updateAgendaEventCas } from "./identifiers.js";
+import {
+  assertIdentifier,
+  loadAgendaEvent,
+  findAgendaEventById,
+  updateAgendaEventCas,
+} from "./identifiers.js";
 import { McpToolError } from "./toolErrors.js";
 
 const PURGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -506,13 +511,18 @@ async function validateResponsibilityReferences(
     const found = new Set(definitions.map((definition) => definition.id));
     const missing = definitionIds.filter((id) => !found.has(id));
     if (missing.length > 0) {
-      throw new McpToolError("NOT_FOUND", "One or more responsibility definitions were not found in this organization.", {
-        entity: "responsibilityDefinition",
-        identifier: missing[0],
-        field: "responsibilities.definitionId",
-        details: { missingDefinitionIds: missing },
-        suggestedAction: "Call responsibilities_list or responsibilities_get and use an existing definitionId.",
-      });
+      throw new McpToolError(
+        "NOT_FOUND",
+        "One or more responsibility definitions were not found in this organization.",
+        {
+          entity: "responsibilityDefinition",
+          identifier: missing[0],
+          field: "responsibilities.definitionId",
+          details: { missingDefinitionIds: missing },
+          suggestedAction:
+            "Call responsibilities_list or responsibilities_get and use an existing definitionId.",
+        },
+      );
     }
   }
   return responsibilities;
@@ -630,7 +640,8 @@ export async function updateAgendaEvent(
         field: "updatedAt",
         retryable: true,
         current: serializeAgenda(current as never),
-        suggestedAction: "Call agenda_get, re-apply intended changes, and retry with the new updatedAt.",
+        suggestedAction:
+          "Call agenda_get, re-apply intended changes, and retry with the new updatedAt.",
       },
     );
   }

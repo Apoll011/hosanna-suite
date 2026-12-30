@@ -164,7 +164,11 @@ export function ResetPasswordPage() {
           <Checkbox
             checked={showPassword}
             onCheckedChange={setShowPassword}
-            label={<span className="text-xs sm:text-sm text-m3-secondary">{t("auth.register.showPassword")}</span>}
+            label={
+              <span className="text-xs sm:text-sm text-m3-secondary">
+                {t("auth.register.showPassword")}
+              </span>
+            }
           />
         </div>
 

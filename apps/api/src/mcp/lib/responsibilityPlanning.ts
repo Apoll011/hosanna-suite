@@ -757,7 +757,8 @@ async function loadPlanningContext(
       settings.map((row) => [
         row.memberId,
         {
-          conflictBehavior: row.conflictBehavior === "block" ? ("block" as const) : ("warn" as const),
+          conflictBehavior:
+            row.conflictBehavior === "block" ? ("block" as const) : ("warn" as const),
           conflictNotifications: row.conflictNotifications,
         },
       ]),
@@ -1196,7 +1197,11 @@ function replaceInRawAssignments(
       return assignment;
     }
     replaced = true;
-    return { ...(assignment as Record<string, unknown>), ...next, id: (assignment as { id?: unknown }).id ?? next.id };
+    return {
+      ...(assignment as Record<string, unknown>),
+      ...next,
+      id: (assignment as { id?: unknown }).id ?? next.id,
+    };
   });
   if (!replaced) result.push(next);
   return result;
@@ -1365,12 +1370,16 @@ async function saveResponsibilities(
   await syncCache.invalidate(ctx.orgId, "agendaEvents");
   const saved = { ...(updated as unknown as PlanningLoadedEvent) };
   if (!Array.isArray(saved.responsibilities)) {
-    throw new McpToolError("INTERNAL_ERROR", "Agenda event update did not return saved responsibilities.", {
-      entity: "agendaEvent",
-      identifier: event.id,
-      retryable: true,
-      suggestedAction: "Call agenda_get to verify the persisted state before retrying.",
-    });
+    throw new McpToolError(
+      "INTERNAL_ERROR",
+      "Agenda event update did not return saved responsibilities.",
+      {
+        entity: "agendaEvent",
+        identifier: event.id,
+        retryable: true,
+        suggestedAction: "Call agenda_get to verify the persisted state before retrying.",
+      },
+    );
   }
   return saved;
 }
@@ -1390,7 +1399,9 @@ function buildStoredAssignment(input: {
     ...(input.ruleId ? { ruleId: input.ruleId } : {}),
     assignees: input.assignees as AssignmentAssignee[],
     source: input.source,
-    status: input.status ?? aggregateAssignmentStatus(input.assignees, input.existing?.status ?? "pending"),
+    status:
+      input.status ??
+      aggregateAssignmentStatus(input.assignees, input.existing?.status ?? "pending"),
   };
 }
 
@@ -1632,8 +1643,7 @@ export async function applyAssignment(
       {
         entity: "agendaAssignment",
         field: "memberIds",
-        suggestedAction:
-          "Provide at least one memberId/externalName, or set useSuggestion=true.",
+        suggestedAction: "Provide at least one memberId/externalName, or set useSuggestion=true.",
       },
     );
   }
@@ -1764,7 +1774,13 @@ export async function autoAssignEvent(
   const event = await loadEvent(ctx, input.eventId);
   assertExpectedUpdatedAt(event, input.expectedUpdatedAt);
   const requestedDefinitionIds = input.definitionIds?.length
-    ? [...new Set(input.definitionIds.map((id) => assertIdentifier(id, "responsibilityDefinition", "definitionIds")))]
+    ? [
+        ...new Set(
+          input.definitionIds.map((id) =>
+            assertIdentifier(id, "responsibilityDefinition", "definitionIds"),
+          ),
+        ),
+      ]
     : undefined;
   const definitions = (await ctx.db.responsibilityDefinition.findMany({
     where: {
@@ -1861,12 +1877,7 @@ export async function autoAssignEvent(
       continue;
     }
     const targetEvent = { ...event, responsibilities: nextAssignments };
-    const suggestion = await suggestForEventWithContext(
-      ctx,
-      targetEvent,
-      definition,
-      context,
-    );
+    const suggestion = await suggestForEventWithContext(ctx, targetEvent, definition, context);
     if (suggestion.memberIds.length === 0) {
       results.push({
         definitionId: definition.id,
@@ -1992,7 +2003,11 @@ export async function autoAssignEvent(
       event,
       results,
       summary,
-      verification: { verified: true, persisted: true, note: "Assignments already matched suggestions." },
+      verification: {
+        verified: true,
+        persisted: true,
+        note: "Assignments already matched suggestions.",
+      },
       notification: notRequestedNotification("no_changes"),
     };
   }
@@ -2020,7 +2035,9 @@ export async function autoAssignEvent(
   const notificationOutcomes = input.notify
     ? await Promise.all(
         results
-          .filter((result) => result.status === "assigned" && (result.assignedMemberIds?.length ?? 0) > 0)
+          .filter(
+            (result) => result.status === "assigned" && (result.assignedMemberIds?.length ?? 0) > 0,
+          )
           .map((result) =>
             notifyAssignmentMembers(ctx, {
               eventId: savedEvent.id,
@@ -2088,10 +2105,14 @@ export async function addAssignmentAssignees(
   const memberIds = uniqueMemberIds(input.memberIds);
   const externalNames = normalizeExternalNames(input.externalNames);
   if (memberIds.length === 0 && externalNames.length === 0) {
-    throw new McpToolError("INVALID_INPUT", "Provide at least one memberId or externalName to add.", {
-      entity: "agendaAssignment",
-      field: "memberIds",
-    });
+    throw new McpToolError(
+      "INVALID_INPUT",
+      "Provide at least one memberId or externalName to add.",
+      {
+        entity: "agendaAssignment",
+        field: "memberIds",
+      },
+    );
   }
   const [event, definition] = await Promise.all([
     loadEvent(ctx, input.eventId),
@@ -2367,7 +2388,8 @@ export async function updateAssignment(
       identifier: definition.id,
       field: "definitionId",
       details: { eventId: event.id, definitionId: definition.id },
-      suggestedAction: "Use agenda_assignment_add or agenda_assignment_apply to create the assignment.",
+      suggestedAction:
+        "Use agenda_assignment_add or agenda_assignment_apply to create the assignment.",
     });
   }
   if (input.memberIds === undefined && input.externalNames === undefined) {
@@ -2421,7 +2443,11 @@ export async function updateAssignment(
     ruleId: input.ruleId,
     status: input.status,
   });
-  const responsibilities = replaceInRawAssignments(event.responsibilities, definition.id, assignment);
+  const responsibilities = replaceInRawAssignments(
+    event.responsibilities,
+    definition.id,
+    assignment,
+  );
   const savedEvent = await saveResponsibilities(ctx, event, responsibilities, input.updatedAt);
   const savedAssignment =
     normalizeStoredAssignments(savedEvent.responsibilities).find(

@@ -132,12 +132,8 @@ function AiSetupHero({ onConfigure }: { onConfigure: () => void }) {
           <Sparkles className="h-3.5 w-3.5" aria-hidden />
           {t("ai.settings.setup.eyebrow")}
         </p>
-        <h2 className="text-display text-m3-text">
-          {t("ai.settings.setup.title")}
-        </h2>
-        <p className="text-muted">
-          {t("ai.settings.setup.subtitle")}
-        </p>
+        <h2 className="text-display text-m3-text">{t("ai.settings.setup.title")}</h2>
+        <p className="text-muted">{t("ai.settings.setup.subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -149,32 +145,28 @@ function AiSetupHero({ onConfigure }: { onConfigure: () => void }) {
             <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-[var(--radius-md)] bg-m3-primary/10 text-m3-primary">
               <Icon className="h-4 w-4" aria-hidden />
             </div>
-              <h3 className="text-sm font-semibold text-m3-text">{title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-m3-secondary">{desc}</p>
-            </div>
-          ))}
-        </div>
+            <h3 className="text-sm font-semibold text-m3-text">{title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-m3-secondary">{desc}</p>
+          </div>
+        ))}
+      </div>
 
-        <div className="flex flex-col gap-4 border-t border-m3-border/70 pt-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-md space-y-1.5">
-            <p className="text-xs leading-relaxed text-m3-secondary">
-              {t("ai.settings.setup.providersNote")}
-            </p>
-            <p className="text-xs leading-relaxed text-m3-secondary">
-              {t("ai.settings.setup.privacyNote")}
-            </p>
-          </div>
-        <div className="shrink-0 space-y-1.5 sm:text-right">
-            <Button
-              variant="primary"
-              icon={<ArrowRight className="h-4 w-4" />}
-              onClick={onConfigure}
-            >
-              {t("ai.settings.setup.cta")}
-            </Button>
-            <p className="text-[11px] text-m3-secondary">{t("ai.settings.setup.ctaHint")}</p>
-          </div>
+      <div className="flex flex-col gap-4 border-t border-m3-border/70 pt-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-md space-y-1.5">
+          <p className="text-xs leading-relaxed text-m3-secondary">
+            {t("ai.settings.setup.providersNote")}
+          </p>
+          <p className="text-xs leading-relaxed text-m3-secondary">
+            {t("ai.settings.setup.privacyNote")}
+          </p>
         </div>
+        <div className="shrink-0 space-y-1.5 sm:text-right">
+          <Button variant="primary" icon={<ArrowRight className="h-4 w-4" />} onClick={onConfigure}>
+            {t("ai.settings.setup.cta")}
+          </Button>
+          <p className="text-[11px] text-m3-secondary">{t("ai.settings.setup.ctaHint")}</p>
+        </div>
+      </div>
     </Surface>
   );
 }

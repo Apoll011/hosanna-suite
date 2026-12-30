@@ -48,7 +48,7 @@ export const EditorSettingsPanel: React.FC<EditorSettingsPanelProps> = ({
     <div
       aria-hidden={!isOpen}
       inert={!isOpen}
-      className={`absolute right-2 top-11 w-80 bg-m3-card border border-m3-border rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] p-4 z-50 space-y-4 [--hosanna-origin:top_right] ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
+      className={`absolute right-2 top-11 w-80 bg-m3-card border border-m3-border rounded-xl shadow-lg p-4 z-50 space-y-4 [--hosanna-origin:top_right] ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
     >
       <div className="flex items-center justify-between mb-1">
         <h3 className="text-label uppercase tracking-wider text-m3-primary">
@@ -65,9 +65,7 @@ export const EditorSettingsPanel: React.FC<EditorSettingsPanelProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-label">
-          {t("misc.editorSettings.theme")}
-        </label>
+        <label className="text-label">{t("misc.editorSettings.theme")}</label>
         <SpringDropdown
           mode="single"
           options={themeOptions}

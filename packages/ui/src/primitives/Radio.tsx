@@ -2,8 +2,10 @@
 import React, { useId } from "react";
 import { cn } from "../utils/cn";
 
-export interface RadioProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "onChange"> {
+export interface RadioProps extends Omit<
+  React.InputHTMLAttributes<HTMLInputElement>,
+  "type" | "onChange"
+> {
   checked: boolean;
   onCheckedChange: () => void;
   label?: React.ReactNode;

@@ -44,11 +44,7 @@ export function createConnectionClosedError(op: string): Error {
   return err;
 }
 
-function markConnectionClosed(
-  db: IDBDatabase,
-  reason: ConnectionCloseReason,
-  op?: string,
-): void {
+function markConnectionClosed(db: IDBDatabase, reason: ConnectionCloseReason, op?: string): void {
   if (closedConnections.has(db)) return;
   closedConnections.add(db);
 
@@ -216,9 +212,7 @@ export function openIDB(
       }
 
       db.onversionchange = () => {
-        console.warn(
-          "[hosana-idb] versionchange received: closing connection to allow upgrade",
-        );
+        console.warn("[hosana-idb] versionchange received: closing connection to allow upgrade");
         try {
           db.close();
         } catch {}

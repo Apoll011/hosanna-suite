@@ -94,7 +94,15 @@ describe("folder hierarchy validation", () => {
 
   it("rejects direct self-parenting and leaves parentId unchanged", async () => {
     const { db, rows } = createInMemoryFolderDb([
-      { id: "a", name: "A", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
+      {
+        id: "a",
+        name: "A",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
     ]);
 
     await assert.rejects(
@@ -112,8 +120,24 @@ describe("folder hierarchy validation", () => {
 
   it("rejects two-node cycles and leaves original parent unchanged", async () => {
     const { db, rows } = createInMemoryFolderDb([
-      { id: "a", name: "A", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "b", name: "B", parentId: "a", color: "default", icon: "default", deleted: false, updatedAt: t0 },
+      {
+        id: "a",
+        name: "A",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "b",
+        name: "B",
+        parentId: "a",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
     ]);
 
     await assert.rejects(
@@ -132,10 +156,42 @@ describe("folder hierarchy validation", () => {
 
   it("rejects deeper cycles of arbitrary depth", async () => {
     const { db, rows } = createInMemoryFolderDb([
-      { id: "a", name: "A", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "b", name: "B", parentId: "a", color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "c", name: "C", parentId: "b", color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "d", name: "D", parentId: "c", color: "default", icon: "default", deleted: false, updatedAt: t0 },
+      {
+        id: "a",
+        name: "A",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "b",
+        name: "B",
+        parentId: "a",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "c",
+        name: "C",
+        parentId: "b",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "d",
+        name: "D",
+        parentId: "c",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
     ]);
 
     await assert.rejects(
@@ -153,9 +209,33 @@ describe("folder hierarchy validation", () => {
 
   it("allows valid reparenting and root moves", async () => {
     const { db, rows } = createInMemoryFolderDb([
-      { id: "a", name: "A", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "b", name: "B", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "c", name: "C", parentId: "a", color: "default", icon: "default", deleted: false, updatedAt: t0 },
+      {
+        id: "a",
+        name: "A",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "b",
+        name: "B",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "c",
+        name: "C",
+        parentId: "a",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
     ]);
 
     const movedUnderB = await updateFolder(mcpCtx(db), {
@@ -177,8 +257,24 @@ describe("folder hierarchy validation", () => {
 
   it("prevents cycles under concurrent hierarchy changes", async () => {
     const { db, rows } = createInMemoryFolderDb([
-      { id: "a", name: "A", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "b", name: "B", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
+      {
+        id: "a",
+        name: "A",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "b",
+        name: "B",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
     ]);
 
     const service = new FolderService(db as never, "org-1", "en-US");
@@ -218,10 +314,42 @@ describe("folder hierarchy validation", () => {
 
   it("detects and repairs existing cycles safely", async () => {
     const { db, rows } = createInMemoryFolderDb([
-      { id: "self", name: "Self", parentId: "self", color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "a", name: "A", parentId: "b", color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "b", name: "B", parentId: "a", color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "ok", name: "OK", parentId: null, color: "default", icon: "default", deleted: false, updatedAt: t0 },
+      {
+        id: "self",
+        name: "Self",
+        parentId: "self",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "a",
+        name: "A",
+        parentId: "b",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "b",
+        name: "B",
+        parentId: "a",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "ok",
+        name: "OK",
+        parentId: null,
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
     ]);
 
     const detected = detectFolderCycles(Array.from(rows.values()));
@@ -236,8 +364,24 @@ describe("folder hierarchy validation", () => {
 
   it("terminates FolderRepository.touch even on legacy cyclic data", async () => {
     const { db } = createInMemoryFolderDb([
-      { id: "a", name: "A", parentId: "b", color: "default", icon: "default", deleted: false, updatedAt: t0 },
-      { id: "b", name: "B", parentId: "a", color: "default", icon: "default", deleted: false, updatedAt: t0 },
+      {
+        id: "a",
+        name: "A",
+        parentId: "b",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
+      {
+        id: "b",
+        name: "B",
+        parentId: "a",
+        color: "default",
+        icon: "default",
+        deleted: false,
+        updatedAt: t0,
+      },
     ]);
 
     const repo = new FolderRepository(db as never);

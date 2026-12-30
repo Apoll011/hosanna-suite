@@ -507,7 +507,10 @@ function createFullAuth(options: CreateAuthFullOptions): any {
                   try {
                     const publicUrl = await avatars.uploadUrlAvatar(userId, validUrl);
                     if (prisma?.user?.update) {
-                      await prisma.user.update({ where: { id: userId }, data: { image: publicUrl } });
+                      await prisma.user.update({
+                        where: { id: userId },
+                        data: { image: publicUrl },
+                      });
                     }
                   } catch (err) {
                     console.error("[auth databaseHook] avatar upload failed after create:", err);

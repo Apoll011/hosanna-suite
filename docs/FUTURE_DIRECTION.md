@@ -27,13 +27,13 @@ The suite should stay open and practical for churches of every size. Branding wo
 
 ## 2. What ships today
 
-| Surface                     | Status                          | Mission                                                                                                             |
-| --------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Account (Auth)**          | Live at `auth.hosanna.live`     | Identity, organizations, invitations, roles, billing, notifications, account center, suite home dashboard, switcher. |
-| **Music (Studio)**          | Live at `studio.hosanna.live`   | ChordPro library, folders, collections, service setlists, teams, organization settings, Logos AI, MCP consent.       |
-| **Planning**                | Live at `planning.hosanna.live` | Dashboard, calendar, events, services, availability, responsibilities, analytics, printing, trash.                   |
-| **API**                     | Live at `api.hosanna.live`      | REST domain endpoints, replication, storage, AI, MCP.                                                                |
-| **Hosanna Musician**        | Separate Flutter repo           | Stage charts, transpose, capo, metronome, auto-scroll, chord diagrams, offline sync, annotations.                    |
+| Surface              | Status                          | Mission                                                                                                              |
+| -------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Account (Auth)**   | Live at `auth.hosanna.live`     | Identity, organizations, invitations, roles, billing, notifications, account center, suite home dashboard, switcher. |
+| **Music (Studio)**   | Live at `studio.hosanna.live`   | ChordPro library, folders, collections, service setlists, teams, organization settings, Logos AI, MCP consent.       |
+| **Planning**         | Live at `planning.hosanna.live` | Dashboard, calendar, events, services, availability, responsibilities, analytics, printing, trash.                   |
+| **API**              | Live at `api.hosanna.live`      | REST domain endpoints, replication, storage, AI, MCP.                                                                |
+| **Hosanna Musician** | Separate Flutter repo           | Stage charts, transpose, capo, metronome, auto-scroll, chord diagrams, offline sync, annotations.                    |
 
 Presenter, Community (the staff web app plus the Connect member experience and Hosanna TV), and Finance are registered in the suite catalog as coming soon. Missions, Outreach, and Governance are exploratory proposals and are not in the suite catalog.
 

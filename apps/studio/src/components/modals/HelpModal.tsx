@@ -58,7 +58,7 @@ const SHORTCUT_KEYS = [
 ] as const;
 
 const Key = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="inline-flex items-center justify-center min-w-6 px-1.5 py-0.5 rounded-[var(--radius-sm)] bg-m3-card border border-m3-border shadow-[0_1px_0_0_var(--m3-border)] text-[10px] sm:text-xs font-mono font-semibold text-m3-text">
+  <kbd className="inline-flex items-center justify-center min-w-6 px-1.5 py-0.5 rounded-sm bg-m3-card border border-m3-border shadow-[0_1px_0_0_var(--m3-border)] text-[10px] sm:text-xs font-mono font-semibold text-m3-text">
     {children}
   </kbd>
 );
@@ -101,9 +101,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             {SNIPPET_KEYS.map(([trigger, key]) => (
               <div
                 key={trigger}
-                className="flex items-center justify-between py-2 border-b border-m3-border/60 hover:bg-m3-hover px-2 -mx-2 rounded-[var(--radius-sm)] transition-colors gap-3"
+                className="flex items-center justify-between py-2 border-b border-m3-border/60 hover:bg-m3-hover px-2 -mx-2 rounded-sm transition-colors gap-3"
               >
-                <code className="text-[11px] sm:text-xs font-mono font-semibold text-m3-primary bg-m3-primary/10 px-2 py-1 rounded-[var(--radius-sm)] shrink-0">
+                <code className="text-[11px] sm:text-xs font-mono font-semibold text-m3-primary bg-m3-primary/10 px-2 py-1 rounded-sm shrink-0">
                   {trigger}
                 </code>
                 <span className="text-[11px] sm:text-xs text-m3-secondary text-right">
@@ -113,7 +113,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             ))}
           </div>
 
-          <div className="mt-6 p-4 bg-m3-primary/10 rounded-[var(--radius-lg)] border border-m3-primary/20 flex gap-3">
+          <div className="mt-6 p-4 bg-m3-primary/10 rounded-lg border border-m3-primary/20 flex gap-3">
             <Lightbulb className="w-5 h-5 text-m3-primary shrink-0 mt-0.5" />
             <p className="text-[11px] sm:text-xs text-m3-secondary leading-relaxed">
               <strong className="text-m3-primary">{t("misc.help.tipTitle")} </strong>
@@ -127,15 +127,13 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
             <Keyboard className="w-5 h-5" />
             <h3 className="text-title text-m3-text">{t("misc.help.shortcutsTitle")}</h3>
           </div>
-          <p className="text-muted mb-5 leading-relaxed">
-            {t("misc.help.shortcutsDesc")}
-          </p>
+          <p className="text-muted mb-5 leading-relaxed">{t("misc.help.shortcutsDesc")}</p>
 
           <div className="space-y-1">
             {SHORTCUT_KEYS.map(([key, labelKey]) => (
               <div
                 key={key}
-                className="flex items-center justify-between py-2.5 border-b border-m3-border/60 hover:bg-m3-hover px-2 -mx-2 rounded-[var(--radius-sm)] transition-colors gap-4"
+                className="flex items-center justify-between py-2.5 border-b border-m3-border/60 hover:bg-m3-hover px-2 -mx-2 rounded-sm transition-colors gap-4"
               >
                 <div className="flex items-center gap-1.5 shrink-0">{renderShortcut(key)}</div>
                 <span className="text-[11px] sm:text-xs text-m3-secondary text-right leading-snug">

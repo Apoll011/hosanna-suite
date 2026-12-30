@@ -252,9 +252,7 @@ export async function listMembers(
     }),
     loadDuplicateNameGroups(ctx.orgId),
   ]);
-  const duplicateMemberIds = new Set(
-    duplicateNames.flatMap((group) => group.memberIds),
-  );
+  const duplicateMemberIds = new Set(duplicateNames.flatMap((group) => group.memberIds));
 
   return {
     members: members.map((m) => {
@@ -690,63 +688,55 @@ export async function listTeams(ctx: McpContext) {
 }
 
 export async function getOrgDiagnostics(ctx: McpContext) {
-  const [
-    org,
-    members,
-    teams,
-    definitions,
-    agendaEvents,
-    services,
-    blockouts,
-    settings,
-  ] = await Promise.all([
-    prisma.organization.findUnique({
-      where: { id: ctx.orgId },
-      select: { id: true, name: true, slug: true, metadata: true },
-    }),
-    prisma.member.findMany({
-      where: { organizationId: ctx.orgId },
-      select: {
-        id: true,
-        userId: true,
-        role: true,
-        user: { select: { name: true, email: true } },
-      },
-      orderBy: { createdAt: "asc" },
-      take: 1000,
-    }),
-    prisma.team.findMany({
-      where: { organizationId: ctx.orgId },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-      take: 500,
-    }),
-    prisma.responsibilityDefinition.findMany({
-      where: { orgId: ctx.orgId },
-      select: {
-        id: true,
-        label: true,
-        strategy: true,
-        memberIds: true,
-        teamIds: true,
-        archivedAt: true,
-      },
-      orderBy: { createdAt: "asc" },
-      take: 500,
-    }),
-    prisma.agendaEvent.count({ where: { orgId: ctx.orgId, deleted: false } }),
-    prisma.service.count({ where: { orgId: ctx.orgId, deleted: false } }),
-    prisma.availabilityBlockout.findMany({
-      where: { orgId: ctx.orgId, deleted: false },
-      select: { memberId: true },
-      take: 2000,
-    }),
-    prisma.availabilitySettings.findMany({
-      where: { orgId: ctx.orgId },
-      select: { memberId: true },
-      take: 1000,
-    }),
-  ]);
+  const [org, members, teams, definitions, agendaEvents, services, blockouts, settings] =
+    await Promise.all([
+      prisma.organization.findUnique({
+        where: { id: ctx.orgId },
+        select: { id: true, name: true, slug: true, metadata: true },
+      }),
+      prisma.member.findMany({
+        where: { organizationId: ctx.orgId },
+        select: {
+          id: true,
+          userId: true,
+          role: true,
+          user: { select: { name: true, email: true } },
+        },
+        orderBy: { createdAt: "asc" },
+        take: 1000,
+      }),
+      prisma.team.findMany({
+        where: { organizationId: ctx.orgId },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+        take: 500,
+      }),
+      prisma.responsibilityDefinition.findMany({
+        where: { orgId: ctx.orgId },
+        select: {
+          id: true,
+          label: true,
+          strategy: true,
+          memberIds: true,
+          teamIds: true,
+          archivedAt: true,
+        },
+        orderBy: { createdAt: "asc" },
+        take: 500,
+      }),
+      prisma.agendaEvent.count({ where: { orgId: ctx.orgId, deleted: false } }),
+      prisma.service.count({ where: { orgId: ctx.orgId, deleted: false } }),
+      prisma.availabilityBlockout.findMany({
+        where: { orgId: ctx.orgId, deleted: false },
+        select: { memberId: true },
+        take: 2000,
+      }),
+      prisma.availabilitySettings.findMany({
+        where: { orgId: ctx.orgId },
+        select: { memberId: true },
+        take: 1000,
+      }),
+    ]);
   if (!org) throw new Error("Organization not found");
   const meta = parseOrgMeta(org.metadata);
   const duplicateNameGroups = buildDuplicateNameGroups(members);
@@ -840,7 +830,9 @@ export function getOrgRoles(ctx: McpContext) {
       effectivePermissions: effectivePermissions(ctx.user.roles),
       entitled: ctx.entitled,
     },
-    assignableRoleIds: roleIds.filter((id) => id !== "owner" && canAssignRole(ctx.user.roles, [id])),
+    assignableRoleIds: roleIds.filter(
+      (id) => id !== "owner" && canAssignRole(ctx.user.roles, [id]),
+    ),
     notes: [
       "owner is exclusive and can only change through ownership transfer.",
       "Roles combine additively; use hosanna_permissions to see allowed tools for the current session.",
@@ -875,9 +867,9 @@ export async function loadResponsibilityMemberNames(
   const memberDb = (
     ctx.db as {
       member?: {
-        findMany?: (args: Record<string, unknown>) => Promise<
-          Array<{ id: string; user?: { name?: string | null } | null }>
-        >;
+        findMany?: (
+          args: Record<string, unknown>,
+        ) => Promise<Array<{ id: string; user?: { name?: string | null } | null }>>;
       };
     }
   ).member;

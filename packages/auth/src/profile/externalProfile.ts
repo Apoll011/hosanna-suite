@@ -4,7 +4,8 @@ const MAX_IMAGE_URL_LENGTH = 2_048;
 const MAX_DISPLAY_NAME_LENGTH = 200;
 const SENTINEL_LITERALS = new Set(["undefined", "null"]);
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
-const BROKEN_MEDIA_PATH_SUFFIX = /\/api\/media\/(?:user|organization)\/(?:undefined|null)(?:$|[/?#])/i;
+const BROKEN_MEDIA_PATH_SUFFIX =
+  /\/api\/media\/(?:user|organization)\/(?:undefined|null)(?:$|[/?#])/i;
 
 export interface SanitizeImageUrlOptions {
   /** Allow `http:` for loopback origins (e.g. local dev media URLs). */
@@ -50,10 +51,7 @@ export function normalizeExternalEmail(value: unknown): string | null {
  * Rejects non-strings, empty strings, `"undefined"` / `"null"`, `data:` / `javascript:` / non-HTTPS
  * schemes (except optional loopback HTTP in local dev), malformed URLs, and broken `/api/media/.../undefined` URLs.
  */
-export function sanitizeImageUrl(
-  value: unknown,
-  options?: SanitizeImageUrlOptions,
-): string | null {
+export function sanitizeImageUrl(value: unknown, options?: SanitizeImageUrlOptions): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   if (!trimmed || SENTINEL_LITERALS.has(trimmed.toLowerCase())) return null;

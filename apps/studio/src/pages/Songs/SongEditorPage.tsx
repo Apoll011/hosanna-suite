@@ -819,98 +819,98 @@ export const SongEditorPage: React.FC = () => {
         closeLabel={t("songEditor.scoreClose")}
         size="md"
       >
-              <div className="flex items-end gap-2">
-                <span className="text-4xl font-semibold tabular-nums text-m3-primary">
-                  {songScore.score}
-                </span>
-                <span className="pb-1 text-muted">/ 100</span>
-              </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-m3-sidebar">
-                <div
-                  className="h-full rounded-full bg-m3-primary transition-[width] duration-300"
-                  style={{ width: `${songScore.score}%` }}
-                />
-              </div>
-              <p className="mt-3 text-body">{t("songEditor.scoreMethod")}</p>
-              <p className="mt-2 text-caption">{t("songEditor.scoreOptionalNote")}</p>
-              <h3 className="mt-6 border-b border-m3-border pb-2 text-label">
-                {t("songEditor.scoreBreakdown")}
-              </h3>
-              <ul className="divide-y divide-m3-border">
-                {(
-                  [
-                    ["title", "required"],
-                    ["artist", "required"],
-                    ["sections", "required"],
-                    ["errors", "required"],
-                    ["chords", "recommended"],
-                    ["key", "recommended"],
-                    ["tempo", "recommended"],
-                    ["songNumber", "optional"],
-                    ["ccli", "optional"],
-                    ["youtube", "optional"],
-                    ["duration", "optional"],
-                  ] as const
-                ).map(([criterion, importance]) => {
-                  const missing = missingCriteria.has(criterion);
-                  const fixer = getAutoFixForCriterion(criterion);
-                  const fixable = fixer?.canFix({ ...song, content }) === true;
-                  return (
-                    <li key={criterion} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="text-sm font-medium">
-                            {t(`songEditor.scoreCategories.${criterion}`)}
-                          </span>
-                          <span className="text-caption">
-                            {t(`songEditor.scoreImportance.${importance}`)}
-                          </span>
-                          <span className="text-caption tabular-nums">
-                            {missing
-                              ? `−${SCORE_CRITERION_POINTS[criterion]}`
-                              : `+${SCORE_CRITERION_POINTS[criterion]}`}{" "}
-                            pts
-                          </span>
-                        </div>
-                        <p className={`mt-0.5 text-caption ${missing ? "text-m3-warning" : ""}`}>
-                          {missing ? t("songEditor.scoreMissing") : t("songEditor.scorePresent")}
-                        </p>
-                      </div>
-                      {(missing || fixable) && (
-                        <div className="flex shrink-0 items-center gap-1">
-                          {fixable && fixer && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={async () => {
-                                const patch = await fixer.apply({ ...song, content });
-                                if (patch?.content) {
-                                  setContent(patch.content);
-                                  await handleSave(patch.content);
-                                }
-                              }}
-                            >
-                              {t("songEditor.scoreFix")}
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setShowScoreDrawer(false);
-                              setUserLayoutMode("editor");
-                              const directive = METADATA_DIRECTIVE_BY_CRITERION[criterion];
-                              if (directive) requestDirectiveFocus(directive);
-                            }}
-                          >
-                            {t("songEditor.scoreEdit")}
-                          </Button>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+        <div className="flex items-end gap-2">
+          <span className="text-4xl font-semibold tabular-nums text-m3-primary">
+            {songScore.score}
+          </span>
+          <span className="pb-1 text-muted">/ 100</span>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-m3-sidebar">
+          <div
+            className="h-full rounded-full bg-m3-primary transition-[width] duration-300"
+            style={{ width: `${songScore.score}%` }}
+          />
+        </div>
+        <p className="mt-3 text-body">{t("songEditor.scoreMethod")}</p>
+        <p className="mt-2 text-caption">{t("songEditor.scoreOptionalNote")}</p>
+        <h3 className="mt-6 border-b border-m3-border pb-2 text-label">
+          {t("songEditor.scoreBreakdown")}
+        </h3>
+        <ul className="divide-y divide-m3-border">
+          {(
+            [
+              ["title", "required"],
+              ["artist", "required"],
+              ["sections", "required"],
+              ["errors", "required"],
+              ["chords", "recommended"],
+              ["key", "recommended"],
+              ["tempo", "recommended"],
+              ["songNumber", "optional"],
+              ["ccli", "optional"],
+              ["youtube", "optional"],
+              ["duration", "optional"],
+            ] as const
+          ).map(([criterion, importance]) => {
+            const missing = missingCriteria.has(criterion);
+            const fixer = getAutoFixForCriterion(criterion);
+            const fixable = fixer?.canFix({ ...song, content }) === true;
+            return (
+              <li key={criterion} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm font-medium">
+                      {t(`songEditor.scoreCategories.${criterion}`)}
+                    </span>
+                    <span className="text-caption">
+                      {t(`songEditor.scoreImportance.${importance}`)}
+                    </span>
+                    <span className="text-caption tabular-nums">
+                      {missing
+                        ? `−${SCORE_CRITERION_POINTS[criterion]}`
+                        : `+${SCORE_CRITERION_POINTS[criterion]}`}{" "}
+                      pts
+                    </span>
+                  </div>
+                  <p className={`mt-0.5 text-caption ${missing ? "text-m3-warning" : ""}`}>
+                    {missing ? t("songEditor.scoreMissing") : t("songEditor.scorePresent")}
+                  </p>
+                </div>
+                {(missing || fixable) && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    {fixable && fixer && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          const patch = await fixer.apply({ ...song, content });
+                          if (patch?.content) {
+                            setContent(patch.content);
+                            await handleSave(patch.content);
+                          }
+                        }}
+                      >
+                        {t("songEditor.scoreFix")}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setShowScoreDrawer(false);
+                        setUserLayoutMode("editor");
+                        const directive = METADATA_DIRECTIVE_BY_CRITERION[criterion];
+                        if (directive) requestDirectiveFocus(directive);
+                      }}
+                    >
+                      {t("songEditor.scoreEdit")}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </Drawer>
       <Modal
         isOpen={songConflict?.server.id === song.id}

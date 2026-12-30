@@ -40,7 +40,14 @@ function serviceFixture() {
         elements: [
           { id: "el-welcome", type: "welcome", position: 0, title: "Boas-vindas", duration: 300 },
           { id: "el-reading", type: "scripture", position: 1, title: "Leitura", duration: 300 },
-          { id: "el-music", type: "song", position: 2, title: "Cântico", songId: "song-1", duration: 240 },
+          {
+            id: "el-music",
+            type: "song",
+            position: 2,
+            title: "Cântico",
+            songId: "song-1",
+            duration: 240,
+          },
         ],
       },
     ],

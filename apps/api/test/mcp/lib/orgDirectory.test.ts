@@ -221,7 +221,10 @@ describe("listMembers", () => {
     assert.equal(result.duplicateNames.length, 1);
     assert.deepEqual(result.duplicateNames[0]!.memberIds, ["m-tiago-1", "m-tiago-2"]);
     assert.match(result.duplicateNames[0]!.note, /never merge or delete/);
-    assert.equal(result.members.every((m) => m.duplicateDisplayName), true);
+    assert.equal(
+      result.members.every((m) => m.duplicateDisplayName),
+      true,
+    );
     assert.notEqual(result.members[0]!.memberId, result.members[1]!.memberId);
   });
 });

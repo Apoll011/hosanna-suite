@@ -209,23 +209,16 @@ interface RawSnapshot {
 }
 
 async function readSnapshot(idb: IDBDatabase): Promise<RawSnapshot> {
-  const [
-    songs,
-    folders,
-    collections,
-    services,
-    agenda,
-    responsibilities,
-    availability,
-  ] = await Promise.all([
-    idbGetAll<AsSongDoc>(idb, STORE_SONGS),
-    idbGetAll<AsFolderDoc>(idb, STORE_FOLDERS),
-    idbGetAll<AsCollectionDoc>(idb, STORE_COLLECTIONS),
-    idbGetAll<AsServiceDoc>(idb, STORE_SERVICES),
-    idbGetAll<AsAgendaDoc>(idb, STORE_AGENDA),
-    idbGetAll<AsResponsibilityDefinitionDoc>(idb, STORE_RESPONSIBILITIES),
-    idbGetAll<AsAvailabilityBlockoutDoc>(idb, STORE_AVAILABILITY),
-  ]);
+  const [songs, folders, collections, services, agenda, responsibilities, availability] =
+    await Promise.all([
+      idbGetAll<AsSongDoc>(idb, STORE_SONGS),
+      idbGetAll<AsFolderDoc>(idb, STORE_FOLDERS),
+      idbGetAll<AsCollectionDoc>(idb, STORE_COLLECTIONS),
+      idbGetAll<AsServiceDoc>(idb, STORE_SERVICES),
+      idbGetAll<AsAgendaDoc>(idb, STORE_AGENDA),
+      idbGetAll<AsResponsibilityDefinitionDoc>(idb, STORE_RESPONSIBILITIES),
+      idbGetAll<AsAvailabilityBlockoutDoc>(idb, STORE_AVAILABILITY),
+    ]);
   return { songs, folders, collections, services, agenda, responsibilities, availability };
 }
 
@@ -302,15 +295,10 @@ async function openDatabase(): Promise<HosanaDatabase> {
       localFields: ["songCount", "folderCount"],
       resolveDb: connection.resolve,
     }),
-    collections: new HosanaCollection<AsCollectionDoc>(
-      idb,
-      STORE_COLLECTIONS,
-      initialCollections,
-      {
-        localFields: ["songCount"],
-        resolveDb: connection.resolve,
-      },
-    ),
+    collections: new HosanaCollection<AsCollectionDoc>(idb, STORE_COLLECTIONS, initialCollections, {
+      localFields: ["songCount"],
+      resolveDb: connection.resolve,
+    }),
     services: new HosanaCollection<AsServiceDoc>(idb, STORE_SERVICES, raw.services, {
       resolveDb: connection.resolve,
     }),

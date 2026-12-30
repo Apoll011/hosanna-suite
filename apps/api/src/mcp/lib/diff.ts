@@ -32,7 +32,10 @@ function detectLineEndingStyle(text: string): LineEndingStyle {
   return "CR";
 }
 
-function hasLineEndingStyleChange(beforeStyle: LineEndingStyle, afterStyle: LineEndingStyle): boolean {
+function hasLineEndingStyleChange(
+  beforeStyle: LineEndingStyle,
+  afterStyle: LineEndingStyle,
+): boolean {
   return beforeStyle !== "none" && afterStyle !== "none" && beforeStyle !== afterStyle;
 }
 
@@ -199,7 +202,9 @@ function analyzeFormattingChanges(
     parts.push(`normalized line endings (${beforeStyle} -> ${afterStyle})`);
   }
 
-  const removedOps = ops.filter((op): op is Extract<DiffOp, { kind: "remove" }> => op.kind === "remove");
+  const removedOps = ops.filter(
+    (op): op is Extract<DiffOp, { kind: "remove" }> => op.kind === "remove",
+  );
   const addedOps = ops.filter((op): op is Extract<DiffOp, { kind: "add" }> => op.kind === "add");
 
   const removedBlankOps = removedOps.filter((op) => op.line.trim() === "");
@@ -273,9 +278,7 @@ function analyzeFormattingChanges(
   }
   if (leadingAdded > 0) {
     parts.push(
-      leadingAdded === 1
-        ? "added leading blank line"
-        : `added ${leadingAdded} leading blank lines`,
+      leadingAdded === 1 ? "added leading blank line" : `added ${leadingAdded} leading blank lines`,
     );
   }
   if (repeatedRemoved > 0) {
@@ -317,7 +320,9 @@ function analyzeFormattingChanges(
     parts.push(`updated indentation on ${indentLines} ${pluralize(indentLines, "line")}`);
   }
   if (trailingWsLines > 0) {
-    parts.push(`updated trailing whitespace on ${trailingWsLines} ${pluralize(trailingWsLines, "line")}`);
+    parts.push(
+      `updated trailing whitespace on ${trailingWsLines} ${pluralize(trailingWsLines, "line")}`,
+    );
   }
   if (inlineWsLines > 0) {
     parts.push(`adjusted whitespace on ${inlineWsLines} ${pluralize(inlineWsLines, "line")}`);

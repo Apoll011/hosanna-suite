@@ -47,7 +47,9 @@ function valueMatches(actual: unknown, expected: unknown): boolean {
       if (left > right) return false;
     }
     if (filter.contains !== undefined) {
-      return String(actual ?? "").toLowerCase().includes(String(filter.contains).toLowerCase());
+      return String(actual ?? "")
+        .toLowerCase()
+        .includes(String(filter.contains).toLowerCase());
     }
     return true;
   }
@@ -86,9 +88,7 @@ function applySelect(row: Row, select?: unknown): Row {
   for (const [key, value] of Object.entries(select as Row)) {
     if (!value) continue;
     const nested =
-      value && typeof value === "object" && "select" in value
-        ? (value as Row).select
-        : value;
+      value && typeof value === "object" && "select" in value ? (value as Row).select : value;
     if (Array.isArray(row[key]) && nested && typeof nested === "object") {
       picked[key] = (row[key] as Row[]).map((entry) => applySelect(entry, nested));
     } else if (nested && typeof nested === "object" && row[key] && typeof row[key] === "object") {
@@ -125,7 +125,10 @@ function queryRows(
 ) {
   const filtered = table.filter((row) => matches(row, args?.where));
   const ordered = orderRows(filtered, args?.orderBy);
-  const sliced = ordered.slice(args?.skip ?? 0, args?.take ? (args?.skip ?? 0) + args.take : undefined);
+  const sliced = ordered.slice(
+    args?.skip ?? 0,
+    args?.take ? (args?.skip ?? 0) + args.take : undefined,
+  );
   return sliced.map((row) => applySelect(row, args?.select));
 }
 
@@ -175,7 +178,8 @@ export function createMockDb(initial: Partial<MockState> = {}) {
       findMany: async (args?: Row) => queryRows(state.agendaEvent, args),
       findFirst: async (args?: Row) =>
         queryRows(state.agendaEvent, { ...args, take: 1 })[0] ?? null,
-      count: async (args?: Row) => state.agendaEvent.filter((row) => matches(row, args?.where)).length,
+      count: async (args?: Row) =>
+        state.agendaEvent.filter((row) => matches(row, args?.where)).length,
       create: async (args: Row) => {
         const data = args.data as Row;
         const created = {
@@ -221,7 +225,8 @@ export function createMockDb(initial: Partial<MockState> = {}) {
       },
     },
     responsibilityDefinition: {
-      findFirst: async (args?: Row) => queryRows(state.responsibilityDefinition, { ...args, take: 1 })[0] ?? null,
+      findFirst: async (args?: Row) =>
+        queryRows(state.responsibilityDefinition, { ...args, take: 1 })[0] ?? null,
       findMany: async (args?: Row) => queryRows(state.responsibilityDefinition, args),
     },
     service: {
@@ -299,7 +304,10 @@ export function createMockDb(initial: Partial<MockState> = {}) {
   return db;
 }
 
-export function makeCtx(db: ReturnType<typeof createMockDb>, overrides: Partial<McpContext> = {}): McpContext {
+export function makeCtx(
+  db: ReturnType<typeof createMockDb>,
+  overrides: Partial<McpContext> = {},
+): McpContext {
   return {
     user: {
       id: "user-self",

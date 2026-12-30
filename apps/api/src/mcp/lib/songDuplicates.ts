@@ -220,7 +220,9 @@ function tokenize(norm: string): string[] {
 function isArrangementTail(tail: string): boolean {
   const tokens = tokenize(normalizeText(tail));
   if (tokens.length === 0) return false;
-  return tokens.every((t) => ARRANGEMENT_QUALIFIERS.has(t) || /^\d+$/.test(t) || /^[a-g][#b]?m?$/.test(t));
+  return tokens.every(
+    (t) => ARRANGEMENT_QUALIFIERS.has(t) || /^\d+$/.test(t) || /^[a-g][#b]?m?$/.test(t),
+  );
 }
 
 type PreparedTitle = {
@@ -247,7 +249,11 @@ function prepareTitle(rawTitle: string): PreparedTitle {
   let hadArrangementTail = parenMatches.some((m) => isArrangementTail(m[1] ?? m[2] ?? ""));
   if (dashSplit.length > 1) {
     const tail = dashSplit.slice(1).join(" ");
-    if (isArrangementTail(tail) || /^hino\s+\d+$/i.test(normalizeText(tail)) || /^\d+$/.test(normalizeText(tail))) {
+    if (
+      isArrangementTail(tail) ||
+      /^hino\s+\d+$/i.test(normalizeText(tail)) ||
+      /^\d+$/.test(normalizeText(tail))
+    ) {
       coreRaw = dashSplit[0]!;
       if (isArrangementTail(tail)) hadArrangementTail = true;
     } else if (dashSplit[0]!.trim().length >= 4) {
@@ -566,7 +572,11 @@ function scoreArtist(
   }
   if (a.includes(b) || b.includes(a)) {
     return {
-      signal: { score: 0.85, matched: true, detail: `matching artist (${rawA.trim()} / ${rawB.trim()})` },
+      signal: {
+        score: 0.85,
+        matched: true,
+        detail: `matching artist (${rawA.trim()} / ${rawB.trim()})`,
+      },
       conflict: false,
     };
   }
@@ -577,7 +587,11 @@ function scoreArtist(
   const jaccard = union > 0 ? round2(inter / union) : 0;
   if (jaccard >= 0.5) {
     return {
-      signal: { score: jaccard, matched: true, detail: `similar artist (${rawA.trim()} / ${rawB.trim()})` },
+      signal: {
+        score: jaccard,
+        matched: true,
+        detail: `similar artist (${rawA.trim()} / ${rawB.trim()})`,
+      },
       conflict: false,
     };
   }
@@ -688,10 +702,11 @@ export function findSongDuplicates(
         a.row.artist,
         b.row.artist,
       );
-      const { signal: songNumber, ccliMatched, conflict: numberConflict } = scoreSongNumber(
-        a.row,
-        b.row,
-      );
+      const {
+        signal: songNumber,
+        ccliMatched,
+        conflict: numberConflict,
+      } = scoreSongNumber(a.row, b.row);
 
       const reasons: DuplicateReason[] = [];
       if (title.matched) reasons.push("title");
@@ -723,10 +738,12 @@ export function findSongDuplicates(
         } else if (lyricsConflict) {
           score = Math.min(0.52, title.score * 0.55);
         } else {
-          score = title.score * 0.82 + (artist.matched ? 0.08 : 0) + (songNumber.matched ? 0.08 : 0);
+          score =
+            title.score * 0.82 + (artist.matched ? 0.08 : 0) + (songNumber.matched ? 0.08 : 0);
         }
       } else if (lyrics.matched) {
-        score = 0.62 + 0.18 * lyrics.score + (chords.matched ? 0.06 : 0) + (artist.matched ? 0.06 : 0);
+        score =
+          0.62 + 0.18 * lyrics.score + (chords.matched ? 0.06 : 0) + (artist.matched ? 0.06 : 0);
       } else if (title.score > 0) {
         score = title.score * 0.55;
       }
@@ -747,7 +764,10 @@ export function findSongDuplicates(
         (translationCorroborated || !(artistConflict && !lyrics.matched))
       ) {
         confidence = "likely";
-      } else if (score >= 0.68 && (translationCorroborated || !(artistConflict && lyricsConflict))) {
+      } else if (
+        score >= 0.68 &&
+        (translationCorroborated || !(artistConflict && lyricsConflict))
+      ) {
         confidence = "possible";
       }
 

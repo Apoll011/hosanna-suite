@@ -132,9 +132,7 @@ function SettingsToggle({
   onChange: (next: boolean) => void;
   label: string;
 }) {
-  return (
-    <Switch checked={checked} onCheckedChange={onChange} aria-label={label} size="sm" />
-  );
+  return <Switch checked={checked} onCheckedChange={onChange} aria-label={label} size="sm" />;
 }
 
 export function AvailabilitySection({

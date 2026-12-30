@@ -96,12 +96,12 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center gap-0.5 bg-m3-card border border-m3-border rounded-[var(--radius-md)] p-0.5 shadow-sm">
+        <div className="flex items-center gap-0.5 bg-m3-card border border-m3-border rounded-md p-0.5 shadow-sm">
           <button
             type="button"
             onClick={() => onPageChange(Math.max(1, page - 1))}
             disabled={page <= 1}
-            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[var(--radius-sm)] text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-sm text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             title={t("table.prevPage")}
             aria-label={t("table.prevPage")}
           >
@@ -118,7 +118,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
                   type="button"
                   onClick={() => onPageChange(p)}
                   aria-current={page === p ? "page" : undefined}
-                  className={`inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[var(--radius-sm)] text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
+                  className={`inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-sm text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                     page === p
                       ? "bg-m3-primary text-m3-on-primary shadow-sm"
                       : "hover:bg-m3-hover text-m3-text"
@@ -134,7 +134,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
             type="button"
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
             disabled={page >= totalPages}
-            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-[var(--radius-sm)] text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            className="inline-flex h-9 w-9 sm:h-7 sm:w-7 items-center justify-center rounded-sm text-m3-secondary hover:text-m3-text hover:bg-m3-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
             title={t("table.nextPage")}
             aria-label={t("table.nextPage")}
           >

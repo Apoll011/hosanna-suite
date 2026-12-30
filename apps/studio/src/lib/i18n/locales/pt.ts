@@ -448,7 +448,8 @@ export const pt = {
     saving: "A guardar...",
     saved: "Guardado",
     saveFailedStatus: "Falha ao guardar",
-    saveFailed: "Não foi possível guardar as suas alterações. Continuam neste dispositivo; tente novamente.",
+    saveFailed:
+      "Não foi possível guardar as suas alterações. Continuam neste dispositivo; tente novamente.",
     retrySave: "Tentar novamente",
     editorOnly: "Apenas Editor",
     split: "Dividir Ecrã",
@@ -900,7 +901,7 @@ export const pt = {
       addCoverDescription: "Arraste uma imagem ou escolha um ficheiro",
       colorLabel: "Cor",
       createButton: "Criar Coleção",
-      addSongsTitle: "Adicionar Músicas a \"{name}\"",
+      addSongsTitle: 'Adicionar Músicas a "{name}"',
       searchSongsPlaceholder: "Pesquisar por título ou artista...",
       selectedCount: "{count} selecionada(s)",
       deselectAll: "Desmarcar todas",

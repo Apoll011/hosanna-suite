@@ -98,7 +98,9 @@ export function registerAgendaResponsibilityTools(server: McpServer, authInfo?: 
           .array(identifierSchema)
           .max(200)
           .optional()
-          .describe("Explicit org member ids from members_list; omit to use the computed suggestion"),
+          .describe(
+            "Explicit org member ids from members_list; omit to use the computed suggestion",
+          ),
         externalNames: z
           .array(z.string().trim().min(1).max(120))
           .max(50)
@@ -117,7 +119,9 @@ export function registerAgendaResponsibilityTools(server: McpServer, authInfo?: 
           .boolean()
           .optional()
           .default(false)
-          .describe("Explicitly allow saving a member already assigned to an incompatible responsibility"),
+          .describe(
+            "Explicitly allow saving a member already assigned to an incompatible responsibility",
+          ),
         overrideAvailability: z
           .boolean()
           .optional()
@@ -155,11 +159,7 @@ export function registerAgendaResponsibilityTools(server: McpServer, authInfo?: 
       inputSchema: z.object({
         eventId: identifierSchema.describe("Agenda event id exactly as returned by agenda_list"),
         definitionId: definitionIdSchema,
-        memberIds: z
-          .array(identifierSchema)
-          .max(200)
-          .optional()
-          .describe("Org member ids to add"),
+        memberIds: z.array(identifierSchema).max(200).optional().describe("Org member ids to add"),
         externalNames: z
           .array(z.string().trim().min(1).max(120))
           .max(50)

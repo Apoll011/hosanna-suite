@@ -40,10 +40,7 @@ test.describe("SaaS contact form", () => {
 
   test("privacy policy consent link is present", async ({ page }) => {
     await expect(
-      page
-        .getByRole("main")
-        .getByRole("link", { name: "Privacy Policy", exact: true })
-        .first(),
+      page.getByRole("main").getByRole("link", { name: "Privacy Policy", exact: true }).first(),
     ).toBeVisible();
   });
 

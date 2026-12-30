@@ -47,7 +47,7 @@ export function Foundation() {
           eyebrow={t.home.foundationEyebrow}
           title={t.home.foundationTitle}
           body={t.home.foundationBody}
-          className="[&_p:first-child]:text-[var(--app-account)]"
+          className="[&_p:first-child]:text-(--app-account)"
         />
         <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {t.home.foundationItems.map((f, i) => {
@@ -55,7 +55,7 @@ export function Foundation() {
             return (
               <div key={f.t} className="border-t border-border pt-5">
                 <div className="flex items-center gap-2 text-foreground">
-                  <Icon className="h-4 w-4 shrink-0 text-[var(--app-account)]" aria-hidden="true" />
+                  <Icon className="h-4 w-4 shrink-0 text-(--app-account)" aria-hidden="true" />
                   <p className="font-ui font-semibold">{f.t}</p>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.b}</p>
@@ -97,7 +97,7 @@ export function HomeFaq() {
 export function SupportTheMission() {
   const t = useT();
   return (
-    <section className="bg-[var(--app-music-tint)] py-16 sm:py-20">
+    <section className="bg-(--app-music-tint) py-16 sm:py-20">
       <Container className="grid gap-7 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
         <div className="max-w-3xl">
           <h2 className="font-display text-3xl font-medium text-balance text-foreground sm:text-4xl">

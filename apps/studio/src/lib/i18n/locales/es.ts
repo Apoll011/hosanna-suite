@@ -454,7 +454,8 @@ export const es: typeof pt = {
     saving: "Guardando...",
     saved: "Guardado",
     saveFailedStatus: "Error al guardar",
-    saveFailed: "No se pudieron guardar tus cambios. Siguen en este dispositivo; inténtalo de nuevo.",
+    saveFailed:
+      "No se pudieron guardar tus cambios. Siguen en este dispositivo; inténtalo de nuevo.",
     retrySave: "Reintentar guardado",
     editorOnly: "Solo Editor",
     split: "Dividir Pantalla",
@@ -909,7 +910,7 @@ export const es: typeof pt = {
       addCoverDescription: "Arrastra una imagen o elige un archivo",
       colorLabel: "Color",
       createButton: "Crear Colección",
-      addSongsTitle: "Añadir Canciones a \"{name}\"",
+      addSongsTitle: 'Añadir Canciones a "{name}"',
       searchSongsPlaceholder: "Buscar por título o artista...",
       selectedCount: "{count} seleccionada(s)",
       deselectAll: "Deseleccionar todas",

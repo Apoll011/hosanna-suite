@@ -130,7 +130,11 @@ export function LoginPage() {
             <Checkbox
               checked={rememberMe}
               onCheckedChange={setRememberMe}
-              label={<span className="text-xs sm:text-sm text-m3-secondary">{t("auth.login.rememberMe")}</span>}
+              label={
+                <span className="text-xs sm:text-sm text-m3-secondary">
+                  {t("auth.login.rememberMe")}
+                </span>
+              }
             />
 
             <Link

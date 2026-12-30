@@ -306,8 +306,8 @@ function MusicMigration() {
           >
             <div className="relative z-10 mx-auto w-72 max-w-full -rotate-2 rounded-2xl border border-white/15 bg-white px-4 py-3 text-foreground shadow-lift">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--app-music-tint)]">
-                  <Music2 className="h-5 w-5 text-[var(--app-music)]" />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-(--app-music-tint)">
+                  <Music2 className="h-5 w-5 text-(--app-music)" />
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate font-ui text-sm font-semibold">
@@ -333,8 +333,8 @@ function MusicMigration() {
             </svg>
             <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-card text-foreground shadow-lift">
               <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--app-music-tint)]">
-                  <ListMusic className="h-4 w-4 text-[var(--app-music)]" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-(--app-music-tint)">
+                  <ListMusic className="h-4 w-4 text-(--app-music)" />
                 </span>
                 <span className="font-ui text-sm font-semibold">Hosanna Music</span>
               </div>
@@ -344,10 +344,10 @@ function MusicMigration() {
                     key={row}
                     className="flex items-center gap-2.5 rounded-lg border border-border bg-background px-3 py-2"
                   >
-                    <Music2 className="h-4 w-4 shrink-0 text-[var(--app-music)]" />
+                    <Music2 className="h-4 w-4 shrink-0 text-(--app-music)" />
                     <span className="h-2 w-28 rounded bg-muted" />
                     {row === 0 ? (
-                      <span className="ml-auto rounded bg-[var(--app-music-tint)] px-1.5 py-0.5 font-chord text-[10px] text-[var(--app-music)]">
+                      <span className="ml-auto rounded bg-(--app-music-tint) px-1.5 py-0.5 font-chord text-[10px] text-(--app-music)">
                         F#m
                       </span>
                     ) : null}
@@ -402,8 +402,8 @@ function ProductScreenshots({ product }: { product: Product }) {
       <Container>
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center">
           <div className="reveal">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[var(--app-music-tint)] px-3 py-1 text-xs font-semibold text-[var(--app-music)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[var(--app-music)]" />
+            <span className="inline-flex items-center gap-2 rounded-full bg-(--app-music-tint) px-3 py-1 text-xs font-semibold text-(--app-music)">
+              <span className="h-1.5 w-1.5 rounded-full bg-(--app-music)" />
               {mobile.androidLabel}
             </span>
             <h2 className="mt-4 font-display text-3xl font-medium text-balance text-foreground sm:text-4xl">
@@ -415,7 +415,7 @@ function ProductScreenshots({ product }: { product: Product }) {
             <ul className="mt-6 grid gap-2 sm:grid-cols-2">
               {mobile.features.slice(0, 6).map((feature) => (
                 <li key={feature} className="flex items-start gap-2 text-sm text-foreground">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--app-music)]" />
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-(--app-music)" />
                   {feature}
                 </li>
               ))}
@@ -428,7 +428,7 @@ function ProductScreenshots({ product }: { product: Product }) {
               {mobile.installNote}
             </p>
           </div>
-          <div className="mx-auto w-full max-w-[16rem] sm:max-w-[19rem]">
+          <div className="mx-auto w-full max-w-[16rem] sm:max-w-76">
             <DemoScreenshot
               src={demoScreenshots.songChartMobile}
               alt={`${name}: ${t.previews.songs}`}

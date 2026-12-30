@@ -412,7 +412,7 @@ function LegalList({ block }: { block: Extract<LegalBlock, { kind: "list" }> }) 
           {!block.ordered && (
             <span
               aria-hidden="true"
-              className="absolute left-0 top-[0.75rem] h-1.5 w-1.5 rounded-full bg-primary/55"
+              className="absolute left-0 top-3 h-1.5 w-1.5 rounded-full bg-primary/55"
             />
           )}
           {renderInline(item.text)}
@@ -426,7 +426,7 @@ function LegalList({ block }: { block: Extract<LegalBlock, { kind: "list" }> }) 
 function LegalTable({ block }: { block: Extract<LegalBlock, { kind: "table" }> }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card shadow-soft">
-      <table className="w-full min-w-[52rem] border-collapse text-left text-sm">
+      <table className="w-full min-w-208 border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-border bg-muted/60">
             {block.headers.map((header, index) => (

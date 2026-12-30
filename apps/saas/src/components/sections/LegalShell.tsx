@@ -92,7 +92,7 @@ export function LegalHero({
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-10 top-1/2 hidden -translate-y-1/2 font-display text-[15rem] leading-none text-primary/[0.05] lg:block"
+        className="pointer-events-none absolute -right-10 top-1/2 hidden -translate-y-1/2 font-display text-[15rem] leading-none text-primary/5 lg:block"
       >
         §
       </div>

@@ -154,127 +154,123 @@ export function TwoFactorSection({
         }
       >
         <div className="space-y-4">
-            {step === "password" && (
-              <div className="space-y-4">
-                <p className="text-xs text-m3-secondary">
-                  {t("settings.twoFactor.passwordStepDesc")}
-                </p>
-                <GoogleTextField
-                  type="password"
-                  label={t("settings.twoFactor.passwordLabel")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <div className="flex justify-end gap-2">
-                  <Button variant="outline" size="sm" onClick={closeModal}>
-                    {t("common.cancel")}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    isLoading={isLoading}
-                    onClick={() => void handleEnable2FA()}
-                  >
-                    {t("settings.twoFactor.continue")}
-                  </Button>
-                </div>
+          {step === "password" && (
+            <div className="space-y-4">
+              <p className="text-xs text-m3-secondary">
+                {t("settings.twoFactor.passwordStepDesc")}
+              </p>
+              <GoogleTextField
+                type="password"
+                label={t("settings.twoFactor.passwordLabel")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" onClick={closeModal}>
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  isLoading={isLoading}
+                  onClick={() => void handleEnable2FA()}
+                >
+                  {t("settings.twoFactor.continue")}
+                </Button>
               </div>
-            )}
+            </div>
+          )}
 
-            {step === "setup" && (
-              <div className="space-y-4">
-                <p className="text-xs text-m3-secondary">{t("settings.twoFactor.setupStep1")}</p>
-                {totpURI && (
-                  <div className="flex justify-center">
-                    <div className="bg-m3-card p-3 rounded-xl shadow-sm border border-m3-border">
-                      <QRCodeSVG value={totpURI} size={160} />
-                    </div>
+          {step === "setup" && (
+            <div className="space-y-4">
+              <p className="text-xs text-m3-secondary">{t("settings.twoFactor.setupStep1")}</p>
+              {totpURI && (
+                <div className="flex justify-center">
+                  <div className="bg-m3-card p-3 rounded-xl shadow-sm border border-m3-border">
+                    <QRCodeSVG value={totpURI} size={160} />
                   </div>
-                )}
-                <p className="text-xs text-m3-secondary">{t("settings.twoFactor.setupStep2")}</p>
-                <GoogleTextField
-                  type="text"
-                  label={t("settings.twoFactor.verificationCodeLabel")}
-                  placeholder={t("settings.twoFactor.verificationCodePlaceholder")}
-                  value={verificationCode}
-                  onChange={(e) => setVerificationCode(e.target.value)}
-                  maxLength={6}
-                />
-                <div className="flex justify-end gap-2">
-                  <Button variant="outline" size="sm" onClick={closeModal}>
-                    {t("common.cancel")}
-                  </Button>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    isLoading={isLoading}
-                    onClick={() => void handleVerify2FA()}
-                  >
-                    {t("settings.twoFactor.verify")}
-                  </Button>
                 </div>
+              )}
+              <p className="text-xs text-m3-secondary">{t("settings.twoFactor.setupStep2")}</p>
+              <GoogleTextField
+                type="text"
+                label={t("settings.twoFactor.verificationCodeLabel")}
+                placeholder={t("settings.twoFactor.verificationCodePlaceholder")}
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value)}
+                maxLength={6}
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" onClick={closeModal}>
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  isLoading={isLoading}
+                  onClick={() => void handleVerify2FA()}
+                >
+                  {t("settings.twoFactor.verify")}
+                </Button>
               </div>
-            )}
+            </div>
+          )}
 
-            {step === "backup" && (
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 text-m3-success">
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span className="text-sm font-semibold">
-                    {t("settings.twoFactor.backupSuccessTitle")}
-                  </span>
-                </div>
-                <Alert variant="warning">
-                  {t("settings.twoFactor.backupWarning")}
-                </Alert>
-                {backupCodes.length > 0 && (
-                  <div className="bg-m3-sidebar p-4 rounded-[var(--radius-md)] border border-m3-border">
-                    <div className="grid grid-cols-2 gap-2 font-mono text-sm text-m3-text text-center">
-                      {backupCodes.map((code) => (
-                        <span
-                          key={code}
-                          className="bg-m3-card py-1.5 rounded border border-m3-border shadow-sm"
-                        >
-                          {code}
-                        </span>
-                      ))}
-                    </div>
+          {step === "backup" && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-m3-success">
+                <CheckCircle2 className="w-5 h-5" />
+                <span className="text-sm font-semibold">
+                  {t("settings.twoFactor.backupSuccessTitle")}
+                </span>
+              </div>
+              <Alert variant="warning">{t("settings.twoFactor.backupWarning")}</Alert>
+              {backupCodes.length > 0 && (
+                <div className="bg-m3-sidebar p-4 rounded-[var(--radius-md)] border border-m3-border">
+                  <div className="grid grid-cols-2 gap-2 font-mono text-sm text-m3-text text-center">
+                    {backupCodes.map((code) => (
+                      <span
+                        key={code}
+                        className="bg-m3-card py-1.5 rounded border border-m3-border shadow-sm"
+                      >
+                        {code}
+                      </span>
+                    ))}
                   </div>
-                )}
-                <div className="flex justify-end">
-                  <Button variant="primary" size="sm" onClick={() => void handleFinishSetup()}>
-                    {t("settings.twoFactor.backupSavedBtn")}
-                  </Button>
                 </div>
+              )}
+              <div className="flex justify-end">
+                <Button variant="primary" size="sm" onClick={() => void handleFinishSetup()}>
+                  {t("settings.twoFactor.backupSavedBtn")}
+                </Button>
               </div>
-            )}
+            </div>
+          )}
 
-            {step === "disable" && (
-              <div className="space-y-4">
-                <p className="text-xs text-m3-secondary">
-                  {t("settings.twoFactor.disableStepDesc")}
-                </p>
-                <GoogleTextField
-                  type="password"
-                  label={t("settings.twoFactor.passwordLabel")}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <div className="flex justify-end gap-2">
-                  <Button variant="outline" size="sm" onClick={closeModal}>
-                    {t("common.cancel")}
-                  </Button>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    isLoading={isLoading}
-                    onClick={() => void handleDisable2FA()}
-                  >
-                    {t("settings.twoFactor.disableBtn")}
-                  </Button>
-                </div>
+          {step === "disable" && (
+            <div className="space-y-4">
+              <p className="text-xs text-m3-secondary">{t("settings.twoFactor.disableStepDesc")}</p>
+              <GoogleTextField
+                type="password"
+                label={t("settings.twoFactor.passwordLabel")}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" onClick={closeModal}>
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  isLoading={isLoading}
+                  onClick={() => void handleDisable2FA()}
+                >
+                  {t("settings.twoFactor.disableBtn")}
+                </Button>
               </div>
-            )}
+            </div>
+          )}
         </div>
       </Modal>
     </div>

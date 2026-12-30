@@ -207,7 +207,7 @@ export const FoldersPage: React.FC = () => {
       {isDraggingOver && !isInternalDragActive && (
         <Can permission="song.import">
           <div className="absolute inset-0 bg-m3-primary/10 backdrop-blur-xs z-30 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-            <div className="w-16 h-16 rounded-[var(--radius-lg)] bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-lg mb-3 animate-bounce">
+            <div className="w-16 h-16 rounded-lg bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-lg mb-3 animate-bounce">
               <Upload className="w-8 h-8" />
             </div>
             <h3 className="text-title text-m3-primary">{t("foldersPage.dropHere")}</h3>
@@ -337,7 +337,7 @@ export const FoldersPage: React.FC = () => {
           ))}
         </div>
       ) : (
-        <div className="bg-m3-card border border-m3-border rounded-[var(--radius-lg)] shadow-sm overflow-hidden flex flex-col transition-all">
+        <div className="bg-m3-card border border-m3-border rounded-lg shadow-sm overflow-hidden flex flex-col transition-all">
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse select-none">
               <thead>

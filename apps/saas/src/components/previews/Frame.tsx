@@ -66,10 +66,7 @@ export function PhoneFrame({
 }) {
   return (
     <div
-      className={cn(
-        "relative w-[220px] rounded-[2.2rem] bg-navy p-2 font-ui shadow-lift",
-        className,
-      )}
+      className={cn("relative w-55 rounded-[2.2rem] bg-navy p-2 font-ui shadow-lift", className)}
     >
       <div className="relative overflow-hidden rounded-[1.8rem] bg-card">
         <div className="mx-auto mt-2 h-4 w-20 rounded-full bg-navy" />

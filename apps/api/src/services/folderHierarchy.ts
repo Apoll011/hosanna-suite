@@ -38,15 +38,12 @@ export async function validateFolderParentAssignment(
 
   while (cursor) {
     if (folderId && cursor === folderId) {
-      throw AppError.invalidFolderHierarchy(
-        "Cannot move folder into one of its own descendants.",
-        {
-          folderId,
-          parentId: targetParentId,
-          reason: "cycle",
-          cyclePath: [...chain, cursor],
-        },
-      );
+      throw AppError.invalidFolderHierarchy("Cannot move folder into one of its own descendants.", {
+        folderId,
+        parentId: targetParentId,
+        reason: "cycle",
+        cyclePath: [...chain, cursor],
+      });
     }
 
     if (visited.has(cursor)) {

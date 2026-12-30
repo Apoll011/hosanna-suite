@@ -140,9 +140,7 @@ export function TwoFactorPage() {
           ]}
         />
 
-        {otpSentMsg && method === "otp" && (
-          <Alert variant="success">{otpSentMsg}</Alert>
-        )}
+        {otpSentMsg && method === "otp" && <Alert variant="success">{otpSentMsg}</Alert>}
 
         {method === "backup" ? (
           <GoogleTextField
@@ -182,7 +180,11 @@ export function TwoFactorPage() {
           <Checkbox
             checked={trustDevice}
             onCheckedChange={setTrustDevice}
-            label={<span className="text-xs sm:text-sm text-m3-secondary">{t("auth.login.rememberMe")}</span>}
+            label={
+              <span className="text-xs sm:text-sm text-m3-secondary">
+                {t("auth.login.rememberMe")}
+              </span>
+            }
           />
         </div>
 

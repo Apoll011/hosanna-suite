@@ -44,10 +44,12 @@ function installBrowserShims() {
   };
 }
 
-function makeMockCollection(options: {
-  docs?: Array<Record<string, unknown>>;
-  durableCount?: number;
-} = {}) {
+function makeMockCollection(
+  options: {
+    docs?: Array<Record<string, unknown>>;
+    durableCount?: number;
+  } = {},
+) {
   let docs = [...(options.docs ?? [])];
   return {
     name: "songs",
@@ -212,9 +214,11 @@ describe("createReplicationManager lifecycle readiness", () => {
     restoreShims = null;
   });
 
-  function makeManager(overrides: Partial<Parameters<typeof createReplicationManager>[0]> & {
-    requests?: Array<{ path: string; body: unknown }>;
-  } = {}) {
+  function makeManager(
+    overrides: Partial<Parameters<typeof createReplicationManager>[0]> & {
+      requests?: Array<{ path: string; body: unknown }>;
+    } = {},
+  ) {
     const requests: Array<{ path: string; body: unknown }> = [];
     const collection = makeMockCollection();
     const manager = createReplicationManager({
@@ -415,4 +419,3 @@ describe("createReplicationManager lifecycle readiness", () => {
     assert.equal(starts, 2);
   });
 });
-

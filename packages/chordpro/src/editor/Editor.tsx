@@ -259,9 +259,7 @@ function TransposeModal({
         <div className="px-6 py-5 flex flex-col gap-4 overflow-y-auto flex-1">
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <span className="block text-label text-m3-secondary mb-1.5">
-                {m.currentKey}
-              </span>
+              <span className="block text-label text-m3-secondary mb-1.5">{m.currentKey}</span>
               <div className="min-h-10 px-3 flex items-center rounded-[var(--radius-md)] bg-m3-sidebar border border-m3-border text-sm font-semibold text-m3-text">
                 {currentKey}
               </div>

@@ -84,7 +84,9 @@ export class FolderService {
     icon?: string,
   ) {
     const updated = await this.db.$transaction(async (tx) => {
-      const rawTx = tx as { $executeRaw?: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown> };
+      const rawTx = tx as {
+        $executeRaw?: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown>;
+      };
       if (typeof rawTx.$executeRaw === "function") {
         await rawTx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`folder_hierarchy:${this.tenantId}`}))`;
       }
@@ -182,11 +184,7 @@ export class FolderService {
     return result;
   }
 
-  private async deleteRecursive(
-    id: string,
-    tx: OrgScopedTx,
-    visited: Set<string> = new Set(),
-  ) {
+  private async deleteRecursive(id: string, tx: OrgScopedTx, visited: Set<string> = new Set()) {
     if (visited.has(id)) {
       return {
         parentId: null,

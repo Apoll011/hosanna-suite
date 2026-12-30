@@ -99,12 +99,15 @@ const COLLECTION_NAMES = [
   "availabilityBlockouts",
 ] as const;
 
-function makeMockDatabase(options: { slug?: string | null; docs?: Record<string, number>; closed?: boolean } = {}) {
+function makeMockDatabase(
+  options: { slug?: string | null; docs?: Record<string, number>; closed?: boolean } = {},
+) {
   const meta = new Map<string, MetaRow>();
   if (options.slug) meta.set(META_ORG_SLUG_KEY, { key: META_ORG_SLUG_KEY, value: options.slug });
   const idb = makeMetaIdb(meta, options.closed);
   const removed: Record<string, number> = {};
-  const collections: Record<string, { getAllRaw: () => unknown[]; remove: () => Promise<void> }> = {};
+  const collections: Record<string, { getAllRaw: () => unknown[]; remove: () => Promise<void> }> =
+    {};
   for (const name of COLLECTION_NAMES) {
     let docs = Array.from({ length: options.docs?.[name] ?? 0 }, (_, index) => ({
       id: `${name}-${index}`,
@@ -122,7 +125,12 @@ function makeMockDatabase(options: { slug?: string | null; docs?: Record<string,
     _idb: idb,
     _connection: { resolve: async () => idb },
   } as unknown as HosanaDatabase;
-  return { db, meta, removed, totalRemoved: () => Object.values(removed).reduce((a, b) => a + b, 0) };
+  return {
+    db,
+    meta,
+    removed,
+    totalRemoved: () => Object.values(removed).reduce((a, b) => a + b, 0),
+  };
 }
 
 describe("organization scope durability", () => {

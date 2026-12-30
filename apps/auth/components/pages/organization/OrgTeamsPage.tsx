@@ -12,7 +12,17 @@ import {
 import { roleLabel } from "@/lib/organization/ui";
 import { useI18n } from "@/lib/ui/i18n";
 import { canManageTeam, primaryRole } from "@hosanna/auth";
-import { Button, ConfirmDialog, Input, Modal, PageHeader, Select, Spinner, Surface, useCan } from "@hosanna/ui";
+import {
+  Button,
+  ConfirmDialog,
+  Input,
+  Modal,
+  PageHeader,
+  Select,
+  Spinner,
+  Surface,
+  useCan,
+} from "@hosanna/ui";
 import {
   Check,
   MoreHorizontal,

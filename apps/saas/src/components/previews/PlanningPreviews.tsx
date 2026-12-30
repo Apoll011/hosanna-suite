@@ -33,7 +33,7 @@ export function CalendarPreview({ label }: { label?: string | undefined }) {
       <div className="p-3 text-[11px]">
         <div className="mb-2 flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-semibold text-foreground">
-            <CalendarDays className="h-3.5 w-3.5 text-[var(--app-planning)]" />
+            <CalendarDays className="h-3.5 w-3.5 text-(--app-planning)" />
             {t.previews.calendar}
           </span>
           <span className="rounded border border-border px-2 py-0.5 text-muted-foreground">
@@ -47,7 +47,7 @@ export function CalendarPreview({ label }: { label?: string | undefined }) {
               <div
                 key={d}
                 className={cn(
-                  "min-h-[52px] border-border p-1",
+                  "min-h-13 border-border p-1",
                   d % 7 !== 6 && "border-r",
                   d < 28 && "border-b",
                   day < 1 || day > 31 ? "bg-secondary/60" : "",
@@ -58,7 +58,7 @@ export function CalendarPreview({ label }: { label?: string | undefined }) {
                     className={cn(
                       "text-[10px]",
                       day === 14
-                        ? "rounded-full bg-[var(--app-planning)] px-1.5 text-primary-foreground"
+                        ? "rounded-full bg-(--app-planning) px-1.5 text-primary-foreground"
                         : "text-muted-foreground",
                     )}
                   >
@@ -105,7 +105,7 @@ export function ServicePlanPreview({
     <BrowserFrame title="planning.hosanna.live · Service" label={label}>
       <div
         className={cn(
-          "grid min-h-[300px] text-[12px]",
+          "grid min-h-75 text-[12px]",
           !compact && "md:grid-cols-[minmax(0,1fr)_170px]",
         )}
       >
@@ -123,15 +123,13 @@ export function ServicePlanPreview({
               >
                 <span className="font-chord text-[10px] text-muted-foreground">{i.time}</span>
                 <span className="flex min-w-0 items-center gap-1.5 truncate font-medium text-foreground">
-                  {i.song ? (
-                    <Music2 className="h-3.5 w-3.5 shrink-0 text-[var(--app-music)]" />
-                  ) : null}
+                  {i.song ? <Music2 className="h-3.5 w-3.5 shrink-0 text-(--app-music)" /> : null}
                   {i.name}
                 </span>
                 <span
                   className={cn(
                     "text-[10px]",
-                    i.song ? "font-chord text-[var(--app-music)]" : "text-muted-foreground",
+                    i.song ? "font-chord text-(--app-music)" : "text-muted-foreground",
                   )}
                 >
                   {i.who}
@@ -147,12 +145,12 @@ export function ServicePlanPreview({
             </p>
             {["Ana", "Pedro", "Inês", "Rui"].map((n, idx) => (
               <p key={n} className="flex items-center gap-2 py-1 text-foreground">
-                <User className="h-3.5 w-3.5 text-[var(--app-planning)]" />
+                <User className="h-3.5 w-3.5 text-(--app-planning)" />
                 {n}
                 <span
                   className={cn(
                     "ml-auto h-1.5 w-1.5 rounded-full",
-                    idx === 3 ? "bg-border" : "bg-[var(--app-planning)]",
+                    idx === 3 ? "bg-border" : "bg-(--app-planning)",
                   )}
                 />
               </p>

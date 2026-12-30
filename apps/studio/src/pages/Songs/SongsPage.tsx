@@ -452,11 +452,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   }}
                 />
               </th>
-              <th
-                className={
-                  isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"
-                }
-              >
+              <th className={isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}>
                 {t("songsPage.titlePath")}
               </th>
               <th

@@ -6,14 +6,7 @@
  * Population epoch detects spurious IDB wipes across sessions.
  */
 
-import {
-  idbClear,
-  idbDelete,
-  idbGet,
-  idbPut,
-  isConnectionClosed,
-  openIDB,
-} from "../engine/idb";
+import { idbClear, idbDelete, idbGet, idbPut, isConnectionClosed, openIDB } from "../engine/idb";
 import type { Checkpoint, ReplicationStorage } from "./types";
 
 let _cpDb: IDBDatabase | null = null;

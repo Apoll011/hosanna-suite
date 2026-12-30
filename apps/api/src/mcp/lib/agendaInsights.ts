@@ -50,10 +50,7 @@ function timeRange(event: Pick<StoredEvent, "date" | "time" | "durationMinutes">
   return { start, end: start + event.durationMinutes * 60_000 };
 }
 
-export async function getAgendaConflicts(
-  ctx: McpContext,
-  input: { eventId: string },
-) {
+export async function getAgendaConflicts(ctx: McpContext, input: { eventId: string }) {
   requirePermission(ctx, "agenda.access");
   const event = await loadAgendaEvent<StoredEvent>(ctx, input.eventId);
   const [sameDay, memberRows, definitionRows] = await Promise.all([
@@ -74,9 +71,7 @@ export async function getAgendaConflicts(
   const memberNameById = new Map(
     memberRows.map((member) => [member.id, member.user?.name ?? member.id]),
   );
-  const definitionsById = new Map(
-    definitionRows.map((definition) => [definition.id, definition]),
-  );
+  const definitionsById = new Map(definitionRows.map((definition) => [definition.id, definition]));
   const targetAssignments = normalizeStoredAssignmentsForInsights(event.responsibilities);
   const targetRange = timeRange(event);
   const overlappingEvents = (sameDay as StoredEvent[])
@@ -199,12 +194,16 @@ export async function getAgendaHistory(
       select: { id: true, label: true },
     });
     if (!definition) {
-      throw new McpToolError("NOT_FOUND", "Responsibility definition not found in this organization.", {
-        entity: "responsibilityDefinition",
-        identifier: input.definitionId,
-        field: "definitionId",
-        suggestedAction: "Call responsibilities_list and use an existing id.",
-      });
+      throw new McpToolError(
+        "NOT_FOUND",
+        "Responsibility definition not found in this organization.",
+        {
+          entity: "responsibilityDefinition",
+          identifier: input.definitionId,
+          field: "definitionId",
+          suggestedAction: "Call responsibilities_list and use an existing id.",
+        },
+      );
     }
   }
   const limit = Math.min(Math.max(input.limit ?? 30, 1), 100);

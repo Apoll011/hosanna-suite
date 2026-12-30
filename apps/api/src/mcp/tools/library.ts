@@ -337,7 +337,9 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
       title: "Get agenda event",
       description:
         "Get a single agenda event using the exact id returned by agenda_list (including evt- prefixed ids). Returns responsibilities, assignees, linked service, and updatedAt needed for updates.",
-      inputSchema: z.object({ eventId: identifierSchema.describe("Event id exactly as returned by agenda_list") }),
+      inputSchema: z.object({
+        eventId: identifierSchema.describe("Event id exactly as returned by agenda_list"),
+      }),
     },
     async ({ eventId }) => {
       try {
@@ -374,10 +376,20 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
       description:
         "Read saved agenda events and responsibility assignments for past or filtered dates, optionally filtered by org memberId (verified against the active organization) or responsibility definitionId. Use for rotation audits, assignment history, and checking who served recently. Returns flattened assignments with source/rule/status plus the matching events; org-local dates YYYY-MM-DD.",
       inputSchema: z.object({
-        from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD lower bound"),
-        to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe("YYYY-MM-DD upper bound"),
+        from: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe("YYYY-MM-DD lower bound"),
+        to: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe("YYYY-MM-DD upper bound"),
         memberId: identifierSchema.optional().describe("Only assignments for this org member"),
-        definitionId: identifierSchema.optional().describe("Only assignments for this responsibility definition"),
+        definitionId: identifierSchema
+          .optional()
+          .describe("Only assignments for this responsibility definition"),
         type: z.string().optional().describe("Exact event type filter"),
         limit: z.number().int().min(1).max(100).optional().default(30),
       }),
@@ -522,7 +534,9 @@ export function registerLibraryTools(server: McpServer, authInfo?: AuthInfo): vo
       title: "Delete agenda event",
       description:
         "Soft-delete an agenda event. Accepts the exact id from agenda_list. Requires agenda.delete permission.",
-      inputSchema: z.object({ eventId: identifierSchema.describe("Event id exactly as returned by agenda_list") }),
+      inputSchema: z.object({
+        eventId: identifierSchema.describe("Event id exactly as returned by agenda_list"),
+      }),
     },
     async ({ eventId }) => {
       try {

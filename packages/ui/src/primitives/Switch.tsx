@@ -32,9 +32,14 @@ export const Switch: React.FC<SwitchProps> = ({
 
   const trackSize = size === "sm" ? "h-5 w-9" : "h-6 w-11";
   const thumbSize = size === "sm" ? "h-4 w-4" : "h-5 w-5";
-  const thumbTranslate = size === "sm"
-    ? checked ? "translate-x-4" : "translate-x-0.5"
-    : checked ? "translate-x-5" : "translate-x-0.5";
+  const thumbTranslate =
+    size === "sm"
+      ? checked
+        ? "translate-x-4"
+        : "translate-x-0.5"
+      : checked
+        ? "translate-x-5"
+        : "translate-x-0.5";
 
   const control = (
     <button

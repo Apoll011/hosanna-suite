@@ -11,7 +11,7 @@ const tabs = ["library", "editor", "calendar", "planner", "mobile", "suite"] as 
 export function MobileShowcase() {
   const t = useT();
   return (
-    <div className="grid items-center gap-8 rounded-xl bg-[var(--app-music-tint)] p-6 sm:p-10 md:grid-cols-[auto_minmax(0,1fr)]">
+    <div className="grid items-center gap-8 rounded-xl bg-(--app-music-tint) p-6 sm:p-10 md:grid-cols-[auto_minmax(0,1fr)]">
       <DemoScreenshot
         src={demoScreenshots.chartMobile}
         alt={`Hosanna Studio: ${t.mobile.title}`}

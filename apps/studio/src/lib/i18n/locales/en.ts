@@ -898,7 +898,7 @@ export const en: typeof pt = {
       addCoverDescription: "Drop an image here or choose a file",
       colorLabel: "Color",
       createButton: "Create Collection",
-      addSongsTitle: "Add Songs to \"{name}\"",
+      addSongsTitle: 'Add Songs to "{name}"',
       searchSongsPlaceholder: "Search by title or artist...",
       selectedCount: "{count} selected",
       deselectAll: "Deselect all",

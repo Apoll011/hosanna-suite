@@ -20,16 +20,24 @@ test.describe("SaaS navigation", () => {
   });
 
   test("products menu lists apps and opens a product page", async ({ page }) => {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Products" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("button", { name: "Products" })
+      .click();
     const menu = page.getByRole("dialog");
     const music = menu.getByRole("link", { name: /worship team's song workspace/i });
     await expect(music).toBeVisible();
-    await expect(menu.getByRole("link", { name: /Live presentation for the service/i })).toBeVisible();
+    await expect(
+      menu.getByRole("link", { name: /Live presentation for the service/i }),
+    ).toBeVisible();
     await music.click();
     await expect(page).toHaveURL(/\/products\/music$/);
     await expect(page).toHaveTitle(/Hosanna Music \|/);
     await expect(
-      page.getByRole("heading", { level: 1, name: "Your church's songs, ready for every service." }),
+      page.getByRole("heading", {
+        level: 1,
+        name: "Your church's songs, ready for every service.",
+      }),
     ).toBeVisible();
   });
 
@@ -40,25 +48,37 @@ test.describe("SaaS navigation", () => {
   });
 
   test("About nav goes to about page", async ({ page }) => {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "About" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "About" })
+      .click();
     await expect(page).toHaveURL(/\/about$/);
     await expect(page).toHaveTitle(/About \| Hosanna/i);
   });
 
   test("Contact nav goes to contact page", async ({ page }) => {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Contact" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Contact" })
+      .click();
     await expect(page).toHaveURL(/\/contact$/);
     await expect(page).toHaveTitle(/Contact \| Hosanna/i);
   });
 
   test("Pricing nav goes to pricing page", async ({ page }) => {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Pricing" })
+      .click();
     await expect(page).toHaveURL(/\/pricing$/);
     await expect(page).toHaveTitle(/Pricing \| Hosanna/i);
   });
 
   test("Solutions nav goes to solutions page", async ({ page }) => {
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Solutions" }).click();
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Solutions" })
+      .click();
     await expect(page).toHaveURL(/\/solutions$/);
     await expect(page).toHaveTitle(/Solutions by role \| Hosanna/i);
   });
@@ -72,7 +92,10 @@ test.describe("SaaS navigation", () => {
 
   test("language selector changes copy and persists the choice", async ({ page }) => {
     await page.getByRole("button", { name: "Language" }).click();
-    await page.getByRole("banner").getByRole("button", { name: /Português/i }).click();
+    await page
+      .getByRole("banner")
+      .getByRole("button", { name: /Português/i })
+      .click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
       "Toda a vida da igreja, ligada.",
     );

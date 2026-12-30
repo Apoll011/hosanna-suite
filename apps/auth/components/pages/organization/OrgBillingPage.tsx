@@ -391,9 +391,7 @@ export function OrgBillingPage() {
                       </span>
                     </div>
                     <div>
-                      <h3 className="text-display text-white">
-                        {t("settings.billing.planName")}
-                      </h3>
+                      <h3 className="text-display text-white">{t("settings.billing.planName")}</h3>
                       <p className="mt-1.5 max-w-lg text-sm text-white/75">
                         {t("settings.billing.planDesc")}
                       </p>
@@ -514,7 +512,9 @@ export function OrgBillingPage() {
                         onClick={() => setAnnual(false)}
                         disabled={pendingAction === "checkout"}
                         className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          !annual ? "bg-white text-[var(--m3-navy)]" : "text-white/75 hover:text-white"
+                          !annual
+                            ? "bg-white text-[var(--m3-navy)]"
+                            : "text-white/75 hover:text-white"
                         }`}
                       >
                         {t("settings.billing.monthly")}
@@ -524,7 +524,9 @@ export function OrgBillingPage() {
                         onClick={() => setAnnual(true)}
                         disabled={pendingAction === "checkout"}
                         className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          annual ? "bg-white text-[var(--m3-navy)]" : "text-white/75 hover:text-white"
+                          annual
+                            ? "bg-white text-[var(--m3-navy)]"
+                            : "text-white/75 hover:text-white"
                         }`}
                       >
                         {t("settings.billing.annual")}

@@ -156,20 +156,18 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
       onClose={onClose}
       dataTour="create-collection-modal"
       title={
-        collection
-          ? t("misc.collectionModals.editTitle")
-          : t("misc.collectionModals.newTitle")
+        collection ? t("misc.collectionModals.editTitle") : t("misc.collectionModals.newTitle")
       }
     >
       <form onSubmit={handleSave} className="flex flex-col gap-5 pr-0.5">
-        <div className="relative overflow-hidden flex items-center gap-4 p-4 rounded-[var(--radius-lg)] bg-m3-sidebar border border-m3-border">
+        <div className="relative overflow-hidden flex items-center gap-4 p-4 rounded-lg bg-m3-sidebar border border-m3-border">
           {imageBase64 ? (
-            <div className="w-14 h-14 rounded-[var(--radius-lg)] overflow-hidden shrink-0 border border-m3-border shadow-sm">
+            <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 border border-m3-border shadow-sm">
               <img src={imageBase64} alt="cover" className="w-full h-full object-cover" />
             </div>
           ) : (
             <div
-              className={`w-14 h-14 rounded-[var(--radius-lg)] flex items-center justify-center border shadow-sm shrink-0 ${previewColorStyle.bgClass} ${previewColorStyle.borderClass} ${previewColorStyle.textClass}`}
+              className={`w-14 h-14 rounded-lg flex items-center justify-center border shadow-sm shrink-0 ${previewColorStyle.bgClass} ${previewColorStyle.borderClass} ${previewColorStyle.textClass}`}
             >
               {React.createElement(PreviewIcon, { className: "w-7 h-7" })}
             </div>
@@ -187,7 +185,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
         {error && (
           <div
             role="alert"
-            className="px-3.5 py-2.5 text-xs font-semibold text-m3-danger bg-m3-danger/10 border border-m3-danger/30 rounded-[var(--radius-md)]"
+            className="px-3.5 py-2.5 text-xs font-semibold text-m3-danger bg-m3-danger/10 border border-m3-danger/30 rounded-md"
           >
             {error}
           </div>
@@ -218,7 +216,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder={t("misc.collectionModals.descriptionPlaceholder")}
-            className="w-full px-3.5 py-2.5 text-sm rounded-[var(--radius-md)] bg-m3-card border border-m3-control-border text-m3-text placeholder-m3-input focus:outline-hidden focus:ring-1 focus:ring-m3-primary focus:border-m3-primary transition-colors resize-none"
+            className="w-full px-3.5 py-2.5 text-sm rounded-md bg-m3-card border border-m3-control-border text-m3-text placeholder-m3-input focus:outline-hidden focus:ring-1 focus:ring-m3-primary focus:border-m3-primary transition-colors resize-none"
           />
         </div>
 
@@ -229,13 +227,13 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
           </label>
 
           {imageBase64 ? (
-            <div className="relative rounded-[var(--radius-md)] overflow-hidden border border-m3-border group h-28">
+            <div className="relative rounded-md overflow-hidden border border-m3-border group h-28">
               <img src={imageBase64} alt="cover preview" className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-m3-bg/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
-                  className="px-3 min-h-9 text-xs font-semibold bg-m3-card text-m3-text rounded-[var(--radius-md)] hover:bg-m3-hover transition-colors cursor-pointer flex items-center gap-1 border border-m3-border"
+                  className="px-3 min-h-9 text-xs font-semibold bg-m3-card text-m3-text rounded-md hover:bg-m3-hover transition-colors cursor-pointer flex items-center gap-1 border border-m3-border"
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
                   {t("misc.collectionModals.changeCover")}
@@ -243,7 +241,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setImageBase64(null)}
-                  className="px-3 min-h-9 text-xs font-semibold bg-m3-danger text-m3-on-danger rounded-[var(--radius-md)] hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1"
+                  className="px-3 min-h-9 text-xs font-semibold bg-m3-danger text-m3-on-danger rounded-md hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   {t("misc.collectionModals.removeCover")}

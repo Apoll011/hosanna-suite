@@ -5,7 +5,10 @@ import { createAuth } from "../src/server/createAuth.js";
 
 function createTestAuth(overrides?: {
   uploadUrlAvatar?: (userId: string, url: string) => Promise<string>;
-  userUpdate?: (args: { where: { id: string }; data: { image: string | null } }) => Promise<unknown>;
+  userUpdate?: (args: {
+    where: { id: string };
+    data: { image: string | null };
+  }) => Promise<unknown>;
 }) {
   const updatedRows: Array<{ where: { id: string }; data: { image: string | null } }> = [];
   const uploadCalls: Array<{ userId: string; url: string }> = [];
@@ -117,7 +120,14 @@ describe("createAuth Google OAuth and user avatar hooks", () => {
     assert.ok(createBefore);
     assert.ok(updateBefore);
 
-    for (const badImage of ["undefined", "null", "", "   ", "http://example.com/a.png", "not-a-url"]) {
+    for (const badImage of [
+      "undefined",
+      "null",
+      "",
+      "   ",
+      "http://example.com/a.png",
+      "not-a-url",
+    ]) {
       const res = await createBefore(
         { email: "ada@example.com", name: "Ada", image: badImage } as never,
         null as never,

@@ -50,15 +50,15 @@ Every element needs a stable unique `id` string (UUID recommended) and contiguou
 
 ## Tools
 
-| Step            | Tool                                                                      |
-| --------------- | ------------------------------------------------------------------------- |
-| List/get        | `services_search` (metadata only), `services_get` (elements + validation) |
-| Draft (no save) | `services_create_draft`                                                   |
-| Edit proposal   | `services_propose_edit`                                                   |
-| Validate        | `services_validate`                                                       |
-| Persist         | `services_save` (`create` or `update` + `updatedAt`)                      |
+| Step            | Tool                                                                                |
+| --------------- | ----------------------------------------------------------------------------------- |
+| List/get        | `services_search` (metadata only), `services_get` (elements + validation)           |
+| Draft (no save) | `services_create_draft`                                                             |
+| Edit proposal   | `services_propose_edit`                                                             |
+| Validate        | `services_validate`                                                                 |
+| Persist         | `services_save` (`create` or `update` + `updatedAt`)                                |
 | Assign elements | `services_element_assign`, `services_element_unassign`, `services_reorder_elements` |
-| Publish         | `services_save` `draft=false`, or `services_publish` (service + agenda)   |
+| Publish         | `services_save` `draft=false`, or `services_publish` (service + agenda)             |
 
 ## Lifecycle
 

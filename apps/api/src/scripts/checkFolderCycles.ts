@@ -55,9 +55,13 @@ async function main() {
   }
 
   if (totalCycles === 0) {
-    console.log(`Checked ${folders.length} active folder(s) across ${byOrg.size} org(s). No cycles found.`);
+    console.log(
+      `Checked ${folders.length} active folder(s) across ${byOrg.size} org(s). No cycles found.`,
+    );
   } else if (!repair) {
-    console.log(`Found ${totalCycles} cycle(s). Re-run with --repair to detach cycle-closing folders to root.`);
+    console.log(
+      `Found ${totalCycles} cycle(s). Re-run with --repair to detach cycle-closing folders to root.`,
+    );
     process.exitCode = 1;
   } else {
     console.log(`Repaired ${totalRepaired} folder(s) across ${totalCycles} cycle(s).`);

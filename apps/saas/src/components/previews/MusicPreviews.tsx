@@ -47,9 +47,7 @@ function ChordLine({ line }: { line: { c: string; w: string }[] }) {
     <div className="flex flex-wrap">
       {line.map((s, i) => (
         <span key={i} className="flex flex-col">
-          <span className="h-4 font-chord text-[11px] font-semibold text-[var(--app-music)]">
-            {s.c}
-          </span>
+          <span className="h-4 font-chord text-[11px] font-semibold text-(--app-music)">{s.c}</span>
           <span className="font-lyric text-[15px] whitespace-pre text-foreground">{s.w}</span>
         </span>
       ))}
@@ -61,11 +59,11 @@ export function SongLibraryPreview({ label }: { label?: string | undefined }) {
   const t = useT();
   return (
     <BrowserFrame title="studio.hosanna.live" label={label}>
-      <div className="grid min-h-[300px] grid-cols-[150px_minmax(0,1fr)] text-[12px]">
+      <div className="grid min-h-75 grid-cols-[150px_minmax(0,1fr)] text-[12px]">
         <aside className="border-r border-border bg-secondary/60 p-3">
           <p className="font-semibold text-foreground">{t.previews.library}</p>
           <ul className="mt-3 grid gap-1 text-muted-foreground">
-            <li className="flex items-center gap-2 rounded bg-[var(--app-music-tint)] px-2 py-1 font-medium text-[var(--app-music)]">
+            <li className="flex items-center gap-2 rounded bg-(--app-music-tint) px-2 py-1 font-medium text-(--app-music)">
               <Music2 className="h-3.5 w-3.5" />
               {t.previews.songs}
             </li>
@@ -96,13 +94,13 @@ export function SongLibraryPreview({ label }: { label?: string | undefined }) {
               {songs.map((s, i) => (
                 <tr
                   key={s.title}
-                  className={i === 0 ? "bg-[var(--app-music-tint)]" : "border-t border-border"}
+                  className={i === 0 ? "bg-(--app-music-tint)" : "border-t border-border"}
                 >
                   <td className="py-2 pl-1">
                     <span className="block font-medium text-foreground">{s.title}</span>
                     <span className="text-[10px] text-muted-foreground">{s.author}</span>
                   </td>
-                  <td className="font-chord font-semibold text-[var(--app-music)]">{s.key}</td>
+                  <td className="font-chord font-semibold text-(--app-music)">{s.key}</td>
                   <td className="hidden text-muted-foreground sm:table-cell">{s.bpm}</td>
                 </tr>
               ))}
@@ -117,7 +115,7 @@ export function SongLibraryPreview({ label }: { label?: string | undefined }) {
 export function ChordEditorPreview({ label }: { label?: string | undefined }) {
   return (
     <BrowserFrame title="studio.hosanna.live · Amazing Grace" label={label}>
-      <div className="grid min-h-[300px] md:grid-cols-2">
+      <div className="grid min-h-75 md:grid-cols-2">
         <pre className="overflow-hidden border-b border-border bg-secondary/50 p-4 font-chord text-[11px] leading-6 text-muted-foreground md:border-r md:border-b-0">
           {`{title: Amazing Grace}
 {key: G}
@@ -151,7 +149,7 @@ export function PhoneChartPreview({ className }: { className?: string | undefine
       <div className="px-3 pt-2 pb-4">
         <p className="text-[13px] font-semibold text-foreground">Amazing Grace</p>
         <div className="mt-2 flex flex-wrap gap-1.5 text-[10px]">
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--app-music-tint)] px-2 py-0.5 font-medium text-[var(--app-music)]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-(--app-music-tint) px-2 py-0.5 font-medium text-(--app-music)">
             {t.previews.transpose}
             <Minus className="h-3 w-3" />
             <b className="font-chord">A</b>

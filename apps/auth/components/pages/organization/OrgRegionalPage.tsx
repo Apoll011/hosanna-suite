@@ -5,11 +5,7 @@ import { AccountCenter } from "@/components/account/AccountCenter";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
-import {
-  DEFAULT_GENERAL,
-  readOrgGeneral,
-  type OrgGeneralSettings,
-} from "@/lib/organization/ui";
+import { DEFAULT_GENERAL, readOrgGeneral, type OrgGeneralSettings } from "@/lib/organization/ui";
 import { Button, PageHeader, Select, Spinner, Surface, useCan } from "@hosanna/ui";
 import { Lock, Save } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -156,9 +152,7 @@ export function OrgRegionalPage() {
               </optgroup>
               <optgroup label={t("settings.general.timezones.otherRegionsGroup")}>
                 <option value="Europe/London">{t("settings.general.timezones.london")}</option>
-                <option value="America/New_York">
-                  {t("settings.general.timezones.newYork")}
-                </option>
+                <option value="America/New_York">{t("settings.general.timezones.newYork")}</option>
                 <option value="UTC">{t("settings.general.timezones.utc")}</option>
               </optgroup>
             </Select>

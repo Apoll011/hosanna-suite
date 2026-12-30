@@ -244,17 +244,17 @@ function updatedAt(db: ReturnType<typeof createMockDb>, eventId = EVT) {
   return db.__state.agendaEvent.find((event) => event.id === eventId)!.updatedAt.toISOString();
 }
 
-function storedResponsibility(db: ReturnType<typeof createMockDb>, definitionId: string, eventId = EVT) {
+function storedResponsibility(
+  db: ReturnType<typeof createMockDb>,
+  definitionId: string,
+  eventId = EVT,
+) {
   const responsibilities = db.__state.agendaEvent.find((event) => event.id === eventId)!
     .responsibilities as Row[];
   return responsibilities.find((entry) => entry.definitionId === definitionId);
 }
 
-function expectToolError(
-  error: unknown,
-  code: string,
-  check?: (error: McpToolError) => void,
-) {
+function expectToolError(error: unknown, code: string, check?: (error: McpToolError) => void) {
   assert.ok(error instanceof McpToolError, `Expected McpToolError, got ${String(error)}`);
   assert.equal(error.canonicalCode, code);
   check?.(error);
@@ -406,7 +406,10 @@ describe("explainable assignment suggestions", () => {
     assert.equal(ana.conflicts.length, 1);
     assert.equal(ana.conflicts[0]!.eventId, OTHER);
     assert.equal(ana.conflicts[0]!.reason, "overlap");
-    assert.equal(suggestion.conflicts.some((conflict) => conflict.memberId === "mem_ana"), true);
+    assert.equal(
+      suggestion.conflicts.some((conflict) => conflict.memberId === "mem_ana"),
+      true,
+    );
   });
 });
 
@@ -663,8 +666,8 @@ describe("granular assignment operations", () => {
     assert.equal(removedMember.saved, true);
     assert.equal(removedMember.removedAssignees[0]!.responsibilityRemoved, false);
     assert.deepEqual(
-      storedResponsibility(db, "def-welcome")!.assignees.map((assignee: Row) =>
-        assignee.memberId ?? assignee.name,
+      storedResponsibility(db, "def-welcome")!.assignees.map(
+        (assignee: Row) => assignee.memberId ?? assignee.name,
       ),
       ["Convidado", "mem_carla"],
     );

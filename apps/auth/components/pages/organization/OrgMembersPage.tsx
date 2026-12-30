@@ -13,7 +13,13 @@ import {
   isOnlyOrganizationOwner,
   memberRoleIds,
 } from "@/lib/organization/memberRoles";
-import { can, isOwner, sanitizeStoredImageUrl, serializeAssignedRoles, type RoleId } from "@hosanna/auth";
+import {
+  can,
+  isOwner,
+  sanitizeStoredImageUrl,
+  serializeAssignedRoles,
+  type RoleId,
+} from "@hosanna/auth";
 import {
   Badge,
   Button,

@@ -6,7 +6,15 @@
 import { useOrgSettings, useServices } from "@hosanna/workspace-data/react";
 import { TranslateFn, useI18n } from "@/src/lib/i18n";
 import { Assignee, ResponsibilityCategory, TEventColor } from "@hosanna/workspace-data/types";
-import { Button, Drawer, Input, Modal, SpringDropdown, useFocusTrap, usePresence } from "@hosanna/ui";
+import {
+  Button,
+  Drawer,
+  Input,
+  Modal,
+  SpringDropdown,
+  useFocusTrap,
+  usePresence,
+} from "@hosanna/ui";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import {

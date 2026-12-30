@@ -361,31 +361,31 @@ async function markEventNotifiedMembers(
     });
     const delivered = new Set(deliveredMemberIds);
     let changed = false;
-    const responsibilities = (Array.isArray(event.responsibilities) ? event.responsibilities : []).map(
-      (responsibility) => {
-        if (!responsibility || typeof responsibility !== "object") return responsibility;
-        const record = responsibility as Record<string, unknown>;
-        const assignees = Array.isArray(record.assignees) ? record.assignees : [];
-        let assigneeChanged = false;
-        const nextAssignees = assignees.map((assignee) => {
-          if (!assignee || typeof assignee !== "object") return assignee;
-          const row = assignee as Record<string, unknown>;
-          const memberId =
-            typeof row.memberId === "string"
-              ? row.memberId
-              : row.type === "member" && typeof row.id === "string"
-                ? row.id
-                : null;
-          if (memberId && delivered.has(memberId) && row.notified !== true) {
-            assigneeChanged = true;
-            changed = true;
-            return { ...row, notified: true };
-          }
-          return assignee;
-        });
-        return assigneeChanged ? { ...record, assignees: nextAssignees } : responsibility;
-      },
-    );
+    const responsibilities = (
+      Array.isArray(event.responsibilities) ? event.responsibilities : []
+    ).map((responsibility) => {
+      if (!responsibility || typeof responsibility !== "object") return responsibility;
+      const record = responsibility as Record<string, unknown>;
+      const assignees = Array.isArray(record.assignees) ? record.assignees : [];
+      let assigneeChanged = false;
+      const nextAssignees = assignees.map((assignee) => {
+        if (!assignee || typeof assignee !== "object") return assignee;
+        const row = assignee as Record<string, unknown>;
+        const memberId =
+          typeof row.memberId === "string"
+            ? row.memberId
+            : row.type === "member" && typeof row.id === "string"
+              ? row.id
+              : null;
+        if (memberId && delivered.has(memberId) && row.notified !== true) {
+          assigneeChanged = true;
+          changed = true;
+          return { ...row, notified: true };
+        }
+        return assignee;
+      });
+      return assigneeChanged ? { ...record, assignees: nextAssignees } : responsibility;
+    });
     if (!changed) return { updated: true, reason: "already_marked" };
     await updateAgendaEventCas(ctx, event, { responsibilities });
     await syncCache.invalidate(ctx.orgId, "agendaEvents");
@@ -436,9 +436,11 @@ async function markServiceElementNotified(
       return assigneeChanged ? { ...record, assignees: nextAssignees } : element;
     });
     if (!changed) return { updated: true, reason: "already_marked" };
-    const updateMany = (ctx.db.service as unknown as {
-      updateMany?: (args: Record<string, unknown>) => Promise<{ count: number }>;
-    }).updateMany;
+    const updateMany = (
+      ctx.db.service as unknown as {
+        updateMany?: (args: Record<string, unknown>) => Promise<{ count: number }>;
+      }
+    ).updateMany;
     if (typeof updateMany === "function") {
       const result = await updateMany({
         where: { id: service.id, deleted: false, updatedAt: service.updatedAt },
@@ -631,12 +633,16 @@ export async function sendAgendaNotification(
       })
     : null;
   if (input.definitionId && !definition) {
-    throw new McpToolError("NOT_FOUND", "Responsibility definition not found in this organization.", {
-      entity: "responsibilityDefinition",
-      identifier: input.definitionId,
-      field: "definitionId",
-      suggestedAction: "Call responsibilities_list and use an active id.",
-    });
+    throw new McpToolError(
+      "NOT_FOUND",
+      "Responsibility definition not found in this organization.",
+      {
+        entity: "responsibilityDefinition",
+        identifier: input.definitionId,
+        field: "definitionId",
+        suggestedAction: "Call responsibilities_list and use an active id.",
+      },
+    );
   }
   const assignedMemberIds = new Set(
     assignmentMemberIdsFromEvent(event.responsibilities, input.definitionId),
@@ -649,10 +655,14 @@ export async function sendAgendaNotification(
           allowEmpty: true,
         });
   if (input.memberIds !== undefined && requested.length === 0) {
-    throw new McpToolError("INVALID_INPUT", "At least one memberId is required to send a notification.", {
-      entity: "notification",
-      field: "memberIds",
-    });
+    throw new McpToolError(
+      "INVALID_INPUT",
+      "At least one memberId is required to send a notification.",
+      {
+        entity: "notification",
+        field: "memberIds",
+      },
+    );
   }
   if (input.memberIds !== undefined && kind !== "removal") {
     const notAssigned = requested
@@ -745,9 +755,7 @@ export async function sendServiceElementNotification(
   const elements = Array.isArray(service.elements) ? service.elements : [];
   const element = elements.find(
     (entry) =>
-      entry &&
-      typeof entry === "object" &&
-      (entry as { id?: unknown }).id === input.elementId,
+      entry && typeof entry === "object" && (entry as { id?: unknown }).id === input.elementId,
   ) as { id?: string; title?: string; assignees?: unknown } | undefined;
   if (!element) {
     throw new McpToolError("NOT_FOUND", "Service element not found on this service.", {
@@ -763,10 +771,14 @@ export async function sendServiceElementNotification(
     ? await resolveOrgMembers(ctx, input.memberIds ?? [], { field: "memberIds" })
     : await resolveOrgMembers(ctx, [...assigned], { field: "element.assignees", allowEmpty: true });
   if (explicit && requested.length === 0) {
-    throw new McpToolError("INVALID_INPUT", "At least one memberId is required to send a notification.", {
-      entity: "notification",
-      field: "memberIds",
-    });
+    throw new McpToolError(
+      "INVALID_INPUT",
+      "At least one memberId is required to send a notification.",
+      {
+        entity: "notification",
+        field: "memberIds",
+      },
+    );
   }
   if (explicit && kind !== "removal") {
     const notAssigned = requested
@@ -779,7 +791,11 @@ export async function sendServiceElementNotification(
         {
           entity: "notification",
           field: "memberIds",
-          details: { serviceId: service.id, elementId: input.elementId, notAssignedMemberIds: notAssigned },
+          details: {
+            serviceId: service.id,
+            elementId: input.elementId,
+            notAssignedMemberIds: notAssigned,
+          },
         },
       );
     }
@@ -795,12 +811,7 @@ export async function sendServiceElementNotification(
     service.date instanceof Date
       ? service.date.toISOString().slice(0, 10)
       : String(service.date).slice(0, 10);
-  const copy = notificationCopy(
-    kind,
-    service.name,
-    element.title ?? input.elementId,
-    dateKey,
-  );
+  const copy = notificationCopy(kind, service.name, element.title ?? input.elementId, dateKey);
   const recipe: DispatchRecipe = {
     targetType: "serviceElement",
     targetId: service.id,
@@ -949,7 +960,12 @@ export async function retryNotificationDispatch(
     .map((recipient) => recipient.memberId);
   const eventSync =
     recipe.targetType === "serviceElement" && recipe.serviceId
-      ? await markServiceElementNotified(ctx, recipe.serviceId, recipe.elementId, deliveredMemberIds)
+      ? await markServiceElementNotified(
+          ctx,
+          recipe.serviceId,
+          recipe.elementId,
+          deliveredMemberIds,
+        )
       : recipe.eventId
         ? await markEventNotifiedMembers(ctx, recipe.eventId, deliveredMemberIds)
         : { updated: false, reason: "no_target" };

@@ -14,7 +14,7 @@ export function Hero() {
   const t = useT();
   return (
     <section className="relative overflow-hidden">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(60%_60%_at_70%_20%,var(--primary-tint),transparent)]" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-155 bg-[radial-gradient(60%_60%_at_70%_20%,var(--primary-tint),transparent)]" />
       <Container className="relative grid gap-14 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:items-center lg:pt-20 lg:pb-28">
         <div className="animate-rise">
           <Eyebrow>{t.home.heroEyebrow}</Eyebrow>
@@ -51,7 +51,7 @@ export function Hero() {
         </div>
 
         <div className="relative min-w-0 animate-rise [animation-delay:120ms]">
-          <div className="mx-auto w-full max-w-[680px]">
+          <div className="mx-auto w-full max-w-170">
             <DemoScreenshot
               src={demoScreenshots.planning}
               alt="Hosanna Planning demo"
