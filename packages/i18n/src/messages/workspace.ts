@@ -22,6 +22,8 @@ export const workspacePt = {
     details: "Detalhes",
     date: "Data",
     copySuffix: " (Cópia)",
+    selectedCount: "{count} selecionados",
+    selectedItems: "{count} {item} selecionados",
   },
   assignmentRequests: {
     title: "Pedidos de atribuição",
@@ -664,6 +666,8 @@ export const workspaceEn: typeof workspacePt = {
     details: "Details",
     date: "Date",
     copySuffix: " (Copy)",
+    selectedCount: "{count} selected",
+    selectedItems: "{count} {item} selected",
   },
   assignmentRequests: {
     title: "Assignment requests",
@@ -1307,6 +1311,8 @@ export const workspaceEs: typeof workspacePt = {
     details: "Detalles",
     date: "Fecha",
     copySuffix: " (Copia)",
+    selectedCount: "{count} seleccionados",
+    selectedItems: "{count} {item} seleccionados",
   },
   assignmentRequests: {
     title: "Solicitudes de asignación",

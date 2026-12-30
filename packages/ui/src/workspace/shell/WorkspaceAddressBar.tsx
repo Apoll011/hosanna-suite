@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ChevronRight, CornerLeftUp, Menu, MoreHorizontal, Search, X } from "lucide-react";
-import type { HTMLAttributes, ReactNode } from "react";
+import type { DragEvent, HTMLAttributes, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import { usePresence } from "../../hooks/usePresence";
 import { cn } from "../../utils/cn";
 import { WorkspaceHeader } from "./WorkspaceFrame";
 
@@ -11,6 +12,11 @@ export interface WorkspaceBreadcrumbItem {
   icon?: ReactNode;
   onSelect?: () => void;
   current?: boolean;
+  isDropTarget?: boolean;
+  isDropDisabled?: boolean;
+  onDragOver?: (event: DragEvent<HTMLButtonElement>) => void;
+  onDragLeave?: (event: DragEvent<HTMLButtonElement>) => void;
+  onDrop?: (event: DragEvent<HTMLButtonElement>) => void;
 }
 
 export interface WorkspaceAddressSearch {
@@ -113,6 +119,7 @@ export function WorkspaceAddressBar({
   const compactCrumbs = useMediaQuery("(max-width: 767px)");
   const [searchOpen, setSearchOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreMounted = usePresence(moreOpen, 180);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
 
@@ -207,7 +214,17 @@ export function WorkspaceAddressBar({
                   <button
                     type="button"
                     onClick={item.onSelect}
-                    className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md font-medium text-m3-secondary transition-colors hover:text-m3-text focus-visible:outline-2 focus-visible:outline-m3-primary sm:gap-2"
+                    onDragOver={item.onDragOver}
+                    onDragLeave={item.onDragLeave}
+                    onDrop={item.onDrop}
+                    className={cn(
+                      "flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md font-medium text-m3-secondary transition-colors hover:text-m3-text focus-visible:outline-2 focus-visible:outline-m3-primary sm:gap-2",
+                      item.onDrop && "-mx-1.5 -my-0.5 px-1.5 py-0.5",
+                      item.isDropTarget &&
+                        !item.isDropDisabled &&
+                        "bg-m3-primary/15 text-m3-primary ring-2 ring-m3-primary/40",
+                      item.isDropDisabled && "cursor-not-allowed opacity-40",
+                    )}
                   >
                     {content}
                   </button>
@@ -271,12 +288,16 @@ export function WorkspaceAddressBar({
               >
                 <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
               </button>
-              {moreOpen && (
+              {moreMounted && (
                 <div
                   role="menu"
                   aria-label={moreLabel}
                   onClickCapture={() => setMoreOpen(false)}
-                  className="absolute right-0 top-full z-40 mt-1 flex items-center gap-1 rounded-xl border border-m3-border bg-m3-card p-1.5 shadow-lg"
+                  style={{ transformOrigin: "top right" }}
+                  className={cn(
+                    "absolute right-0 top-full z-40 mt-1 flex items-center gap-1 rounded-[var(--radius-xl)] border border-m3-border bg-m3-card p-1.5 shadow-[var(--shadow-lg)]",
+                    moreOpen ? "hosanna-surface-enter" : "hosanna-surface-exit pointer-events-none",
+                  )}
                 >
                   {secondaryActions}
                 </div>

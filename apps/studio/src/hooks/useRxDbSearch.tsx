@@ -13,6 +13,7 @@ interface UseRxDbSearchProps {
   searchSongsDb: (query: string) => Promise<Song[]>;
   searchFoldersDb: (query: string) => Promise<Folder[]>;
   getFolderPathString: (parentId?: string | null) => string;
+  cyclicFolderIds?: Set<string>;
 }
 
 export function useRxDbSearch({
@@ -22,6 +23,7 @@ export function useRxDbSearch({
   searchSongsDb,
   searchFoldersDb,
   getFolderPathString,
+  cyclicFolderIds,
 }: UseRxDbSearchProps) {
   const { searchQuery, registerDynamicActions, unregisterDynamicActions, closePalette } =
     useCommandPalette();
@@ -54,17 +56,21 @@ export function useRxDbSearch({
         const results: CommandAction[] = [];
 
         folders.forEach((f) => {
+          const isCyclic = cyclicFolderIds?.has(f.id) ?? false;
           results.push({
             id: `folder-${f.id}`,
             name: f.name,
             subtitle: `${getFolderPathString(f.parentId)} (${tc("songsPage.subtitle", f.songCount || 0)})`,
+            badge: isCyclic ? t("foldersPage.cyclicSearchBadge") : undefined,
             keywords: `${f.name} pasta folder diretorio`,
             section: t("common.folders"),
             icon: <FolderIcon className="w-4 h-4 text-amber-500" />,
-            perform: () => {
-              navigate(`${slugPrefix}/folders?id=${f.id}`);
-              closePalette();
-            },
+            perform: isCyclic
+              ? undefined
+              : () => {
+                  navigate(`${slugPrefix}/folders?id=${f.id}`);
+                  closePalette();
+                },
           });
         });
 
@@ -103,6 +109,7 @@ export function useRxDbSearch({
     slugPrefix,
     navigate,
     getFolderPathString,
+    cyclicFolderIds,
     registerDynamicActions,
     unregisterDynamicActions,
     closePalette,

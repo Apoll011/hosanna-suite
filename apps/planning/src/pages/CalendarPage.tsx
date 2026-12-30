@@ -57,7 +57,7 @@ export function CalendarPage() {
   const { navigate } = useAppNavigate();
   const { servicesQuery } = useServices();
   const { settings: organizationSettings } = useOrgSettings();
-  const { settings: planningSettings } = usePlanningSettings();
+  const { settings: planningSettings, updateSetting } = usePlanningSettings();
   const [isPhone, setIsPhone] = useState(() =>
     typeof window !== "undefined" ? window.matchMedia("(max-width: 639px)").matches : false,
   );
@@ -390,7 +390,10 @@ export function CalendarPage() {
             users={memberUsers}
             services={servicesQuery.data ?? []}
             view={effectiveCalendarView}
-            onViewChange={setCalendarView}
+            onViewChange={(nextView) => {
+              setCalendarView(nextView);
+              updateSetting("calendarView", nextView);
+            }}
             views={isPhone ? ["month", "agenda"] : undefined}
             eventSelectionView={isPhone ? "agenda" : "day"}
             workingHours={null}
@@ -402,8 +405,39 @@ export function CalendarPage() {
             onEventDelete={handleDeleteEvent}
             onEventSelect={(ev) => selectEvent(ev?.id ?? null)}
             onOpenService={(serviceId) => navigate(`${slugPrefix}/services/${serviceId}`)}
+            onOpenEvent={(event) => navigate(`${slugPrefix}/events/${event.id}`)}
             onRequestCreateEvent={(request) => openQuickCreate(request ?? {})}
             onRequestEditEvent={openEditEditor}
+            editingEventId={editor.open && editor.mode === "edit" ? editor.eventId : null}
+            renderEventEditor={(event) => (
+              <EventEditorPanel
+                key={editor.session}
+                embedded
+                isOpen={editor.open && editor.mode === "edit" && editor.eventId === event.id}
+                mode="edit"
+                initial={editor.initial}
+                defaults={editorDefaults}
+                eventTypes={eventTypes}
+                onSubmit={handleEditorSubmit}
+                onClose={closeEditor}
+                onOpenEvent={
+                  editor.eventId
+                    ? () => navigate(`${slugPrefix}/events/${editor.eventId}?tab=details`)
+                    : undefined
+                }
+                onDelete={
+                  canDeleteAgenda
+                    ? () => {
+                        const target = store.events.find(
+                          (candidate) => candidate.id === editor.eventId,
+                        );
+                        closeEditor();
+                        if (target) setPendingDeleteEvent(target);
+                      }
+                    : undefined
+                }
+              />
+            )}
             onAddResponsibility={(eventId) => {
               selectEvent(eventId);
               setIsAddResponsibilityOpen(true);
@@ -430,7 +464,7 @@ export function CalendarPage() {
 
       <EventEditorPanel
         key={editor.session}
-        isOpen={editor.open}
+        isOpen={editor.open && editor.mode === "create"}
         mode={editor.mode}
         initial={editor.initial}
         defaults={editorDefaults}

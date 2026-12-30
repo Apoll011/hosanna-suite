@@ -1,78 +1,34 @@
 # @hosanna/chordpro
 
-> A modular ChordPro parser, transformation pipeline, formatter, instrument registry, React renderer, and Ace editor for JavaScript and TypeScript.
+ChordPro parser, transformation pipeline, formatter, instrument registry, React renderer, diff view, and Ace editor for JavaScript and TypeScript.
 
-## Features
-
-- ChordPro AST parsing with metadata, sections, tabs, grids, comments, repeats, and named variants.
-- Immutable, chainable song transformations: transpose, capo, chord simplification, chord removal, variant selection, and instrument selection.
-- Extensible formatting and linting utilities.
-- Registry-based instrument diagrams for guitar, piano, ukulele, and consumer-defined instruments.
-- React rendering from an already transformed `SongAST`.
-- Lazy Ace editor with ChordPro syntax support, snippets, linting, formatting, and transpose commands.
-
-## Installation
+## Install
 
 ```bash
 npm install @hosanna/chordpro
 ```
 
-React consumers also need the peer dependencies:
+Peer dependencies are `react` 19, `react-dom` 19, and `lucide-react`. `ace-builds` and `react-ace` are optional peer dependencies for the Ace editor.
 
-```bash
-npm install react react-dom ace-builds react-ace
-```
+## Entry points
 
-## Modular entry points
+| Entry point                     | Contents                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `@hosanna/chordpro`             | All public APIs                                                          |
+| `@hosanna/chordpro/parser`      | Parser, AST, transformations, transposition, analysis, spelling, linter  |
+| `@hosanna/chordpro/renderer`    | `ChordProRenderer`, `ChordRoll`, and diagram components                  |
+| `@hosanna/chordpro/editor`      | `Editor`, `ChordFinder`, section helpers, Ace mode, snippets, formatting |
+| `@hosanna/chordpro/formatter`   | `formatChordPro` and formatter types                                     |
+| `@hosanna/chordpro/instruments` | Instrument profiles and the instrument registry                          |
+| `@hosanna/chordpro/diff`        | `ChordProDiffEditor` and the diff engine                                 |
+| `@hosanna/chordpro/i18n`        | Portuguese, English, and Spanish lint dictionaries                       |
 
-| Entry point                     | Contents                                                                      |
-| ------------------------------- | ----------------------------------------------------------------------------- |
-| `@hosanna/chordpro`             | All public APIs                                                               |
-| `@hosanna/chordpro/parser`      | Parser, AST types, transformations, transposition, dictionary, and converters |
-| `@hosanna/chordpro/renderer`    | `ChordProRenderer`, `ChordRoll`, and diagram components                       |
-| `@hosanna/chordpro/editor`      | `Editor`, `ChordFinder`, Ace modes, snippets, and editor integrations         |
-| `@hosanna/chordpro/formatter`   | ChordPro formatter and formatter types                                        |
-| `@hosanna/chordpro/instruments` | Instrument profiles and the instrument registry                               |
-| `@hosanna/chordpro/diff`        | `ChordProDiffEditor` (VS Code-style diff review) and the diff engine          |
+## Parse and transform
 
-## Review a proposed change (diff editor)
-
-Pass a `proposal` to `Editor` to swap the text editor for an inline diff against the current `value`. Every change can be kept or undone individually; nothing touches the document until `onAccept` runs.
-
-```tsx
-<Editor
-  value={content}
-  onChange={setContent}
-  proposal={
-    pending && {
-      content: pending.content,
-      title: "AI proposal",
-      onAccept: (next) => {
-        setContent(next); // the proposal minus any undone changes
-        setPending(null);
-      },
-      onReject: () => setPending(null),
-    }
-  }
-/>
-```
-
-`ChordProDiffEditor` is also available standalone (`original`, `modified`, `onAccept`, `onReject`), with inline and side-by-side views, word-level highlights that treat `[chords]` as atomic tokens, collapsible unchanged regions, an overview ruler, and shortcuts (`F7` / `Shift+F7` next/previous change, `Ctrl/Cmd+Enter` apply, `Ctrl/Cmd+Z` undo/keep the active change). Colours come from `--hcd-*` CSS variables; strings from the `labels` prop. The raw engine (`computeDiff`, `resolveHunks`, `wordDiff`) is exported too.
-
-## Parse and transform a song
-
-`parseChordPro` returns a `SongAST`. Every transformation returns a new song, so pipelines can be reused safely without mutating the parsed source:
+`parseChordPro` returns a `SongAST`. Transformations return new songs without mutating the parsed source:
 
 ```ts
 import { parseChordPro } from "@hosanna/chordpro/parser";
-
-const source = `
-{title: Hallelujah}
-{key: C}
-{start_of_version: Acoustic}
-[C]Halle---lu---jha
-{end_of_version}
-`;
 
 const song = parseChordPro(source)
   .transpose(2)
@@ -83,154 +39,32 @@ const song = parseChordPro(source)
   .instrument("guitar");
 ```
 
-### Transformation operations
+Available operations include `transpose`, `withCapo`, `simplifyChords`, `removeChords`, `selectVariant`, and `instrument`. `transformSong(parseChordPro(source))` provides the same pipeline as an explicit function.
 
-| Operation                  | Description                                                                                                                        |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `.transpose(semitones)`    | Transposes every chord, key, and bass note by the requested interval, spelling the result for the new key.                         |
-| `.withCapo(position)`      | Stores the capo and moves chord shapes into capo-relative notation. `0` disables it.                                               |
-| `.simplifyChords(level)`   | Simplifies chord qualities. `0` original, `1` slightly simplified, `2` beginner, `3` basic triads only.                            |
-| `.removeChords(cleanText)` | Removes chord annotations from every variant. With `true`, also joins display-only hyphenation such as `Halle---lu---jha`.         |
-| `.selectVariant(id)`       | Selects a named variant (`null`, `undefined`, or `"default"` selects the default) and returns a song containing only that version. |
-| `.instrument(id)`          | Stores the instrument used by downstream renderers. Pass `null` to clear it.                                                       |
+`analyze()` inspects key, detected key, tempo, chords, sections, lyrics length, tabs, annotations, and variants without changing the song. `getChordProCapabilities()` and `explainChordProDirective()` report support for directives and features.
 
-The functional equivalent is available for consumers that prefer an explicit pipeline entry point:
+When you need ChordPro text back while preserving unrelated source, use `transposeChordProSource(source, { toKey: "A" })` or `transposeChordProSource(source, 2)` instead of serializing the AST. Note spelling helpers such as `normalizeChordSpelling`, `transposeKey`, and `transposeChord` use the same key-aware rules as AST transposition and rendering.
 
-```ts
-import { transformSong } from "@hosanna/chordpro/parser";
+## Render
 
-const transformed = transformSong(parseChordPro(source)).transpose(2).withCapo(3);
-```
-
-The pipeline is extensible: custom transformations can clone a `SongAST`, update its sections or metadata, and return the result for the next operation.
-
-## Analyze a song
-
-`analyze()` returns structural and harmonic information without changing the song:
-
-```ts
-const analysis = parseChordPro(source).analyze();
-// {
-//   key: "G",
-//   detectedKey: "G",
-//   tempo: 72,
-//   chordCount: 14,
-//   uniqueChords: ["G", "C", "Em", "D"],
-//   sections: 8,
-//   lyricsLength: 1240,
-//   hasTabs: false,
-//   hasAnnotations: true,
-//   hasVariants: true
-// }
-```
-
-`detectedKey` is inferred from chord roots, chord qualities, and diatonic major/minor scale membership. It is independent from the optional declared `key`, so consumers can compare source metadata with the detected harmonic center.
-
-## Render a transformed song
-
-Pass the transformed AST to the renderer. The renderer does not parse source text or apply a second transformation:
+Pass a transformed `SongAST` to `ChordProRenderer`. The renderer does not parse source text or apply transformations:
 
 ```tsx
+import { parseChordPro } from "@hosanna/chordpro/parser";
 import { ChordProRenderer } from "@hosanna/chordpro/renderer";
 
-export function SongViewer({ source }: { source: string }) {
-  const song = parseChordPro(source)
-    .selectVariant("acoustic")
-    .transpose(2)
-    .withCapo(3)
-    .instrument("guitar");
+const song = parseChordPro(source)
+  .selectVariant("acoustic")
+  .transpose(2)
+  .withCapo(3)
+  .instrument("guitar");
 
-  return <ChordProRenderer song={song} showDiagrams />;
-}
+<ChordProRenderer song={song} showDiagrams />;
 ```
 
-The renderer accepts only a transformed `SongAST`. It derives chord visibility from the AST and reads the selected instrument from `song.metadata.instrument`; call `.removeChords(true)` or `.instrument("guitar")` in the pipeline before rendering.
+Instruments are resolved through `instrumentRegistry` from `@hosanna/chordpro/instruments`, so custom instruments work with `ChordProRenderer` and `ChordRoll`.
 
-## Source-preserving transpose
-
-When you need ChordPro **text** back (for saving or MCP proposals) without losing unrelated content, use `transposeChordProSource` instead of round-tripping the AST:
-
-```ts
-import { transposeChordProSource } from "@hosanna/chordpro/parser";
-
-const { content, semitones, fromKey, toKey } = transposeChordProSource(source, { toKey: "A" });
-// or: transposeChordProSource(source, 2)
-// text without a key directive: transposeChordProSource(source, { toKey: "A", fromKey: "G" })
-```
-
-This rewrites `[chords]` and `{key:}` / `{original_key:}` while preserving lyrics, variants, comments, and unknown directives.
-
-## Enharmonic spelling
-
-Transposition and display pick enharmonic spellings from the musical key instead of a fixed sharp or flat table. Flat keys get flats, sharp keys get sharps, and borrowed chords keep their function (a flat sixth in G stays a flat sixth when the song moves to D). Key names follow the same rule: a C song moved up a semitone becomes Db, not C#. `B#`, `Cb`, `Fb`, and double accidentals are reduced to the common enharmonic (`C`, `B`, `E`) unless they are the target key's own scale spelling, such as the leading tone `E#` in F#.
-
-Slash basses that are chord tones follow the chord root's spelling, so `E/Ab` displays as `E/G#` and a transposed `Am/G` becomes `Cm/Bb` rather than `Cm/A#`.
-
-```ts
-import { normalizeChordSpelling, transposeKey, transposeChord } from "@hosanna/chordpro/parser";
-
-normalizeChordSpelling("B#", "C"); // "C"
-transposeKey("C", 3); // "Eb"
-transposeChord("Am/G", 3, { fromKey: "C", key: "Eb" }); // "Cm/Bb"
-```
-
-The AST transposition, `transposeChordProSource`, `resolveChords`, and `ChordProRenderer` all use the same rules. Renderer normalization is display-only and never rewrites the source. `normalizeChordSpelling` is exported for other renderers, including the mobile client, that need the same output.
-
-## Capability manifest
-
-```ts
-import { getChordProCapabilities, explainChordProDirective } from "@hosanna/chordpro/parser";
-
-const manifest = getChordProCapabilities();
-const version = explainChordProDirective("start_of_version");
-```
-
-Each directive is marked `parsed`, `formatter-only`, or `unsupported`. Features such as variants, grids, and AST serialization are marked `implemented`, `partial`, or `not_implemented`.
-
-## Variants
-
-Use version blocks in ChordPro:
-
-```chordpro
-{title: Amazing Grace}
-[G]Amazing grace
-
-{start_of_version: Acoustic}
-[C]Amazing grace
-{end_of_version}
-```
-
-Variant IDs are generated as stable slugs (`"Acoustic"` becomes `"acoustic"`). Variant metadata inherits from the preceding version and can override individual fields.
-
-## Instruments
-
-Instrument diagrams use a registry rather than renderer conditionals:
-
-```ts
-import { instrumentRegistry } from "@hosanna/chordpro/instruments";
-
-instrumentRegistry.register({
-  id: "mandolin",
-  displayName: "Mandolin",
-  category: "string",
-  supportsCapo: true,
-  getFingering: (chord) => resolveMandolinShape(chord),
-  renderDiagram: (shape) => <MandolinDiagram shape={shape} />,
-});
-```
-
-An `InstrumentProfile` resolves a chord into instrument-specific shape data and renders that data. Custom instruments work with `ChordRoll` and `ChordProRenderer` without changing either component.
-
-## Formatting and editor
-
-```ts
-import { formatChordPro } from "@hosanna/chordpro/formatter";
-
-const result = formatChordPro(source, {
-  normalizeNotationAliases: true,
-  expandDirectiveAliases: true,
-});
-```
+## Editor, formatting, and review
 
 ```tsx
 import { Editor } from "@hosanna/chordpro/editor";
@@ -243,24 +77,12 @@ import { Editor } from "@hosanna/chordpro/editor";
 />;
 ```
 
-The editor includes ChordPro completion, diagnostics, section shortcuts (`Alt+V`, `Alt+R`, `Alt+B`), transpose (`Alt+T`), and formatting (`Ctrl/Cmd+Shift+F`).
+The editor provides ChordPro syntax support, completion, snippets, diagnostics, transpose controls, and formatting (`Ctrl/Cmd+Shift+F`). `formatChordPro` is also available directly from `@hosanna/chordpro/formatter`.
 
-## Supported directives
-
-Metadata includes `title`, `subtitle`, `artist`, `composer`, `album`, `copyright`, `key`, `original_key`, `capo`, `keyshift`, `tempo`, `time`, `duration`, `song_number`, `ccli`, and `youtube`. Sections include verses, choruses, bridges, tabs, grids, comments (with optional `|style` suffixes), repeats, and named versions (`start_of_version` / `end_of_version`).
-
-### Sounding chords and transposition
-
-In Hosanna, chords written in the ChordPro source represent **sounding pitch** (the heard concert pitch, differing from traditional ChordPro's capo-as-shapes). `{capo: N}` and `{keyshift: N}` directives seed the initial toolbar settings:
-
-- `keyshift`: shifts chords by N semitones across all instruments.
-- `capo`: on instruments supporting capo (e.g., guitar, ukulele), shifts displayed shapes down by N semitones and displays a capo indicator (`Capo N · shapes in KEY`). On non-capo instruments (e.g., piano), capo is hidden and sounding chords remain unchanged.
-- Toolbar settings always win over directives; modifying toolbar settings does not rewrite document source.
-
-Comment styles example: `{c: Softly|warning}`. Layout directives such as `define`, fonts, `new_page`, and `column_break` may be recognized by the formatter but are **not** fully supported by Hosanna’s parser or renderer — see `getChordProCapabilities()`.
+Pass `proposal` to `Editor` to replace the text editor with an inline diff against the current `value`. Changes are kept or undone individually and only apply when `onAccept` runs. `ChordProDiffEditor` can also be used standalone with `original`, `modified`, `onAccept`, and `onReject`; the diff engine (`computeDiff`, `resolveHunks`, `wordDiff`) is exported from `@hosanna/chordpro/diff`.
 
 ## License
 
-[![AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](LICENSE.md)
+[![AGPL-3.0-only](https://img.shields.io/badge/License-AGPL--3.0--only-blue.svg)](./LICENSE.md)
 
-Licensed under AGPL-3.0-only. If a modified copy is used over a network, users must be offered its corresponding source code. See [LICENSE.md](LICENSE.md) and the [suite contribution guide](../../CONTRIBUTING.md).
+Licensed under AGPL-3.0-only. If a modified copy is used over a network, users must be offered its corresponding source code. See the [package license](LICENSE.md) and the [suite contribution guide](../../CONTRIBUTING.md).

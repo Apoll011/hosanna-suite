@@ -3,6 +3,7 @@ import { Router } from "express";
 
 import { agendaEventRouter } from "./agendaEvent.routes.js";
 import { availabilityRouter } from "./availability.routes.js";
+import { bibleRouter } from "./bible.routes.js";
 import { calendarFeedRouter } from "./calendarFeed.routes.js";
 import { calendarSubscriptionRouter } from "./calendarSubscription.routes.js";
 import { collectionRouter } from "./collection.routes.js";
@@ -56,6 +57,7 @@ apiRouter.use("/responsibilities", requireSubscription, apiLimiter, responsibili
 apiRouter.use("/assignment-requests", apiLimiter, assignmentRequestRouter);
 apiRouter.use("/availability", requireSubscription, apiLimiter, availabilityRouter);
 apiRouter.use("/reporting", requireSubscription, apiLimiter, reportingRouter);
+apiRouter.use("/bible", apiLimiter, bibleRouter);
 apiRouter.use("/cifra", requireSubscription, apiLimiter, cifraRouter);
 apiRouter.use("/youtube", requireSubscription, apiLimiter, youtubeRouter);
 apiRouter.use("/ai", requireSubscription, aiChatLimiter, aiRouter);

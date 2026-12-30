@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useRef, useState } from "react";
 import { Check, CircleDot, X } from "lucide-react";
-import { syncAnalyticsWithConsent } from "@/lib/analytics";
+import { syncAnalyticsWithConsent, trackPageview } from "@/lib/analytics";
 import { setStoredConsent, useCookieConsent } from "@/lib/consent";
-import { useI18n } from "@/lib/i18n";
+import { useLang, useT } from "@/i18n";
 import { cn } from "@/lib/utils";
 import "./CookieBanner.css";
 
@@ -47,11 +47,12 @@ interface CookieEngineApi {
 const createSpring = (x: number, k = 400, c = 30): Spring => ({ x, v: 0, t: x, k, c });
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-const ENTRANCE_DELAY_MS = 3000;
+const ENTRANCE_DELAY_MS = 600;
 
 export function CookieBanner() {
   const { isOpen, hasChosen, close } = useCookieConsent();
-  const { t, language } = useI18n();
+  const t = useT();
+  const language = useLang();
   const [readyToShow, setReadyToShow] = useState(false);
   const [entered, setEntered] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -69,7 +70,10 @@ export function CookieBanner() {
   const noBtnRef = useRef<HTMLButtonElement>(null);
   const engineRef = useRef<CookieEngineApi | null>(null);
   const closeRef = useRef(close);
-  closeRef.current = close;
+
+  useEffect(() => {
+    closeRef.current = close;
+  }, [close]);
 
   useEffect(() => {
     syncAnalyticsWithConsent();
@@ -90,33 +94,14 @@ export function CookieBanner() {
       return () => cancelAnimationFrame(raf);
     }
 
-    let timer: number | undefined;
     let raf: number | undefined;
-
-    const startDelay = () => {
-      if (timer !== undefined) return;
-      timer = window.setTimeout(() => {
-        setReadyToShow(true);
-        raf = requestAnimationFrame(() => setEntered(true));
-      }, ENTRANCE_DELAY_MS);
-    };
-
-    const win = window as Window & { __hosannaSplashRevealed?: boolean };
-    const isHomeWithPendingSplash =
-      window.location.pathname === "/" &&
-      !win.__hosannaSplashRevealed &&
-      window.sessionStorage.getItem("hosanna_splash_seen") !== "true" &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (!isHomeWithPendingSplash) {
-      startDelay();
-    } else {
-      window.addEventListener("hosanna:splash-revealed", startDelay, { once: true });
-    }
+    const timer = window.setTimeout(() => {
+      setReadyToShow(true);
+      raf = requestAnimationFrame(() => setEntered(true));
+    }, ENTRANCE_DELAY_MS);
 
     return () => {
-      window.removeEventListener("hosanna:splash-revealed", startDelay);
-      if (timer !== undefined) window.clearTimeout(timer);
+      window.clearTimeout(timer);
       if (raf !== undefined) cancelAnimationFrame(raf);
     };
   }, [isOpen, hasChosen]);
@@ -251,6 +236,7 @@ export function CookieBanner() {
     const spray = (x: number, y: number, n: number, power: number) => {
       for (let i = 0; i < n; i++) {
         const c = crumbs[ci++ % crumbs.length];
+        if (!c) continue;
         const a = Math.random() * Math.PI * 2;
         c.life = 0.75 + Math.random() * 0.35;
         c.x = x - 32;
@@ -264,6 +250,7 @@ export function CookieBanner() {
 
     const bite = (i: number) => {
       const b = BITES[i];
+      if (!b) return;
       b.s.t = 1;
       CR.v += (i % 2 ? -1 : 1) * 520;
       CS.x = 0.86;
@@ -319,11 +306,12 @@ export function CookieBanner() {
 
     const frame = (dt: number) => {
       for (let i = timers.length - 1; i >= 0; i--) {
-        timers[i].t -= dt;
-        if (timers[i].t <= 0) {
-          const fn = timers[i].fn;
+        const item = timers[i];
+        if (!item) continue;
+        item.t -= dt;
+        if (item.t <= 0) {
           timers.splice(i, 1);
-          fn();
+          item.fn();
         }
       }
 
@@ -379,8 +367,10 @@ export function CookieBanner() {
       for (const b of BITES) {
         const k = Math.max(0, b.s.x);
         for (let j = 0; j < b.parts.length; j++) {
-          const [px, py, pr] = b.parts[j];
+          const part = b.parts[j];
           const el = b.els[j];
+          if (!part || !el) continue;
+          const [px, py, pr] = part;
           el.setAttribute("cx", String(px));
           el.setAttribute("cy", String(py));
           el.setAttribute("r", (pr * k).toFixed(2));
@@ -450,19 +440,20 @@ export function CookieBanner() {
   const handleAcceptAll = () => {
     setStoredConsent("all");
     syncAnalyticsWithConsent();
-    engineRef.current?.accept(t("cookieConsent.acceptedConfirm"));
+    trackPageview(window.location.pathname);
+    engineRef.current?.accept(t.cookieConsent.acceptedConfirm);
   };
 
   const handleEssentialOnly = () => {
     setStoredConsent("essential");
     syncAnalyticsWithConsent();
-    engineRef.current?.decline(t("cookieConsent.essentialConfirm"));
+    engineRef.current?.decline(t.cookieConsent.essentialConfirm);
   };
 
   return (
     <div
       role="region"
-      aria-label={t("cookieConsent.title")}
+      aria-label={t.cookieConsent.title}
       className={cn(
         "fixed z-50 pointer-events-none inset-x-0 bottom-0 p-3 sm:p-4 md:inset-x-auto md:left-5 md:bottom-5 md:p-0",
         "pb-[max(0.75rem,env(safe-area-inset-bottom))]",
@@ -536,26 +527,26 @@ export function CookieBanner() {
                   id="cookie-banner-title"
                   className="text-sm font-semibold tracking-tight text-[#021433] leading-tight"
                 >
-                  {t("cookieConsent.title")}
+                  {t.cookieConsent.title}
                 </h2>
                 <button
                   type="button"
                   onClick={close}
-                  aria-label="Close"
+                  aria-label={t.nav.close}
                   className="shrink-0 -mr-1.5 -mt-1.5 p-1 rounded-lg text-slate-400 hover:text-[#021433] hover:bg-[#021433]/8 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#021433] cursor-pointer"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               <p id="cookie-banner-desc" className="mt-1 text-xs leading-relaxed text-[#475569]">
-                {t("cookieConsent.compactSummary")}{" "}
+                {t.cookieConsent.compactSummary}{" "}
                 <button
                   type="button"
                   onClick={() => setDetailsOpen((prev) => !prev)}
                   aria-expanded={detailsOpen}
                   className="inline font-medium text-[#021433] underline underline-offset-2 decoration-[#021433]/40 hover:decoration-[#021433] cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#021433] rounded-xs"
                 >
-                  {detailsOpen ? t("cookieConsent.hideDetails") : t("cookieConsent.viewDetails")}
+                  {detailsOpen ? t.cookieConsent.hideDetails : t.cookieConsent.viewDetails}
                 </button>
               </p>
             </div>
@@ -567,18 +558,18 @@ export function CookieBanner() {
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#34d17a]" aria-hidden="true" />
                 <span>
                   <strong className="font-medium text-[#021433]">
-                    {t("cookieConsent.essentialTitle")}
+                    {t.cookieConsent.essentialTitle}
                   </strong>
-                  : {t("cookieConsent.essentialShort")}
+                  : {t.cookieConsent.essentialShort}
                 </span>
               </li>
               <li className="flex items-center gap-2">
                 <CircleDot className="h-3.5 w-3.5 shrink-0 text-[#14B8C4]" aria-hidden="true" />
                 <span>
                   <strong className="font-medium text-[#021433]">
-                    {t("cookieConsent.analyticsTitle")}
+                    {t.cookieConsent.analyticsTitle}
                   </strong>
-                  : {t("cookieConsent.analyticsShort")}
+                  : {t.cookieConsent.analyticsShort}
                 </span>
               </li>
             </ul>
@@ -591,7 +582,7 @@ export function CookieBanner() {
               onClick={handleEssentialOnly}
               className="btn no focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#021433]"
             >
-              {t("cookieConsent.essentialOnly")}
+              {t.cookieConsent.essentialOnly}
             </button>
             <button
               ref={yesBtnRef}
@@ -599,7 +590,7 @@ export function CookieBanner() {
               onClick={handleAcceptAll}
               className="btn yes focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#021433] focus-visible:ring-offset-2"
             >
-              {t("cookieConsent.acceptAnalytics")}
+              {t.cookieConsent.acceptAnalytics}
             </button>
           </div>
         </div>

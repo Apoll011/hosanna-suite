@@ -3,15 +3,8 @@ import { randomUUID } from "node:crypto";
 import type { McpContext } from "../context.js";
 import { can } from "../../middleware/auth.js";
 import { syncCache } from "../../services/syncCache.service.js";
-import {
-  assertIdentifier,
-  normalizeComparableName,
-  resolveOrgMembers,
-} from "./identifiers.js";
-import {
-  sendServiceElementNotification,
-  type NotificationKind,
-} from "./notifications.js";
+import { assertIdentifier, normalizeComparableName, resolveOrgMembers } from "./identifiers.js";
+import { sendServiceElementNotification, type NotificationKind } from "./notifications.js";
 import { McpToolError } from "./toolErrors.js";
 
 export type ElementAssignee = {
@@ -43,8 +36,7 @@ function normalizeElementAssignees(raw: unknown): ElementAssignee[] {
       typeof row.memberId === "string" && row.memberId.trim() ? row.memberId.trim() : undefined;
     const name = typeof row.name === "string" ? row.name.trim() : "";
     if (!memberId && !name) continue;
-    const status =
-      row.status === "accepted" || row.status === "declined" ? row.status : "pending";
+    const status = row.status === "accepted" || row.status === "declined" ? row.status : "pending";
     out.push({
       id: typeof row.id === "string" && row.id.trim() ? row.id.trim() : randomUUID(),
       type: memberId ? "member" : "external",
@@ -151,7 +143,8 @@ async function loadServiceForUpdate(ctx: McpContext, serviceId: string, updatedA
         field: "updatedAt",
         retryable: true,
         current: serializeService(service),
-        suggestedAction: "Call services_get, re-apply the intended change, and retry with the fresh updatedAt.",
+        suggestedAction:
+          "Call services_get, re-apply the intended change, and retry with the fresh updatedAt.",
       },
     );
   }
@@ -163,9 +156,11 @@ async function updateServiceElementsCas(
   current: ServiceRow,
   elements: Array<Record<string, unknown>>,
 ) {
-  const updateMany = (ctx.db.service as unknown as {
-    updateMany?: (args: Record<string, unknown>) => Promise<{ count: number }>;
-  }).updateMany;
+  const updateMany = (
+    ctx.db.service as unknown as {
+      updateMany?: (args: Record<string, unknown>) => Promise<{ count: number }>;
+    }
+  ).updateMany;
   if (typeof updateMany === "function") {
     const result = await updateMany({
       where: { id: current.id, deleted: false, updatedAt: current.updatedAt },
@@ -330,11 +325,14 @@ export async function assignServiceElement(
       entity: "serviceElement",
       identifier: input.elementId,
       field: "memberIds",
-      suggestedAction: "Pass org member ids from members_list or externalNames for name-only guests.",
+      suggestedAction:
+        "Pass org member ids from members_list or externalNames for name-only guests.",
     });
   }
   const existing = normalizeElementAssignees(element.assignees);
-  const memberSet = new Set(existing.flatMap((assignee) => (assignee.memberId ? [assignee.memberId] : [])));
+  const memberSet = new Set(
+    existing.flatMap((assignee) => (assignee.memberId ? [assignee.memberId] : [])),
+  );
   const nameSet = new Set(
     existing
       .filter((assignee) => !assignee.memberId)
@@ -433,9 +431,7 @@ export async function unassignServiceElement(
   const elements = elementList(current.elements).map((entry) => ({ ...entry }));
   const { index, element } = findElement(elements, input.elementId);
   const existing = normalizeElementAssignees(element.assignees);
-  const targetName = input.externalName
-    ? normalizeComparableName(input.externalName)
-    : undefined;
+  const targetName = input.externalName ? normalizeComparableName(input.externalName) : undefined;
   const removed = existing.find((assignee) =>
     input.memberId
       ? assignee.memberId === input.memberId
@@ -454,7 +450,8 @@ export async function unassignServiceElement(
           name: assignee.name,
         })),
       },
-      suggestedAction: "Inspect the element assignees with services_get and pass an existing assignee.",
+      suggestedAction:
+        "Inspect the element assignees with services_get and pass an existing assignee.",
     });
   }
   const nextAssignees = existing.filter((assignee) => assignee.id !== removed.id);
@@ -504,7 +501,9 @@ export async function reorderServiceElements(
   const current = await loadServiceForUpdate(ctx, input.serviceId, input.updatedAt);
   const elements = elementList(current.elements).map((entry) => ({ ...entry }));
   const currentIds = elements.map((element) => String(element.id));
-  const requested = input.elementIds.map((id) => assertIdentifier(id, "serviceElement", "elementIds"));
+  const requested = input.elementIds.map((id) =>
+    assertIdentifier(id, "serviceElement", "elementIds"),
+  );
   if (
     requested.length !== currentIds.length ||
     new Set(requested).size !== requested.length ||

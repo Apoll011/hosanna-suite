@@ -21,4 +21,4 @@ Workflow skills live in `docs/mcp/skills/*/SKILL.md` and are also exposed as `ho
 
 For Domain Packs, permissions, tool-call flow, and a step-by-step “add a domain” checklist, see:
 
-**[suite/docs/architecture/mcp-domain-packs.md](../../../../docs/architecture/mcp-domain-packs.md)**
+**[suite/docs/architecture/mcp-domain-packs.md](../../../../docs/architecture/guides/mcp-domain-packs.md)**

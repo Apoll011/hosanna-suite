@@ -24,14 +24,16 @@ import {
 } from "@hosanna/logos-ai";
 import { AlertCircle } from "lucide-react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useSearchParams } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { BatchActionFloatingBar, ToastContainer } from "@hosanna/ui";
+import { BatchActionFloatingBar, ToastContainer, useCan } from "@hosanna/ui";
 import {
   buildFolderTree,
   getFolderAncestors,
   getFolderDescendantIds,
 } from "../components/explorer";
+import { canDropSelectionOnFolderTarget } from "../lib/explorerDrop";
+import { computeDisabledMoveFolderIds, getCyclicFolderIds } from "../lib/folderTree";
 import { HosannaCommandPalette } from "../components/HosannaCommandPalette";
 import {
   ActiveModal,
@@ -96,6 +98,10 @@ export const MainLayout: React.FC = () => {
     usePrint();
 
   const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck } = useSync();
+  const { granted: canUpdateSong } = useCan("song.update");
+  const { granted: canUpdateFolder } = useCan("folder.update");
+  const { granted: canDeleteSong } = useCan("song.delete");
+  const { granted: canDeleteFolder } = useCan("folder.delete");
 
   const handleSwitchOrganization = useCallback(
     async (org: Parameters<typeof switchOrganization>[0]) => {
@@ -183,17 +189,38 @@ export const MainLayout: React.FC = () => {
     };
   }, [foldersQuery, songsQuery, triggerSyncCheck]);
 
-  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentFolderId = view === "explorer" ? searchParams.get("id") || null : null;
+
+  const setCurrentFolderId = useCallback(
+    (folderId: string | null) => {
+      if (view !== "explorer") {
+        navigate(
+          folderId
+            ? `${slugPrefix}/folders?id=${encodeURIComponent(folderId)}`
+            : `${slugPrefix}/folders`,
+        );
+        return;
+      }
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (folderId) next.set("id", folderId);
+          else next.delete("id");
+          return next;
+        },
+        { replace: false },
+      );
+    },
+    [view, navigate, slugPrefix, setSearchParams],
+  );
 
   const handleSelectFolder = useCallback(
     (folderId: string | null) => {
       setCurrentFolderId(folderId);
       if (folderId) emitOnboardingEvent("folder-opened");
-      if (view !== "explorer") {
-        navigate(`${slugPrefix}/folders`);
-      }
     },
-    [view, navigate, slugPrefix],
+    [setCurrentFolderId],
   );
 
   const viewMode = settings.viewMode;
@@ -331,6 +358,8 @@ export const MainLayout: React.FC = () => {
   const rootFoldersCount = foldersQuery.data?.folders?.length || 0;
 
   const folderTree = useMemo(() => buildFolderTree(allFolders), [allFolders]);
+  const cyclicFolderIds = useMemo(() => getCyclicFolderIds(allFolders), [allFolders]);
+  const isCurrentFolderCyclic = Boolean(currentFolderId && cyclicFolderIds.has(currentFolderId));
   const currentFolder = useMemo(
     () => allFolders.find((f) => f.id === currentFolderId),
     [allFolders, currentFolderId],
@@ -395,8 +424,7 @@ export const MainLayout: React.FC = () => {
   }, [currentSong]);
 
   const isSearchingOrFiltering = Boolean(searchQuery.trim());
-  const activeFiltersCount =
-    (searchQuery.trim() ? 1 : 0) + (selectedKey ? 1 : 0) + (selectedTag ? 1 : 0);
+  const activeFiltersCount = (selectedKey ? 1 : 0) + (selectedTag ? 1 : 0);
 
   const filteredSubfolders = useMemo(() => {
     let list: Folder[];
@@ -410,6 +438,7 @@ export const MainLayout: React.FC = () => {
       const q = searchQuery.toLowerCase().trim();
       list = allFolders.filter((f) => {
         if (f.id === currentFolderId) return false;
+        if (cyclicFolderIds.has(f.id)) return false;
         if (currentFolderId !== null && !descendantFolderIds.has(f.id)) {
           return false;
         }
@@ -436,6 +465,7 @@ export const MainLayout: React.FC = () => {
   }, [
     allFolders,
     currentFolderId,
+    cyclicFolderIds,
     descendantFolderIds,
     isSearchingOrFiltering,
     searchQuery,
@@ -490,6 +520,14 @@ export const MainLayout: React.FC = () => {
   const [selectedFolderIds, setSelectedFolderIds] = useState<Set<string>>(new Set());
   const [selectedSongIds, setSelectedSongIds] = useState<Set<string>>(new Set());
   const [lastClickedId, setLastClickedId] = useState<string | null>(null);
+  const canBatchMove =
+    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
+    (selectedSongIds.size === 0 || canUpdateSong) &&
+    (selectedFolderIds.size === 0 || canUpdateFolder);
+  const canBatchDelete =
+    (selectedSongIds.size > 0 || selectedFolderIds.size > 0) &&
+    (selectedSongIds.size === 0 || canDeleteSong) &&
+    (selectedFolderIds.size === 0 || canDeleteFolder);
 
   const viewItems = useMemo(() => {
     const folders = filteredSubfolders.map((f) => ({
@@ -738,22 +776,22 @@ export const MainLayout: React.FC = () => {
     [allFolders, selectedFolderIds],
   );
 
-  const disabledFolderIdsForBatchMove = useMemo(() => {
-    const disabled = new Set<string>();
-    const selectedList = Array.from(selectedFolderIds);
-    selectedList.forEach((id) => disabled.add(id));
+  const disabledFolderIdsForBatchMove = useMemo(
+    () => computeDisabledMoveFolderIds(selectedFolderIds, allFolders),
+    [selectedFolderIds, allFolders],
+  );
 
-    function addDescendants(folderId: string) {
-      const children = allFolders.filter((f) => f.parentId === folderId);
-      children.forEach((child) => {
-        disabled.add(child.id);
-        addDescendants(child.id);
-      });
-    }
-
-    selectedList.forEach((id) => addDescendants(id));
-    return disabled;
-  }, [selectedFolderIds, allFolders]);
+  const canDropOnFolderTarget = useCallback(
+    (targetFolderId: string | null) =>
+      canBatchMove &&
+      canDropSelectionOnFolderTarget(
+        { folderIds: selectedFolderIds, songIds: selectedSongIds },
+        targetFolderId,
+        allFolders,
+        allSongs,
+      ),
+    [canBatchMove, selectedFolderIds, selectedSongIds, allFolders, allSongs],
+  );
 
   const [renameTarget, setRenameTarget] = useState<Folder | null>(null);
   const [customizeTarget, setCustomizeTarget] = useState<Folder | null>(null);
@@ -815,6 +853,9 @@ export const MainLayout: React.FC = () => {
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [isInternalDragActive, setIsInternalDragActive] = useState(false);
   const [dropTargetFolderId, setDropTargetFolderId] = useState<string | null>(null);
+  const [navigationDropTarget, setNavigationDropTarget] = useState<
+    { kind: "folder"; folderId: string } | { kind: "root" } | null
+  >(null);
   const { collections, createCollection, addSongsToCollection, getCollectionSongs } =
     useCollections();
 
@@ -831,8 +872,9 @@ export const MainLayout: React.FC = () => {
           if (id) navigate(`${slugPrefix}/collections/${id}`);
           break;
         case "folder":
-          setCurrentFolderId(id ?? null);
-          navigate(`${slugPrefix}/folders`);
+          navigate(
+            id ? `${slugPrefix}/folders?id=${encodeURIComponent(id)}` : `${slugPrefix}/folders`,
+          );
           break;
         case "songs":
           navigate(`${slugPrefix}/songs`);
@@ -1026,8 +1068,10 @@ export const MainLayout: React.FC = () => {
     if (currentFolderId && allFolders.length > 0) {
       setExpandedFolderIds((prev) => {
         const next = new Set(prev);
+        const visited = new Set<string>();
         let curr = allFolders.find((f) => f.id === currentFolderId);
-        while (curr) {
+        while (curr && !visited.has(curr.id)) {
+          visited.add(curr.id);
           next.add(curr.id);
           if (!curr.parentId) break;
           curr = allFolders.find((f) => f.id === curr?.parentId);
@@ -1288,33 +1332,58 @@ export const MainLayout: React.FC = () => {
     async (targetFolderId: string | null) => {
       const folderList = Array.from(selectedFolderIds);
       const songList = Array.from(selectedSongIds);
+      if (folderList.length === 0 && songList.length === 0) return;
+      if (targetFolderId && disabledFolderIdsForBatchMove.has(targetFolderId)) return;
 
       try {
+        let movedFolders = 0;
+        let movedSongs = 0;
         for (const fId of folderList) {
           const f = allFolders.find((x) => x.id === fId);
-          if (f)
-            await moveFolder({
+          if (!f || (f.parentId ?? null) === targetFolderId) continue;
+          await moveFolder(
+            {
               id: fId,
               parentId: targetFolderId,
               updatedAt: f.updatedAt!,
-            });
+            },
+            { silent: true },
+          );
+          movedFolders++;
         }
         for (const sId of songList) {
           const s = allSongs.find((x) => x.id === sId);
-          if (s)
-            await moveSong({
+          if (!s || (s.folderId ?? null) === targetFolderId) continue;
+          await moveSong(
+            {
               id: sId,
               folderId: targetFolderId,
               updatedAt: s.updatedAt,
-            });
+            },
+            { silent: true },
+          );
+          movedSongs++;
         }
 
-        showToast(
-          t("layout.movedItems", {
-            count: folderList.length + songList.length,
-          }),
-          "success",
-        );
+        if (movedFolders + movedSongs === 0) return;
+
+        if (movedSongs > 0 && movedFolders === 0) {
+          showToast(
+            movedSongs === 1
+              ? t("workspaceData.hooks.songs.moved")
+              : t("workspaceData.hooks.songs.movedMany", { count: movedSongs }),
+            "success",
+          );
+        } else if (movedSongs === 0 && movedFolders === 1) {
+          showToast(t("workspaceData.hooks.folders.moved"), "success");
+        } else if (movedFolders + movedSongs > 0) {
+          showToast(
+            t("layout.movedItems", {
+              count: movedFolders + movedSongs,
+            }),
+            "success",
+          );
+        }
         clearSelection();
       } catch (error) {
         showToast(t("layout.moveError"), "error");
@@ -1326,6 +1395,7 @@ export const MainLayout: React.FC = () => {
       selectedSongIds,
       allFolders,
       allSongs,
+      disabledFolderIdsForBatchMove,
       moveFolder,
       moveSong,
       showToast,
@@ -1367,7 +1437,10 @@ export const MainLayout: React.FC = () => {
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (isInternalDragActive) return;
+    if (isInternalDragActive) {
+      setNavigationDropTarget(null);
+      return;
+    }
     if (!isDraggingOver) setIsDraggingOver(true);
   };
 
@@ -1478,6 +1551,7 @@ export const MainLayout: React.FC = () => {
       }
 
       setIsInternalDragActive(true);
+      setNavigationDropTarget(null);
       e.dataTransfer.effectAllowed = "move";
       e.dataTransfer.setData("application/x-app-internal-drag", "true");
     },
@@ -1487,6 +1561,7 @@ export const MainLayout: React.FC = () => {
   const handleItemDragEnd = useCallback(() => {
     setIsInternalDragActive(false);
     setDropTargetFolderId(null);
+    setNavigationDropTarget(null);
   }, []);
 
   const handleFolderDragOver = useCallback(
@@ -1495,14 +1570,15 @@ export const MainLayout: React.FC = () => {
       e.preventDefault();
       e.stopPropagation();
 
-      if (disabledFolderIdsForBatchMove.has(folderId)) {
+      if (!canDropOnFolderTarget(folderId)) {
         e.dataTransfer.dropEffect = "none";
+        setDropTargetFolderId((prev) => (prev === folderId ? null : prev));
         return;
       }
       e.dataTransfer.dropEffect = "move";
       setDropTargetFolderId(folderId);
     },
-    [isInternalDragActive, disabledFolderIdsForBatchMove],
+    [isInternalDragActive, canDropOnFolderTarget],
   );
 
   const handleFolderDragLeave = useCallback((e: React.DragEvent, folderId: string) => {
@@ -1516,13 +1592,63 @@ export const MainLayout: React.FC = () => {
       e.stopPropagation();
       const wasInternalDrag = isInternalDragActive;
       setDropTargetFolderId(null);
+      setNavigationDropTarget(null);
       setIsInternalDragActive(false);
 
-      if (!wasInternalDrag || disabledFolderIdsForBatchMove.has(folderId)) return;
+      if (!wasInternalDrag || !canDropOnFolderTarget(folderId)) return;
 
       await handleBatchMoveConfirm(folderId);
     },
-    [isInternalDragActive, disabledFolderIdsForBatchMove, handleBatchMoveConfirm],
+    [isInternalDragActive, canDropOnFolderTarget, handleBatchMoveConfirm],
+  );
+
+  const handleNavigationDragOver = useCallback(
+    (e: React.DragEvent, targetFolderId: string | null) => {
+      if (!isInternalDragActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (!canDropOnFolderTarget(targetFolderId)) {
+        e.dataTransfer.dropEffect = "none";
+        setNavigationDropTarget(null);
+        return;
+      }
+      e.dataTransfer.dropEffect = "move";
+      setNavigationDropTarget(
+        targetFolderId === null ? { kind: "root" } : { kind: "folder", folderId: targetFolderId },
+      );
+    },
+    [isInternalDragActive, canDropOnFolderTarget],
+  );
+
+  const handleNavigationDragLeave = useCallback(
+    (e: React.DragEvent, targetFolderId: string | null) => {
+      e.stopPropagation();
+      const relatedTarget = e.relatedTarget as Node | null;
+      if (relatedTarget && e.currentTarget.contains(relatedTarget)) return;
+      setNavigationDropTarget((prev) => {
+        if (!prev) return prev;
+        if (targetFolderId === null) return prev.kind === "root" ? null : prev;
+        return prev.kind === "folder" && prev.folderId === targetFolderId ? null : prev;
+      });
+    },
+    [],
+  );
+
+  const handleNavigationDrop = useCallback(
+    async (e: React.DragEvent, targetFolderId: string | null) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const wasInternalDrag = isInternalDragActive;
+      setNavigationDropTarget(null);
+      setDropTargetFolderId(null);
+      setIsInternalDragActive(false);
+
+      if (!wasInternalDrag || !canDropOnFolderTarget(targetFolderId)) return;
+
+      await handleBatchMoveConfirm(targetFolderId);
+    },
+    [isInternalDragActive, canDropOnFolderTarget, handleBatchMoveConfirm],
   );
 
   const totalItemsCount = filteredSubfolders.length + filteredFiles.length;
@@ -1557,6 +1683,15 @@ export const MainLayout: React.FC = () => {
           toggleExpand={toggleExpand}
           navigate={navigate}
           logout={logout}
+          isInternalDragActive={isInternalDragActive}
+          canDropOnNavigation={isInternalDragActive && canBatchMove}
+          navigationDropTargetFolderId={
+            navigationDropTarget?.kind === "folder" ? navigationDropTarget.folderId : null
+          }
+          dragDisabledFolderIds={disabledFolderIdsForBatchMove}
+          onNavigationDragOver={handleNavigationDragOver}
+          onNavigationDragLeave={handleNavigationDragLeave}
+          onNavigationDrop={handleNavigationDrop}
         />
 
         <WorkspaceMain>
@@ -1594,6 +1729,16 @@ export const MainLayout: React.FC = () => {
               }}
               navigate={navigate}
               onOpenModal={openModal}
+              isInternalDragActive={isInternalDragActive}
+              canDropOnNavigation={isInternalDragActive && canBatchMove}
+              navigationDropTargetFolderId={
+                navigationDropTarget?.kind === "folder" ? navigationDropTarget.folderId : null
+              }
+              navigationDropTargetIsRoot={navigationDropTarget?.kind === "root"}
+              dragDisabledFolderIds={disabledFolderIdsForBatchMove}
+              onNavigationDragOver={handleNavigationDragOver}
+              onNavigationDragLeave={handleNavigationDragLeave}
+              onNavigationDrop={handleNavigationDrop}
             />
 
             <ExplorerToolbar
@@ -1656,6 +1801,7 @@ export const MainLayout: React.FC = () => {
                   setDensity: handleDensityChange,
                   isSearchingOrFiltering,
                   currentFolder,
+                  isCurrentFolderCyclic,
                   searchQuery,
                   handleItemClick,
                   handleItemCheckboxToggle,
@@ -1742,11 +1888,7 @@ export const MainLayout: React.FC = () => {
       <BatchActionFloatingBar
         selectedCount={totalSelectedCount}
         itemLabel={t("layout.items")}
-        onMove={
-          selectedSongIds.size > 0 || selectedFolderIds.size > 0
-            ? () => openModal("batch-move")
-            : undefined
-        }
+        onMove={canBatchMove ? () => openModal("batch-move") : undefined}
         onPrint={() => {
           const sList = allSongs.filter((s) => selectedSongIds.has(s.id));
           const fList = allFolders
@@ -1780,7 +1922,7 @@ export const MainLayout: React.FC = () => {
             ]);
           }
         }}
-        onDelete={() => openModal("batch-delete")}
+        onDelete={canBatchDelete ? () => openModal("batch-delete") : undefined}
         onExport={() =>
           void exportSelection({
             folderIds: selectedFolderIds,
@@ -1916,7 +2058,6 @@ export const MainLayout: React.FC = () => {
         onBatchMoveConfirm={handleBatchMoveConfirm}
         selectedFolderObjects={selectedFolderObjects}
         onBatchDeleteConfirm={handleBatchDeleteConfirm}
-        onBatchTagConfirm={handleBatchTagConfirm}
         currentQuery={searchQuery}
         onApplyQuery={handleSearchChange}
         availableTags={availableTags}
@@ -1972,6 +2113,7 @@ export const MainLayout: React.FC = () => {
           return matches;
         }}
         getFolderPathString={getFolderPathString}
+        cyclicFolderIds={cyclicFolderIds}
         navigate={navigate}
         logout={logout}
         currentFolderId={currentFolderId}
@@ -1982,7 +2124,9 @@ export const MainLayout: React.FC = () => {
         setCurrentFolderId={setCurrentFolderId}
         openModal={openModal}
         handleViewModeChange={handleViewModeChange}
-        handlePrintSong={() => {}}
+        handlePrintSong={() => {
+          if (currentSong) printSong(currentSong);
+        }}
         setMoveSongTarget={setMoveSongTarget}
         setTargetSongFolderId={setTargetSongFolderId}
         setDeleteSongTarget={setDeleteSongTarget}

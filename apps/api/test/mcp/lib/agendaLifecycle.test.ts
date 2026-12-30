@@ -132,7 +132,9 @@ function fixture() {
             definitionId: "def-preaching",
             source: "manual",
             status: "pending",
-            assignees: [{ type: "member", memberId: "mem_ana", name: "Ana Silva", notified: false }],
+            assignees: [
+              { type: "member", memberId: "mem_ana", name: "Ana Silva", notified: false },
+            ],
           },
         ],
       }),
@@ -248,11 +250,11 @@ describe("agenda event id lifecycle", () => {
       from: "2026-12-01",
       to: "2026-12-31",
     });
-    assert.deepEqual(
-      welcomeHistory.events.map((event) => event.id).sort(),
-      [EVT, PAST].sort(),
+    assert.deepEqual(welcomeHistory.events.map((event) => event.id).sort(), [EVT, PAST].sort());
+    assert.equal(
+      welcomeHistory.assignments.every((entry) => entry.definitionId === "def-welcome"),
+      true,
     );
-    assert.equal(welcomeHistory.assignments.every((entry) => entry.definitionId === "def-welcome"), true);
 
     await assert.rejects(
       () => getAgendaEvent(ctx, "not a valid id"),
@@ -277,7 +279,10 @@ describe("agenda event id lifecycle", () => {
       (error: unknown) => expectToolError(error, "NOT_FOUND"),
     );
     const afterDelete = await listAgenda(ctx, { from: "2026-12-20", to: "2026-12-20" });
-    assert.equal(afterDelete.events.some((event) => event.id === EVT), false);
+    assert.equal(
+      afterDelete.events.some((event) => event.id === EVT),
+      false,
+    );
   });
 
   it("creates events, returns them from list, and accepts the returned id for update/delete", async () => {

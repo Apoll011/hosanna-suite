@@ -265,7 +265,7 @@ export const AnalyticsSetlistTab: React.FC<AnalyticsSetlistTabProps> = ({
                     onClick={() => toggleSort(option.id)}
                     className={`cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                       activeSort
-                        ? "bg-m3-primary text-white"
+                        ? "bg-m3-primary text-m3-on-primary"
                         : "bg-m3-sidebar text-m3-secondary hover:text-m3-text"
                     }`}
                   >

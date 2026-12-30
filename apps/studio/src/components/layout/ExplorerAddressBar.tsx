@@ -58,6 +58,14 @@ interface ExplorerAddressBarProps {
   onNavigateBack: () => void;
   navigate: (path: string) => void;
   onOpenModal: (modal: ActiveModal) => void;
+  isInternalDragActive?: boolean;
+  canDropOnNavigation?: boolean;
+  navigationDropTargetFolderId?: string | null;
+  navigationDropTargetIsRoot?: boolean;
+  dragDisabledFolderIds?: ReadonlySet<string>;
+  onNavigationDragOver?: (e: React.DragEvent, targetFolderId: string | null) => void;
+  onNavigationDragLeave?: (e: React.DragEvent, targetFolderId: string | null) => void;
+  onNavigationDrop?: (e: React.DragEvent, targetFolderId: string | null) => void;
 }
 
 export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
@@ -78,6 +86,14 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
   onNavigateBack,
   navigate,
   onOpenModal,
+  isInternalDragActive = false,
+  canDropOnNavigation = false,
+  navigationDropTargetFolderId = null,
+  navigationDropTargetIsRoot = false,
+  dragDisabledFolderIds,
+  onNavigationDragOver,
+  onNavigationDragLeave,
+  onNavigationDrop,
 }) => {
   const { t, language } = useI18n();
   const { syncStatus, lastSyncedAt, triggerSyncCheck } = useSync();
@@ -95,6 +111,7 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  const canDropBreadcrumb = view === "explorer";
   const breadcrumbs: WorkspaceBreadcrumbItem[] = [
     {
       id: "home",
@@ -102,6 +119,20 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
       icon: <HardDrive className="h-4 w-4" />,
       onSelect: () => onSelectFolder(null),
       current: isDriveRoot,
+      isDropTarget: canDropBreadcrumb && navigationDropTargetIsRoot,
+      isDropDisabled: canDropBreadcrumb && isInternalDragActive && !canDropOnNavigation,
+      onDragOver:
+        canDropBreadcrumb && onNavigationDragOver
+          ? (event) => onNavigationDragOver(event, null)
+          : undefined,
+      onDragLeave:
+        canDropBreadcrumb && onNavigationDragLeave
+          ? (event) => onNavigationDragLeave(event, null)
+          : undefined,
+      onDrop:
+        canDropBreadcrumb && onNavigationDrop
+          ? (event) => onNavigationDrop(event, null)
+          : undefined,
     },
   ];
 
@@ -118,6 +149,17 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
           ),
         onSelect: () => onSelectFolder(folder.id),
         current: index === folderBreadcrumbs.length - 1,
+        isDropTarget: navigationDropTargetFolderId === folder.id,
+        isDropDisabled:
+          isInternalDragActive &&
+          (!canDropOnNavigation || Boolean(dragDisabledFolderIds?.has(folder.id))),
+        onDragOver: onNavigationDragOver
+          ? (event) => onNavigationDragOver(event, folder.id)
+          : undefined,
+        onDragLeave: onNavigationDragLeave
+          ? (event) => onNavigationDragLeave(event, folder.id)
+          : undefined,
+        onDrop: onNavigationDrop ? (event) => onNavigationDrop(event, folder.id) : undefined,
       }),
     );
   } else {
@@ -129,7 +171,6 @@ export const ExplorerAddressBar: React.FC<ExplorerAddressBarProps> = ({
       songBreadcrumbs.forEach((folder) =>
         current(folder.id, folder.name, <FolderIcon className="h-4 w-4 opacity-70" />, () => {
           onSelectFolder(folder.id);
-          navigate(`${slugPrefix}/folders`);
         }),
       );
       if (currentSong) current("song", currentSongFileName, <FileText className="h-4 w-4" />);

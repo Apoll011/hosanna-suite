@@ -31,36 +31,36 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
     switch (syncStatus) {
       case "syncing":
         return {
-          icon: <RefreshCw className="w-4 h-4 animate-spin text-sky-500" />,
+          icon: <RefreshCw className="w-4 h-4 animate-spin text-m3-primary" />,
           label: t("misc.syncStatus.syncing"),
           tooltip: t("misc.syncStatus.syncingTooltip"),
-          bgClass: "bg-sky-500/10 text-sky-500 border-sky-500/20",
+          bgClass: "bg-m3-primary/10 text-m3-primary border-m3-primary/25",
         };
       case "offline":
         return {
-          icon: <CloudOff className="w-4 h-4 text-amber-500" />,
+          icon: <CloudOff className="w-4 h-4 text-m3-warning" />,
           label: t("misc.syncStatus.offline"),
           tooltip: t("misc.syncStatus.offlineTooltip"),
-          bgClass: "bg-amber-500/10 text-amber-500 border-amber-500/20",
+          bgClass: "bg-m3-warning/10 text-m3-warning border-m3-warning/25",
         };
       case "error":
         return {
-          icon: <AlertCircle className="w-4 h-4 text-rose-500" />,
+          icon: <AlertCircle className="w-4 h-4 text-m3-danger" />,
           label: t("misc.syncStatus.error"),
           tooltip: t("misc.syncStatus.errorTooltip"),
-          bgClass: "bg-rose-500/10 text-rose-500 border-rose-500/20",
+          bgClass: "bg-m3-danger/10 text-m3-danger border-m3-danger/25",
         };
       case "org_required":
         return {
-          icon: <AlertCircle className="w-4 h-4 text-amber-500" />,
+          icon: <AlertCircle className="w-4 h-4 text-m3-warning" />,
           label: t("misc.syncStatus.orgRequired"),
           tooltip: t("misc.syncStatus.orgRequiredTooltip"),
-          bgClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+          bgClass: "bg-m3-warning/10 text-m3-warning border-m3-warning/25",
         };
       case "synced":
       default:
         return {
-          icon: <Cloud className="w-4 h-4 text-emerald-500" />,
+          icon: <Cloud className="w-4 h-4 text-m3-success" />,
           label: t("misc.syncStatus.synced"),
           tooltip: lastSyncedAt
             ? t("misc.syncStatus.syncedTooltip", {
@@ -70,7 +70,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({
                 }),
               })
             : t("misc.syncStatus.syncedTooltipNoTime"),
-          bgClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+          bgClass: "bg-m3-success/10 text-m3-success border-m3-success/25",
         };
     }
   };

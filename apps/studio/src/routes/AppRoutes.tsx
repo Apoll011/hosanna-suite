@@ -76,7 +76,7 @@ const RouteErrorFallback = ({ resetErrorBoundary }: { resetErrorBoundary: () => 
       <p className="text-gray-500 mb-4">{t("routes.errorBoundary.desc")}</p>
       <button
         onClick={resetErrorBoundary}
-        className="px-4 py-2 min-h-10 bg-m3-primary text-white rounded-md hover:bg-m3-primary-dark transition-colors cursor-pointer"
+        className="px-4 py-2 min-h-10 bg-m3-primary text-m3-on-primary rounded-md hover:bg-m3-primary-dark transition-colors cursor-pointer"
       >
         {t("routes.errorBoundary.reloadBtn")}
       </button>
@@ -92,7 +92,7 @@ const ErrorFallback = ({ resetErrorBoundary }: { resetErrorBoundary: () => void 
       <p className="text-gray-500 mb-4">{t("routes.errorBoundary.desc")}</p>
       <button
         onClick={resetErrorBoundary}
-        className="px-4 py-2 min-h-10 bg-m3-primary text-white rounded-md hover:bg-m3-primary-dark transition-colors cursor-pointer"
+        className="px-4 py-2 min-h-10 bg-m3-primary text-m3-on-primary rounded-md hover:bg-m3-primary-dark transition-colors cursor-pointer"
       >
         {t("routes.errorBoundary.reloadBtn")}
       </button>

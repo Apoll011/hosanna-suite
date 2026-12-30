@@ -91,17 +91,7 @@ Hosanna uses necessary storage technologies for authentication and offline opera
 - **Optional analytics:** PostHog analytics in Hosanna Cloud applications and the marketing site is disabled until consent is given. Visitors can change their choice using Cookie settings on the marketing site.
 - **No Advertising Trackers:** Hosanna does not sell personal data or use advertising cookies.
 
-## 9. Data Processing Agreement (DPA)
-
-Where Hosanna acts as a Data Processor for church organizations under GDPR:
-
-- We process personal data solely according to documented instructions from the organization;
-- We ensure all personnel authorized to process data are bound by strict confidentiality;
-- We implement technical and organizational security measures;
-- We assist organizations in fulfilling data subject rights;
-- We delete or return organization data upon termination of the subscription, subject to statutory retention requirements.
-
-## 10. Data Subject Rights
+## 9. Data Subject Rights
 
 Depending on your jurisdiction (such as under GDPR or applicable privacy laws), you have the right to:
 
@@ -114,7 +104,7 @@ Depending on your jurisdiction (such as under GDPR or applicable privacy laws), 
 To exercise any of these rights, contact us at **[hosanna.songbook@gmail.com](mailto:hosanna.songbook@gmail.com)**.
 You may also lodge a complaint with the Portuguese supervisory authority, [Comissão Nacional de Proteção de Dados (CNPD)](https://www.cnpd.pt/).
 
-## 11. Legal Information & Contact
+## 10. Legal Information & Contact
 
 **Data Controller:**  
 Tiago Rodrigo dos Reis Inês  

@@ -27,6 +27,12 @@ export type ErrorCode =
   | "CONFLICT"
   | "DUPLICATE_EMAIL"
   | "INVALID_BACKUP_FILE"
+  | "INVALID_FOLDER_HIERARCHY"
+  | "BIBLE_NOT_FOUND"
+  | "BIBLE_NOT_CONFIGURED"
+  | "BIBLE_TIMEOUT"
+  | "BIBLE_UNAVAILABLE"
+  | "BIBLE_INVALID_RESPONSE"
   | "INTERNAL_ERROR";
 
 /**
@@ -53,6 +59,10 @@ export class AppError extends Error {
 
   static badRequest(message: string, details?: unknown) {
     return new AppError(400, "VALIDATION_ERROR", message, details);
+  }
+
+  static invalidFolderHierarchy(message: string, details?: unknown) {
+    return new AppError(400, "INVALID_FOLDER_HIERARCHY", message, details);
   }
 
   static unauthorized(message = "Authentication required.") {

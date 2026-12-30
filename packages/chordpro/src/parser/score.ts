@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isValidCcli } from "./linter";
 import { SongAST } from "./parser";
 
 export interface SongScore {
@@ -12,6 +13,7 @@ export interface SongScore {
     | "key"
     | "tempo"
     | "songNumber"
+    | "ccli"
     | "youtube"
     | "duration"
   >;
@@ -26,7 +28,8 @@ export const SCORE_CRITERION_POINTS = {
   key: 5,
   tempo: 5,
   songNumber: 10,
-  youtube: 15,
+  ccli: 5,
+  youtube: 10,
   duration: 5,
 } as const satisfies Record<SongScore["missing"][number], number>;
 
@@ -70,6 +73,7 @@ export function scoreSong(song: SongAST): SongScore {
   );
   addCriterion("tempo", analysis.tempo !== undefined, SCORE_CRITERION_POINTS.tempo);
   addCriterion("songNumber", hasValue(metadata.songNumber), SCORE_CRITERION_POINTS.songNumber);
+  addCriterion("ccli", isValidCcli(metadata.ccli ?? ""), SCORE_CRITERION_POINTS.ccli);
   addCriterion("youtube", hasValue(metadata.youtube), SCORE_CRITERION_POINTS.youtube);
   addCriterion("duration", hasValue(metadata.duration), SCORE_CRITERION_POINTS.duration);
 

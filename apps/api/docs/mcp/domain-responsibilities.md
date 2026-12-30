@@ -4,14 +4,14 @@ Responsibilities are organization-defined slots ("Worship Leader", "Sound", "Pro
 
 ## Tool map
 
-| Job                      | Tools                                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| Inspect definitions      | `responsibilities_list`, `responsibilities_get`, `teams_list`, `members_list`                                |
-| Configure definitions    | `responsibilities_create`, `responsibilities_update`, `responsibilities_archive`, `responsibilities_reorder` |
-| Suggest or fill an event | `agenda_assignment_suggest`, `agenda_assignment_apply`, `agenda_auto_assign` |
+| Job                         | Tools                                                                                                                |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Inspect definitions         | `responsibilities_list`, `responsibilities_get`, `teams_list`, `members_list`                                        |
+| Configure definitions       | `responsibilities_create`, `responsibilities_update`, `responsibilities_archive`, `responsibilities_reorder`         |
+| Suggest or fill an event    | `agenda_assignment_suggest`, `agenda_assignment_apply`, `agenda_auto_assign`                                         |
 | Change individual assignees | `agenda_assignment_add`, `agenda_assignment_remove_assignee`, `agenda_assignment_update`, `agenda_assignment_remove` |
-| Inspect conflicts/history | `agenda_conflicts`, `agenda_history` |
-| Notify / check delivery | `notifications_send`, `notifications_status`, `notifications_retry`, `notifications_list` |
+| Inspect conflicts/history   | `agenda_conflicts`, `agenda_history`                                                                                 |
+| Notify / check delivery     | `notifications_send`, `notifications_status`, `notifications_retry`, `notifications_list`                            |
 
 Read `hosanna://skills/responsibilities-availability` for the workflow.
 

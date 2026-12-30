@@ -19,6 +19,7 @@ import {
 } from "../lib/chordproGate.js";
 import { clipContent, FULL_CONTENT_MAX, SEARCH_CONTENT_MAX } from "../lib/contentClip.js";
 import { summarizeDiff } from "../lib/diff.js";
+import { buildSongEditProposal } from "../lib/songProposal.js";
 import { FOLDER_SONGS_MAX_LIMIT, listSongsInFolder } from "../lib/folderSongs.js";
 import { withClientRequestId } from "../lib/idempotency.js";
 import { keyCanonicalWarning } from "../lib/keyCanonical.js";
@@ -388,7 +389,7 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
     {
       title: "Find duplicate songs",
       description:
-        "Read-only scan for likely duplicate songs (normalized title + lyric fingerprint). Returns similarity score and reasons. Does not invent or merge content.",
+        "Read-only scan for likely duplicate songs using distinctive title tokens, lyrics, chord progressions, artist, and song/CCLI numbers. Returns score, confidence (likely/possible/weak), reasons, and per-signal breakdown. Does not invent or merge content.",
       inputSchema: z.object({
         minScore: z.number().min(0.5).max(1).optional().default(0.72),
         limit: z.number().int().positive().max(100).optional().default(50),
@@ -400,7 +401,14 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
         requirePermission(ctx, "song.access");
         const rows = await ctx.db.song.findMany({
           where: { deleted: false },
-          select: { id: true, title: true, artist: true, content: true },
+          select: {
+            id: true,
+            title: true,
+            artist: true,
+            content: true,
+            song_number: true,
+            ccliSongNumber: true,
+          },
           take: 400,
           orderBy: { title: "asc" },
         });
@@ -546,25 +554,25 @@ export function registerSongTools(server: McpServer, authInfo?: AuthInfo): void 
         const ctx = requireMcpContext(authInfo);
         requirePermission(ctx, "song.update");
         const current = await songService(ctx).getById(args.songId);
-        const content = args.content ?? current.content;
-        const meta = metadataFromChordPro(content);
-        const proposal = {
-          id: current.id,
-          title: args.title ?? meta.title ?? current.title,
-          artist: args.artist ?? meta.artist ?? current.artist,
-          content,
-          tags: args.tags ?? current.tags,
-          folderId: args.folderId === undefined ? current.folderId : args.folderId,
-          song_number:
-            args.song_number === undefined
-              ? (meta.song_number ?? current.song_number)
-              : args.song_number,
-          updatedAt: current.updatedAt.toISOString(),
-        };
+        const result = buildSongEditProposal(current, args);
+        if (!result.ok) {
+          return jsonResult(
+            {
+              error: true,
+              code: "validation_error",
+              canonicalCode: "VALIDATION_ERROR",
+              message: result.message,
+              retryable: false,
+              conflicts: result.conflicts,
+              hint: "Align the conflicting metadata arguments with the ChordPro directives, or omit one of them.",
+            },
+            true,
+          );
+        }
         return jsonResult({
-          proposal,
-          validation: validateChordProContent(content),
-          diff: summarizeDiff(current.content, content),
+          proposal: result.proposal,
+          validation: result.validation,
+          diff: result.diff,
           next: "Call songs_save with mode=update after user approval.",
         });
       } catch (error) {

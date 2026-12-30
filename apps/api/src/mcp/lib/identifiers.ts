@@ -158,7 +158,7 @@ export async function resolveOrgMembers(
     return {
       memberId: row.id,
       userId: row.userId,
-      name: row.user?.name ?? row.id,
+      name: row.user?.name?.trim() || row.id,
       email: row.user?.email ?? "",
       role: row.role ?? "member",
     };
@@ -207,7 +207,7 @@ export async function getOrgRuntimeProfile(ctx: McpContext): Promise<OrgRuntimeP
   let meta: Record<string, unknown> = {};
   try {
     const parsed =
-      typeof row?.metadata === "string" ? JSON.parse(row.metadata) : row?.metadata ?? {};
+      typeof row?.metadata === "string" ? JSON.parse(row.metadata) : (row?.metadata ?? {});
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       meta = parsed as Record<string, unknown>;
     }

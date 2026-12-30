@@ -20,6 +20,7 @@ import {
   PageHeader,
   Spinner,
   Surface,
+  Textarea,
   compressImage,
   useCan,
 } from "@hosanna/ui";
@@ -281,15 +282,13 @@ export function OrgProfilePage() {
                       />
                     </div>
                     <div className="md:col-span-3">
-                      <label className="block text-label text-m3-text mb-1.5">
-                        {t("settings.workspace.descriptionLabel")}
-                      </label>
-                      <textarea
+                      <Textarea
+                        label={t("settings.workspace.descriptionLabel")}
                         rows={3}
                         value={draftDescription}
                         onChange={(e) => setDraftDescription(e.target.value)}
                         disabled={isSaving}
-                        className="w-full rounded-xl border border-m3-border bg-m3-card px-3.5 py-2.5 text-sm text-m3-text placeholder:text-m3-secondary focus:outline-hidden focus:ring-2 focus:ring-m3-primary/30 focus:border-m3-primary resize-none disabled:opacity-50"
+                        className="resize-none"
                       />
                     </div>
                   </div>

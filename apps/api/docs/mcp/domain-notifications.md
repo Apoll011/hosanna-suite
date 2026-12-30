@@ -4,13 +4,13 @@ Assignment notifications reuse the existing Hosanna platform notification pipeli
 
 ## Tool map
 
-| Job | Tools |
-| --- | --- |
-| Send assignment/change/removal/reminder notification | `notifications_send` |
-| Check delivery status by `dispatchId` or `idempotencyKey` | `notifications_status` |
-| Retry only undelivered recipients | `notifications_retry` |
-| Audit recent dispatches | `notifications_list` |
-| Assign and notify in one call | `agenda_assignment_apply`, `agenda_assignment_add`, `agenda_assignment_remove_assignee`, `agenda_assignment_update`, `agenda_assignment_remove`, `agenda_auto_assign`, `services_element_assign`, `services_element_unassign` with `notify: true` |
+| Job                                                       | Tools                                                                                                                                                                                                                                             |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Send assignment/change/removal/reminder notification      | `notifications_send`                                                                                                                                                                                                                              |
+| Check delivery status by `dispatchId` or `idempotencyKey` | `notifications_status`                                                                                                                                                                                                                            |
+| Retry only undelivered recipients                         | `notifications_retry`                                                                                                                                                                                                                             |
+| Audit recent dispatches                                   | `notifications_list`                                                                                                                                                                                                                              |
+| Assign and notify in one call                             | `agenda_assignment_apply`, `agenda_assignment_add`, `agenda_assignment_remove_assignee`, `agenda_assignment_update`, `agenda_assignment_remove`, `agenda_auto_assign`, `services_element_assign`, `services_element_unassign` with `notify: true` |
 
 Read `hosanna://skills/responsibilities-availability` for the end-to-end workflow.
 
@@ -41,12 +41,12 @@ These are separate facts:
 
 ## Status values
 
-| Status | Meaning |
-| --- | --- |
+| Status          | Meaning                                                               |
+| --------------- | --------------------------------------------------------------------- |
 | `not_requested` | Assignment saved with `notify: false` (or dry run). Nothing was sent. |
-| `queued` | Dispatch row recorded, delivery not yet attempted/completed. |
-| `sent` | Every recipient had at least one channel accept the message. |
-| `partial` | Some recipients delivered, some failed or pending. |
-| `failed` | No recipient was confirmed delivered. |
+| `queued`        | Dispatch row recorded, delivery not yet attempted/completed.          |
+| `sent`          | Every recipient had at least one channel accept the message.          |
+| `partial`       | Some recipients delivered, some failed or pending.                    |
+| `failed`        | No recipient was confirmed delivered.                                 |
 
 `summary.delivered` is true only when every recipient is confirmed delivered. Never tell a user people were notified based only on assignment save.

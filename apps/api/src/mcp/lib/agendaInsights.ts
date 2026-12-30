@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { McpContext } from "../context.js";
 import { requirePermission } from "../context.js";
-import { normalizeResponsibilities } from "./orgDirectory.js";
+import { loadResponsibilityMemberNames, normalizeResponsibilities } from "./orgDirectory.js";
 import {
   assertIdentifier,
   getOrgRuntimeProfile,
@@ -29,7 +29,7 @@ type StoredEvent = {
   updatedAt: Date;
 };
 
-function serializeEvent(event: StoredEvent) {
+function serializeEvent(event: StoredEvent, memberNameById?: ReadonlyMap<string, string>) {
   return {
     id: event.id,
     title: event.title,
@@ -40,7 +40,7 @@ function serializeEvent(event: StoredEvent) {
     location: event.location,
     notes: event.notes,
     linkedServiceId: event.linkedServiceId,
-    responsibilities: normalizeResponsibilities(event.responsibilities ?? []),
+    responsibilities: normalizeResponsibilities(event.responsibilities ?? [], memberNameById),
     updatedAt: event.updatedAt.toISOString(),
   };
 }
@@ -50,10 +50,7 @@ function timeRange(event: Pick<StoredEvent, "date" | "time" | "durationMinutes">
   return { start, end: start + event.durationMinutes * 60_000 };
 }
 
-export async function getAgendaConflicts(
-  ctx: McpContext,
-  input: { eventId: string },
-) {
+export async function getAgendaConflicts(ctx: McpContext, input: { eventId: string }) {
   requirePermission(ctx, "agenda.access");
   const event = await loadAgendaEvent<StoredEvent>(ctx, input.eventId);
   const [sameDay, memberRows, definitionRows] = await Promise.all([
@@ -74,9 +71,7 @@ export async function getAgendaConflicts(
   const memberNameById = new Map(
     memberRows.map((member) => [member.id, member.user?.name ?? member.id]),
   );
-  const definitionsById = new Map(
-    definitionRows.map((definition) => [definition.id, definition]),
-  );
+  const definitionsById = new Map(definitionRows.map((definition) => [definition.id, definition]));
   const targetAssignments = normalizeStoredAssignmentsForInsights(event.responsibilities);
   const targetRange = timeRange(event);
   const overlappingEvents = (sameDay as StoredEvent[])
@@ -199,12 +194,16 @@ export async function getAgendaHistory(
       select: { id: true, label: true },
     });
     if (!definition) {
-      throw new McpToolError("NOT_FOUND", "Responsibility definition not found in this organization.", {
-        entity: "responsibilityDefinition",
-        identifier: input.definitionId,
-        field: "definitionId",
-        suggestedAction: "Call responsibilities_list and use an existing id.",
-      });
+      throw new McpToolError(
+        "NOT_FOUND",
+        "Responsibility definition not found in this organization.",
+        {
+          entity: "responsibilityDefinition",
+          identifier: input.definitionId,
+          field: "definitionId",
+          suggestedAction: "Call responsibilities_list and use an existing id.",
+        },
+      );
     }
   }
   const limit = Math.min(Math.max(input.limit ?? 30, 1), 100);
@@ -219,8 +218,12 @@ export async function getAgendaHistory(
     orderBy: [{ date: "desc" }, { time: "desc" }],
     take: 500,
   })) as StoredEvent[];
+  const memberNameById = await loadResponsibilityMemberNames(
+    ctx,
+    rows.map((row) => row.responsibilities),
+  );
   const events = rows
-    .map((row) => ({ raw: row, serialized: serializeEvent(row) }))
+    .map((row) => ({ raw: row, serialized: serializeEvent(row, memberNameById) }))
     .filter(({ serialized }) => {
       if (input.memberId) {
         const hasMember = serialized.responsibilities.some((responsibility) =>

@@ -8,8 +8,8 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   ...shared,
   {
-    files: ["src/**/*.{js,ts,jsx,tsx}"],
-    languageOptions: { globals: globals.browser },
+    files: ["src/**/*.{js,ts,jsx,tsx}", "test/**/*.{js,ts,jsx,tsx}"],
+    languageOptions: { globals: { ...globals.browser, ...globals.vitest } },
     plugins: { "react-hooks": reactHooks, "react-refresh": reactRefresh },
     rules: {
       ...reactHooks.configs.recommended.rules,
@@ -21,7 +21,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.serviceworker },
   },
   {
-    files: ["scripts/**/*.{js,mjs}"],
+    files: ["vite.config.ts", "vitest.config.ts", "eslint.config.js"],
     languageOptions: { globals: globals.node },
   },
 );

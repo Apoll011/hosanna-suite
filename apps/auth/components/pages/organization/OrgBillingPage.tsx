@@ -373,18 +373,10 @@ export function OrgBillingPage() {
               </div>
             ) : null}
 
-            <div className="overflow-hidden rounded-2xl border border-m3-border/70 bg-m3-card shadow-sm">
-              <div className="relative overflow-hidden bg-gradient-to-br from-sky-800 via-slate-800 to-slate-950 px-5 py-6 sm:px-8 sm:py-8">
-                <div
-                  className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl"
-                  aria-hidden
-                />
-                <div
-                  className="pointer-events-none absolute -bottom-24 left-1/3 h-48 w-48 rounded-full bg-indigo-400/15 blur-3xl"
-                  aria-hidden
-                />
-                <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                  <div className="min-w-0 space-y-4 text-white">
+            <div className="overflow-hidden rounded-[var(--radius-lg)] border border-m3-border bg-m3-card">
+              <div className="bg-[var(--m3-navy)] px-5 py-6 sm:px-8 sm:py-7">
+                <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                  <div className="min-w-0 space-y-3 text-white">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge
                         variant={activeSub.status === "trialing" ? "warning" : "success"}
@@ -394,14 +386,12 @@ export function OrgBillingPage() {
                           ? t("settings.billing.status.trialing")
                           : t("settings.billing.status.active")}
                       </Badge>
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
+                      <span className="text-label uppercase tracking-wider text-white/70">
                         {t("settings.billing.currentPlanTitle")}
                       </span>
                     </div>
                     <div>
-                      <h3 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                        {t("settings.billing.planName")}
-                      </h3>
+                      <h3 className="text-display text-white">{t("settings.billing.planName")}</h3>
                       <p className="mt-1.5 max-w-lg text-sm text-white/75">
                         {t("settings.billing.planDesc")}
                       </p>
@@ -414,7 +404,7 @@ export function OrgBillingPage() {
                       ) : null}
                     </div>
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">
+                      <span className="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
                         {price.amount}
                       </span>
                       <span className="text-sm text-white/70">
@@ -503,30 +493,28 @@ export function OrgBillingPage() {
               <p className="text-xs text-m3-secondary">{t("settings.billing.loading")}</p>
             ) : null}
 
-            <div className="overflow-hidden rounded-2xl border border-m3-border/70 bg-m3-card shadow-sm">
+            <div className="overflow-hidden rounded-[var(--radius-lg)] border border-m3-border bg-m3-card">
               <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr]">
-                <div className="relative overflow-hidden bg-gradient-to-br from-sky-800 via-slate-800 to-slate-950 px-5 py-7 text-white sm:px-8 sm:py-9">
-                  <div
-                    className="pointer-events-none absolute -right-10 top-0 h-40 w-40 rounded-full bg-sky-400/25 blur-3xl"
-                    aria-hidden
-                  />
-                  <div className="relative space-y-6">
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-sky-200/90">
+                <div className="bg-[var(--m3-navy)] px-5 py-7 text-white sm:px-8 sm:py-8">
+                  <div className="space-y-5">
+                    <div className="space-y-1.5">
+                      <p className="text-label uppercase tracking-wider text-white/70">
                         {t("settings.billing.planName")}
                       </p>
-                      <h3 className="max-w-md text-2xl font-semibold tracking-tight sm:text-3xl">
+                      <h3 className="max-w-md text-display text-white">
                         {t("settings.billing.planDesc")}
                       </h3>
                     </div>
 
-                    <div className="inline-flex rounded-full border border-white/20 bg-white/10 p-1 backdrop-blur-sm">
+                    <div className="inline-flex rounded-full border border-white/20 bg-white/10 p-1">
                       <button
                         type="button"
                         onClick={() => setAnnual(false)}
                         disabled={pendingAction === "checkout"}
                         className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          !annual ? "bg-white text-slate-900" : "text-white/75 hover:text-white"
+                          !annual
+                            ? "bg-white text-[var(--m3-navy)]"
+                            : "text-white/75 hover:text-white"
                         }`}
                       >
                         {t("settings.billing.monthly")}
@@ -536,7 +524,9 @@ export function OrgBillingPage() {
                         onClick={() => setAnnual(true)}
                         disabled={pendingAction === "checkout"}
                         className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                          annual ? "bg-white text-slate-900" : "text-white/75 hover:text-white"
+                          annual
+                            ? "bg-white text-[var(--m3-navy)]"
+                            : "text-white/75 hover:text-white"
                         }`}
                       >
                         {t("settings.billing.annual")}
@@ -545,7 +535,7 @@ export function OrgBillingPage() {
 
                     <div>
                       <div className="flex items-baseline gap-1.5">
-                        <span className="text-5xl font-semibold tabular-nums tracking-tight sm:text-6xl">
+                        <span className="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
                           {annual ? planPricing.annual.amount : planPricing.monthly.amount}
                         </span>
                         <span className="text-base text-white/70">

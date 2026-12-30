@@ -11,6 +11,7 @@ import {
   parseRoles,
   permissionsForRole,
   roles as roleDefinitions,
+  sanitizeStoredImageUrl,
   serializeAssignedRoles,
   whereMemberHasAnyRole,
 } from "@hosanna/auth";
@@ -99,13 +100,15 @@ export async function getMe(ctx: McpContext) {
   }
 
   const meta = parseOrgMeta(org.metadata);
+  const userImageUrl = compactImageRef(member.user.image);
+  const orgLogoUrl = compactImageRef(org.logo);
   return {
     user: {
       id: member.user.id,
       name: member.user.name,
       email: member.user.email,
-      imageUrl: compactImageRef(member.user.image),
-      hasImage: Boolean(member.user.image),
+      imageUrl: userImageUrl,
+      hasImage: Boolean(userImageUrl),
     },
     member: {
       id: member.id,
@@ -117,8 +120,8 @@ export async function getMe(ctx: McpContext) {
       id: org.id,
       name: org.name,
       slug: org.slug,
-      logoUrl: compactImageRef(org.logo),
-      hasLogo: Boolean(org.logo),
+      logoUrl: orgLogoUrl,
+      hasLogo: Boolean(orgLogoUrl),
       locale: meta.settings?.general?.locale ?? meta.locale ?? ctx.locale,
       timezone: meta.settings?.general?.timezone ?? "Europe/Lisbon",
     },
@@ -126,15 +129,8 @@ export async function getMe(ctx: McpContext) {
   };
 }
 
-/** Never return data: URIs / base64 blobs to the model — only http(s) URLs. */
 function compactImageRef(value: string | null | undefined): string | null {
-  if (!value || typeof value !== "string") return null;
-  const v = value.trim();
-  if (!v) return null;
-  if (v.startsWith("data:")) return null;
-  if (v.length > 2_048) return null;
-  if (/^https?:\/\//i.test(v)) return v;
-  return null;
+  return sanitizeStoredImageUrl(value);
 }
 
 export type DuplicateNameGroup = {
@@ -146,6 +142,7 @@ export type DuplicateNameGroup = {
     userId: string;
     name: string;
     email: string | null;
+    role?: string | null;
   }>;
   note: string;
 };
@@ -153,13 +150,23 @@ export type DuplicateNameGroup = {
 type MemberNameRow = {
   id: string;
   userId: string;
+  role?: string | null;
   user: { name: string | null; email?: string | null };
 };
 
 export function buildDuplicateNameGroups(rows: MemberNameRow[]): DuplicateNameGroup[] {
   const groups = new Map<
     string,
-    { displayName: string; rows: Array<{ memberId: string; userId: string; name: string; email: string | null }> }
+    {
+      displayName: string;
+      rows: Array<{
+        memberId: string;
+        userId: string;
+        name: string;
+        email: string | null;
+        role?: string | null;
+      }>;
+    }
   >();
   for (const row of rows) {
     const rawName = (row.user?.name ?? "").trim();
@@ -172,6 +179,7 @@ export function buildDuplicateNameGroups(rows: MemberNameRow[]): DuplicateNameGr
       userId: row.userId,
       name: rawName,
       email: row.user?.email ?? null,
+      ...(row.role !== undefined ? { role: row.role } : {}),
     };
     if (existing) existing.rows.push(entry);
     else groups.set(key, { displayName: rawName, rows: [entry] });
@@ -244,22 +252,23 @@ export async function listMembers(
     }),
     loadDuplicateNameGroups(ctx.orgId),
   ]);
-  const duplicateMemberIds = new Set(
-    duplicateNames.flatMap((group) => group.memberIds),
-  );
+  const duplicateMemberIds = new Set(duplicateNames.flatMap((group) => group.memberIds));
 
   return {
-    members: members.map((m) => ({
-      memberId: m.id,
-      userId: m.userId,
-      role: m.role,
-      name: m.user.name,
-      email: m.user.email,
-      imageUrl: compactImageRef(m.user.image),
-      hasImage: Boolean(m.user.image),
-      createdAt: m.createdAt.toISOString(),
-      duplicateDisplayName: duplicateMemberIds.has(m.id),
-    })),
+    members: members.map((m) => {
+      const imageUrl = compactImageRef(m.user.image);
+      return {
+        memberId: m.id,
+        userId: m.userId,
+        role: m.role,
+        name: m.user.name,
+        email: m.user.email,
+        imageUrl,
+        hasImage: Boolean(imageUrl),
+        createdAt: m.createdAt.toISOString(),
+        duplicateDisplayName: duplicateMemberIds.has(m.id),
+      };
+    }),
     count: members.length,
     duplicateNames,
     warnings:
@@ -283,14 +292,15 @@ function serializeMemberRow(m: {
     image: string | null;
   };
 }) {
+  const imageUrl = compactImageRef(m.user.image);
   return {
     memberId: m.id,
     userId: m.userId,
     role: m.role,
     name: m.user.name,
     email: m.user.email,
-    imageUrl: compactImageRef(m.user.image),
-    hasImage: Boolean(m.user.image),
+    imageUrl,
+    hasImage: Boolean(imageUrl),
     createdAt: m.createdAt.toISOString(),
   };
 }
@@ -614,13 +624,14 @@ export async function getOrganization(ctx: McpContext) {
     }),
   ]);
 
+  const logoUrl = compactImageRef(org.logo);
   return {
     organization: {
       id: org.id,
       name: org.name,
       slug: org.slug,
-      logoUrl: compactImageRef(org.logo),
-      hasLogo: Boolean(org.logo),
+      logoUrl,
+      hasLogo: Boolean(logoUrl),
       shortName: meta.shortName ?? null,
       locale,
       timezone: meta.settings?.general?.timezone ?? "Europe/Lisbon",
@@ -677,63 +688,55 @@ export async function listTeams(ctx: McpContext) {
 }
 
 export async function getOrgDiagnostics(ctx: McpContext) {
-  const [
-    org,
-    members,
-    teams,
-    definitions,
-    agendaEvents,
-    services,
-    blockouts,
-    settings,
-  ] = await Promise.all([
-    prisma.organization.findUnique({
-      where: { id: ctx.orgId },
-      select: { id: true, name: true, slug: true, metadata: true },
-    }),
-    prisma.member.findMany({
-      where: { organizationId: ctx.orgId },
-      select: {
-        id: true,
-        userId: true,
-        role: true,
-        user: { select: { name: true, email: true } },
-      },
-      orderBy: { createdAt: "asc" },
-      take: 1000,
-    }),
-    prisma.team.findMany({
-      where: { organizationId: ctx.orgId },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-      take: 500,
-    }),
-    prisma.responsibilityDefinition.findMany({
-      where: { orgId: ctx.orgId },
-      select: {
-        id: true,
-        label: true,
-        strategy: true,
-        memberIds: true,
-        teamIds: true,
-        archivedAt: true,
-      },
-      orderBy: { createdAt: "asc" },
-      take: 500,
-    }),
-    prisma.agendaEvent.count({ where: { orgId: ctx.orgId, deleted: false } }),
-    prisma.service.count({ where: { orgId: ctx.orgId, deleted: false } }),
-    prisma.availabilityBlockout.findMany({
-      where: { orgId: ctx.orgId, deleted: false },
-      select: { memberId: true },
-      take: 2000,
-    }),
-    prisma.availabilitySettings.findMany({
-      where: { orgId: ctx.orgId },
-      select: { memberId: true },
-      take: 1000,
-    }),
-  ]);
+  const [org, members, teams, definitions, agendaEvents, services, blockouts, settings] =
+    await Promise.all([
+      prisma.organization.findUnique({
+        where: { id: ctx.orgId },
+        select: { id: true, name: true, slug: true, metadata: true },
+      }),
+      prisma.member.findMany({
+        where: { organizationId: ctx.orgId },
+        select: {
+          id: true,
+          userId: true,
+          role: true,
+          user: { select: { name: true, email: true } },
+        },
+        orderBy: { createdAt: "asc" },
+        take: 1000,
+      }),
+      prisma.team.findMany({
+        where: { organizationId: ctx.orgId },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+        take: 500,
+      }),
+      prisma.responsibilityDefinition.findMany({
+        where: { orgId: ctx.orgId },
+        select: {
+          id: true,
+          label: true,
+          strategy: true,
+          memberIds: true,
+          teamIds: true,
+          archivedAt: true,
+        },
+        orderBy: { createdAt: "asc" },
+        take: 500,
+      }),
+      prisma.agendaEvent.count({ where: { orgId: ctx.orgId, deleted: false } }),
+      prisma.service.count({ where: { orgId: ctx.orgId, deleted: false } }),
+      prisma.availabilityBlockout.findMany({
+        where: { orgId: ctx.orgId, deleted: false },
+        select: { memberId: true },
+        take: 2000,
+      }),
+      prisma.availabilitySettings.findMany({
+        where: { orgId: ctx.orgId },
+        select: { memberId: true },
+        take: 1000,
+      }),
+    ]);
   if (!org) throw new Error("Organization not found");
   const meta = parseOrgMeta(org.metadata);
   const duplicateNameGroups = buildDuplicateNameGroups(members);
@@ -827,7 +830,9 @@ export function getOrgRoles(ctx: McpContext) {
       effectivePermissions: effectivePermissions(ctx.user.roles),
       entitled: ctx.entitled,
     },
-    assignableRoleIds: roleIds.filter((id) => id !== "owner" && canAssignRole(ctx.user.roles, [id])),
+    assignableRoleIds: roleIds.filter(
+      (id) => id !== "owner" && canAssignRole(ctx.user.roles, [id]),
+    ),
     notes: [
       "owner is exclusive and can only change through ownership transfer.",
       "Roles combine additively; use hosanna_permissions to see allowed tools for the current session.",
@@ -835,8 +840,57 @@ export function getOrgRoles(ctx: McpContext) {
   };
 }
 
+export async function loadResponsibilityMemberNames(
+  ctx: McpContext,
+  responsibilitiesList: unknown[],
+): Promise<Map<string, string>> {
+  const memberIds = [
+    ...new Set(
+      responsibilitiesList.flatMap((responsibilities) =>
+        Array.isArray(responsibilities)
+          ? responsibilities.flatMap((responsibility) => {
+              if (!responsibility || typeof responsibility !== "object") return [];
+              const assignees = (responsibility as { assignees?: unknown }).assignees;
+              return Array.isArray(assignees)
+                ? assignees.flatMap((assignee) => {
+                    if (!assignee || typeof assignee !== "object") return [];
+                    const memberId = (assignee as { memberId?: unknown }).memberId;
+                    return typeof memberId === "string" && memberId.trim() ? [memberId.trim()] : [];
+                  })
+                : [];
+            })
+          : [],
+      ),
+    ),
+  ];
+  if (memberIds.length === 0) return new Map();
+  const memberDb = (
+    ctx.db as {
+      member?: {
+        findMany?: (
+          args: Record<string, unknown>,
+        ) => Promise<Array<{ id: string; user?: { name?: string | null } | null }>>;
+      };
+    }
+  ).member;
+  if (typeof memberDb?.findMany !== "function") return new Map();
+  const rows = await memberDb.findMany({
+    where: { organizationId: ctx.orgId, id: { in: memberIds } },
+    select: { id: true, user: { select: { name: true } } },
+  });
+  return new Map(
+    rows.flatMap((row) => {
+      const name = row.user?.name?.trim();
+      return name ? [[row.id, name] as const] : [];
+    }),
+  );
+}
+
 /** Normalize responsibilities for agenda create/update. Accepts legacy categoryId and definitionId. */
-export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
+export function normalizeResponsibilities(
+  input: unknown,
+  memberNameById?: ReadonlyMap<string, string>,
+): OrgResponsibility[] {
   if (!Array.isArray(input)) return [];
   const out: OrgResponsibility[] = [];
   for (const raw of input) {
@@ -855,12 +909,13 @@ export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
       const memberId =
         typeof asg.memberId === "string" && asg.memberId.trim() ? asg.memberId.trim() : undefined;
       const name = typeof asg.name === "string" ? asg.name.trim() : "";
+      const canonicalName = memberId ? memberNameById?.get(memberId)?.trim() : undefined;
 
       if (definitionId) {
         if (memberId) {
           assignees.push({
             id,
-            name: name || memberId,
+            name: canonicalName || name || memberId,
             memberId,
             type: "member",
             ...(notified !== undefined ? { notified } : {}),
@@ -877,13 +932,14 @@ export function normalizeResponsibilities(input: unknown): OrgResponsibility[] {
         continue;
       }
 
-      if (!name) continue;
+      const resolvedName = canonicalName || name;
+      if (!resolvedName) continue;
       const avatarUrl = typeof asg.avatarUrl === "string" ? asg.avatarUrl : undefined;
       const unlinked =
         asg.unlinked === true || (!memberId && asg.unlinked !== false) ? true : undefined;
       assignees.push({
         id,
-        name,
+        name: resolvedName,
         memberId,
         avatarUrl,
         ...(memberId ? {} : { unlinked: unlinked ?? true }),

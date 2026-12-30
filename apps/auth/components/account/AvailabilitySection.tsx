@@ -27,6 +27,7 @@ import {
   SpringDropdown,
   Spinner,
   Surface,
+  Switch,
   type SpringDropdownOption,
 } from "@hosanna/ui";
 import {
@@ -131,24 +132,7 @@ function SettingsToggle({
   onChange: (next: boolean) => void;
   label: string;
 }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full ring-1 ring-inset ring-black/10 transition-colors ${
-        checked ? "bg-m3-primary" : "bg-m3-secondary/60"
-      }`}
-    >
-      <span
-        className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform duration-200 ${
-          checked ? "translate-x-[18px]" : "translate-x-1"
-        }`}
-      />
-    </button>
-  );
+  return <Switch checked={checked} onCheckedChange={onChange} aria-label={label} size="sm" />;
 }
 
 export function AvailabilitySection({

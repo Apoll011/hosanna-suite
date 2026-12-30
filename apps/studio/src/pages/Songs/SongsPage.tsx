@@ -18,6 +18,10 @@ import {
   Badge,
   Button,
   Can,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuSurface,
   EmptyState,
   MarqueeSelectionBox,
   useMarqueeSelection,
@@ -409,69 +413,6 @@ export const SongsPage: React.FC<SongsPageProps> = ({
             />
           ) : undefined
         }
-        header={
-          <table className="w-full text-left border-collapse select-none">
-            <thead>
-              <tr className="bg-m3-sidebar/40 border-b border-m3-border text-label">
-                <th className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-2.5 pl-4 pr-1 w-11"}>
-                  <SelectionCheckbox
-                    checked={
-                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
-                    }
-                    hasAnySelection={selectedSongIds.size > 0}
-                    openBehavior={openBehavior}
-                    compact={isCompact}
-                    label={
-                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
-                        ? t("songsPage.deselect")
-                        : t("explorer.contextMenu.selectAll")
-                    }
-                    onToggle={() => {
-                      const allSelected =
-                        songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id));
-                      setSelectedSongIds(
-                        allSelected ? new Set() : new Set(songsData.map((s) => s.id)),
-                      );
-                      setLastClickedId(null);
-                    }}
-                  />
-                </th>
-                <th
-                  className={
-                    isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"
-                  }
-                >
-                  {t("songsPage.titlePath")}
-                </th>
-                <th
-                  className={`hidden sm:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.artist")}
-                </th>
-                <th
-                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.folder")}
-                </th>
-                <th
-                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.tags")}
-                </th>
-                <th
-                  className={`hidden lg:table-cell ${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"}`}
-                >
-                  {t("songsPage.updatedAt")}
-                </th>
-                <th
-                  className={`${isCompact ? "px-2 py-2 sm:px-4 sm:py-2.5" : "px-2 py-2 sm:px-5 sm:py-3"} text-right`}
-                >
-                  <span className="sr-only">{t("songsPage.actions")}</span>
-                </th>
-              </tr>
-            </thead>
-          </table>
-        }
         pagination={{
           page,
           totalItems: totalSongs,
@@ -486,6 +427,61 @@ export const SongsPage: React.FC<SongsPageProps> = ({
         }}
       >
         <table className="w-full text-left border-collapse select-none">
+          <thead className="sticky top-0 z-10 bg-m3-sidebar border-b border-m3-border text-label">
+            <tr>
+              <th className={isCompact ? "py-2 pl-3 pr-1 w-10" : "py-2.5 pl-4 pr-1 w-11"}>
+                <SelectionCheckbox
+                  checked={
+                    songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
+                  }
+                  hasAnySelection={selectedSongIds.size > 0}
+                  openBehavior={openBehavior}
+                  compact={isCompact}
+                  label={
+                    songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id))
+                      ? t("songsPage.deselect")
+                      : t("explorer.contextMenu.selectAll")
+                  }
+                  onToggle={() => {
+                    const allSelected =
+                      songsData.length > 0 && songsData.every((s) => selectedSongIds.has(s.id));
+                    setSelectedSongIds(
+                      allSelected ? new Set() : new Set(songsData.map((s) => s.id)),
+                    );
+                    setLastClickedId(null);
+                  }}
+                />
+              </th>
+              <th className={isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}>
+                {t("songsPage.titlePath")}
+              </th>
+              <th
+                className={`hidden sm:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.artist")}
+              </th>
+              <th
+                className={`hidden lg:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.folder")}
+              </th>
+              <th
+                className={`hidden lg:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.tags")}
+              </th>
+              <th
+                className={`hidden lg:table-cell ${isCompact ? "px-4 py-2 sm:py-2.5" : "px-5 py-2.5 sm:py-3"}`}
+              >
+                {t("songsPage.updatedAt")}
+              </th>
+              <th
+                className={`${isCompact ? "px-3 py-2 sm:py-2.5" : "px-4 py-2.5 sm:py-3"} text-right`}
+              >
+                <span className="sr-only">{t("songsPage.actions")}</span>
+              </th>
+            </tr>
+          </thead>
           <tbody
             className={`divide-y divide-m3-border/40 ${
               isCompact ? "text-xs" : "text-[13px]"
@@ -522,7 +518,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                       onToggle={(e) => handleCheckboxToggle(e, song.id)}
                     />
                   </td>
-                  <td className={`${isCompact ? "py-2.5 px-4" : "py-3 px-5"} max-w-xs sm:max-w-md`}>
+                  <td className={`${isCompact ? "py-1.5 px-4" : "py-2 px-5"} max-w-xs sm:max-w-md`}>
                     <button
                       type="button"
                       onKeyDown={(e) => {
@@ -555,12 +551,12 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   </td>
 
                   <td
-                    className={`hidden sm:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-m3-secondary max-w-40 truncate font-normal`}
+                    className={`hidden sm:table-cell ${isCompact ? "py-1.5 px-4" : "py-2 px-5"} text-m3-secondary max-w-40 truncate font-normal`}
                   >
                     {song.artist || "—"}
                   </td>
 
-                  <td className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"}`}>
+                  <td className={`hidden lg:table-cell ${isCompact ? "py-1.5 px-4" : "py-2 px-5"}`}>
                     {folderName ? (
                       <Badge variant="sky">{folderName}</Badge>
                     ) : (
@@ -569,19 +565,19 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                   </td>
 
                   <td
-                    className={`hidden lg:table-cell ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} max-w-56`}
+                    className={`hidden lg:table-cell ${isCompact ? "py-1.5 px-4" : "py-2 px-5"} max-w-56`}
                   >
                     <OverflowTagList tags={song.tags} />
                   </td>
 
                   <td
-                    className={`hidden lg:table-cell tabular-nums ${isCompact ? "py-2.5 px-4" : "py-3 px-5"} text-caption whitespace-nowrap`}
+                    className={`hidden lg:table-cell tabular-nums ${isCompact ? "py-1.5 px-4" : "py-2 px-5"} text-caption whitespace-nowrap`}
                   >
                     {new Date(song.updatedAt).toLocaleDateString(locale)}
                   </td>
 
                   <td
-                    className={`${isCompact ? "py-2.5 px-3" : "py-3 px-4"} text-right`}
+                    className={`${isCompact ? "py-1.5 px-3" : "py-2 px-4"} text-right`}
                     onClick={(e) => e.stopPropagation()}
                     onDoubleClick={(e) => e.stopPropagation()}
                   >
@@ -603,7 +599,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           onClick={() => openSong(song.id, "action")}
                           title={t("songsPage.openEditor")}
                           aria-label={t("songsPage.openEditor")}
-                          className="min-h-10 min-w-10 inline-flex items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
+                          className="h-9 w-9 sm:h-8 sm:w-8 inline-flex items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
                         >
                           <FileText className="w-4 h-4" />
                         </button>
@@ -614,7 +610,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           onClick={() => setMoveSongTarget?.(song)}
                           title={t("songsPage.move")}
                           aria-label={t("songsPage.move")}
-                          className="hidden md:inline-flex min-h-10 min-w-10 items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
+                          className="hidden md:inline-flex h-8 w-8 items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
                         >
                           <FolderInput className="w-4 h-4" />
                         </button>
@@ -625,7 +621,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                           onClick={() => setDeleteSongTarget?.(song)}
                           title={t("songsPage.delete")}
                           aria-label={t("songsPage.delete")}
-                          className="hidden md:inline-flex min-h-10 min-w-10 items-center justify-center text-m3-secondary hover:text-m3-danger hover:bg-m3-danger/10 rounded-md cursor-pointer transition-colors"
+                          className="hidden md:inline-flex h-8 w-8 items-center justify-center text-m3-secondary hover:text-m3-danger hover:bg-m3-danger/10 rounded-md cursor-pointer transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -651,120 +647,105 @@ export const SongsPage: React.FC<SongsPageProps> = ({
         </table>
       </Table>
 
-      {contextMenu && (
-        <div
-          role="menu"
-          tabIndex={-1}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setContextMenu(null);
-          }}
-          style={{ top: contextMenu.y, left: contextMenu.x }}
-          className="fixed z-50 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {contextMenu.isMulti ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border/60 mb-0.5 truncate flex items-center justify-between">
-                <span>{t("songsPage.multiSelect")}</span>
-                <Badge variant="sky">{selectedSongIds.size}</Badge>
-              </div>
+      <ContextMenuSurface
+        open={Boolean(contextMenu)}
+        x={contextMenu?.x ?? 0}
+        y={contextMenu?.y ?? 0}
+        onClose={() => setContextMenu(null)}
+        ariaLabel={t("common.action")}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {contextMenu?.isMulti ? (
+          <>
+            <ContextMenuLabel>
+              <span>{t("songsPage.multiSelect")}</span>
+              <Badge variant="accent">{selectedSongIds.size}</Badge>
+            </ContextMenuLabel>
 
-              <Can permission="song.update">
-                <button
-                  type="button"
-                  onClick={() => {
-                    openModal?.("batch-move");
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-                >
-                  <FolderInput className="w-4 h-4 text-m3-secondary" />
-                  <span>{t("songsPage.moveCount", { count: selectedSongIds.size })}</span>
-                </button>
-              </Can>
-
-              <Can permission="song.delete">
-                <button
-                  type="button"
-                  onClick={() => {
-                    openModal?.("batch-delete");
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-danger hover:bg-m3-danger/10 font-semibold transition-colors text-left cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4 text-m3-danger" />
-                  <span>
-                    {t("songsPage.deleteCount", {
-                      count: selectedSongIds.size,
-                    })}
-                  </span>
-                </button>
-              </Can>
-
-              <div className="my-1 border-t border-m3-border/60" />
-
-              <button
-                type="button"
+            <Can permission="song.update">
+              <ContextMenuItem
                 onClick={() => {
-                  setSelectedSongIds(new Set());
+                  openModal?.("batch-move");
                   setContextMenu(null);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-secondary hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
               >
-                <X className="w-4 h-4 text-m3-secondary" />
-                <span>{t("songsPage.deselect")}</span>
-              </button>
-            </>
-          ) : contextMenu.song ? (
-            <>
-              <div className="px-3 py-1.5 text-label text-m3-secondary border-b border-m3-border/60 mb-0.5 truncate">
-                {contextMenu.song.title}
-              </div>
+                <FolderInput className="w-4 h-4 text-m3-secondary" />
+                <span>{t("songsPage.moveCount", { count: selectedSongIds.size })}</span>
+              </ContextMenuItem>
+            </Can>
 
-              <button
-                type="button"
+            <Can permission="song.delete">
+              <ContextMenuItem
                 onClick={() => {
-                  openSong(contextMenu.song!.id, "context_menu");
+                  openModal?.("batch-delete");
                   setContextMenu(null);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
+                className="text-m3-danger hover:bg-m3-danger/10"
               >
-                <FileText className="w-4 h-4 text-m3-secondary" />
-                <span>{t("songsPage.openInEditor")}</span>
-              </button>
+                <Trash2 className="w-4 h-4 text-m3-danger" />
+                <span>
+                  {t("songsPage.deleteCount", {
+                    count: selectedSongIds.size,
+                  })}
+                </span>
+              </ContextMenuItem>
+            </Can>
 
-              <Can permission="song.update">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMoveSongTarget?.(contextMenu.song);
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-text hover:bg-m3-hover font-medium transition-colors text-left cursor-pointer"
-                >
-                  <FolderInput className="w-4 h-4 text-m3-secondary" />
-                  <span>{t("songsPage.moveSong")}</span>
-                </button>
-              </Can>
+            <ContextMenuSeparator />
 
-              <Can permission="song.delete">
-                <div className="my-1 border-t border-m3-border/60" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeleteSongTarget?.(contextMenu.song);
-                    setContextMenu(null);
-                  }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-m3-danger hover:bg-m3-danger/10 font-semibold transition-colors text-left cursor-pointer"
-                >
-                  <Trash2 className="w-4 h-4 text-m3-danger" />
-                  <span>{t("songsPage.deleteSong")}</span>
-                </button>
-              </Can>
-            </>
-          ) : null}
-        </div>
-      )}
+            <ContextMenuItem
+              onClick={() => {
+                setSelectedSongIds(new Set());
+                setContextMenu(null);
+              }}
+              className="text-m3-secondary"
+            >
+              <X className="w-4 h-4 text-m3-secondary" />
+              <span>{t("songsPage.deselect")}</span>
+            </ContextMenuItem>
+          </>
+        ) : contextMenu?.song ? (
+          <>
+            <ContextMenuLabel>{contextMenu.song.title}</ContextMenuLabel>
+
+            <ContextMenuItem
+              onClick={() => {
+                openSong(contextMenu.song!.id, "context_menu");
+                setContextMenu(null);
+              }}
+            >
+              <FileText className="w-4 h-4 text-m3-secondary" />
+              <span>{t("songsPage.openInEditor")}</span>
+            </ContextMenuItem>
+
+            <Can permission="song.update">
+              <ContextMenuItem
+                onClick={() => {
+                  setMoveSongTarget?.(contextMenu.song);
+                  setContextMenu(null);
+                }}
+              >
+                <FolderInput className="w-4 h-4 text-m3-secondary" />
+                <span>{t("songsPage.moveSong")}</span>
+              </ContextMenuItem>
+            </Can>
+
+            <Can permission="song.delete">
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                onClick={() => {
+                  setDeleteSongTarget?.(contextMenu.song);
+                  setContextMenu(null);
+                }}
+                className="text-m3-danger hover:bg-m3-danger/10"
+              >
+                <Trash2 className="w-4 h-4 text-m3-danger" />
+                <span>{t("songsPage.deleteSong")}</span>
+              </ContextMenuItem>
+            </Can>
+          </>
+        ) : null}
+      </ContextMenuSurface>
 
       <MarqueeSelectionBox box={selectionBox} />
     </div>

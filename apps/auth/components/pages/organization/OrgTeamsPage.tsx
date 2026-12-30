@@ -12,7 +12,17 @@ import {
 import { roleLabel } from "@/lib/organization/ui";
 import { useI18n } from "@/lib/ui/i18n";
 import { canManageTeam, primaryRole } from "@hosanna/auth";
-import { Button, ConfirmDialog, Input, PageHeader, Spinner, Surface, useCan } from "@hosanna/ui";
+import {
+  Button,
+  ConfirmDialog,
+  Input,
+  Modal,
+  PageHeader,
+  Select,
+  Spinner,
+  Surface,
+  useCan,
+} from "@hosanna/ui";
 import {
   Check,
   MoreHorizontal,
@@ -24,7 +34,6 @@ import {
   UserMinus,
   UserPlus,
   UsersRound,
-  X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { z } from "zod";
@@ -416,7 +425,7 @@ export function OrgTeamsPage() {
                       aria-current={current ? "true" : undefined}
                     >
                       <span
-                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${current ? "bg-m3-primary text-white" : "bg-m3-sidebar text-m3-secondary"}`}
+                        className={`grid h-10 w-10 shrink-0 place-items-center rounded-md ${current ? "bg-m3-primary text-m3-on-primary" : "bg-m3-sidebar text-m3-secondary"}`}
                       >
                         <UsersRound className="h-4 w-4" aria-hidden />
                       </span>
@@ -465,7 +474,7 @@ export function OrgTeamsPage() {
                 <div className="border-b border-m3-border bg-m3-sidebar/60 px-5 py-5 sm:px-6">
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-4">
-                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-m3-primary text-white">
+                      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-m3-primary text-m3-on-primary">
                         <UsersRound className="h-5 w-5" aria-hidden />
                       </div>
                       <div className="min-w-0">
@@ -669,83 +678,47 @@ export function OrgTeamsPage() {
             </Surface>
           )}
         </div>
-        {createOpen ? (
-          <div
-            className="fixed inset-0 z-40 grid place-items-center bg-black/40 p-4"
-            role="presentation"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setCreateOpen(false);
-            }}
-          >
-            <form
-              onSubmit={createTeam}
-              className="w-full max-w-md rounded-xl border border-m3-border bg-m3-card p-5 shadow-float-lg"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="create-team-title"
-            >
-              <h2 id="create-team-title" className="text-lg font-semibold text-m3-text">
-                {t("teams.createTitle")}
-              </h2>
-              <p className="mt-1 text-sm text-m3-secondary">{t("teams.createDesc")}</p>
-              <Input
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
-                autoFocus
-                label={t("teams.nameLabel")}
-                value={nameDraft}
-                onChange={(event) => setNameDraft(event.target.value)}
-                maxLength={80}
-                required
-                className="mt-5"
-              />
-              <div className="mt-5 flex justify-end gap-2">
-                <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
-                  {t("common.back")}
-                </Button>
-                <Button
-                  type="submit"
-                  variant="primary"
-                  isLoading={saving}
-                  disabled={!nameDraft.trim()}
-                  icon={<Plus className="h-4 w-4" />}
-                >
-                  {t("teams.create")}
-                </Button>
-              </div>
-            </form>
-          </div>
-        ) : null}
-        {renameOpen && selected ? (
-          <div
-            className="fixed inset-0 z-40 grid place-items-center bg-m3-bg/75 p-4 backdrop-blur-sm"
-            role="presentation"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setRenameOpen(false);
-            }}
-          >
-            <form
-              onSubmit={renameTeam}
-              className="w-full max-w-md rounded-xl border border-m3-border bg-m3-card p-5 shadow-lg"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="rename-team-title"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 id="rename-team-title" className="text-lg font-semibold text-m3-text">
-                    {t("teams.renameTitle")}
-                  </h2>
-                  <p className="mt-1 text-sm text-m3-secondary">{selected.name}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setRenameOpen(false)}
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-m3-secondary hover:bg-m3-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
-                  aria-label={t("common.back")}
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              </div>
+        <Modal
+          isOpen={createOpen}
+          onClose={() => setCreateOpen(false)}
+          title={t("teams.createTitle")}
+        >
+          <form onSubmit={createTeam} className="space-y-4">
+            <p className="text-sm text-m3-secondary">{t("teams.createDesc")}</p>
+            <Input
+              // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
+              autoFocus
+              label={t("teams.nameLabel")}
+              value={nameDraft}
+              onChange={(event) => setNameDraft(event.target.value)}
+              maxLength={80}
+              required
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
+                {t("common.back")}
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                isLoading={saving}
+                disabled={!nameDraft.trim()}
+                icon={<Plus className="h-4 w-4" />}
+              >
+                {t("teams.create")}
+              </Button>
+            </div>
+          </form>
+        </Modal>
+
+        <Modal
+          isOpen={renameOpen && Boolean(selected)}
+          onClose={() => setRenameOpen(false)}
+          title={t("teams.renameTitle")}
+        >
+          {selected ? (
+            <form onSubmit={renameTeam} className="space-y-4">
+              <p className="text-sm text-m3-secondary">{selected.name}</p>
               <Input
                 // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
                 autoFocus
@@ -755,9 +728,8 @@ export function OrgTeamsPage() {
                 placeholder={t("teams.renamePlaceholder")}
                 maxLength={80}
                 required
-                className="mt-5"
               />
-              <div className="mt-5 flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="ghost" onClick={() => setRenameOpen(false)}>
                   {t("common.back")}
                 </Button>
@@ -771,57 +743,32 @@ export function OrgTeamsPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        ) : null}
-        {addMemberOpen && selected ? (
-          <div
-            className="fixed inset-0 z-40 grid place-items-center bg-m3-bg/75 p-4 backdrop-blur-sm"
-            role="presentation"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setAddMemberOpen(false);
-            }}
-          >
-            <form
-              onSubmit={addMember}
-              className="w-full max-w-md rounded-xl border border-m3-border bg-m3-card p-5 shadow-lg"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="add-team-member-title"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 id="add-team-member-title" className="text-lg font-semibold text-m3-text">
-                    {t("teams.addMemberTitle")}
-                  </h2>
-                  <p className="mt-1 text-sm text-m3-secondary">{selected.name}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setAddMemberOpen(false)}
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-md text-m3-secondary hover:bg-m3-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-m3-primary"
-                  aria-label={t("common.back")}
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              </div>
-              <label className="mt-5 block">
-                <span className="text-label">{t("teams.chooseMember")}</span>
-                <select
-                  // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
-                  autoFocus
-                  value={addUserId}
-                  onChange={(event) => setAddUserId(event.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-md border border-m3-border bg-m3-card px-3 text-sm text-m3-text outline-none focus:border-m3-primary focus:ring-2 focus:ring-m3-primary/20"
-                >
-                  <option value="">{t("teams.chooseMember")}</option>
-                  {addableMembers.map((member) => (
-                    <option key={member.userId} value={member.userId}>
-                      {member.user?.name || member.user?.email || member.userId}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="mt-5 flex justify-end gap-2">
+          ) : null}
+        </Modal>
+
+        <Modal
+          isOpen={addMemberOpen && Boolean(selected)}
+          onClose={() => setAddMemberOpen(false)}
+          title={t("teams.addMemberTitle")}
+        >
+          {selected ? (
+            <form onSubmit={addMember} className="space-y-4">
+              <p className="text-sm text-m3-secondary">{selected.name}</p>
+              <Select
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- first-field focus is intentional
+                autoFocus
+                label={t("teams.chooseMember")}
+                value={addUserId}
+                onChange={(event) => setAddUserId(event.target.value)}
+              >
+                <option value="">{t("teams.chooseMember")}</option>
+                {addableMembers.map((member) => (
+                  <option key={member.userId} value={member.userId}>
+                    {member.user?.name || member.user?.email || member.userId}
+                  </option>
+                ))}
+              </Select>
+              <div className="flex justify-end gap-2 pt-2">
                 <Button type="button" variant="ghost" onClick={() => setAddMemberOpen(false)}>
                   {t("common.back")}
                 </Button>
@@ -836,8 +783,8 @@ export function OrgTeamsPage() {
                 </Button>
               </div>
             </form>
-          </div>
-        ) : null}
+          ) : null}
+        </Modal>
         <ConfirmDialog
           isOpen={Boolean(confirm)}
           onClose={() => setConfirm(null)}

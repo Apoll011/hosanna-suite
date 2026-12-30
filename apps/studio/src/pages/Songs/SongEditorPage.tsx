@@ -13,6 +13,7 @@ import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import {
   Button,
   Can,
+  Drawer,
   Modal,
   Spinner,
   SpringDropdown,
@@ -68,6 +69,7 @@ import {
   type SongConflict,
 } from "../../lib/songConflicts";
 import { getDatabase } from "@hosanna/workspace-data/db";
+import { SongSaveQueue, type SongSaveState } from "../../lib/songSaveQueue";
 
 type LayoutMode = "editor" | "split" | "preview";
 
@@ -77,6 +79,7 @@ const METADATA_DIRECTIVE_BY_CRITERION: Partial<Record<string, string>> = {
   key: "key",
   tempo: "tempo",
   songNumber: "song_number",
+  ccli: "ccli",
   youtube: "youtube",
   duration: "duration",
 };
@@ -127,7 +130,6 @@ export const SongEditorPage: React.FC = () => {
   const [showEditorSettings, setShowEditorSettings] = useState(false);
   const [showPreviewSettings, setShowPreviewSettings] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState<string | null>(null);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showScoreDrawer, setShowScoreDrawer] = useState(false);
   const [initializedSongId, setInitializedSongId] = useState<string | null>(song?.id ?? null);
@@ -137,11 +139,59 @@ export const SongEditorPage: React.FC = () => {
   const songConflict = songConflicts.find((conflict) => conflict.server.id === song?.id) ?? null;
   const [conflictError, setConflictError] = useState<string | null>(null);
   const [resolvingConflict, setResolvingConflict] = useState(false);
+  const [saveState, setSaveState] = useState<SongSaveState>("saved");
+  const isMountedRef = useRef(true);
+  const currentSongIdRef = useRef<string | null>(null);
+  const songConflictRef = useRef<SongConflict | null>(songConflict);
+  const updateSongRef = useRef(updateSong);
+  const trackRef = useRef(track);
+  const layoutModeRef = useRef(layoutMode);
+  const previousPendingSaveRef = useRef<{ songId: string; content: string } | null>(null);
+  songConflictRef.current = songConflict;
+  updateSongRef.current = updateSong;
+  trackRef.current = track;
+  layoutModeRef.current = layoutMode;
+
+  const saveQueueRef = useRef<SongSaveQueue | null>(null);
+  if (!saveQueueRef.current) {
+    const queue = new SongSaveQueue({
+      persist: async (songId, snapshot) => {
+        const updates: Partial<Song> = {
+          content: snapshot,
+          ...songRowMetadataFromContent(snapshot),
+        };
+        return updateSongRef.current({ id: songId, data: updates });
+      },
+      onStateChange: (next) => {
+        if (isMountedRef.current) setSaveState(next);
+      },
+      onSaved: () => {
+        trackRef.current("song_saved", { layout_mode: layoutModeRef.current });
+        emitOnboardingEvent("song-saved");
+      },
+    });
+    if (song) queue.bindSong(song.id, song.content, song.updatedAt);
+    saveQueueRef.current = queue;
+  }
+  const saveQueue = saveQueueRef.current;
+
+  const markEditorDirty = useCallback(
+    (next: string) => {
+      saveQueue.edit(next);
+    },
+    [saveQueue],
+  );
 
   if (song && song.id !== initializedSongId) {
+    if (initializedSongId && saveQueue.isDirty() && !songConflictRef.current) {
+      previousPendingSaveRef.current = {
+        songId: initializedSongId,
+        content: saveQueue.getContent(),
+      };
+    }
     setInitializedSongId(song.id);
     setContent(song.content);
-    setHasUnsavedChanges(false);
+    saveQueue.bindSong(song.id, song.content, song.updatedAt);
   }
 
   const requestDirectiveFocus = useCallback((name: string) => {
@@ -198,8 +248,6 @@ export const SongEditorPage: React.FC = () => {
     updateSetting("showChords", studioPrefs.showChordsDefault);
   }, [song?.id, studioPrefs.showChordsDefault, updateSetting]);
 
-  const isSavingRef = useRef(false);
-
   const supportsCapo = useMemo(() => {
     return instrumentRegistry.get(settings.instrument)?.supportsCapo ?? false;
   }, [settings.instrument]);
@@ -235,26 +283,18 @@ export const SongEditorPage: React.FC = () => {
     supportsCapo,
   ]);
 
-  const currentSongIdRef = useRef<string | null>(null);
-  const appliedUpdatedAtRef = useRef<string | null>(null);
-
   useEffect(() => {
     if (!song) return;
 
     if (song.id !== currentSongIdRef.current) {
       currentSongIdRef.current = song.id;
-      appliedUpdatedAtRef.current = song.updatedAt;
       return;
     }
 
-    // Same song: never overwrite active unsaved user changes!
-    if (hasUnsavedChanges) return;
-
-    if (song.updatedAt && song.updatedAt !== appliedUpdatedAtRef.current) {
-      appliedUpdatedAtRef.current = song.updatedAt;
+    if (saveQueue.applyRemote(song.id, song.content, song.updatedAt)) {
       setContent(song.content);
     }
-  }, [song, hasUnsavedChanges]);
+  }, [song, saveQueue]);
 
   const [prevSongIdForVariant, setPrevSongIdForVariant] = useState(song?.id);
   if (song?.id !== prevSongIdForVariant) {
@@ -295,11 +335,11 @@ export const SongEditorPage: React.FC = () => {
     (next: string) => {
       if (!aiProposal) return;
       setContent(next);
-      setHasUnsavedChanges(true);
+      markEditorDirty(next);
       aiProposals.resolve(aiProposal.key, "accepted");
       showToast(t("ai.chat.appliedToEditor"), "success");
     },
-    [aiProposal, showToast, t],
+    [aiProposal, markEditorDirty, showToast, t],
   );
 
   const declineAiProposal = useCallback(() => {
@@ -321,39 +361,87 @@ export const SongEditorPage: React.FC = () => {
     [aiProposal, diffLabels, acceptAiProposal, declineAiProposal, t],
   );
 
-  const handleEditorChange = useCallback((value: string) => {
-    setContent(value);
-    setHasUnsavedChanges(true);
-  }, []);
+  const handleEditorChange = useCallback(
+    (value: string) => {
+      if (value === saveQueue.getContent()) return;
+      setContent(value);
+      saveQueue.edit(value);
+    },
+    [saveQueue],
+  );
+
+  const performSave = useCallback(async (): Promise<boolean> => {
+    const targetSongId = saveQueue.getSongId();
+    if (!targetSongId) return false;
+    if (songConflictRef.current?.server.id === targetSongId) return false;
+    return saveQueue.save();
+  }, [saveQueue]);
 
   const handleSave = useCallback(
     async (updatedContent: string) => {
-      if (isSavingRef.current) return;
-      if (songConflict?.server.id === song?.id) return;
-      isSavingRef.current = true;
-
-      try {
-        if (!song) return;
-
-        const updates: Partial<Song> = {
-          content: updatedContent,
-          ...songRowMetadataFromContent(updatedContent),
-        };
-
-        const updated = await updateSong({ id: song.id, data: updates });
-        if (updated?.updatedAt) {
-          appliedUpdatedAtRef.current = updated.updatedAt;
-        }
-        track("song_saved", { layout_mode: layoutMode });
-        setHasUnsavedChanges(false);
-        emitOnboardingEvent("song-saved");
-      } catch {
-      } finally {
-        isSavingRef.current = false;
+      const targetSongId = saveQueue.getSongId();
+      if (!targetSongId) return;
+      if (songConflictRef.current?.server.id === targetSongId) return;
+      if (updatedContent !== saveQueue.getContent()) {
+        setContent(updatedContent);
+        saveQueue.edit(updatedContent);
       }
+      await saveQueue.save();
     },
-    [song, updateSong, layoutMode, songConflict],
+    [saveQueue],
   );
+
+  const flushIfDirty = useCallback(() => {
+    if (!saveQueue.isDirty()) return;
+    const targetSongId = saveQueue.getSongId();
+    if (!targetSongId) return;
+    if (songConflictRef.current?.server.id === targetSongId) return;
+    void saveQueue.save();
+  }, [saveQueue]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const pending = previousPendingSaveRef.current;
+    if (!pending) return;
+    previousPendingSaveRef.current = null;
+
+    void (async () => {
+      await saveQueue.waitForSong(pending.songId);
+      if (songConflictRef.current?.server.id === pending.songId) return;
+      try {
+        const updated = await updateSongRef.current({
+          id: pending.songId,
+          data: {
+            content: pending.content,
+            ...songRowMetadataFromContent(pending.content),
+          },
+        });
+        if (updated?.updatedAt) {
+          trackRef.current("song_saved", { layout_mode: layoutModeRef.current });
+        }
+      } catch {}
+    })();
+  }, [song?.id, saveQueue]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") flushIfDirty();
+    };
+    const handlePageHide = () => flushIfDirty();
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", handlePageHide);
+      flushIfDirty();
+    };
+  }, [flushIfDirty]);
 
   const resolveSongConflict = useCallback(
     async (choice: "mine" | "theirs", merged?: string) => {
@@ -369,7 +457,11 @@ export const SongEditorPage: React.FC = () => {
             await db.songs._mergeBatchFromServer([songConflict.server], { force: true });
           }
           setContent(songConflict.server.content);
-          setHasUnsavedChanges(false);
+          saveQueue.bindSong(
+            songConflict.server.id,
+            songConflict.server.content,
+            songConflict.server.updatedAt,
+          );
         } else {
           const source = merged ?? songConflict.local.content;
           const meta = songRowMetadataFromContent(source);
@@ -380,9 +472,8 @@ export const SongEditorPage: React.FC = () => {
             artist: meta.artist || songConflict.local.artist,
           };
           const updated = await updateSong({ id: songConflict.server.id, data });
-          if (updated?.updatedAt) appliedUpdatedAtRef.current = updated.updatedAt;
           setContent(source);
-          setHasUnsavedChanges(false);
+          saveQueue.bindSong(songConflict.server.id, source, updated?.updatedAt);
         }
         clearSongConflict(songConflict.server.id);
       } catch {
@@ -391,24 +482,28 @@ export const SongEditorPage: React.FC = () => {
         setResolvingConflict(false);
       }
     },
-    [songConflict, resolvingConflict, updateSong, t],
+    [songConflict, resolvingConflict, saveQueue, updateSong, t],
   );
 
   useEffect(() => {
-    if (
-      !hasUnsavedChanges ||
-      isUpdating ||
-      isSavingRef.current ||
-      songConflict?.server.id === song?.id
-    )
-      return;
+    if (saveState !== "dirty" && saveState !== "failed") return;
+    if (songConflict?.server.id === song?.id) return;
 
     const timer = setTimeout(() => {
-      handleSave(content);
+      void performSave();
     }, 15000);
 
     return () => clearTimeout(timer);
-  }, [hasUnsavedChanges, content, handleSave, isUpdating, songConflict, song?.id]);
+  }, [saveState, content, performSave, songConflict, song?.id]);
+
+  const saveStatusLabel =
+    saveState === "saved"
+      ? t("songEditor.saved")
+      : saveState === "saving"
+        ? t("songEditor.saving")
+        : saveState === "failed"
+          ? t("songEditor.saveFailedStatus")
+          : t("songEditor.unsaved");
 
   if (isLoading) {
     return (
@@ -454,12 +549,25 @@ export const SongEditorPage: React.FC = () => {
                 <File className="w-3.5 h-3.5 shrink-0 text-m3-primary" />
                 <span className="truncate">{song.title || t("songEditor.untitled")}</span>
               </span>
-              {hasUnsavedChanges && (
+              <span
+                role="status"
+                aria-live="polite"
+                title={saveStatusLabel}
+                className="flex items-center gap-1.5 text-[11px] font-medium text-m3-secondary"
+              >
                 <span
-                  className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"
-                  title={t("songEditor.unsaved")}
+                  className={`w-2 h-2 rounded-full ${
+                    saveState === "saved"
+                      ? "bg-emerald-500"
+                      : saveState === "saving"
+                        ? "bg-sky-500 animate-pulse"
+                        : saveState === "failed"
+                          ? "bg-red-500"
+                          : "bg-amber-500 animate-pulse"
+                  }`}
                 />
-              )}
+                <span className="hidden sm:inline">{saveStatusLabel}</span>
+              </span>
             </div>
           </div>
           <button
@@ -547,9 +655,9 @@ export const SongEditorPage: React.FC = () => {
               variant="primary"
               size="sm"
               icon={<Save className="w-4 h-4" />}
-              isLoading={isUpdating}
+              isLoading={isUpdating || saveState === "saving"}
               disabled={songConflict?.server.id === song.id}
-              onClick={() => handleSave(content)}
+              onClick={() => void handleSave(content)}
               aria-label={t("common.save")}
               className="ml-1 h-10 min-w-10 rounded-xl px-2 text-xs font-bold sm:ml-2 sm:h-8 sm:min-w-0 sm:px-3"
             >
@@ -558,6 +666,21 @@ export const SongEditorPage: React.FC = () => {
           </div>
         </Can>
       </div>
+      {saveState === "failed" && (
+        <div
+          role="alert"
+          className="shrink-0 flex items-center justify-between gap-3 border-b border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700 dark:text-red-300 sm:px-4"
+        >
+          <span>{t("songEditor.saveFailed")}</span>
+          <button
+            type="button"
+            onClick={() => void performSave()}
+            className="shrink-0 rounded-md border border-current px-2 py-1 font-semibold hover:bg-red-500/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
+          >
+            {t("songEditor.retrySave")}
+          </button>
+        </div>
+      )}
 
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
         <div
@@ -689,133 +812,106 @@ export const SongEditorPage: React.FC = () => {
           </div>
         </div>
       </div>
-      <div
-        inert={!showScoreDrawer}
-        className={`fixed inset-0 z-90 flex justify-end transition-all duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "" : "pointer-events-none"}`}
+      <Drawer
+        isOpen={showScoreDrawer}
+        onClose={() => setShowScoreDrawer(false)}
+        title={t("songEditor.scoreTitle")}
+        closeLabel={t("songEditor.scoreClose")}
+        size="md"
       >
-        <button
-          type="button"
-          className={`absolute inset-0 bg-black/30 transition-opacity duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "opacity-100" : "opacity-0"}`}
-          aria-label={t("songEditor.scoreClose")}
-          onClick={() => setShowScoreDrawer(false)}
-        />
-        <aside
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="song-score-title"
-          className={`relative flex h-full w-full max-w-md flex-col border-l border-m3-border bg-m3-card shadow-lg transition-all duration-300 ease-in-out motion-reduce:transition-none ${showScoreDrawer ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}`}
-        >
-            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-m3-border px-5 py-4">
-              <div>
-                <h2 id="song-score-title" className="text-title">
-                  {t("songEditor.scoreTitle")}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowScoreDrawer(false)}
-                aria-label={t("songEditor.scoreClose")}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-m3-secondary hover:bg-m3-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </header>
-            <div className="flex-1 overflow-y-auto px-5 py-5">
-              <div className="flex items-end gap-2">
-                <span className="text-4xl font-semibold tabular-nums text-m3-primary">
-                  {songScore.score}
-                </span>
-                <span className="pb-1 text-muted">/ 100</span>
-              </div>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-m3-sidebar">
-                <div
-                  className="h-full rounded-full bg-m3-primary transition-[width] duration-300"
-                  style={{ width: `${songScore.score}%` }}
-                />
-              </div>
-              <p className="mt-3 text-body">{t("songEditor.scoreMethod")}</p>
-              <p className="mt-2 text-caption">{t("songEditor.scoreOptionalNote")}</p>
-              <h3 className="mt-6 border-b border-m3-border pb-2 text-label">
-                {t("songEditor.scoreBreakdown")}
-              </h3>
-              <ul className="divide-y divide-m3-border">
-                {(
-                  [
-                    ["title", "required"],
-                    ["artist", "required"],
-                    ["sections", "required"],
-                    ["errors", "required"],
-                    ["chords", "recommended"],
-                    ["key", "recommended"],
-                    ["tempo", "recommended"],
-                    ["songNumber", "optional"],
-                    ["youtube", "optional"],
-                    ["duration", "optional"],
-                  ] as const
-                ).map(([criterion, importance]) => {
-                  const missing = missingCriteria.has(criterion);
-                  const fixer = getAutoFixForCriterion(criterion);
-                  const fixable = fixer?.canFix({ ...song, content }) === true;
-                  return (
-                    <li key={criterion} className="flex items-center justify-between gap-3 py-3">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="text-sm font-medium">
-                            {t(`songEditor.scoreCategories.${criterion}`)}
-                          </span>
-                          <span className="text-caption">
-                            {t(`songEditor.scoreImportance.${importance}`)}
-                          </span>
-                          <span className="text-caption tabular-nums">
-                            {missing
-                              ? `−${SCORE_CRITERION_POINTS[criterion]}`
-                              : `+${SCORE_CRITERION_POINTS[criterion]}`}{" "}
-                            pts
-                          </span>
-                        </div>
-                        <p className={`mt-0.5 text-caption ${missing ? "text-m3-warning" : ""}`}>
-                          {missing ? t("songEditor.scoreMissing") : t("songEditor.scorePresent")}
-                        </p>
-                      </div>
-                      {(missing || fixable) && (
-                        <div className="flex shrink-0 items-center gap-1">
-                          {fixable && fixer && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={async () => {
-                                const patch = await fixer.apply({ ...song, content });
-                                if (patch?.content) {
-                                  setContent(patch.content);
-                                  setHasUnsavedChanges(true);
-                                  await handleSave(patch.content);
-                                }
-                              }}
-                            >
-                              {t("songEditor.scoreFix")}
-                            </Button>
-                          )}
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => {
-                              setShowScoreDrawer(false);
-                              setUserLayoutMode("editor");
-                              const directive = METADATA_DIRECTIVE_BY_CRITERION[criterion];
-                              if (directive) requestDirectiveFocus(directive);
-                            }}
-                          >
-                            {t("songEditor.scoreEdit")}
-                          </Button>
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </aside>
-      </div>
+        <div className="flex items-end gap-2">
+          <span className="text-4xl font-semibold tabular-nums text-m3-primary">
+            {songScore.score}
+          </span>
+          <span className="pb-1 text-muted">/ 100</span>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-m3-sidebar">
+          <div
+            className="h-full rounded-full bg-m3-primary transition-[width] duration-300"
+            style={{ width: `${songScore.score}%` }}
+          />
+        </div>
+        <p className="mt-3 text-body">{t("songEditor.scoreMethod")}</p>
+        <p className="mt-2 text-caption">{t("songEditor.scoreOptionalNote")}</p>
+        <h3 className="mt-6 border-b border-m3-border pb-2 text-label">
+          {t("songEditor.scoreBreakdown")}
+        </h3>
+        <ul className="divide-y divide-m3-border">
+          {(
+            [
+              ["title", "required"],
+              ["artist", "required"],
+              ["sections", "required"],
+              ["errors", "required"],
+              ["chords", "recommended"],
+              ["key", "recommended"],
+              ["tempo", "recommended"],
+              ["songNumber", "optional"],
+              ["ccli", "optional"],
+              ["youtube", "optional"],
+              ["duration", "optional"],
+            ] as const
+          ).map(([criterion, importance]) => {
+            const missing = missingCriteria.has(criterion);
+            const fixer = getAutoFixForCriterion(criterion);
+            const fixable = fixer?.canFix({ ...song, content }) === true;
+            return (
+              <li key={criterion} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-sm font-medium">
+                      {t(`songEditor.scoreCategories.${criterion}`)}
+                    </span>
+                    <span className="text-caption">
+                      {t(`songEditor.scoreImportance.${importance}`)}
+                    </span>
+                    <span className="text-caption tabular-nums">
+                      {missing
+                        ? `−${SCORE_CRITERION_POINTS[criterion]}`
+                        : `+${SCORE_CRITERION_POINTS[criterion]}`}{" "}
+                      pts
+                    </span>
+                  </div>
+                  <p className={`mt-0.5 text-caption ${missing ? "text-m3-warning" : ""}`}>
+                    {missing ? t("songEditor.scoreMissing") : t("songEditor.scorePresent")}
+                  </p>
+                </div>
+                {(missing || fixable) && (
+                  <div className="flex shrink-0 items-center gap-1">
+                    {fixable && fixer && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={async () => {
+                          const patch = await fixer.apply({ ...song, content });
+                          if (patch?.content) {
+                            setContent(patch.content);
+                            await handleSave(patch.content);
+                          }
+                        }}
+                      >
+                        {t("songEditor.scoreFix")}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setShowScoreDrawer(false);
+                        setUserLayoutMode("editor");
+                        const directive = METADATA_DIRECTIVE_BY_CRITERION[criterion];
+                        if (directive) requestDirectiveFocus(directive);
+                      }}
+                    >
+                      {t("songEditor.scoreEdit")}
+                    </Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Drawer>
       <Modal
         isOpen={songConflict?.server.id === song.id}
         onClose={() => {}}

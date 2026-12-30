@@ -10,7 +10,7 @@ import { KeyRound, MailCheck, RefreshCw, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, GoogleTextField } from "@hosanna/ui";
+import { Alert, Button, Checkbox, GoogleTextField, Tabs } from "@hosanna/ui";
 
 type TwoFactorMethod = "totp" | "otp" | "backup";
 
@@ -124,35 +124,23 @@ export function TwoFactorPage() {
       errorMsg={errorMsg}
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
-        <div className="flex rounded-md bg-m3-sidebar/80 p-1 border border-m3-border/60">
-          {(
-            [
-              ["totp", Smartphone, "App"],
-              ["otp", MailCheck, "Email"],
-              ["backup", KeyRound, t("auth.twoFactor.backupCodeLabel")],
-            ] as const
-          ).map(([id, Icon, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => handleSwitchMethod(id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-sm text-xs sm:text-sm font-medium transition-all cursor-pointer ${
-                method === id
-                  ? "bg-m3-card text-m3-primary shadow-xs"
-                  : "text-m3-secondary hover:text-m3-text"
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
+        <Tabs
+          variant="pill"
+          aria-label={t("auth.twoFactor.title")}
+          value={method}
+          onChange={(id) => handleSwitchMethod(id as TwoFactorMethod)}
+          items={[
+            { id: "totp", label: "App", icon: <Smartphone className="w-4 h-4" /> },
+            { id: "otp", label: "Email", icon: <MailCheck className="w-4 h-4" /> },
+            {
+              id: "backup",
+              label: t("auth.twoFactor.backupCodeLabel"),
+              icon: <KeyRound className="w-4 h-4" />,
+            },
+          ]}
+        />
 
-        {otpSentMsg && method === "otp" && (
-          <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-medium text-center border border-emerald-200 dark:border-emerald-800/60 animate-in fade-in">
-            {otpSentMsg}
-          </div>
-        )}
+        {otpSentMsg && method === "otp" && <Alert variant="success">{otpSentMsg}</Alert>}
 
         {method === "backup" ? (
           <GoogleTextField
@@ -189,15 +177,15 @@ export function TwoFactorPage() {
         )}
 
         <div className="flex items-center justify-start pt-1">
-          <label className="flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm text-m3-secondary">
-            <input
-              type="checkbox"
-              checked={trustDevice}
-              onChange={(e) => setTrustDevice(e.target.checked)}
-              className="w-4 h-4 rounded-sm border-m3-border text-m3-primary focus:ring-m3-primary bg-m3-card cursor-pointer"
-            />
-            <span>{t("auth.login.rememberMe")}</span>
-          </label>
+          <Checkbox
+            checked={trustDevice}
+            onCheckedChange={setTrustDevice}
+            label={
+              <span className="text-xs sm:text-sm text-m3-secondary">
+                {t("auth.login.rememberMe")}
+              </span>
+            }
+          />
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-2">

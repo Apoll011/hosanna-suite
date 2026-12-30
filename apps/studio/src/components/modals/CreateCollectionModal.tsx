@@ -44,7 +44,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
   collection,
   onSave,
 }) => {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [selectedColor, setSelectedColor] = useState("default");
@@ -122,9 +122,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
     if (e) e.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
-      setError(
-        locale === "pt" ? "O nome da coleção é obrigatório." : "Collection name is required.",
-      );
+      setError(t("misc.collectionModals.nameRequired"));
       return;
     }
     setIsSaving(true);
@@ -142,11 +140,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
       if (err && typeof err === "object" && "message" in err) {
         setError((err as Error).message);
       } else {
-        setError(
-          locale === "pt"
-            ? "Ocorreu um erro ao salvar a coleção."
-            : "An error occurred while saving the collection.",
-        );
+        setError(t("misc.collectionModals.saveError"));
       }
     } finally {
       setIsSaving(false);
@@ -162,48 +156,44 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
       onClose={onClose}
       dataTour="create-collection-modal"
       title={
-        collection
-          ? locale === "pt"
-            ? "Editar Coleção"
-            : "Edit Collection"
-          : locale === "pt"
-            ? "Nova Coleção"
-            : "New Collection"
+        collection ? t("misc.collectionModals.editTitle") : t("misc.collectionModals.newTitle")
       }
     >
       <form onSubmit={handleSave} className="flex flex-col gap-5 pr-0.5">
-        <div className="relative overflow-hidden flex items-center gap-4 p-4 rounded-2xl bg-linear-to-br from-m3-sidebar to-m3-hover/70 dark:from-m3-sidebar dark:to-m3-card border border-m3-border/80 dark:border-m3-border/60 shadow-inner">
+        <div className="relative overflow-hidden flex items-center gap-4 p-4 rounded-lg bg-m3-sidebar border border-m3-border">
           {imageBase64 ? (
-            <div className="w-14 h-14 rounded-2xl overflow-hidden shrink-0 border border-m3-border dark:border-m3-border shadow-sm">
+            <div className="w-14 h-14 rounded-lg overflow-hidden shrink-0 border border-m3-border shadow-sm">
               <img src={imageBase64} alt="cover" className="w-full h-full object-cover" />
             </div>
           ) : (
             <div
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center border shadow-sm shrink-0 ${previewColorStyle.bgClass} ${previewColorStyle.borderClass} ${previewColorStyle.textClass}`}
+              className={`w-14 h-14 rounded-lg flex items-center justify-center border shadow-sm shrink-0 ${previewColorStyle.bgClass} ${previewColorStyle.borderClass} ${previewColorStyle.textClass}`}
             >
               {React.createElement(PreviewIcon, { className: "w-7 h-7" })}
             </div>
           )}
           <div className="flex flex-col min-w-0 flex-1">
-            <span className="text-sm font-bold text-m3-text dark:text-m3-text truncate">
-              {name || (locale === "pt" ? "Título da Coleção" : "Collection Title")}
+            <span className="text-sm font-semibold text-m3-text truncate">
+              {name || t("misc.collectionModals.previewTitle")}
             </span>
-            <span className="text-xs text-m3-secondary dark:text-m3-secondary line-clamp-1">
-              {description ||
-                (locale === "pt" ? "Descrição da coleção..." : "Collection description...")}
+            <span className="text-xs text-m3-secondary line-clamp-1">
+              {description || t("misc.collectionModals.previewDescription")}
             </span>
           </div>
         </div>
 
         {error && (
-          <div className="px-3.5 py-2.5 text-xs font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-xl">
+          <div
+            role="alert"
+            className="px-3.5 py-2.5 text-xs font-semibold text-m3-danger bg-m3-danger/10 border border-m3-danger/30 rounded-md"
+          >
             {error}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-m3-secondary dark:text-m3-secondary mb-1.5">
-            {locale === "pt" ? "Nome da Coleção *" : "Collection Name *"}
+          <label className="block text-label text-m3-secondary mb-1.5">
+            {t("misc.collectionModals.nameLabel")}
           </label>
           <Input
             ref={nameInputRef}
@@ -212,57 +202,49 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
               setName(e.target.value);
               if (error) setError("");
             }}
-            placeholder={
-              locale === "pt"
-                ? "Ex: Louvor e Adoração, Jovens, Culto de Domingo..."
-                : "e.g. Praise & Worship, Youth, Sunday Service..."
-            }
+            placeholder={t("misc.collectionModals.namePlaceholder")}
             required
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-m3-secondary dark:text-m3-secondary mb-1.5">
-            {locale === "pt" ? "Descrição (opcional)" : "Description (optional)"}
+          <label className="block text-label text-m3-secondary mb-1.5">
+            {t("misc.collectionModals.descriptionLabel")}
           </label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
-            placeholder={
-              locale === "pt"
-                ? "Músicas para momentos de louvor e adoração a Deus..."
-                : "Songs for praise and worship moments..."
-            }
-            className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-m3-hover dark:bg-m3-sidebar border border-m3-border dark:border-m3-border text-m3-text dark:text-m3-text placeholder-m3-input focus:outline-hidden focus:ring-1 focus:ring-m3-primary focus:border-m3-primary transition-all resize-none"
+            placeholder={t("misc.collectionModals.descriptionPlaceholder")}
+            className="w-full px-3.5 py-2.5 text-sm rounded-md bg-m3-card border border-m3-control-border text-m3-text placeholder-m3-input focus:outline-hidden focus:ring-1 focus:ring-m3-primary focus:border-m3-primary transition-colors resize-none"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-m3-secondary dark:text-m3-secondary mb-1.5 items-center gap-1.5">
+          <label className="flex text-label text-m3-secondary mb-1.5 items-center gap-1.5">
             <ImageIcon className="w-3.5 h-3.5 text-m3-primary" />
-            <span>{locale === "pt" ? "Imagem de Capa (opcional)" : "Cover Image (optional)"}</span>
+            <span>{t("misc.collectionModals.coverLabel")}</span>
           </label>
 
           {imageBase64 ? (
-            <div className="relative rounded-xl overflow-hidden border border-m3-border dark:border-m3-border group h-28">
+            <div className="relative rounded-md overflow-hidden border border-m3-border group h-28">
               <img src={imageBase64} alt="cover preview" className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              <div className="absolute inset-0 bg-m3-bg/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                 <button
                   type="button"
                   onClick={() => imageInputRef.current?.click()}
-                  className="px-3 py-1.5 text-xs font-semibold bg-m3-card/90 text-m3-text rounded-lg hover:bg-m3-card transition-colors cursor-pointer flex items-center gap-1"
+                  className="px-3 min-h-9 text-xs font-semibold bg-m3-card text-m3-text rounded-md hover:bg-m3-hover transition-colors cursor-pointer flex items-center gap-1 border border-m3-border"
                 >
                   <UploadCloud className="w-3.5 h-3.5" />
-                  {locale === "pt" ? "Trocar" : "Change"}
+                  {t("misc.collectionModals.changeCover")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setImageBase64(null)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-rose-500/90 text-white rounded-lg hover:bg-rose-600 transition-colors cursor-pointer flex items-center gap-1"
+                  className="px-3 min-h-9 text-xs font-semibold bg-m3-danger text-m3-on-danger rounded-md hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  {locale === "pt" ? "Remover" : "Remove"}
+                  {t("misc.collectionModals.removeCover")}
                 </button>
               </div>
             </div>
@@ -271,30 +253,18 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
               accept="image/*"
               multiple={false}
               disabled={isCompressing}
-              workingLabel={locale === "pt" ? "A preparar imagem…" : "Preparing image…"}
-              errorLabel={
-                locale === "pt"
-                  ? "Não foi possível preparar a imagem"
-                  : "Could not prepare the image"
-              }
+              workingLabel={t("misc.collectionModals.preparingImage")}
+              errorLabel={t("misc.collectionModals.prepareImageError")}
               onFiles={(files) => {
                 const file = files[0];
                 if (file) return handleImageFile(file);
               }}
               title={
                 isCompressing
-                  ? locale === "pt"
-                    ? "A preparar imagem…"
-                    : "Preparing image…"
-                  : locale === "pt"
-                    ? "Adicionar imagem de capa"
-                    : "Add a cover image"
+                  ? t("misc.collectionModals.preparingImage")
+                  : t("misc.collectionModals.addCoverTitle")
               }
-              description={
-                locale === "pt"
-                  ? "Arraste uma imagem ou escolha um ficheiro"
-                  : "Drop an image here or choose a file"
-              }
+              description={t("misc.collectionModals.addCoverDescription")}
             />
           )}
 
@@ -309,9 +279,9 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
 
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-m3-secondary dark:text-m3-secondary flex items-center gap-1.5">
+            <label className="text-label text-m3-secondary flex items-center gap-1.5">
               <Palette className="w-3.5 h-3.5 text-m3-primary" />
-              <span>{locale === "pt" ? "Cor" : "Color"}</span>
+              <span>{t("misc.collectionModals.colorLabel")}</span>
             </label>
             <span className="text-xs text-m3-secondary dark:text-m3-secondary font-medium">
               {previewColorStyle.name}
@@ -412,7 +382,7 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-m3-border mt-auto">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-m3-border mt-auto">
           <Button type="button" variant="ghost" onClick={onClose} disabled={isSaving}>
             {t("common.cancel")}
           </Button>
@@ -424,10 +394,8 @@ export const CreateCollectionModal: React.FC<CreateCollectionModalProps> = ({
               </span>
             ) : collection ? (
               t("common.save")
-            ) : locale === "pt" ? (
-              "Criar Coleção"
             ) : (
-              "Create Collection"
+              t("misc.collectionModals.createButton")
             )}
           </Button>
         </div>

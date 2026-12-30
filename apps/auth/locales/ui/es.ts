@@ -7,6 +7,19 @@ export const es: typeof pt = {
     goHome: "Ir al inicio",
     back: "Volver",
   },
+  passwordStrength: {
+    ariaLabel: "Seguridad de la contraseña: {strength} de {total}",
+    reqMinLength: "Mínimo 6 caracteres",
+    reqUppercase: "Letra mayúscula",
+    reqLowercase: "Letra minúscula",
+    reqNumber: "Número",
+    reqSpecial: "Carácter especial",
+    veryWeak: "Muy débil",
+    weak: "Débil",
+    fair: "Aceptable",
+    strong: "Fuerte",
+    veryStrong: "Muy fuerte",
+  },
   home: {
     title: "Inicio",
     subtitle: "Abre las aplicaciones Hosanna de tu espacio.",
@@ -1147,8 +1160,7 @@ export const es: typeof pt = {
       acceptBtn: "Aceptar acuerdo",
       acceptSuccess: "Acuerdo de Tratamiento de Datos aceptado con éxito.",
       acceptError: "No se pudo aceptar el acuerdo: {error}",
-      subprocessorsNote:
-        "Consulte la lista pública de subencargados en hosanna.live/subprocessors.",
+      dpaPageNote: "Consulte el Acuerdo de Tratamiento de Datos completo en hosanna.live/dpa.",
     },
     danger: {
       title: "Zona de peligro",
@@ -1335,6 +1347,7 @@ export const es: typeof pt = {
       tabs: {
         ariaLabel: "Secciones del calendario",
         schedule: "Agenda",
+        requests: "Solicitudes de asignación",
         availability: "Disponibilidad",
         subscription: "Suscribirse",
       },

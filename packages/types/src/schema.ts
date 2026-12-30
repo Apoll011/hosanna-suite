@@ -1362,6 +1362,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/bible/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List available Bible translations
+     * @description Returns available PLVictor Bible translations. Only translations marked available are returned.
+     */
+    get: operations["listBibleVersions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bible/books": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Bible books
+     * @description Returns the canonical book catalogue for the requested translation.
+     */
+    get: operations["listBibleBooks"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/bible/books/{book}/chapters/{chapter}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a Bible chapter
+     * @description Returns the verses of a chapter for the requested translation.
+     */
+    get: operations["getBibleChapter"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/youtube/duration": {
     parameters: {
       query?: never;
@@ -5113,6 +5173,135 @@ export interface operations {
         };
         content: {
           "text/plain": string;
+        };
+      };
+    };
+  };
+  listBibleVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @constant */
+            success: true;
+            data: {
+              versions: {
+                code: string;
+                name: string;
+                available: boolean;
+              }[];
+            };
+            metadata?: {
+              requestId?: string;
+              timestamp?: string;
+              usage?: {
+                count: number;
+                lastUsed: string;
+              };
+            };
+          };
+        };
+      };
+    };
+  };
+  listBibleBooks: {
+    parameters: {
+      query: {
+        version: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @constant */
+            success: true;
+            data: {
+              books: {
+                name: string;
+                chapters: number;
+                verses: number;
+              }[];
+              totalBooks: number;
+              totalVerses: number;
+              version: string;
+            };
+            metadata?: {
+              requestId?: string;
+              timestamp?: string;
+              usage?: {
+                count: number;
+                lastUsed: string;
+              };
+            };
+          };
+        };
+      };
+    };
+  };
+  getBibleChapter: {
+    parameters: {
+      query: {
+        version: string;
+      };
+      header?: never;
+      path: {
+        book: string;
+        chapter: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** @constant */
+            success: true;
+            data: {
+              book: string;
+              chapter: number;
+              verses: {
+                verse: number;
+                text: string;
+                index: number;
+              }[];
+              totalVerses: number;
+              reference: string;
+              version: string;
+            };
+            metadata?: {
+              requestId?: string;
+              timestamp?: string;
+              usage?: {
+                count: number;
+                lastUsed: string;
+              };
+            };
+          };
         };
       };
     };

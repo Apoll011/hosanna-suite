@@ -12,29 +12,29 @@ const LAYOUT_DIRECTIVE =
 const COMMENT_DIRECTIVE = /^(?:comment$|c$|comment_italic$|ci$|comment_box$|cb$)/;
 
 function directiveNameClass(name: string): string {
-  if (SECTION_CLOSE.test(name)) return "font-medium text-rose-300";
-  if (SECTION_OPEN.test(name)) return "font-medium text-violet-300";
-  if (LAYOUT_DIRECTIVE.test(name)) return "font-medium text-fuchsia-300";
-  if (COMMENT_DIRECTIVE.test(name)) return "font-medium text-cyan-300";
-  return "font-medium text-sky-300";
+  if (SECTION_CLOSE.test(name)) return "font-medium text-rose-700";
+  if (SECTION_OPEN.test(name)) return "font-medium text-violet-700";
+  if (LAYOUT_DIRECTIVE.test(name)) return "font-medium text-fuchsia-700";
+  if (COMMENT_DIRECTIVE.test(name)) return "font-medium text-primary";
+  return "font-medium text-primary";
 }
 
 function renderValue(value: string, isComment: boolean, key: string): ReactNode {
   const pipe = value.lastIndexOf("|");
   if (pipe === -1) {
     return (
-      <span key={key} className={isComment ? "text-slate-300 italic" : "text-emerald-200/90"}>
+      <span key={key} className={isComment ? "text-muted-foreground italic" : "text-emerald-700"}>
         {value}
       </span>
     );
   }
   return (
     <span key={key}>
-      <span className={isComment ? "text-slate-300 italic" : "text-emerald-200/90"}>
+      <span className={isComment ? "text-muted-foreground italic" : "text-emerald-700"}>
         {value.slice(0, pipe)}
       </span>
-      <span className="text-slate-600">|</span>
-      <span className="text-amber-200/90">{value.slice(pipe + 1)}</span>
+      <span className="text-muted-foreground">|</span>
+      <span className="text-amber-700">{value.slice(pipe + 1)}</span>
     </span>
   );
 }
@@ -46,15 +46,15 @@ function renderDirective(inner: string, key: string): ReactNode {
 
   return (
     <span key={key}>
-      <span className="text-slate-600">{"{"}</span>
+      <span className="text-muted-foreground">{"{"}</span>
       <span className={directiveNameClass(rawName)}>{rawName}</span>
       {colon !== -1 && (
         <>
-          <span className="text-slate-600">:</span>
+          <span className="text-muted-foreground">:</span>
           {renderValue(value, COMMENT_DIRECTIVE.test(rawName), "value")}
         </>
       )}
-      <span className="text-slate-600">{"}"}</span>
+      <span className="text-muted-foreground">{"}"}</span>
     </span>
   );
 }
@@ -63,9 +63,9 @@ function renderChord(chord: string, key: string): ReactNode {
   if (chord.startsWith("*")) {
     return (
       <span key={key}>
-        <span className="text-amber-500/50">[</span>
-        <span className="italic text-emerald-300">{chord}</span>
-        <span className="text-amber-500/50">]</span>
+        <span className="text-amber-700/60">[</span>
+        <span className="italic text-emerald-700">{chord}</span>
+        <span className="text-amber-700/60">]</span>
       </span>
     );
   }
@@ -73,17 +73,17 @@ function renderChord(chord: string, key: string): ReactNode {
   const match = chord.match(/^([A-G](?:#|b)?)([^/]*)(\/[A-G](?:#|b)?)?$/);
   return (
     <span key={key}>
-      <span className="text-amber-500/50">[</span>
+      <span className="text-amber-700/60">[</span>
       {match ? (
         <>
-          <span className="font-semibold text-amber-300">{match[1]}</span>
-          <span className="font-medium text-amber-200/70">{match[2]}</span>
-          {match[3] && <span className="text-orange-300">{match[3]}</span>}
+          <span className="font-semibold text-amber-700">{match[1]}</span>
+          <span className="font-medium text-amber-700">{match[2]}</span>
+          {match[3] && <span className="text-orange-700">{match[3]}</span>}
         </>
       ) : (
-        <span className="font-semibold text-amber-300">{chord}</span>
+        <span className="font-semibold text-amber-700">{chord}</span>
       )}
-      <span className="text-amber-500/50">]</span>
+      <span className="text-amber-700/60">]</span>
     </span>
   );
 }
@@ -91,10 +91,10 @@ function renderChord(chord: string, key: string): ReactNode {
 function renderBarline(bar: string, key: string): ReactNode {
   const className =
     bar === "|:" || bar === ":|"
-      ? "font-semibold text-fuchsia-300"
+      ? "font-semibold text-fuchsia-700"
       : bar === "||"
-        ? "text-violet-300"
-        : "text-violet-400/80";
+        ? "text-violet-700"
+        : "text-violet-700";
   return (
     <span key={key} className={className}>
       {bar}
@@ -109,20 +109,20 @@ function renderTabLine(line: string): ReactNode {
     .map((part, index) => {
       if (/^\d+$/.test(part)) {
         return (
-          <span key={index} className="font-semibold text-cyan-300">
+          <span key={index} className="font-semibold text-primary">
             {part}
           </span>
         );
       }
       if (part === "|") {
         return (
-          <span key={index} className="text-violet-400/80">
+          <span key={index} className="text-violet-700">
             {part}
           </span>
         );
       }
       return (
-        <span key={index} className="text-slate-500">
+        <span key={index} className="text-muted-foreground">
           {part}
         </span>
       );
@@ -131,7 +131,7 @@ function renderTabLine(line: string): ReactNode {
 
 function renderLine(line: string): ReactNode {
   if (line.trimStart().startsWith("#")) {
-    return <span className="italic text-slate-500">{line}</span>;
+    return <span className="italic text-muted-foreground">{line}</span>;
   }
 
   if (TAB_LINE.test(line.trimEnd())) {
@@ -152,7 +152,7 @@ function renderLine(line: string): ReactNode {
         return renderBarline(part, `b-${index}`);
       }
       return (
-        <span key={`t-${index}`} className="text-slate-100/90">
+        <span key={`t-${index}`} className="text-foreground">
           {part}
         </span>
       );
@@ -166,13 +166,10 @@ export function ChordProCode({ code }: { code: string }) {
     <div className="overflow-x-auto">
       <div className="min-w-max py-4 font-mono text-[13px] leading-[1.75]">
         {lines.map((line, index) => (
-          <div
-            key={index}
-            className="group/line flex pl-1 pr-4 transition-colors hover:bg-white/[0.035]"
-          >
+          <div key={index} className="group/line flex pl-1 pr-4 transition-colors hover:bg-accent">
             <span
               aria-hidden="true"
-              className="w-10 shrink-0 select-none border-r border-white/5 pr-3 text-right text-[11px] leading-[1.75] text-slate-600 group-hover/line:text-slate-400"
+              className="w-10 shrink-0 select-none border-r border-border/60 pr-3 text-right text-[11px] leading-[1.75] text-muted-foreground group-hover/line:text-muted-foreground"
             >
               {index + 1}
             </span>

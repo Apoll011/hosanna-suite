@@ -2,10 +2,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { prisma } from "../../../src/database/prisma.js";
-import {
-  getAgendaEvent,
-  listAgenda,
-} from "../../../src/mcp/lib/libraryCrud.js";
+import { getAgendaEvent, listAgenda } from "../../../src/mcp/lib/libraryCrud.js";
 import { listMembers } from "../../../src/mcp/lib/orgDirectory.js";
 import { evaluateMemberAvailability } from "../../../src/mcp/lib/availabilityCheck.js";
 import {
@@ -195,7 +192,9 @@ function ibavFixture() {
             definitionId: "def-welcome",
             source: "manual",
             status: "accepted",
-            assignees: [{ type: "member", memberId: "mem_carla", name: "Carla Dias", notified: true }],
+            assignees: [
+              { type: "member", memberId: "mem_carla", name: "Carla Dias", notified: true },
+            ],
           },
         ],
       }),
@@ -307,11 +306,7 @@ describe("IBAV Culto de Natal 2026-12-20 isolated scenario", () => {
     const worshipDefinition = db.__state.responsibilityDefinition.find(
       (definition) => definition.id === "def-worship",
     )!;
-    const suggestion = await suggestForEvent(
-      ctx,
-      eventPlanning(db),
-      worshipDefinition as never,
-    );
+    const suggestion = await suggestForEvent(ctx, eventPlanning(db), worshipDefinition as never);
     assert.equal(suggestion.readOnly, true);
     assert.equal(suggestion.saved, false);
     assert.equal(suggestion.eventId, EVT);
@@ -319,7 +314,10 @@ describe("IBAV Culto de Natal 2026-12-20 isolated scenario", () => {
     assert.deepEqual(suggestion.blockedMemberIds, ["mem_bruno"]);
     assert.deepEqual(suggestion.memberIds, ["mem_ana"]);
     assert.equal(suggestion.candidates.find((c) => c.memberId === "mem_bruno")!.eligible, false);
-    assert.equal(JSON.stringify(db.__state.agendaEvent.find((e) => e.id === EVT)!.responsibilities), "[]");
+    assert.equal(
+      JSON.stringify(db.__state.agendaEvent.find((e) => e.id === EVT)!.responsibilities),
+      "[]",
+    );
 
     const manualWelcome = await applyAssignment(ctx, {
       eventId: target.id,
@@ -354,9 +352,7 @@ describe("IBAV Culto de Natal 2026-12-20 isolated scenario", () => {
     assert.equal(previewById.get("def-welcome")!.status, "skipped_manual_assignees");
     assert.equal(previewById.get("def-preaching")!.status, "skipped_manual");
     assert.equal(
-      previewById
-        .get("def-worship")!
-        .suggestion!.incompatibleMemberIds.includes("mem_tiago_1"),
+      previewById.get("def-worship")!.suggestion!.incompatibleMemberIds.includes("mem_tiago_1"),
       true,
     );
 
@@ -373,10 +369,7 @@ describe("IBAV Culto de Natal 2026-12-20 isolated scenario", () => {
 
     const verified = await getAgendaEvent(ctx, target.id);
     const byDefinition = new Map(
-      verified.event.responsibilities.map((assignment) => [
-        assignment.definitionId,
-        assignment,
-      ]),
+      verified.event.responsibilities.map((assignment) => [assignment.definitionId, assignment]),
     );
     assert.equal(byDefinition.size, 3);
     assert.deepEqual(
@@ -385,7 +378,9 @@ describe("IBAV Culto de Natal 2026-12-20 isolated scenario", () => {
     );
     assert.equal(byDefinition.get("def-worship")!.source, "auto:rotate");
     assert.deepEqual(
-      byDefinition.get("def-welcome")!.assignees.map((assignee) => assignee.memberId ?? assignee.name),
+      byDefinition
+        .get("def-welcome")!
+        .assignees.map((assignee) => assignee.memberId ?? assignee.name),
       ["mem_carla", "Maria Convidada"],
     );
     assert.equal(byDefinition.get("def-welcome")!.source, "manual");

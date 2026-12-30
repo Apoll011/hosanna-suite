@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+// oxlint-disable max-lines
 import type { DocDirectiveGroup, Localized } from "../types";
 
 const l = (pt: string, en: string, es: string): Localized => ({ pt, en, es });

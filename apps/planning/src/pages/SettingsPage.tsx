@@ -24,19 +24,22 @@ import {
 import { AppWindow, CalendarDays, Church, CloudOff, Info, Users } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 
-const PLANNING_DEPENDENCIES: SettingsAboutDependency[] = [
-  { name: "Better Auth", license: "MIT", type: "Autenticação & RBAC" },
-  { name: "React Router Dom", license: "MIT", type: "Navegação" },
-  { name: "Lucide React", license: "ISC", type: "Ícones" },
-  { name: "Preact", license: "MIT", type: "Framework UI" },
-  { name: "Tailwind CSS", license: "MIT", type: "Estilização" },
-  { name: "@hosanna/calendar", license: "AGPL-3.0-only", type: "Calendário" },
-  { name: "@hosanna/chordpro", license: "Apache-2.0", type: "ChordPro" },
-  { name: "@hosanna/workspace-data", license: "AGPL-3.0-only", type: "Dados partilhados" },
-];
-
 export function SettingsPage() {
   const { t, language } = useI18n();
+  const planningDependencies: SettingsAboutDependency[] = [
+    { name: "Better Auth", license: "MIT", type: t("settings.aboutDeps.auth") },
+    { name: "React Router Dom", license: "MIT", type: t("settings.aboutDeps.routing") },
+    { name: "Lucide React", license: "ISC", type: t("settings.aboutDeps.icons") },
+    { name: "Preact", license: "MIT", type: t("settings.aboutDeps.uiFramework") },
+    { name: "Tailwind CSS", license: "MIT", type: t("settings.aboutDeps.styling") },
+    { name: "@hosanna/calendar", license: "AGPL-3.0-only", type: t("settings.aboutDeps.calendar") },
+    { name: "@hosanna/chordpro", license: "Apache-2.0", type: t("settings.aboutDeps.chordpro") },
+    {
+      name: "@hosanna/workspace-data",
+      license: "AGPL-3.0-only",
+      type: t("settings.aboutDeps.sharedData"),
+    },
+  ];
   const { organization } = useAuth();
   const isOnline = useOnline();
   const { granted: canManage } = useCan("settings.manage");
@@ -137,7 +140,7 @@ export function SettingsPage() {
             organizationName={organization?.name}
             repoUrl="https://github.com/Apoll011/hosanna-suite"
             language={language}
-            dependencies={PLANNING_DEPENDENCIES}
+            dependencies={planningDependencies}
           />
         </div>
       </div>

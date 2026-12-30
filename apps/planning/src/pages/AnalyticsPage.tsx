@@ -127,7 +127,7 @@ export const AnalyticsPage: React.FC = () => {
   }
 
   if (!canViewAnalytics) {
-    return <Navigate to={slugPrefix ? `${slugPrefix}/calendar` : "/calendar"} replace />;
+    return <Navigate to={slugPrefix ? `${slugPrefix}/home` : "/home"} replace />;
   }
 
   const isLoading =

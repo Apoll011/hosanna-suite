@@ -1,337 +1,213 @@
 # Hosanna Suite: agent handbook
 
-Repository guidance for **any** coding agent working in this monorepo. Prefer this file + `docs/` over inventing product or architecture context.
+Repository guidance for coding agents working in this monorepo. Prefer this file, `docs/`, and app READMEs over guessing.
 
-**Owner:** Apoll0_11 (software engineer). Prefer asking questions over guessing. Tone: clear and direct, with enough explanation that the system change is understandable, not a dump of every file touched.
+**Owner:** Apoll0_11. Tone: clear and direct. Explain how a system change fits together, not just a list of files.
 
----
+`AGENTS.md` is the shared repository instruction file. Local tooling under `.agents/`, `.claude/`, `.codex/`, and `.github/agents/` is gitignored and is not shared guidance. Add `apps/<app>/AGENTS.md` or `packages/<pkg>/AGENTS.md` only when that surface has genuinely distinct rules.
 
-## 1. What this file is (and alternatives)
+## 1. Repository shape
 
-| File                   | Best for                                                                     |
-| ---------------------- | ---------------------------------------------------------------------------- |
-| **`AGENTS.md` (this)** | Portable, cross-tool handbook (Cursor, Claude Code, Codex, …). **Use this.** |
-| `CLAUDE.md`            | Claude Code–specific shorthand                                               |
+| Path            | Role                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------- |
+| `apps/auth`     | auth.hosanna.live. Next.js App Router (React): Better Auth, `/home` hub, account, billing, notifications |
+| `apps/studio`   | studio.hosanna.live. Preact + Vite PWA: ChordPro song library and service planning, local-first          |
+| `apps/planning` | planning.hosanna.live. Preact + Vite PWA: calendar, events, services, availability, responsibilities     |
+| `apps/api`      | api.hosanna.live. Express + TypeScript: REST, replication, AI, and MCP at `/mcp`                         |
+| `apps/saas`     | hosanna.live. TanStack Start + Vite marketing site                                                       |
+| `packages/*`    | Shared packages: auth, ui, db, i18n, workspace-data, replication, print, demo, chordpro, types, ...      |
+| `tests/`        | Root Playwright e2e suite                                                                                |
+| `docs/`         | Product and architecture docs; start at `docs/README.md`                                                 |
 
-Do **not** duplicate this handbook elsewhere unless asked. Per-app extras can live later as `apps/<app>/AGENTS.md` when a surface needs deeper local rules.
+Node 24 (`>=24 <25`), pnpm 11.24.0, Turbo. Deploys run through `.github/workflows/deploy.yml` on Cloudflare Workers: `develop` targets dev/preview, `main` targets production. Do not run deploy commands unless asked.
 
----
+## 2. Commands
 
-## 2. Repo map (bare essentials)
-
-```
-apps/auth      → auth.hosanna.live (Better Auth UI, /home hub, billing, notifications APIs)
-apps/studio    → studio.hosanna.live (Vite planning dashboard, local-first)
-apps/planning  → Planning workspace (Vite, standalone app over shared workspace packages)
-apps/api       → api.hosanna.live (replication, domain APIs, MCP)
-apps/saas      → hosanna.live marketing
-packages/*     → shared: auth, ui, db, i18n, chordpro, workspace-data, print, demo, …
-docs/          → architecture + product direction (read before inventing)
-```
-
-Package manager: **pnpm** + **turbo**. Node ≥ 24.
-
-Useful commands (from suite root):
+From the repository root:
 
 ```bash
 pnpm install
-pnpm --filter @hosanna/auth build
-pnpm --filter @hosanna/auth-app dev      # auth ~5174
-pnpm --filter @hosanna/studio dev
-pnpm --filter @hosanna/planning dev
-pnpm --filter @hosanna/api dev
+
+# apps
+pnpm --filter @hosanna/auth build          # required before starting @hosanna/auth-app dev
+pnpm --filter @hosanna/auth-app dev        # http://localhost:5174
+pnpm --filter @hosanna/studio dev          # http://localhost:5173
+pnpm --filter @hosanna/planning dev        # http://localhost:5175
+pnpm --filter @hosanna/api dev             # http://localhost:3000
+pnpm --filter @hosanna/saas dev            # http://localhost:8080
+
+# validation
 pnpm typecheck
+pnpm lint
 pnpm test
-pnpm openapi:generate                    # rebuild OpenAPI spec and @hosanna/types
-pnpm openapi:check                       # fail on stale spec/types (run in CI)
+pnpm build
+pnpm --filter <package> typecheck|test|lint # focused check
+pnpm test:workspace                        # root scripts, turbo, CI, locale health
+pnpm format                                # Prettier write
 ```
 
----
-
-## 3. Docs: when to read / update
-
-### Mandatory before non-trivial work (pick what matches the task)
-
-| Task                                                            | Read first                                                                                                                                                               |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Anything cross-cutting / “where does X live?”                   | [`docs/architecture/README.md`](docs/architecture/README.md)                                                                                                             |
-| Auth, sessions, RBAC, Stripe                                    | [`docs/architecture/auth-and-billing.md`](docs/architecture/auth-and-billing.md)                                                                                         |
-| Home, App Switcher, AccountMenu, personal settings / app scopes | [`docs/architecture/suite-hub-and-preferences.md`](docs/architecture/suite-hub-and-preferences.md)                                                                       |
-| UI / visual work                                                | [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) **and** current tokens in `apps/studio/src/index.css` / `apps/auth/app/globals.css` / `packages/ui` |
-| Longer product direction                                        | [`docs/FUTURE_DIRECTION.md`](docs/FUTURE_DIRECTION.md) (vision; do not treat unfinished ideas as shipped)                                                                |
-
-### Optional / deeper (as needed)
-
-- [`docs/architecture/data-and-sync.md`](docs/architecture/data-and-sync.md), [`clients.md`](docs/architecture/clients.md), [`backend-internals.md`](docs/architecture/backend-internals.md)
-- [`docs/architecture/notifications.md`](docs/architecture/notifications.md), [`mcp-domain-packs.md`](docs/architecture/mcp-domain-packs.md)
-- App READMEs under `apps/*/README.md`
-- MCP skill docs under `apps/api/docs/mcp/`
-
-### Docs vs code
-
-If docs and code disagree: **ask the human** before choosing. Do not silently “fix” docs to match a guess.
-
-### Updating docs
-
-On **biggish** behavior or architecture changes, update the relevant `docs/` (and visual-language when UI patterns move) **without waiting to be asked**. Skip doc churn for tiny local fixes.
-
----
-
-## 4. How to work with the human
-
-1. **Ask questions** when requirements, tradeoffs, or docs/code conflicts are unclear. Prefer questions over inventing product decisions.
-2. **Creative control** only when explicitly given; otherwise propose options / ask.
-3. Use **plan mode** for multi-file or architecture-shaped work.
-4. End of a meaningful change: explain **the system that was built or changed** (how it fits together), not only a file list.
-5. Skills: use project/global agent skills when relevant (see §12). Hosanna docs and this handbook beat generic skill advice when they conflict.
-
----
-
-### Outcome and scope
-
-- Optimize for the user's intended outcome and correctness, not the smallest diff or fewest steps.
-- “Surgical” means avoiding unrelated changes, not settling for a narrow or superficial fix. Trace the relevant flow and address the root cause, dependent call sites, and required tests or docs so the requested outcome works end to end.
-- For broad requests, inspect enough context to choose a fit-for-purpose solution. Do not silently reinterpret them as the smallest possible task. Ask only when scope or a consequential product/architecture choice is genuinely unclear; otherwise make a reasonable complete implementation.
-- Keep the solution proportionate: avoid unrelated refactors, speculative additions, and over-engineering. A small diff is good only when it fully solves the problem.
-
-## Writing and response style
-
-- Do not use em dashes in agent responses, comments, commit messages, or documentation. Use commas, parentheses, colons, or separate sentences instead.
-- Prefer concise, direct sentences.
-- Avoid filler such as “Sure,” “Absolutely,” or “Great question.”
-- Do not restate the user's request unless clarification is needed.
-- Use sentence case for headings.
-- Use ASCII punctuation by default.
-- Do not use emojis unless the user requests them or an existing output format requires them.
-- Explain decisions and tradeoffs briefly, not as long essays.
-- This style applies to agent communication and repository guidance, not intentional product copy or localization.
-
-## Ambiguity and decisions
-
-- Ask before making product, UX, schema, security, billing, destructive-data, or public API decisions.
-- Make a reasonable local implementation choice without asking when the existing pattern is clear, the behavior is backwards-compatible, and the change is easy to revise.
-- When asking a question, present the recommended option first and explain the consequence briefly.
-- Do not ask for confirmation of routine edits, formatting, targeted tests, or non-destructive inspection.
-
-## Existing changes
-
-- Inspect `git status` before editing.
-- Treat all pre-existing modifications as user-owned.
-- Never revert, overwrite, or reformat that work. Keep files you did not touch out of your commits (§5).
-- If a requested change overlaps a modified hunk, inspect it carefully and preserve the user's intent.
-- If the overlap makes the requested change unsafe, stop and ask.
-
-## 5. Git and branches
-
-- Default branch for work: **`develop`**. Do not create feature branches unless explicitly told.
-- **Commit as you go** in coherent batches (conventional commits). Each batch should contain related changes that form a reviewable unit.
-- Conventional commit style (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). Focus the subject on **why**.
-- **Never co-author / co-sign commits** (no `Co-authored-by`, no amending authorship onto the human’s commits, no agent trailer that attributes the commit to the model).
-- Do not force-push, skip hooks, or rewrite shared history unless explicitly requested.
-- Do not push unless asked.
-- **Human commits during work:** If while working you notice the git tree is clean, files were committed, or new commits appeared, it was the human. Adapt, verify context, and continue.
-- **When the human says “commit”:** stage only the files you touched, plus their generated companions (lockfile, OpenAPI spec/types).
-  - Every changed file is yours → commit them all.
-  - Other files changed too (human edits, another agent, other tooling) → leave those alone and commit only your files. Do not stop to ask.
-  - A file you touched that also holds someone else's edits → commit the file whole, as-is. Do not split hunks, stash parts, or read the diff to separate authorship.
-- **Package versions:** every app and package `package.json` under `apps/*` and `packages/*` carries a `version`; bump the packages you changed, in the same commit.
-  - **Patch** (`1.2.3` → `1.2.4`) for low to moderate work: fixes, refactors, internal wiring, copy, styles, tests, small UI or behavior tweaks.
-  - **Minor** (`1.2.3` → `1.3.0`) for bigger work: a new feature, exported API or component, route, user-visible surface, or a behavior/schema change consumers must know about.
-  - Do not bump majors unless the human asks, and do not bump packages you did not change. Workspace dependencies use `workspace:*`, so no dependency ranges need editing.
-
----
-
-## 6. Comments (hard rule)
-
-Comments are rare. Default is **no comment**. If the type, name, or call site already says it, **do not comment it**. Explaining a change, a race you fixed, or how two apps sync belongs in the **commit message / chat**, never above the code.
-
-### Forbidden (delete these; never add them)
-
-- Inline narration of what the next lines do:  
-  `// From Music / other products, stamp returnUrl so Home can send the user back.`
-- Prop / field JSDoc that only restates the type or the obvious UI:  
-  `/** Absolute logo URL, or null when the app has no mark yet. */`  
-  `/** When missing, shows the coming-soon clock. */`  
-  `/** menu = compact code chips for AccountMenu */`
-- **Design / fix essays**: “why this exists”, “used so that…”, “prevents lagging X from reverting Y”, “Auth ↔ Studio update live”, multi-sentence JSDoc on a field whose name is already clear (`revisedAt`, `syncThemeFromSharedCookie`, …)
-- “Why we changed it” / history / “this used to” / “never do X” / “IMPORTANT” / “NOTE:”
-- Changelog-style blurbs above components whose classes already express the behavior
-- JSDoc on every export “for completeness”
-- CSS comments that lecture about past bugs (`/* never a universal * transition */`) unless the trap is truly non-obvious **and** still active
-
-**Litmus test:** if deleting the comment does not make a careful reader misunderstand an active, non-obvious invariant, delete it. Prefer renaming the symbol over documenting a vague one.
-
-### Allowed (rare)
-
-- A non-obvious invariant or subtle bug trap that **code and names cannot express** (one short line, present tense, no history)
-- A required external constraint (protocol, vendor quirk) with no clearer name/API
-- Existing license headers already used by the repo; do not invent new banner noise
-
-When editing a file, **strip narrative comments you would not be allowed to add** in the hunk you touch (don’t drive-by-delete unrelated docs, but don’t leave your own narration behind).
-
----
-
-## 7. TypeScript and code quality
-
-- Avoid `any`. Avoid needless `| undefined` / optional soup; model domain types so absence is explicit and intentional.
-- Prefer existing package APIs over copying logic across apps.
-- Stay on task by completing the requested outcome, not by minimizing the diff. Avoid unrelated refactors and speculative additions.
-- Match local style (imports, components, naming) in the files you touch.
-
-### Suggested package boundaries
-
-- `@hosanna/auth`: shared auth factory helpers, suite registry, **personal-settings** store + scope registry. Apps configure a host (`configurePersonalSettings`); they do not reimplement the store.
-- `@hosanna/auth/server`: server-only Better Auth factory; do not import from Vite/Studio client bundles.
-- `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives, `usePersonalSettings`, and `useMarqueeSelection`). Prefer these over one-off copies.
-- Planning owns its app routes, locales, and page implementations. Shared auth, domain data, API, and replication behavior belongs in `@hosanna/auth`, `@hosanna/workspace-data`, or `@hosanna/replication`, not in imports from `apps/studio`.
-- `@hosanna/demo`: shared demo flags, account/workspace fixtures, deterministic sample data, and demo seeding/cleanup. Keep product UI and route-specific redirects in the host app.
-- `@hosanna/print`: shared print models, layouts, templates, preview behavior, and `usePreviewSettings`. Hosts provide their own auth, permissions, locale, and organization settings through the print runtime.
-- `@hosanna/workspace-data/react`: shared song, folder, and collection data hooks. Keep agenda/services hooks local when they are app-owned.
-- Studio and Planning both use `@hosanna/ui` workspace shell primitives. Keep app navigation and page behavior host-owned.
-- `@hosanna/db` / Prisma: schema and migrations; treat destructive DB ops as forbidden (see §10).
-- App-scoped prefs → `registerAppSettingsScope` / `apps.<id>` (see suite-hub doc). Do not dump app-only keys onto root personal settings.
-- Shared user-facing copy that crosses apps → `@hosanna/i18n`. Truly app-specific strings may live in that app’s locale files.
-
-### API changes & OpenAPI contract (hard rule)
-
-Any change to API routes, query params, request bodies, or responses in `apps/api` or `apps/auth` **must** update the corresponding OpenAPI generator definitions.
-
-- Never edit `packages/types/openapi.yaml` directly by hand.
-- Run `pnpm openapi:generate` to regenerate the contract and TypeScript types.
-- Verify freshness with `pnpm openapi:check` before committing. CI fails on any uncommitted contract drift.
-
-Adding a whole new suite app involves more than prefs (catalog registry, URLs, i18n keys, etc.). Follow existing architecture docs when that work comes up; **do not** paste a full “how to add an app” essay into every change.
-
----
-
-## 8. Tests
-
-- Prefer **adding tests with features** as they land (unit/integration where the package already tests).
-- Goal: strong coverage over time even if the human does not enjoy writing tests personally.
-- Do not invent a parallel test stack; use what the package/app already uses (`tsx --test`, app harnesses, etc.).
-- Fix or extend tests when you break them.
-
-### Playwright e2e (root `tests/`)
-
-Root Playwright covers **saas** (marketing), **auth** (login/register/validation), and **studio** (demo + unauth redirects). Config: `playwright.config.ts` (auto-starts the three apps).
+Contract and database:
 
 ```bash
-pnpm test:e2e                 # full suite
-pnpm test:e2e:planning        # Planning protected-route and demo coverage
-pnpm test:e2e --project=saas  # or auth / studio
-pnpm test:e2e:ui              # interactive
+pnpm openapi:generate                      # rebuild packages/types/openapi.yaml + src/schema.ts
+pnpm openapi:check                         # fail on contract drift (CI)
+pnpm db:generate                           # Prisma client
+pnpm db:migrate:dev                        # create/apply a migration in development
+pnpm db:migrate                            # apply pending migrations
 ```
 
-**After big UI changes, run e2e before you call the work done**; do not wait to be asked. That includes layout/nav overhauls, auth/marketing page redesigns, shared `@hosanna/ui` chrome changes, demo/sidebar/toolbar flows, or anything that moves labels, routes, CTAs, or `data-tour` hooks the specs rely on.
+Local configuration lives in ignored `.env` files. Copy from `.env.example` where present (`apps/api`, `apps/auth`, `apps/saas`, `apps/studio`, `packages/db`). Local API setup also needs `packages/db/.env` for the Prisma CLI (`DATABASE_URL`, `DIRECT_URL`). Never commit `.env*` files; `.env.example` is the only tracked pattern.
 
-- Update or add specs in `tests/saas/`, `tests/auth/`, `tests/studio/` when the UI contract changes (roles, labels, hrefs, `data-tour`).
-- Prefer stable locators (`getByRole`, `data-tour`) over brittle CSS/class chains.
-- Tiny CSS-only tweaks with no user-visible flow change: skip e2e unless something already fails.
+## 3. Docs: when to read or update
 
----
+| Task                                                          | Read first                                                                                                                                                                            |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cross-cutting / "where does X live?"                          | [`docs/README.md`](docs/README.md), [`docs/architecture/README.md`](docs/architecture/README.md)                                                                                      |
+| Auth, sessions, RBAC, Stripe                                  | [`docs/architecture/platform/auth-and-billing.md`](docs/architecture/platform/auth-and-billing.md)                                                                                    |
+| Home, App Switcher, AccountMenu, personal settings/app scopes | [`docs/architecture/platform/suite-hub-and-preferences.md`](docs/architecture/platform/suite-hub-and-preferences.md)                                                                  |
+| UI / visual work                                              | [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) and live tokens in `packages/ui/src/styles/tokens.css`, `apps/auth/app/globals.css`, `apps/studio/src/index.css` |
+| API contract                                                  | [`docs/openapi.md`](docs/openapi.md)                                                                                                                                                  |
+| Longer product direction                                      | [`docs/FUTURE_DIRECTION.md`](docs/FUTURE_DIRECTION.md) (vision; do not treat unfinished ideas as shipped)                                                                             |
 
-## 9. UI and i18n
+Deeper references as needed: [`docs/architecture/core/`](docs/architecture/core/) (`clients.md`, `backend-internals.md`, `data-and-sync.md`), [`docs/architecture/platform/notifications.md`](docs/architecture/platform/notifications.md), [`docs/architecture/guides/mcp-domain-packs.md`](docs/architecture/guides/mcp-domain-packs.md), app READMEs under `apps/*/README.md`, and MCP docs under `apps/api/docs/mcp/`.
 
-- Before UI work: read [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) **and** the live tokens/components. If the doc is behind the code, **update the doc** as part of the work.
-- Treat the visual-language doc as the detailed UI brief. Follow its Apple-aligned principles: purposeful hierarchy, familiar and predictable interactions, immediate feedback, adaptive layouts, accessibility, and restrained motion. Apple is a design reference, not a request to copy platform-specific visuals or override Hosanna's tokens.
-- Use `@hosanna/ui` components and interaction patterns before creating local equivalents. For selection menus, start with `SpringDropdown`; for transient card-like panels, popovers, and menus, use the shared `usePresence` plus `.hosanna-surface-enter` / `.hosanna-surface-exit` pattern, anchored to the trigger. Keep paired open/close motion, reduced-motion support, and keyboard/accessibility behavior. Static content cards do not need entrance animation.
-- Per-app accent from `SUITE_APP_REGISTRY` (`applySuiteAppAccent` / CSS vars); Figtree chrome; shared `@hosanna/ui`. No second unrelated brand system.
-- Suite chrome (home grid, App Switcher, AccountMenu, theme transitions) is part of the product language; keep Auth and Studio aligned.
-- **i18n:** strings shared across apps → `@hosanna/i18n` (`suite.*`, etc.). Strings only used inside one app → that app’s locale files.
-- **Shared components own their i18n:** any reusable UI in `packages/*` (not just AccountMenu / App Switcher) must keep default user-facing copy in `@hosanna/i18n` and resolve it inside the component (pass `language` when reactive). Hosts must **not** duplicate those strings in every app locale or pipe them through a `labels={{…}}` bag. Host `labels` / custom text only when the surface truly needs different wording (rare exception). Host-specific links/sections may still pass their own labels.
-- **Package-owned i18n:** when a package owns its own messages, diagnostics, or user copy (e.g. `@hosanna/chordpro`, `@hosanna/logos-ai`, `@hosanna/auth`), keep an `src/i18n/` folder inside that package with dedicated TypeScript files per language (`pt.ts`, `en.ts`, `es.ts`, and `index.ts`), following the pattern in `@hosanna/logos-ai`.
-- **After a substantial UI change:** run Playwright (§8) and fix/extend specs so they match the new UI.
+- If docs and code disagree, ask the human before choosing. Do not silently "fix" docs to match a guess.
+- On biggish behavior or architecture changes, update the relevant docs without waiting to be asked, including [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) when UI patterns move. Skip doc churn for tiny local fixes.
 
----
+## 4. Working with the human
 
-## 10. Safety (local / hosted with real data)
+- Ask before product, UX, schema, security, billing, destructive-data, or public API decisions. Present the recommended option first and explain the consequence briefly.
+- Make reasonable local implementation choices without asking when the existing pattern is clear, the change is backwards-compatible, and revision is easy.
+- Plan multi-file or architecture-shaped changes before editing.
+- Solve the requested outcome at its root cause, including dependent call sites, tests, and docs. Do not settle for a superficial fix or expand into unrelated refactors.
+- Do not ask for confirmation of routine edits, formatting, targeted tests, or non-destructive inspection.
+- End a meaningful change by explaining what system now exists or changed and how the parts fit together.
+- Use relevant agent skills (section 10). Hosanna docs and this handbook win over generic skill advice when they conflict.
 
-This environment often uses **real production-like data** on local and hosted **dev**. Demo mode is rarely the path.
+Writing and response style:
 
-- **Never** drop, wipe, truncate, or “reset” the database (or mass-delete org data) unless the human explicitly orders that exact operation.
-- Do not run destructive migration resets (`migrate reset`, `db push --force-reset`, etc.) unless explicitly requested.
-- Do not commit secrets. `.env` is local; examples stay in `.env.example` patterns already used by the repo.
-- Be careful with billing webhooks, auth session/cookie domains, and replication checkpoints; ask if a change could strand real users or data.
+- Do not use em dashes in responses, comments, commit messages, or documentation. Use commas, parentheses, colons, or separate sentences.
+- Keep sentences concise and direct. Skip filler and avoid restating the request.
+- Use sentence case headings, ASCII punctuation, and no emojis unless requested or the output format requires it.
+- Explain decisions and tradeoffs briefly, not as long essays.
+- These rules apply to agent communication and repository guidance, not intentional product copy or localization.
 
-### Optimistic UI
+## 5. Git and existing changes
 
-- For server-backed actions, update the UI immediately and assume the action succeeded rather than waiting for the response before showing the result.
-- If the request fails, restore or refresh the affected state and show a clear, actionable error. Do not leave the UI showing a success that the server rejected.
-- If the submitting modal was closed optimistically, reopen it on failure, preserve the user's input, and show the error in the modal. Use friendly copy, for example: "Sorry, we couldn't process your request. Please try again." Do not expose raw backend errors.
+- Inspect `git status` before editing. Treat pre-existing modifications as user-owned. Never revert, overwrite, or reformat that work. Preserve the user's intent; if overlap makes a requested change unsafe, stop and ask.
+- Default branch is `develop`. Do not create feature branches unless explicitly told.
+- Commit as you go in coherent, reviewable batches using conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). Focus the subject on why.
+- Never co-author or co-sign commits (no `Co-authored-by`, no agent trailer, no amending authorship onto human commits).
+- Do not force-push, skip hooks, or rewrite shared history unless explicitly requested. Do not push unless asked.
+- If the tree becomes clean or new commits appear during work, the human committed. Adapt, verify context, and continue.
+- When asked to commit, stage only files you touched plus generated companions (lockfile, OpenAPI spec/types):
+  - If every changed file is yours, commit them all.
+  - If others also changed files, leave those alone and commit only yours. Do not stop to ask.
+  - If a file you touched also contains someone else's edits, commit it whole as-is. Do not split hunks, stash parts, or audit authorship.
+- Package versions: every `package.json` under `apps/*` and `packages/*` carries a `version`. Bump packages you changed in the same commit.
+  - Patch (`1.2.3` -> `1.2.4`) for fixes, refactors, internal wiring, copy, styles, tests, and small UI or behavior tweaks.
+  - Minor (`1.2.3` -> `1.3.0`) for new features, exported APIs or components, routes, user-visible surfaces, or behavior/schema changes consumers must know about.
+  - Do not bump majors unless asked, and do not bump packages you did not change. Workspace dependencies use `workspace:*`, so dependency ranges do not need editing.
 
----
+## 6. Code conventions
 
-## Security and secrets
+### Comments (hard rule)
 
-- Never print, paste, commit, or transmit secrets, tokens, cookies, private keys, or production credentials.
-- Redact secrets from command output and final responses.
+Default to no comment. If the type, name, or call site already says it, do not comment it. Explain a change, fixed race, or cross-app sync in the commit message or chat, not above the code.
+
+Forbidden:
+
+- Inline narration of what the next lines do.
+- Prop or field JSDoc that restates the type or obvious UI behavior.
+- Design or fix essays, history ("why we changed it", "this used to"), and multi-sentence JSDoc on clear fields such as `revisedAt` or `syncThemeFromSharedCookie`.
+- Changelog-style blurbs, JSDoc on every export, and CSS comments lecturing about past bugs unless the trap is non-obvious and still active.
+
+Allowed (rare):
+
+- One short present-tense line for a non-obvious invariant or bug trap that code and names cannot express.
+- A required external protocol or vendor constraint with no clearer API.
+- Existing license headers already used by the repo; do not invent banners.
+
+Litmus test: if deleting the comment would not make a careful reader misunderstand an active, non-obvious invariant, delete it. Prefer clearer naming. When editing a file, strip narrative comments in the hunk you touch; do not drive-by-delete unrelated docs.
+
+### TypeScript and package boundaries
+
+- Avoid `any` and needless `| undefined`. Model absence explicitly in domain types.
+- Prefer existing package APIs over copying logic across apps. Match local style and keep changes on task.
+- `@hosanna/auth`: shared auth helpers, suite registry, personal settings store and scope registry. Apps configure a host (`configurePersonalSettings`) and do not reimplement the store. `@hosanna/auth/server` is server-only; never import it into Vite/Studio client bundles.
+- `@hosanna/ui`: shared chrome (App Switcher, AccountMenu, SuiteAppIcon, primitives, `usePersonalSettings`, `useMarqueeSelection`) and workspace shell primitives. Prefer these over local copies. Studio and Planning keep app navigation and page behavior host-owned.
+- Planning owns its routes, locales, and page implementations. Shared auth, data, API, and replication behavior lives in `@hosanna/auth`, `@hosanna/workspace-data`, or `@hosanna/replication`, not imports from `apps/studio`.
+- `@hosanna/workspace-data/react`: shared song, folder, and collection hooks. Keep agenda/services hooks local when app-owned.
+- `@hosanna/demo`: demo flags, account/workspace fixtures, deterministic data, seeding, and cleanup. Keep product UI and route redirects in the host app.
+- `@hosanna/print`: print models, layouts, templates, preview behavior, and `usePreviewSettings`. Hosts provide auth, permissions, locale, and organization settings through the print runtime.
+- `@hosanna/db` / Prisma: schema and migrations. Destructive DB operations are forbidden; see section 9.
+- Personal settings: core prefs are `theme` and `language` (theme cookie/boot script). App prefs live under `apps.<id>` via `defineAppSettingsScope` / `registerAppSettingsScope`; keep app-only keys out of root settings, and preserve unknown `apps.*` on every metadata merge or write. Catalog: `SUITE_APP_REGISTRY` + `GET /api/suite/apps`, SWR-cached and shared by Home and App Switcher.
+- Cross-app copy belongs in `@hosanna/i18n`; app-only strings live in that app's locales. Shared components own their default copy in `@hosanna/i18n` and resolve it inside the component (pass `language` when reactive). Hosts do not duplicate those strings or pipe them through a `labels={{...}}` bag except for rare wording differences. Package-owned messages or diagnostics keep dedicated files in `src/i18n/` (`pt.ts`, `en.ts`, `es.ts`, `index.ts`), following `@hosanna/logos-ai`.
+
+### API changes and OpenAPI contract (hard rule)
+
+Any change to routes, query params, request bodies, or responses in `apps/api` or `apps/auth` must update the OpenAPI generator definitions. Schema sources are `apps/api/src/openapi/` and `apps/auth/lib/openapi/` (see [`docs/openapi.md`](docs/openapi.md)).
+
+- Never hand-edit `packages/types/openapi.yaml` or `packages/types/src/schema.ts`.
+- Run `pnpm openapi:generate` to rebuild the contract and TypeScript types.
+- Run `pnpm openapi:check` before committing; CI fails on drift in `packages/types`.
+- Adding a whole suite app involves the catalog registry, URLs, i18n keys, and more. Follow the existing architecture docs when that work comes up.
+
+## 7. UI, i18n, and optimistic UI
+
+- Before UI work, read [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) and inspect the live tokens and shared components. If the doc lags the code, update the doc in the same change.
+- Treat the visual-language doc as the detailed brief. Its Apple-aligned principles are hierarchy, familiar and predictable interaction, immediate feedback, adaptive and accessible layout, and restrained motion. Apple is a design reference, not a request to copy platform visuals or override Hosanna tokens.
+- Use `@hosanna/ui` components and patterns before creating local equivalents. For selection menus, start with `SpringDropdown`. For transient panels, popovers, and menus, use `usePresence` with `.hosanna-surface-enter` / `.hosanna-surface-exit` anchored to the trigger, with paired open/close motion, reduced-motion support, and keyboard/accessibility behavior. Static content cards do not need entrance animation.
+- Per-app accent comes from `SUITE_APP_REGISTRY` (`applySuiteAppAccent` / CSS vars). Keep Figtree chrome and shared `@hosanna/ui`; do not introduce a second brand system. Suite chrome (Home grid, App Switcher, AccountMenu, theme transitions) is part of the product language; keep Auth and Studio aligned.
+- Optimistic UI for server-backed actions: update immediately and assume success. On failure, restore or refresh the affected state and show a clear, friendly error. If a closed submitting modal fails, reopen it, preserve the user's input, and show the error in the modal. Do not expose raw backend errors.
+- After a substantial UI change, run Playwright (section 8) and update specs for new roles, labels, routes, or `data-tour` hooks.
+
+## 8. Tests and validation
+
+- Add tests with features when the package or app has an existing place for them. Use the existing stack: most workspaces use `tsx --test`; `apps/saas` uses Vitest; root workspace health uses `node --test`. Do not introduce a parallel test stack. Fix or extend tests when your change breaks them.
+- Run the smallest check that fully covers the change first (`pnpm --filter <package> typecheck` or `test`). For workspace-wide changes, run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build` as applicable. CI runs `pnpm test:workspace`, `pnpm openapi:check`, typecheck, lint, build, and test.
+- API contract changes: run `pnpm openapi:generate` and `pnpm openapi:check`.
+- Database schema changes: run `pnpm db:migrate:dev` to create/apply the migration and `pnpm db:generate` to refresh the client. Never reset or wipe the database.
+- Playwright: root config `playwright.config.ts` runs projects `saas`, `saas-mobile`, `auth`, `studio`, and `planning`, and auto-starts saas (8080), auth (5174), studio (5173), and planning (5175). Planning also has a dedicated config.
+
+```bash
+pnpm test:e2e                       # full root suite
+pnpm test:e2e --project=auth        # or studio, saas, saas-mobile, planning
+pnpm test:e2e:planning              # dedicated planning config
+pnpm test:e2e:ui                    # interactive
+```
+
+- Run e2e after big UI changes before calling the work done: layout/nav overhauls, auth or marketing redesigns, shared `@hosanna/ui` chrome changes, demo/sidebar/toolbar flows, or anything changing labels, routes, CTAs, or `data-tour` hooks. Update or add specs under `tests/{saas,auth,studio,planning}/`, preferring stable locators (`getByRole`, `data-tour`) over CSS chains. Skip e2e for tiny CSS-only tweaks unless something fails.
+- Report the exact commands run and whether they passed. Do not claim a change is tested if you only inspected code.
+
+## 9. Safety, secrets, and generated files
+
+Local and hosted dev often use real production-like data; demo mode is rarely the path.
+
+- Never drop, wipe, truncate, or reset the database, or mass-delete organization data, unless the human explicitly orders that exact operation.
+- Do not run destructive migration resets (`migrate reset`, `db push --force-reset`, or similar) unless explicitly requested. Use migrations.
+- Never print, paste, commit, or transmit secrets, tokens, cookies, private keys, or production credentials. Redact secrets from command output and responses.
+- Do not commit secrets. `.env` is local; `.env.example` shows required variables.
 - Do not add telemetry, external services, or network calls without explicit approval.
-- Treat authentication, authorization, billing, webhooks, file uploads, and user-controlled HTML as security-sensitive.
-- For security-sensitive changes, validate both allowed and denied paths.
+- Treat authentication, authorization, billing, webhooks, file uploads, and user-controlled HTML as security-sensitive. For security-sensitive changes, validate both allowed and denied paths.
+- Be careful with billing webhooks, auth session/cookie domains, and replication checkpoints. Ask if a change could strand real users or data.
+- Reuse existing dependencies and utilities before adding a package. Do not add a dependency for functionality available through platform APIs or repository helpers. After dependency changes, update the lockfile and validate the affected package.
+- Do not manually edit generated files. Modify the generator or source, regenerate, and verify the diff contains only expected changes.
 
-## Dependencies and generated files
+## 10. Agent skills
 
-- Reuse existing dependencies and utilities before adding a package.
-- Do not add a dependency for functionality that can be implemented with existing platform APIs or repository helpers.
-- After dependency changes, update the lockfile and validate the affected package.
-- Do not manually edit generated files. Modify the generator or source definition instead.
-- Regenerate affected files and verify that the generated diff contains only expected changes.
+Project skills live in `.agents/skills/` (gitignored); list them with `npx skills list -p`. Discover or install more with `npx skills find <query>` or `npx skills add ...` (see [skills.sh](https://skills.sh/)). Use skills matching this stack, for example frontend/UI, auth/DB, testing, monorepo, and MCP skills. Hosanna docs and [`docs/hosanna-visual-language.md`](docs/hosanna-visual-language.md) win over generic advice when they conflict. Do not add dependencies or external services just to satisfy a skill.
 
-## Validation
+## 11. Definition of done
 
-- Run the smallest validation command that fully covers the change first. Do not use a narrow check as a substitute for validating the affected behavior.
-- For TypeScript changes, run the affected package typecheck or test command.
-- For API contract changes, run both generation and freshness checks.
-- For UI changes, run the relevant browser test when routes, labels, accessibility roles, or interaction behavior changes.
-- Report the exact commands run and whether they passed.
-- Do not claim a change is tested if only static inspection was performed.
+Before finishing a patch:
 
-## 11. Personal settings & suite shell (pointer only)
-
-Canonical write-up: [`docs/architecture/suite-hub-and-preferences.md`](docs/architecture/suite-hub-and-preferences.md).
-
-Short rules:
-
-- Core cross-app prefs: `theme`, `language` (+ theme cookie / boot script).
-- App prefs: scoped under `apps.<id>` via `defineAppSettingsScope` / `registerAppSettingsScope`.
-- Preserve unknown `apps.*` on every metadata merge/write.
-- Catalog: `SUITE_APP_REGISTRY` + `GET /api/suite/apps`; clients SWR-cache; home + App Switcher share it.
-
----
-
-## 12. Agent skills
-
-Discover/install via [`npx skills`](https://skills.sh/) (`npx skills find …`, `npx skills add …`). Project skills may live under `.agents/` (gitignored). Prefer skills that match this stack; **Hosanna docs win** over generic design/React advice when they conflict.
-
-Installed in this project’s `.agents/skills/` (gitignored). Re-run `npx skills list -p` to refresh.
-
-**Frontend / UI:** `frontend-design`, `vercel-react-best-practices`, `vercel-composition-patterns`, `web-design-guidelines`, `building-components` (from `vercel/components.build`), `vercel-react-view-transitions`, `tailwind-4-docs`; **defer to** `docs/hosanna-visual-language.md` when design skills conflict.
-
-**Monorepo:** `turborepo`, `monorepo-management`
-
-**Auth / backend / DB:** `better-auth-best-practices`, `better-auth-security-best-practices`, `supabase`, `supabase-postgres-best-practices`, `prisma-client-api`, `prisma-cli`, `prisma-database-setup`
-
-**AI / MCP:** `mcp-builder`
-
-**Testing:** `webapp-testing`, `vitest`, `javascript-testing-patterns`, `playwright-best-practices`, `playwright-cli`
-
-**TypeScript / Next / CF:** `typescript-advanced-types`, `typescript-best-practices`, `nextjs-app-router-patterns`, `nextjs-on-cloudflare`
-
-**Other:** `vercel-flags`
-
-Search more with `npx skills find <query>` ([skills.sh](https://skills.sh/)).
-
----
-
-## 13. Definition of done (typical patch)
-
-1. Questions resolved for unclear product/architecture choices.
-2. The requested outcome is solved at its root cause, including directly dependent call sites.
-3. Code matches existing patterns; comments only if strictly necessary.
-4. Types clean (`any` avoided); relevant package/app typecheck.
-5. Tests added/updated with the feature when there is a natural place for them.
-6. **API / route / validator changes:** update the OpenAPI generator definitions, run `pnpm openapi:check` clean, and commit the updated `packages/types/openapi.yaml` and `src/schema.ts`.
-7. **Big UI changes:** `pnpm test:e2e` (or the relevant `--project`) run green; Playwright specs updated if labels/routes/`data-tour` changed.
-8. Docs / visual-language updated on biggish or UI-direction changes.
-9. Package versions bumped (patch or minor, §5), conventional commit for the completed batch (no co-authors).
-10. Short explanation of **what system now exists or how it changed**.
+1. Unclear product or architecture choices were resolved with the human.
+2. The requested outcome is solved at its root cause, including dependent call sites.
+3. Comments follow section 6; TypeScript avoids unnecessary `any`; relevant typecheck passes.
+4. Tests were added or updated where natural, and relevant checks pass.
+5. API or route changes ran `pnpm openapi:generate` and `pnpm openapi:check` clean, with generated files committed when asked.
+6. Big UI changes ran the relevant Playwright tests; specs match updated roles, labels, routes, and `data-tour` hooks.
+7. Docs and visual-language docs are updated for meaningful changes.
+8. Changed packages have their versions bumped (section 5), and work is committed in conventional commits without co-authors when committing.
+9. The final response reports exact validation commands and explains what system changed.

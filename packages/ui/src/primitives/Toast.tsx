@@ -78,18 +78,18 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onRemove
   if (toasts.length === 0) return null;
 
   const icons = {
-    success: <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />,
+    success: <CheckCircle2 className="w-5 h-5 text-m3-success shrink-0" />,
     error: <AlertCircle className="w-5 h-5 text-m3-danger shrink-0" />,
-    warning: <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />,
+    warning: <AlertTriangle className="w-5 h-5 text-m3-warning shrink-0" />,
     info: <Info className="w-5 h-5 text-m3-primary shrink-0" />,
   };
 
   return (
-    <div className="fixed bottom-8 right-8 z-100 flex flex-col gap-4 max-w-md w-full px-4 pointer-events-none">
+    <div className="fixed bottom-6 right-6 z-100 flex flex-col gap-3 max-w-md w-full px-4 pointer-events-none">
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="pointer-events-auto flex items-start justify-between gap-4 p-5 bg-m3-card/80 backdrop-blur-xl border border-m3-border/50 rounded-xl shadow-lg shadow-black/20 animate-in slide-in-from-right-10 duration-300"
+          className="pointer-events-auto flex items-start justify-between gap-4 p-4 bg-m3-card border border-m3-border rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] animate-in slide-in-from-right-10 duration-200"
         >
           <div className="flex items-start gap-4 flex-1">
             <div className="mt-0.5">
@@ -113,7 +113,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onRemove
                       toast.action?.onClick();
                       onRemove(toast.id);
                     }}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl bg-m3-primary text-white hover:bg-m3-primary/90 transition-colors cursor-pointer shadow-sm"
+                    className="px-3 py-1.5 min-h-8 text-xs font-semibold rounded-[var(--radius-md)] bg-m3-primary text-m3-on-primary hover:bg-m3-primary-dark transition-colors cursor-pointer shadow-sm"
                   >
                     {toast.action.label}
                   </button>

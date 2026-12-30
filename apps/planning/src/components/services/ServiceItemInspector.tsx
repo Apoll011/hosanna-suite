@@ -15,7 +15,6 @@ import {
   getInitials,
   Input,
   SpringDropdown,
-  useScriptureLookup,
 } from "@hosanna/ui";
 import type {
   Assignee,
@@ -31,12 +30,10 @@ import {
   CheckCircle2,
   Clock,
   FileText,
-  Loader2,
   Megaphone,
   MessageSquare,
   Music,
   Pencil,
-  Search,
   X,
   XCircle,
 } from "lucide-react";
@@ -50,6 +47,7 @@ import {
   toAssigneeValues,
 } from "../../utils/serviceElementAssignees";
 import { AssigneeTagInput } from "../agenda/AssigneeTagInput";
+import { BiblePassagePanel } from "./BiblePassagePanel";
 import { ServiceItemPreview } from "./ServiceItemPreview";
 import { createInspectorSaveQueue, validateServiceItemTitle } from "./serviceItemSaveQueue";
 
@@ -125,12 +123,15 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-label mb-2">{children}</p>;
 }
 
+function stripPassageTranslation(label: string): string {
+  return label.replace(/\s*\([A-Za-z0-9]+\)\s*$/, "").trim();
+}
+
 const fieldClass =
   "w-full rounded-md border border-m3-border bg-m3-card px-3 py-2 text-sm text-m3-text transition-colors placeholder:text-m3-secondary/70 focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60";
 
 export interface ServiceItemInspectorProps {
   element: ServiceElement | null;
-  index: number | null;
   canEdit: boolean;
   songMeta?: { artist?: string; key?: string; tempo?: string };
   manualSuggestions?: Assignee[];
@@ -144,7 +145,6 @@ export interface ServiceItemInspectorProps {
 
 export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   element,
-  index,
   canEdit,
   songMeta,
   manualSuggestions,
@@ -171,8 +171,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const [saveError, setSaveError] = useState(false);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [passageInput, setPassageInput] = useState(element?.passage ?? "");
-  const [acceptedPassage, setAcceptedPassage] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState(element?.variantId ?? "default");
   const { data: song } = useSong(element?.songId ?? null);
   const songVersions = useMemo(
@@ -188,8 +186,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     [unavailableMemberIds],
   );
 
-  const scripture = useScriptureLookup();
-  const resetScripture = scripture.reset;
   const lastElementIdRef = useRef<string | null>(element?.id ?? null);
   const latestElementIdRef = useRef<string | null>(element?.id ?? null);
   const latestSessionTokenRef = useRef(sessionToken);
@@ -236,11 +232,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   useEffect(() => {
     if (lastElementIdRef.current === (element?.id ?? null)) return;
     lastElementIdRef.current = element?.id ?? null;
-    setPassageInput(element?.passage ?? "");
-    setAcceptedPassage(false);
     setSelectedVariantId(element?.variantId ?? "default");
-    resetScripture();
-  }, [element, resetScripture]);
+  }, [element]);
 
   const propAssigneeKey = serviceElementAssigneesSignature(element?.assignees);
   const draftAssigneeKey = serviceElementAssigneesSignature(assigneeDraft);
@@ -261,15 +254,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setAssigneeDraft(element?.assignees ?? []);
     setTrackedAssigneeKey(propAssigneeKey);
   }
-
-  const translationOptions = useMemo(
-    () =>
-      scripture.translations.map((translation) => ({
-        id: translation.short_name,
-        label: `${translation.short_name} — ${translation.full_name}`,
-      })),
-    [scripture.translations],
-  );
 
   if (!element) {
     return (
@@ -334,11 +318,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     queue(element.id, { content: value });
   };
 
-  const updatePassage = (value: string) => {
-    setDraft((current) => ({ ...current, passage: value }));
-    queue(element.id, { passage: value });
-  };
-
   const updateNotes = (value: string) => {
     setDraft((current) => ({ ...current, notes: value }));
     queue(element.id, { notes: value });
@@ -355,18 +334,16 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     void saveQueue.flush();
   };
 
-  const handleSearch = async () => {
-    const result = await scripture.search(passageInput);
-    if (result) setAcceptedPassage(false);
-  };
-
-  const acceptPassage = () => {
-    const result = scripture.result;
-    if (!result) return;
-    setDraft((current) => ({ ...current, content: result.text, passage: result.label }));
-    setPassageInput(result.label);
-    setAcceptedPassage(true);
-    queue(element.id, { content: result.text, passage: result.label });
+  const applyBiblePassage = (passage: { passage: string; content: string }) => {
+    setDraft((current) => ({
+      ...current,
+      content: passage.content,
+      passage: passage.passage,
+    }));
+    queue(element.id, {
+      content: passage.content,
+      passage: passage.passage,
+    });
     void saveQueue.flush();
   };
 
@@ -407,37 +384,35 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     }
   };
 
-  const scriptureError =
-    scripture.error === "invalid"
-      ? t("serviceDetail.scriptureErrorInvalid")
-      : scripture.error === "notFound"
-        ? t("serviceDetail.scriptureErrorNotFound")
-        : scripture.error === "network"
-          ? t("serviceDetail.scriptureErrorNetwork")
-          : null;
-
   return (
     <div className="flex h-full min-h-0 flex-col bg-m3-card">
       <div className="shrink-0 border-b border-m3-border px-4 py-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${tone.chip}`}
-                aria-hidden="true"
-              >
-                <Icon className="h-3.5 w-3.5" />
-              </span>
-              <span className="text-caption">{typeLabel(element.type, t)}</span>
-              {index !== null && (
-                <span className="text-caption tabular-nums">
-                  {t("serviceDetail.itemPosition", { position: index + 1 })}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 truncate text-sm font-semibold text-m3-text">
-              {draft.title || t("serviceDetailPage.untitledElement")}
-            </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone.chip}`}
+              aria-hidden="true"
+            >
+              <Icon className="h-4 w-4" />
+            </span>
+            {editing && !isSong ? (
+              <div className="min-w-0 flex-1">
+                <Input
+                  ref={titleInputRef}
+                  aria-label={t("serviceDetail.itemTitle")}
+                  placeholder={t("serviceDetail.itemTitle")}
+                  value={draft.title}
+                  error={titleError ?? undefined}
+                  onChange={(changeEvent) => updateTitle(changeEvent.target.value)}
+                  disabled={!canEdit}
+                  className="min-h-10 text-base font-semibold"
+                />
+              </div>
+            ) : (
+              <p className="min-w-0 flex-1 truncate text-sm font-semibold text-m3-text">
+                {draft.title || t("serviceDetailPage.untitledElement")}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {canEdit && (
@@ -473,7 +448,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {editing ? (
           <div className="flex flex-col gap-5 p-4">
-            {isSong ? (
+            {isSong && (
               <section>
                 <SectionTitle>{t("serviceDetail.songSource")}</SectionTitle>
                 <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
@@ -510,17 +485,15 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   </div>
                 )}
               </section>
-            ) : (
-              <section>
-                <Input
-                  ref={titleInputRef}
-                  label={t("serviceDetail.itemTitle")}
-                  value={draft.title}
-                  error={titleError ?? undefined}
-                  onChange={(changeEvent) => updateTitle(changeEvent.target.value)}
-                  disabled={!canEdit}
-                />
-              </section>
+            )}
+
+            {isScripture && (
+              <BiblePassagePanel
+                key={element.id}
+                initialReference={stripPassageTranslation(draft.passage)}
+                canEdit={canEdit}
+                onApply={applyBiblePassage}
+              />
             )}
 
             <section>
@@ -537,114 +510,11 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               />
             </section>
 
-            {isScripture && (
-              <section>
-                <SectionTitle>{t("serviceDetail.itemPassage")}</SectionTitle>
-                <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-caption">{t("serviceDetail.scriptureTranslation")}</span>
-                    <SpringDropdown
-                      mode="single"
-                      options={translationOptions}
-                      selected={scripture.translation}
-                      onChange={(translation) => {
-                        scripture.setTranslation(translation);
-                        setAcceptedPassage(false);
-                        scripture.reset();
-                      }}
-                      disabled={!canEdit || scripture.isLoadingTranslations}
-                      ariaLabel={t("serviceDetail.scriptureTranslation")}
-                      className="h-10 w-full justify-between"
-                    />
-                  </div>
-                  <div className="mt-2 flex min-w-0 gap-2">
-                    <input
-                      type="text"
-                      value={passageInput}
-                      onChange={(changeEvent) => {
-                        setPassageInput(changeEvent.target.value);
-                        setAcceptedPassage(false);
-                        scripture.reset();
-                      }}
-                      onKeyDown={(keyEvent) => {
-                        if (keyEvent.key !== "Enter") return;
-                        keyEvent.preventDefault();
-                        void handleSearch();
-                      }}
-                      placeholder={t("serviceDetail.scripturePassagePlaceholder")}
-                      disabled={!canEdit}
-                      className={`${fieldClass} min-w-0 flex-1`}
-                    />
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => void handleSearch()}
-                      disabled={!canEdit || scripture.isSearching || !passageInput.trim()}
-                      icon={
-                        scripture.isSearching ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                        )
-                      }
-                    >
-                      {scripture.isSearching
-                        ? t("serviceDetail.scriptureSearching")
-                        : t("serviceDetail.scriptureSearch")}
-                    </Button>
-                  </div>
-
-                  {scriptureError && (
-                    <p role="alert" className="mt-2 text-xs font-semibold text-m3-danger">
-                      {scriptureError}
-                    </p>
-                  )}
-
-                  <div className="mt-3 rounded-md border border-m3-border bg-m3-card">
-                    <div className="flex items-center justify-between gap-2 border-b border-m3-border px-2.5 py-2">
-                      <p className="min-w-0 truncate text-[11px] font-semibold text-m3-text">
-                        {scripture.result?.label || draft.passage || t("serviceDetail.itemPassage")}
-                      </p>
-                      {scripture.result &&
-                        (acceptedPassage ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-m3-success/10 px-2 py-1 text-[11px] font-semibold text-m3-success">
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                            {t("serviceDetail.scriptureAccepted")}
-                          </span>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            disabled={!canEdit}
-                            onClick={acceptPassage}
-                            icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                          >
-                            {t("serviceDetail.scriptureUsePassage")}
-                          </Button>
-                        ))}
-                    </div>
-                    <div className="max-h-56 overflow-y-auto px-2.5 py-2 text-xs leading-relaxed text-m3-text">
-                      {scripture.result ? (
-                        <div className="whitespace-pre-wrap">{scripture.result.text}</div>
-                      ) : (
-                        <p className="text-m3-secondary">
-                          {t("serviceDetail.scriptureEmptyResult")}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <p className="mt-2 text-caption">{t("serviceDetail.scriptureReplaceHint")}</p>
-                </div>
-              </section>
-            )}
-
-            {!isSong && (
+            {!isSong && !isScripture && (
               <section>
                 <SectionTitle>{t("serviceDetail.itemContent")}</SectionTitle>
                 <textarea
-                  rows={isScripture ? 8 : 7}
+                  rows={7}
                   value={draft.content}
                   onChange={(changeEvent) => updateContent(changeEvent.target.value)}
                   placeholder={t("serviceDetail.itemContentPlaceholder")}
@@ -654,24 +524,11 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               </section>
             )}
 
-            {isScripture && (
-              <section>
-                <SectionTitle>{t("serviceDetail.itemPassageLabel")}</SectionTitle>
-                <input
-                  type="text"
-                  value={draft.passage}
-                  onChange={(changeEvent) => updatePassage(changeEvent.target.value)}
-                  placeholder={t("serviceDetail.itemPassageLabelPlaceholder")}
-                  disabled={!canEdit}
-                  className={fieldClass}
-                />
-              </section>
-            )}
-
             <section>
               <SectionTitle>{t("serviceDetailPage.elementNotes")}</SectionTitle>
               <textarea
                 rows={3}
+                aria-label={t("serviceDetailPage.elementNotes")}
                 value={draft.notes}
                 onChange={(changeEvent) => updateNotes(changeEvent.target.value)}
                 placeholder={t("serviceDetailPage.elementNotesPlaceholder")}

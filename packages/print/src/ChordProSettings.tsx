@@ -38,7 +38,7 @@ export const ChordProPreviewSettings: React.FC<{
     <div
       aria-hidden={!isOpen}
       inert={!isOpen}
-      className={`absolute right-2 top-11 w-64 bg-m3-card dark:bg-m3-dark-card border border-m3-border dark:border-m3-dark-border rounded-xl shadow-2xl z-40 p-4 space-y-4 [--hosanna-origin:top_right] ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
+      className={`absolute right-2 top-11 w-64 bg-m3-card border border-m3-border rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] z-40 p-4 space-y-4 [--hosanna-origin:top_right] ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
     >
       <div className="border-b border-m3-border/30 pb-2 flex items-center justify-between">
         <span className="text-xs font-bold text-m3-text uppercase tracking-wider">
@@ -60,13 +60,13 @@ export const ChordProPreviewSettings: React.FC<{
         <div className="flex bg-m3-sidebar p-0.5 rounded-lg border border-m3-border/30">
           <button
             onClick={() => updateSetting("showChords", false)}
-            className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all flex items-center justify-center gap-1 cursor-pointer ${!showChords ? "bg-m3-primary text-white" : "text-m3-secondary hover:text-m3-text"}`}
+            className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all flex items-center justify-center gap-1 cursor-pointer ${!showChords ? "bg-m3-primary text-m3-on-primary" : "text-m3-secondary hover:text-m3-text"}`}
           >
             <EyeOff className="w-3 h-3" /> {t("misc.chordproSettings.lyrics")}
           </button>
           <button
             onClick={() => updateSetting("showChords", true)}
-            className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all flex items-center justify-center gap-1 cursor-pointer ${showChords ? "bg-m3-primary text-white" : "text-m3-secondary hover:text-m3-text"}`}
+            className={`flex-1 py-1.5 text-[10px] font-bold rounded-md transition-all flex items-center justify-center gap-1 cursor-pointer ${showChords ? "bg-m3-primary text-m3-on-primary" : "text-m3-secondary hover:text-m3-text"}`}
           >
             <Eye className="w-3 h-3" /> {t("misc.chordproSettings.chords")}
           </button>
@@ -95,7 +95,7 @@ export const ChordProPreviewSettings: React.FC<{
                 </button>
                 <button
                   onClick={() => updateSetting("capoVal", 0)}
-                  className={`py-1 text-[10px] font-bold rounded-md cursor-pointer ${capoVal === 0 ? "bg-m3-primary text-white" : "text-m3-secondary hover:bg-m3-hover"}`}
+                  className={`py-1 text-[10px] font-bold rounded-md cursor-pointer ${capoVal === 0 ? "bg-m3-primary text-m3-on-primary" : "text-m3-secondary hover:bg-m3-hover"}`}
                 >
                   {t("misc.chordproSettings.off")}
                 </button>
@@ -128,7 +128,7 @@ export const ChordProPreviewSettings: React.FC<{
               </button>
               <button
                 onClick={() => updateSetting("transposeVal", 0)}
-                className={`py-1 text-[10px] font-bold rounded-md cursor-pointer ${transposeVal === 0 ? "bg-m3-primary text-white" : "text-m3-secondary hover:bg-m3-hover"}`}
+                className={`py-1 text-[10px] font-bold rounded-md cursor-pointer ${transposeVal === 0 ? "bg-m3-primary text-m3-on-primary" : "text-m3-secondary hover:bg-m3-hover"}`}
               >
                 {t("misc.chordproSettings.original")}
               </button>
@@ -149,13 +149,13 @@ export const ChordProPreviewSettings: React.FC<{
               <div className="flex bg-m3-sidebar p-0.5 rounded-lg w-24 border border-m3-border/30">
                 <button
                   onClick={() => updateSetting("showDiagrams", false)}
-                  className={`flex-1 py-1 text-[9px] font-bold rounded-md cursor-pointer ${!showDiagrams ? "bg-m3-primary text-white" : "text-m3-secondary"}`}
+                  className={`flex-1 py-1 text-[9px] font-bold rounded-md cursor-pointer ${!showDiagrams ? "bg-m3-primary text-m3-on-primary" : "text-m3-secondary"}`}
                 >
                   {t("misc.chordproSettings.off")}
                 </button>
                 <button
                   onClick={() => updateSetting("showDiagrams", true)}
-                  className={`flex-1 py-1 text-[9px] font-bold rounded-md cursor-pointer ${showDiagrams ? "bg-m3-primary text-white" : "text-m3-secondary"}`}
+                  className={`flex-1 py-1 text-[9px] font-bold rounded-md cursor-pointer ${showDiagrams ? "bg-m3-primary text-m3-on-primary" : "text-m3-secondary"}`}
                 >
                   {t("misc.chordproSettings.on")}
                 </button>
@@ -184,19 +184,21 @@ export const ChordProPreviewSettings: React.FC<{
         </span>
         <div className="flex items-center gap-1">
           <button
+            type="button"
             onClick={() => updateSetting("fontSize", Math.max(10, fontSize - 1))}
-            className="w-6 h-6 rounded-md bg-m3-sidebar hover:bg-m3-hover flex justify-center items-center border border-m3-border/20 cursor-pointer"
+            className="min-h-10 min-w-10 rounded-[var(--radius-md)] bg-m3-sidebar hover:bg-m3-hover flex justify-center items-center border border-m3-border/40 cursor-pointer"
           >
-            <Minus className="w-3 h-3 text-m3-secondary" />
+            <Minus className="w-3.5 h-3.5 text-m3-secondary" />
           </button>
-          <span className="text-[10px] font-mono font-bold min-w-5 text-center text-m3-text">
+          <span className="text-xs font-mono font-semibold min-w-6 text-center text-m3-text tabular-nums">
             {fontSize}
           </span>
           <button
+            type="button"
             onClick={() => updateSetting("fontSize", Math.min(28, fontSize + 1))}
-            className="w-6 h-6 rounded-md bg-m3-sidebar hover:bg-m3-hover flex justify-center items-center border border-m3-border/20 cursor-pointer"
+            className="min-h-10 min-w-10 rounded-[var(--radius-md)] bg-m3-sidebar hover:bg-m3-hover flex justify-center items-center border border-m3-border/40 cursor-pointer"
           >
-            <Plus className="w-3 h-3 text-m3-secondary" />
+            <Plus className="w-3.5 h-3.5 text-m3-secondary" />
           </button>
         </div>
       </div>

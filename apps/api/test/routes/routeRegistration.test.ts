@@ -10,6 +10,7 @@ describe("route registration", () => {
       import("../../src/routes/agendaEvent.routes.js"),
       import("../../src/routes/assignmentRequest.routes.js"),
       import("../../src/routes/ai.routes.js"),
+      import("../../src/routes/bible.routes.js"),
       import("../../src/routes/cifra.routes.js"),
       import("../../src/routes/collection.routes.js"),
       import("../../src/routes/cron.routes.js"),

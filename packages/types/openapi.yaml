@@ -35,6 +35,7 @@ tags:
   - name: Trash
   - name: Backup
   - name: AI
+  - name: Bible
   - name: Integrations
   - name: Notifications
 paths:
@@ -3378,6 +3379,270 @@ paths:
                     - pt
                     - en
                     - es
+  /bible/versions:
+    get:
+      summary: List available Bible translations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      versions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            available:
+                              type: boolean
+                          required:
+                            - code
+                            - name
+                            - available
+                          additionalProperties: false
+                    required:
+                      - versions
+                    additionalProperties: false
+                  metadata:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      timestamp:
+                        type: string
+                      usage:
+                        type: object
+                        properties:
+                          count:
+                            type: number
+                          lastUsed:
+                            type: string
+                        required:
+                          - count
+                          - lastUsed
+                        additionalProperties: false
+                    additionalProperties: false
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+      tags:
+        - Bible
+      description: Returns available PLVictor Bible translations. Only translations marked available are returned.
+      operationId: listBibleVersions
+      security: *a4
+  /bible/books:
+    get:
+      summary: List Bible books
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      books:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            chapters:
+                              type: integer
+                              minimum: 1
+                              maximum: 9007199254740991
+                            verses:
+                              type: integer
+                              minimum: 1
+                              maximum: 9007199254740991
+                          required:
+                            - name
+                            - chapters
+                            - verses
+                          additionalProperties: false
+                      totalBooks:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      totalVerses:
+                        type: integer
+                        minimum: -9007199254740991
+                        maximum: 9007199254740991
+                      version:
+                        type: string
+                    required:
+                      - books
+                      - totalBooks
+                      - totalVerses
+                      - version
+                    additionalProperties: false
+                  metadata:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      timestamp:
+                        type: string
+                      usage:
+                        type: object
+                        properties:
+                          count:
+                            type: number
+                          lastUsed:
+                            type: string
+                        required:
+                          - count
+                          - lastUsed
+                        additionalProperties: false
+                    additionalProperties: false
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+      tags:
+        - Bible
+      description: Returns the canonical book catalogue for the requested translation.
+      operationId: listBibleBooks
+      security: *a4
+      parameters:
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 32
+            pattern: ^[A-Za-z0-9_-]+$
+  /bible/books/{book}/chapters/{chapter}:
+    get:
+      summary: Get a Bible chapter
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+                  data:
+                    type: object
+                    properties:
+                      book:
+                        type: string
+                      chapter:
+                        type: integer
+                        minimum: 1
+                        maximum: 9007199254740991
+                      verses:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            verse:
+                              type: integer
+                              minimum: 1
+                              maximum: 9007199254740991
+                            text:
+                              type: string
+                            index:
+                              type: integer
+                              minimum: -9007199254740991
+                              maximum: 9007199254740991
+                          required:
+                            - verse
+                            - text
+                            - index
+                          additionalProperties: false
+                      totalVerses:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      reference:
+                        type: string
+                      version:
+                        type: string
+                    required:
+                      - book
+                      - chapter
+                      - verses
+                      - totalVerses
+                      - reference
+                      - version
+                    additionalProperties: false
+                  metadata:
+                    type: object
+                    properties:
+                      requestId:
+                        type: string
+                      timestamp:
+                        type: string
+                      usage:
+                        type: object
+                        properties:
+                          count:
+                            type: number
+                          lastUsed:
+                            type: string
+                        required:
+                          - count
+                          - lastUsed
+                        additionalProperties: false
+                    additionalProperties: false
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+      tags:
+        - Bible
+      description: Returns the verses of a chapter for the requested translation.
+      operationId: getBibleChapter
+      security: *a4
+      parameters:
+        - name: book
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: chapter
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 999
+        - name: version
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 32
+            pattern: ^[A-Za-z0-9_-]+$
   /youtube/duration:
     get:
       summary: YouTube duration

@@ -463,7 +463,9 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
         updatedAt: z
           .string()
           .optional()
-          .describe("Required for mode=update: current updatedAt from services_get for optimistic locking"),
+          .describe(
+            "Required for mode=update: current updatedAt from services_get for optimistic locking",
+          ),
         name: z.string().min(1),
         date: dateOnlySchema,
         notes: z.string().optional(),
@@ -489,8 +491,9 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           ctx.orgId,
           clientRequestId,
           async () => {
-            let existing: Awaited<ReturnType<ReturnType<typeof serviceService>["getByIdForMcp"]>> | null =
-              null;
+            let existing: Awaited<
+              ReturnType<ReturnType<typeof serviceService>["getByIdForMcp"]>
+            > | null = null;
             if (args.mode === "update") {
               requirePermission(ctx, "service.update");
               if (!args.serviceId || !args.updatedAt) {
@@ -621,7 +624,13 @@ export function registerServiceTools(server: McpServer, authInfo?: AuthInfo): vo
           .max(50)
           .optional()
           .describe("Name-only assignees without org accounts"),
-        role: z.string().trim().min(1).max(120).optional().describe("Optional role label on the assignee"),
+        role: z
+          .string()
+          .trim()
+          .min(1)
+          .max(120)
+          .optional()
+          .describe("Optional role label on the assignee"),
         status: z.enum(["pending", "accepted", "declined"]).optional(),
         notify: z.boolean().optional().default(false),
         notificationIdempotencyKey: z.string().min(1).max(200).optional(),

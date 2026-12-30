@@ -85,17 +85,19 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
             note: "This MCP server exposes CORE tools only. Studio-only tools are unavailable here. Domains are registered via MCP Domain Packs.",
           },
           domains,
-          domainCatalog: domains.map(({ id, title, description, app, tools: domainTools, resources, prompts, skills }) => ({
-            id,
-            title,
-            description,
-            app: app ?? null,
-            toolCount: domainTools.length,
-            allowedToolCount: domainTools.filter((tool) => tool.allowed).length,
-            resources,
-            prompts,
-            skills,
-          })),
+          domainCatalog: domains.map(
+            ({ id, title, description, app, tools: domainTools, resources, prompts, skills }) => ({
+              id,
+              title,
+              description,
+              app: app ?? null,
+              toolCount: domainTools.length,
+              allowedToolCount: domainTools.filter((tool) => tool.allowed).length,
+              resources,
+              prompts,
+              skills,
+            }),
+          ),
           tools: {
             ...toolGroups,
             services: [
@@ -326,8 +328,26 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
               {
                 types: serviceElementTypeSchema.options,
                 fields: {
-                  song: ["id", "type", "title", "songId", "variantId", "duration", "notes", "assignees"],
-                  scripture: ["id", "type", "title", "passage", "content", "duration", "notes", "assignees"],
+                  song: [
+                    "id",
+                    "type",
+                    "title",
+                    "songId",
+                    "variantId",
+                    "duration",
+                    "notes",
+                    "assignees",
+                  ],
+                  scripture: [
+                    "id",
+                    "type",
+                    "title",
+                    "passage",
+                    "content",
+                    "duration",
+                    "notes",
+                    "assignees",
+                  ],
                   other: ["id", "type", "title", "content", "duration", "notes", "assignees"],
                 },
                 variantId:
@@ -335,7 +355,8 @@ export function registerDiscoveryTools(server: McpServer, authInfo?: AuthInfo): 
                 durationUnit: "seconds",
                 assignees:
                   "Optional element-level assignees: [{ memberId? | name?, role?, status?, notified? }]. Use services_element_assign / services_element_unassign with service updatedAt; no responsibility definition is required.",
-                positions: "Optional 0-based order; use services_reorder_elements to reorder all elements with optimistic locking.",
+                positions:
+                  "Optional 0-based order; use services_reorder_elements to reorder all elements with optimistic locking.",
               },
               null,
               2,

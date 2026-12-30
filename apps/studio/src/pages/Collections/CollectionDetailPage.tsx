@@ -19,6 +19,10 @@ import {
   Button,
   Can,
   ConfirmDialog,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuSurface,
   EmptyState,
   MarqueeSelectionBox,
   Spinner,
@@ -672,128 +676,112 @@ export const CollectionDetailPage: React.FC = () => {
 
       <MarqueeSelectionBox box={selectionBox} />
 
-      {contextMenu &&
-        createPortal(
-          <div
-            role="menu"
-            tabIndex={-1}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setContextMenu(null);
-            }}
-            data-song-context-menu
-            style={{ top: contextMenu.y, left: contextMenu.x }}
-            className="fixed z-100 w-56 bg-m3-card border border-m3-border rounded-xl shadow-lg p-1.5 flex flex-col gap-0.5 text-xs select-none hosanna-enter"
-            onClick={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            {selectedSongIds.size > 1 &&
-            contextMenu.songId &&
-            selectedSongIds.has(contextMenu.songId) ? (
-              <>
-                <div className="px-3 py-1.5 text-label border-b border-m3-border mb-0.5 flex items-center justify-between">
-                  <span>{t("songsPage.multiSelect")}</span>
-                  <span className="text-caption">{selectedSongIds.size}</span>
-                </div>
-                <button
-                  type="button"
-                  className={MENU_ITEM}
+      {createPortal(
+        <ContextMenuSurface
+          open={Boolean(contextMenu)}
+          x={contextMenu?.x ?? 0}
+          y={contextMenu?.y ?? 0}
+          onClose={() => setContextMenu(null)}
+          ariaLabel={t("common.action")}
+          data-song-context-menu
+          className="z-100"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {selectedSongIds.size > 1 &&
+          contextMenu?.songId &&
+          selectedSongIds.has(contextMenu.songId) ? (
+            <>
+              <ContextMenuLabel>
+                <span>{t("songsPage.multiSelect")}</span>
+                <span className="text-caption tabular-nums">{selectedSongIds.size}</span>
+              </ContextMenuLabel>
+              <ContextMenuItem
+                onClick={() => {
+                  setSelectedSongIds(new Set(filteredSongs.map((s) => s.id)));
+                  setContextMenu(null);
+                }}
+              >
+                <CheckSquare className={MENU_ICON} />
+                <span>{t("explorer.contextMenu.selectAll")}</span>
+              </ContextMenuItem>
+              <Can permission="collection.update">
+                <ContextMenuItem
+                  className="text-m3-danger hover:bg-m3-danger/10"
                   onClick={() => {
-                    setSelectedSongIds(new Set(filteredSongs.map((s) => s.id)));
+                    setPendingRemoveIds(Array.from(selectedSongIds));
                     setContextMenu(null);
                   }}
                 >
-                  <CheckSquare className={MENU_ICON} />
-                  <span>{t("explorer.contextMenu.selectAll")}</span>
-                </button>
-                <Can permission="collection.update">
-                  <button
-                    type="button"
-                    className={MENU_ITEM_DANGER}
-                    onClick={() => {
-                      setPendingRemoveIds(Array.from(selectedSongIds));
-                      setContextMenu(null);
-                    }}
-                  >
-                    <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
-                    <span>{t("collectionsPage.removeFromCollection")}</span>
-                  </button>
-                </Can>
-                <div className="my-1 border-t border-m3-border" />
-                <button
-                  type="button"
-                  className={MENU_ITEM}
+                  <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
+                  <span>{t("collectionsPage.removeFromCollection")}</span>
+                </ContextMenuItem>
+              </Can>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                onClick={() => {
+                  setSelectedSongIds(new Set());
+                  setLastClickedId(null);
+                  setContextMenu(null);
+                }}
+              >
+                <X className={MENU_ICON} />
+                <span>{t("songsPage.deselect")}</span>
+              </ContextMenuItem>
+            </>
+          ) : contextMenu?.songId ? (
+            <>
+              <ContextMenuLabel>
+                {filteredSongs.find((s) => s.id === contextMenu.songId)?.title ?? ""}
+              </ContextMenuLabel>
+              <ContextMenuItem
+                onClick={() => {
+                  if (contextMenu.songId) openSong(contextMenu.songId, "context_menu");
+                  setContextMenu(null);
+                }}
+              >
+                <Music2 className={MENU_ICON} />
+                <span>{t("collectionsPage.viewSong")}</span>
+              </ContextMenuItem>
+              <ContextMenuItem
+                onClick={() => {
+                  setSelectedSongIds(new Set(filteredSongs.map((s) => s.id)));
+                  setContextMenu(null);
+                }}
+              >
+                <CheckSquare className={MENU_ICON} />
+                <span>{t("explorer.contextMenu.selectAll")}</span>
+              </ContextMenuItem>
+              <Can permission="collection.update">
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  className="text-m3-danger hover:bg-m3-danger/10"
                   onClick={() => {
-                    setSelectedSongIds(new Set());
-                    setLastClickedId(null);
+                    const song = filteredSongs.find((s) => s.id === contextMenu.songId);
+                    if (song) setSongToRemove(song);
                     setContextMenu(null);
                   }}
                 >
-                  <X className={MENU_ICON} />
-                  <span>{t("songsPage.deselect")}</span>
-                </button>
-              </>
-            ) : contextMenu.songId ? (
-              <>
-                <div className="px-3 py-1.5 text-label border-b border-m3-border mb-0.5 truncate">
-                  {filteredSongs.find((s) => s.id === contextMenu.songId)?.title ?? ""}
-                </div>
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  onClick={() => {
-                    if (contextMenu.songId) openSong(contextMenu.songId, "context_menu");
-                    setContextMenu(null);
-                  }}
-                >
-                  <Music2 className={MENU_ICON} />
-                  <span>{t("collectionsPage.viewSong")}</span>
-                </button>
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  onClick={() => {
-                    setSelectedSongIds(new Set(filteredSongs.map((s) => s.id)));
-                    setContextMenu(null);
-                  }}
-                >
-                  <CheckSquare className={MENU_ICON} />
-                  <span>{t("explorer.contextMenu.selectAll")}</span>
-                </button>
-                <Can permission="collection.update">
-                  <div className="my-1 border-t border-m3-border" />
-                  <button
-                    type="button"
-                    className={MENU_ITEM_DANGER}
-                    onClick={() => {
-                      const song = filteredSongs.find((s) => s.id === contextMenu.songId);
-                      if (song) setSongToRemove(song);
-                      setContextMenu(null);
-                    }}
-                  >
-                    <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
-                    <span>{t("collectionsPage.removeFromCollection")}</span>
-                  </button>
-                </Can>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={MENU_ITEM}
-                  onClick={() => {
-                    setSelectedSongIds(new Set(filteredSongs.map((s) => s.id)));
-                    setContextMenu(null);
-                  }}
-                >
-                  <CheckSquare className={MENU_ICON} />
-                  <span>{t("explorer.contextMenu.selectAll")}</span>
-                </button>
-              </>
-            )}
-          </div>,
-          document.body,
-        )}
+                  <Trash2 className="w-4 h-4 text-m3-danger shrink-0" />
+                  <span>{t("collectionsPage.removeFromCollection")}</span>
+                </ContextMenuItem>
+              </Can>
+            </>
+          ) : (
+            <ContextMenuItem
+              onClick={() => {
+                setSelectedSongIds(new Set(filteredSongs.map((s) => s.id)));
+                setContextMenu(null);
+              }}
+            >
+              <CheckSquare className={MENU_ICON} />
+              <span>{t("explorer.contextMenu.selectAll")}</span>
+            </ContextMenuItem>
+          )}
+        </ContextMenuSurface>,
+        document.body,
+      )}
     </div>
   );
 };

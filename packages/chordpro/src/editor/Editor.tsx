@@ -20,6 +20,7 @@ import {
   type SectionType,
 } from "./sections";
 import { registerChordproSnippets } from "./snippets-chordpro";
+import { getChordProMessages } from "../i18n";
 import { transposeChordProSource } from "../parser/transposeSource";
 
 let aceLoaderPromise: Promise<React.ComponentType<IAceEditorProps>> | null = null;
@@ -188,6 +189,7 @@ interface TransposeModalProps {
   visible: boolean;
   currentText: string;
   hasSelection: boolean;
+  language?: string;
   onConfirm: (newText: string, targetNote: string) => void;
   onClose: () => void;
 }
@@ -196,9 +198,11 @@ function TransposeModal({
   visible,
   currentText,
   hasSelection,
+  language,
   onConfirm,
   onClose,
 }: TransposeModalProps) {
+  const m = getChordProMessages(language).editor;
   const sourceKey = visible
     ? (getKeyFromText(currentText) ?? getOriginalKeyFromText(currentText))
     : null;
@@ -231,29 +235,32 @@ function TransposeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-[520px] max-h-[80dvh] flex flex-col border border-slate-200 dark:border-slate-800">
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
-          <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-            Transpor Tonalidade
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-m3-bg/75 p-4 backdrop-blur-sm">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="chordpro-transpose-title"
+        className="bg-m3-card rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] w-full max-w-[520px] max-h-[80dvh] flex flex-col border border-m3-border"
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-m3-border/70">
+          <h2 id="chordpro-transpose-title" className="text-title text-m3-text">
+            {m.transposeTitle}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors text-xl leading-none cursor-pointer"
+            aria-label={m.close}
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-m3-secondary hover:bg-m3-hover hover:text-m3-text transition-colors text-xl leading-none cursor-pointer"
           >
             ×
           </button>
         </div>
 
-        {/* Body */}
-        <div className="px-5 py-4 flex flex-col gap-4 overflow-y-auto flex-1">
+        <div className="px-6 py-5 flex flex-col gap-4 overflow-y-auto flex-1">
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                Tom Atual
-              </span>
-              <div className="h-11 px-3 flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 text-sm font-bold text-slate-700 dark:text-slate-300">
+              <span className="block text-label text-m3-secondary mb-1.5">{m.currentKey}</span>
+              <div className="min-h-10 px-3 flex items-center rounded-[var(--radius-md)] bg-m3-sidebar border border-m3-border text-sm font-semibold text-m3-text">
                 {currentKey}
               </div>
             </div>
@@ -265,15 +272,15 @@ function TransposeModal({
             <div className="flex-1">
               <label
                 htmlFor="chordpro-target-key"
-                className="block text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5"
+                className="block text-label text-m3-secondary mb-1.5"
               >
-                Novo Tom
+                {m.targetKey}
               </label>
               <select
                 id="chordpro-target-key"
                 value={targetNote}
                 onChange={(e) => setTargetNote(e.target.value)}
-                className="w-full h-11 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-m3-primary"
+                className="w-full min-h-10 px-3 bg-m3-card border border-m3-control-border rounded-[var(--radius-md)] text-sm font-semibold text-m3-text focus:outline-none focus:border-m3-primary"
               >
                 {ALL_NOTES.map((n) => (
                   <option key={n} value={n}>
@@ -285,41 +292,40 @@ function TransposeModal({
           </div>
 
           {semitones !== 0 && (
-            <span className="inline-flex self-start text-[10px] font-black uppercase tracking-wider text-m3-primary bg-sky-50 dark:bg-sky-950 px-2 py-1 rounded-md border border-sky-200 dark:border-sky-800">
-              {semitones > 0 ? `+${semitones}` : semitones} semitons
+            <span className="inline-flex self-start text-label text-m3-primary bg-m3-primary/10 px-2.5 py-1 rounded-[var(--radius-sm)] border border-m3-primary/20 tabular-nums">
+              {m.semitones(semitones)}
             </span>
           )}
 
           <div>
-            <p className="mb-2 text-xs text-slate-500">
-              {hasSelection
-                ? "Only the selected text will be transposed."
-                : "No selection: the current song text will be transposed."}
+            <p className="mb-2 text-xs text-m3-secondary">
+              {hasSelection ? m.selectionHint : m.fullSongHint}
             </p>
-            <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-              <Music className="w-3 h-3" />
-              Pré-visualização
+            <div className="flex items-center gap-1.5 text-label text-m3-secondary mb-1.5">
+              <Music className="w-3.5 h-3.5" />
+              {m.preview}
             </div>
-            <pre className="text-xs bg-slate-50 dark:bg-slate-950 rounded-xl p-3 overflow-auto max-h-[200px] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 whitespace-pre-wrap font-mono">
+            <pre className="text-xs bg-m3-sidebar rounded-[var(--radius-md)] p-3 overflow-auto max-h-[200px] text-m3-text border border-m3-border whitespace-pre-wrap font-mono">
               {previewText}
             </pre>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end gap-2 px-5 py-4 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex justify-end gap-2 px-6 py-4 border-t border-m3-border/70">
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 h-10 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="px-4 min-h-10 text-sm font-medium rounded-[var(--radius-md)] border border-m3-control-border text-m3-text hover:bg-m3-hover transition-colors cursor-pointer"
           >
-            Cancelar
+            {m.cancel}
           </button>
           <button
+            type="button"
             onClick={handleConfirm}
-            className="flex items-center gap-1.5 px-4 h-10 text-xs font-bold rounded-xl bg-m3-primary hover:opacity-90 text-white transition-opacity cursor-pointer"
+            className="flex items-center gap-1.5 px-4 min-h-10 text-sm font-medium rounded-[var(--radius-md)] bg-m3-primary hover:bg-m3-primary-dark text-m3-on-primary transition-colors cursor-pointer shadow-sm"
           >
             <ArrowRightLeft className="w-3.5 h-3.5" />
-            Transpor
+            {m.transpose}
           </button>
         </div>
       </div>
@@ -333,24 +339,26 @@ interface ContextMenuState {
   visible: boolean;
 }
 
-const MENU_ITEMS: { type: SectionType; label: string; shortcut: string }[] = [
-  { type: "verse", label: "Envolver em Verso", shortcut: "Alt+V" },
-  { type: "chorus", label: "Envolver em Refrão", shortcut: "Alt+R" },
-  { type: "bridge", label: "Envolver em Ponte", shortcut: "Alt+P" },
-];
-
 function EditorContextMenu({
   state,
+  language,
   onAction,
   onTranspose,
   onClose,
 }: {
   state: ContextMenuState;
+  language?: string;
   onAction: (type: SectionType) => void;
   onTranspose: () => void;
   onClose: () => void;
 }) {
   const menuRef = useRef<HTMLDivElement>(null);
+  const m = getChordProMessages(language).editor;
+  const menuItems: { type: SectionType; label: string; shortcut: string }[] = [
+    { type: "verse", label: m.wrapVerse, shortcut: "Alt+V" },
+    { type: "chorus", label: m.wrapChorus, shortcut: "Alt+R" },
+    { type: "bridge", label: m.wrapBridge, shortcut: "Alt+P" },
+  ];
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -376,37 +384,42 @@ function EditorContextMenu({
   return (
     <div
       ref={menuRef}
-      className="fixed z-[9999] min-w-[240px] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl shadow-2xl py-1.5 animate-in fade-in zoom-in-95 duration-100"
+      role="menu"
+      className="fixed z-[9999] w-56 bg-m3-card border border-m3-border rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] py-1.5 animate-in fade-in zoom-in-95 duration-150"
       style={{ left: state.x, top: state.y }}
     >
-      <div className="px-3 py-1.5 text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider select-none border-b border-zinc-100 dark:border-zinc-800 mb-1">
-        Envolver seleção em
+      <div className="px-3 py-1.5 text-caption font-semibold text-m3-secondary uppercase tracking-wider select-none border-b border-m3-border/70 mb-1">
+        {m.wrapSelectionIn}
       </div>
-      {MENU_ITEMS.map((item) => (
+      {menuItems.map((item) => (
         <button
           key={item.type}
-          className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm text-zinc-700 dark:text-zinc-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+          type="button"
+          role="menuitem"
+          className="w-full flex items-center gap-2.5 px-3 min-h-9 text-left text-sm text-m3-text hover:bg-m3-hover transition-colors cursor-pointer"
           onClick={() => {
             onAction(item.type);
             onClose();
           }}
         >
           <span className="flex-1 font-medium">{item.label}</span>
-          <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
+          <span className="text-[11px] font-mono text-m3-secondary bg-m3-sidebar px-1.5 py-0.5 rounded-[var(--radius-sm)]">
             {item.shortcut}
           </span>
         </button>
       ))}
-      <div className="border-t border-zinc-100 dark:border-zinc-800 mt-1 pt-1">
+      <div className="border-t border-m3-border/70 mt-1 pt-1">
         <button
-          className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-sm text-zinc-700 dark:text-zinc-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors"
+          type="button"
+          role="menuitem"
+          className="w-full flex items-center gap-2.5 px-3 min-h-9 text-left text-sm text-m3-text hover:bg-m3-hover transition-colors cursor-pointer"
           onClick={() => {
             onTranspose();
             onClose();
           }}
         >
-          <span className="flex-1 font-medium">Transpor</span>
-          <span className="text-[10px] font-mono text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
+          <span className="flex-1 font-medium">{m.transpose}</span>
+          <span className="text-[11px] font-mono text-m3-secondary bg-m3-sidebar px-1.5 py-0.5 rounded-[var(--radius-sm)]">
             Alt+T
           </span>
         </button>
@@ -766,6 +779,7 @@ function TextEditor({
       </Suspense>
       <EditorContextMenu
         state={contextMenu}
+        language={language}
         onAction={handleContextMenuAction}
         onTranspose={openTransposeModal}
         onClose={() => setContextMenu((s) => ({ ...s, visible: false }))}
@@ -776,6 +790,7 @@ function TextEditor({
           transposeSelection ? value.slice(transposeSelection.start, transposeSelection.end) : value
         }
         hasSelection={transposeSelection !== null}
+        language={language}
         onConfirm={handleTransposeConfirm}
         onClose={() => setTransposeModal(false)}
       />

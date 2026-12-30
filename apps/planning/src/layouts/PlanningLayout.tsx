@@ -19,8 +19,8 @@ import {
 } from "@hosanna/ui";
 import { useService } from "@hosanna/workspace-data/react";
 import {
-  Building2,
   BarChart3,
+  Building2,
   CalendarClock,
   CalendarDays,
   CalendarRange,
@@ -30,21 +30,21 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { authClient } from "../lib/authClient";
-import { useAuth } from "../contexts/AuthContext";
-import { useTheme } from "../contexts/ThemeContext";
-import { useSync } from "../contexts/SyncContext";
-import { useAgendaEvent } from "../hooks/useAgendaEvent";
-import { usePlanningSettings } from "../hooks/usePersonalSettings";
-import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
-import { useI18n } from "../lib/i18n";
-import { useAppNavigate } from "../hooks/useAppNavigate";
 import { PlanningAppSwitcher } from "../components/PlanningAppSwitcher";
 import { PlanningCommandPalette } from "../components/PlanningCommandPalette";
 import { PlanningCreateMenu } from "../components/PlanningCreateMenu";
+import { useAuth } from "../contexts/AuthContext";
+import { useSync } from "../contexts/SyncContext";
+import { useTheme } from "../contexts/ThemeContext";
+import { useAgendaEvent } from "../hooks/useAgendaEvent";
+import { useAppNavigate } from "../hooks/useAppNavigate";
+import { usePlanningSettings } from "../hooks/usePersonalSettings";
+import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
+import { authClient } from "../lib/authClient";
+import { useI18n } from "../lib/i18n";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
@@ -89,7 +89,7 @@ function OutletLoader() {
 }
 
 export function PlanningLayout() {
-  const { t, tc, language } = useI18n();
+  const { t, tc, language, setPersonalLanguage } = useI18n();
   const { user, organization, organizations, switchOrganization, logout } = useAuth();
   const { theme, setTheme, toggleDarkMode } = useTheme();
   const { showToast, toasts, removeToast, syncStatus, triggerSyncCheck, lastSyncedAt } = useSync();
@@ -119,6 +119,13 @@ export function PlanningLayout() {
   const slugPrefix = organizationSlug ? `/${organizationSlug}` : "";
   const page = location.pathname.slice(slugPrefix.length).split("/").filter(Boolean);
   const activePage = page[0] ?? "home";
+  const prevActivePageRef = useRef(activePage);
+  useEffect(() => {
+    if (prevActivePageRef.current !== activePage) {
+      prevActivePageRef.current = activePage;
+      setSearchQuery("");
+    }
+  }, [activePage]);
   const serviceId = activePage === "services" ? (page[1] ?? null) : null;
   const serviceDetail = serviceId !== null;
   const { data: service, isLoading: isServiceLoading } = useService(serviceId);
@@ -279,6 +286,7 @@ export function PlanningLayout() {
     }
     const pageName = activePage;
     const pagePath: PlanningPagePath =
+      pageName === "calendar" ||
       pageName === "events" ||
       pageName === "home" ||
       pageName === "services" ||
@@ -459,7 +467,6 @@ export function PlanningLayout() {
                           onSignOut={logout}
                           language={language}
                           theme={{ value: theme, onChange: setTheme }}
-                          hide={{ language: true }}
                           links={accountLinks}
                           sections={(close) => (
                             <>

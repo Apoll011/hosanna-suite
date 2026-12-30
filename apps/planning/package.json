@@ -1,6 +1,6 @@
 {
   "name": "@hosanna/planning",
-  "version": "1.10.2",
+  "version": "1.12.1",
   "type": "module",
   "license": "AGPL-3.0-only",
   "scripts": {
@@ -35,7 +35,8 @@
     "react-dom": "npm:@preact/compat@^18.3.2",
     "react-error-boundary": "^6.1.2",
     "react-router-dom": "^7.11.0",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@hosanna/config": "workspace:*",

@@ -8,6 +8,7 @@ import React, { useEffect, useId, useRef } from "react";
 
 import { Button } from "./Button";
 import { useFocusTrap } from "../hooks/useFocusTrap";
+import { usePresence } from "../hooks/usePresence";
 
 export interface ConfirmDialogProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const titleId = useId();
   const messageId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const mounted = usePresence(isOpen, 180);
 
   useFocusTrap(isOpen, panelRef);
 
@@ -48,11 +50,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     return () => document.removeEventListener("keydown", onKey);
   }, [isOpen, isLoading, onClose]);
 
-  if (!isOpen) return null;
+  if (!mounted) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-m3-bg/75 backdrop-blur-xs transition-opacity duration-150 ${isOpen ? "opacity-100" : "opacity-0 pointer-events-none"}`}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isLoading) onClose();
@@ -65,7 +67,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         aria-labelledby={titleId}
         aria-describedby={messageId}
         tabIndex={-1}
-        className="w-full max-w-sm surface shadow-float-lg p-5 space-y-4 hosanna-surface-enter outline-none"
+        className={`w-full max-w-sm bg-m3-card border border-m3-border rounded-[var(--radius-xl)] shadow-[var(--shadow-lg)] p-6 space-y-4 outline-none ${isOpen ? "hosanna-surface-enter" : "hosanna-surface-exit"}`}
       >
         <div className="flex items-start gap-3">
           {variant === "danger" && (

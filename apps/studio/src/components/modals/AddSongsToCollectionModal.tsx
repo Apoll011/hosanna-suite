@@ -24,7 +24,7 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
   allSongs,
   onAddSongs,
 }) => {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSongIds, setSelectedSongIds] = useState<Set<string>>(new Set());
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -78,55 +78,39 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={
-        locale === "pt"
-          ? `Adicionar Músicas a "${collection.name}"`
-          : `Add Songs to "${collection.name}"`
-      }
+      title={t("misc.collectionModals.addSongsTitle", { name: collection.name })}
     >
       <div className="flex flex-col gap-4 max-h-[75vh]">
         <div className="relative">
           <Input
-            placeholder={
-              locale === "pt"
-                ? "Pesquisar por título ou artista..."
-                : "Search by title or artist..."
-            }
+            placeholder={t("misc.collectionModals.searchSongsPlaceholder")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            icon={<Search className="w-4 h-4 text-slate-400" />}
+            icon={<Search className="w-4 h-4 text-m3-input" />}
           />
         </div>
 
-        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
-          <span>
-            {locale === "pt"
-              ? `${selectedSongIds.size} selecionada(s)`
-              : `${selectedSongIds.size} selected`}
+        <div className="flex items-center justify-between text-xs text-m3-secondary px-1">
+          <span className="tabular-nums">
+            {t("misc.collectionModals.selectedCount", { count: selectedSongIds.size })}
           </span>
           {availableSongs.length > 0 && (
             <button
               type="button"
               onClick={handleSelectAll}
-              className="text-sky-600 dark:text-sky-400 hover:underline font-semibold cursor-pointer"
+              className="text-m3-primary hover:underline font-semibold cursor-pointer min-h-8 px-1"
             >
               {selectedSongIds.size === availableSongs.length
-                ? locale === "pt"
-                  ? "Desmarcar todas"
-                  : "Deselect all"
-                : locale === "pt"
-                  ? "Selecionar todas"
-                  : "Select all"}
+                ? t("misc.collectionModals.deselectAll")
+                : t("misc.collectionModals.selectAll")}
             </button>
           )}
         </div>
 
-        <div className="flex-1 min-h-48 max-h-72 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800/60 pr-1">
+        <div className="flex-1 min-h-48 max-h-72 overflow-y-auto rounded-lg border border-m3-border divide-y divide-m3-border/60">
           {availableSongs.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 text-xs">
-              {locale === "pt"
-                ? "Nenhuma música disponível para adicionar."
-                : "No available songs to add."}
+            <div className="py-12 text-center text-m3-secondary text-xs">
+              {t("misc.collectionModals.noAvailableSongs")}
             </div>
           ) : (
             availableSongs.map((song) => {
@@ -142,34 +126,30 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
                   onClick={() => toggleSelect(song.id)}
                   onKeyDown={activateOnKey}
                   className={`flex items-center justify-between p-3 cursor-pointer transition-colors ${
-                    isSelected
-                      ? "bg-sky-50 dark:bg-sky-950/30"
-                      : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                    isSelected ? "bg-m3-primary/10" : "hover:bg-m3-hover"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                      className={`w-5 h-5 rounded-sm border flex items-center justify-center shrink-0 transition-colors ${
                         isSelected
-                          ? "bg-sky-600 border-sky-600 text-white"
-                          : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800"
+                          ? "bg-m3-primary border-m3-primary text-m3-on-primary"
+                          : "border-m3-control-border bg-m3-card"
                       }`}
                     >
                       {isSelected && <Check className="w-3.5 h-3.5" />}
                     </div>
 
                     <div className="flex flex-col min-w-0">
-                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                      <span className="text-sm font-medium text-m3-text truncate">
                         {song.title}
                       </span>
-                      <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                        {song.artist}
-                      </span>
+                      <span className="text-xs text-m3-secondary truncate">{song.artist}</span>
                     </div>
                   </div>
 
                   {keyMatch && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-sm bg-m3-sidebar text-m3-secondary border border-m3-border">
                       {keyMatch}
                     </span>
                   )}
@@ -179,7 +159,7 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex items-center justify-end gap-3 pt-3 border-t border-m3-border">
           <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>
             {t("common.cancel")}
           </Button>
@@ -190,9 +170,7 @@ export const AddSongsToCollectionModal: React.FC<AddSongsToCollectionModalProps>
           >
             {isSubmitting
               ? t("common.loading")
-              : locale === "pt"
-                ? `Adicionar (${selectedSongIds.size})`
-                : `Add (${selectedSongIds.size})`}
+              : t("misc.collectionModals.addButton", { count: selectedSongIds.size })}
           </Button>
         </div>
       </div>

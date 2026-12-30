@@ -3,7 +3,16 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Badge, Button, EmptyState, Spinner, useCan, useCanAny } from "@hosanna/ui";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  PageHeader,
+  Spinner,
+  Surface,
+  useCan,
+  useCanAny,
+} from "@hosanna/ui";
 import { Calendar, CalendarClock, RotateCcw, ShieldAlert, Trash2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useAppNavigate } from "../hooks/useAppNavigate";
@@ -53,7 +62,7 @@ export function TrashPage() {
           title={t("routes.unauthorized.title")}
           description={t("routes.unauthorized.desc")}
           actionLabel={t("routes.unauthorized.goHomeBtn")}
-          onAction={() => navigate(`${slugPrefix}/calendar`)}
+          onAction={() => navigate(`${slugPrefix}/home`)}
         />
       </div>
     );
@@ -75,7 +84,8 @@ export function TrashPage() {
 
   if (items.length === 0) {
     return (
-      <div className="flex w-full flex-1 flex-col p-4 sm:p-8">
+      <div className="flex w-full flex-1 flex-col p-4 sm:p-6 space-y-6">
+        <PageHeader title={t("common.trash")} />
         <EmptyState
           icon={<Trash2 className="h-12 w-12 text-m3-primary opacity-40" />}
           title={t("trashPage.emptyTitle")}
@@ -86,55 +96,42 @@ export function TrashPage() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="overflow-x-auto rounded-xl border border-m3-border/40 bg-m3-card shadow-sm">
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="border-b border-m3-border bg-m3-sidebar/40">
-              <th scope="col" className="text-label px-6 py-4">
-                {t("common.name")}
-              </th>
-              <th scope="col" className="text-label px-6 py-4">
-                {t("common.type")}
-              </th>
-              <th scope="col" className="text-label px-6 py-4">
-                {t("trashPage.deletedAt")}
-              </th>
-              <th scope="col" className="text-label px-6 py-4">
-                {t("trashPage.permanentDeletion")}
-              </th>
-              <th scope="col" className="text-label px-6 py-4 text-right">
-                {t("common.action")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-m3-border/30 text-sm font-semibold">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <PageHeader title={t("common.trash")} />
+        <Surface padding="none" className="overflow-hidden">
+          <ul className="divide-y divide-m3-border/70">
             {items.map((item) => {
               const canRestore = item.type === "service" ? canRestoreService : canRestoreEvent;
               return (
-                <tr
+                <li
                   key={`${item.type}-${item.id}`}
-                  className="transition-colors hover:bg-m3-hover/50"
+                  className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-m3-hover/50 sm:flex-row sm:items-center sm:justify-between sm:px-6"
                 >
-                  <td className="flex items-center gap-2.5 px-6 py-3">
-                    {item.type === "service" ? (
-                      <Calendar className="h-4 w-4 text-m3-primary" aria-hidden />
-                    ) : (
-                      <CalendarClock className="h-4 w-4 text-m3-primary" aria-hidden />
-                    )}
-                    <span className="truncate">{item.name}</span>
-                  </td>
-                  <td className="px-6 py-3">
-                    <Badge variant="slate">{typeLabel(item.type)}</Badge>
-                  </td>
-                  <td className="px-6 py-3 font-medium text-m3-secondary">
-                    {formatDate(item.updatedAt, locale)}
-                  </td>
-                  <td className="px-6 py-3 font-medium text-m3-danger">
-                    {formatDate(item.purgeAt, locale)}
-                  </td>
-                  <td className="px-6 py-3 text-right">
-                    {canRestore ? (
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {item.type === "service" ? (
+                        <Calendar className="h-4 w-4 shrink-0 text-m3-primary" aria-hidden="true" />
+                      ) : (
+                        <CalendarClock
+                          className="h-4 w-4 shrink-0 text-m3-primary"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="truncate text-sm font-medium text-m3-text">{item.name}</span>
+                      <Badge variant="neutral">{typeLabel(item.type)}</Badge>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption tabular-nums">
+                      <span className="text-m3-secondary">
+                        {t("trashPage.deletedAt")}: {formatDate(item.updatedAt, locale)}
+                      </span>
+                      <span className="text-m3-danger">
+                        {t("trashPage.permanentDeletion")}: {formatDate(item.purgeAt, locale)}
+                      </span>
+                    </div>
+                  </div>
+                  {canRestore ? (
+                    <div className="shrink-0">
                       <Button
                         variant="secondary"
                         size="sm"
@@ -144,13 +141,13 @@ export function TrashPage() {
                       >
                         {t("trashPage.restore")}
                       </Button>
-                    ) : null}
-                  </td>
-                </tr>
+                    </div>
+                  ) : null}
+                </li>
               );
             })}
-          </tbody>
-        </table>
+          </ul>
+        </Surface>
       </div>
     </div>
   );

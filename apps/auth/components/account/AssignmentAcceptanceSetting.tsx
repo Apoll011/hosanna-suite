@@ -4,7 +4,7 @@
 import { authClient } from "@/lib/auth/client";
 import type { CachedAuthUser } from "@/lib/session/cache";
 import { useI18n } from "@/lib/ui/i18n";
-import { Surface } from "@hosanna/ui";
+import { Surface, Switch } from "@hosanna/ui";
 import { useState } from "react";
 
 function readSetting(metadata: string | null | undefined): boolean {
@@ -72,23 +72,12 @@ export function AssignmentAcceptanceSetting({
           <h3 className="text-title text-m3-text">{t("account.assignmentPreference.title")}</h3>
           <p className="mt-1 text-muted">{t("account.assignmentPreference.description")}</p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
+        <Switch
+          checked={enabled}
+          onCheckedChange={(next) => void change(next)}
           aria-label={t("account.assignmentPreference.ariaLabel")}
           disabled={!user || saving}
-          onClick={() => void change(!enabled)}
-          className={`relative mt-1 inline-flex h-6 w-11 shrink-0 rounded-full ring-1 ring-inset ring-black/10 transition-colors disabled:opacity-50 ${
-            enabled ? "bg-m3-primary" : "bg-m3-secondary/60"
-          }`}
-        >
-          <span
-            className={`mt-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-              enabled ? "translate-x-5" : "translate-x-0.5"
-            }`}
-          />
-        </button>
+        />
       </div>
     </Surface>
   );

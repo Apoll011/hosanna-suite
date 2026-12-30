@@ -55,7 +55,9 @@ export async function validateServicePlan(
         } else if (assignee.name) {
           const key = assignee.name.trim().toLowerCase();
           if (seenNames.has(key)) {
-            warnings.push(`Element "${el.title}" has duplicate external assignee "${assignee.name}"`);
+            warnings.push(
+              `Element "${el.title}" has duplicate external assignee "${assignee.name}"`,
+            );
           }
           seenNames.add(key);
         }

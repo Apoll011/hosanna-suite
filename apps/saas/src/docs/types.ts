@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Language } from "@hosanna/i18n";
+import type { Locale } from "@/i18n";
 
-export type Localized = Record<Language, string>;
+export type Localized = Record<Locale, string>;
 
 export type DocCategory = "music" | "product";
 

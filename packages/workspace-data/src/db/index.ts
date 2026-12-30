@@ -13,3 +13,4 @@ export * from "./orgScope";
 export * from "./workspaceRecovery";
 export * from "./trash";
 export * from "./validation";
+export { isConnectionClosedError } from "@hosanna/replication";

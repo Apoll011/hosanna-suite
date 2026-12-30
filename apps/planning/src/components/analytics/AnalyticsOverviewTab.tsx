@@ -352,7 +352,7 @@ export const AnalyticsOverviewTab: React.FC<AnalyticsOverviewTabProps> = ({
               onClick={() => setRecordFilter(filter.id)}
               className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                 recordFilter === filter.id
-                  ? "bg-m3-primary text-white"
+                  ? "bg-m3-primary text-m3-on-primary"
                   : "bg-m3-sidebar text-m3-secondary hover:text-m3-text"
               }`}
             >

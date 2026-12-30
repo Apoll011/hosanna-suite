@@ -44,11 +44,13 @@ export class FolderRepository {
     return this.db.folder.deleteMany({ where: { parentId } });
   }
 
-  async touch(id: string) {
+  async touch(id: string, db: Pick<OrgScopedPrisma, "folder"> = this.db) {
     let folderId: string | null = id;
+    const visited = new Set<string>();
 
-    while (folderId) {
-      const folder: { parentId: string | null } = await this.db.folder.update({
+    while (folderId && !visited.has(folderId)) {
+      visited.add(folderId);
+      const folder: { parentId: string | null } = await db.folder.update({
         where: { id: folderId },
         data: {},
         select: {

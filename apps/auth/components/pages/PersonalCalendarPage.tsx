@@ -2,6 +2,7 @@
 "use client";
 
 import { AccountCenter } from "@/components/account/AccountCenter";
+import { AssignmentRequestsSection } from "@/components/account/AssignmentRequestsSection";
 import { AvailabilitySection } from "@/components/account/AvailabilitySection";
 import { CalendarSubscriptionSection } from "@/components/account/CalendarSubscriptionSection";
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
@@ -31,6 +32,7 @@ import {
   CalendarDays,
   CalendarOff,
   CalendarX2,
+  ClipboardCheck,
   Clock,
   Link2,
   MapPin,
@@ -41,7 +43,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-type CalendarTab = "schedule" | "availability" | "subscription";
+type CalendarTab = "schedule" | "requests" | "availability" | "subscription";
 
 const CALENDAR_VIEWS: TCalendarView[] = ["month", "week", "agenda"];
 
@@ -313,6 +315,11 @@ export function PersonalCalendarPage() {
             icon: <CalendarDays className="h-4 w-4" />,
           },
           {
+            id: "requests",
+            label: t("account.calendar.tabs.requests"),
+            icon: <ClipboardCheck className="h-4 w-4" />,
+          },
+          {
             id: "availability",
             label: t("account.calendar.tabs.availability"),
             icon: <CalendarOff className="h-4 w-4" />,
@@ -326,7 +333,9 @@ export function PersonalCalendarPage() {
         className="mb-6"
       />
 
-      {tab === "availability" ? (
+      {tab === "requests" ? (
+        <AssignmentRequestsSection onToast={showToast} />
+      ) : tab === "availability" ? (
         <div className="pb-8">
           <AvailabilitySection onToast={showToast} />
         </div>

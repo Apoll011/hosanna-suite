@@ -7,6 +7,19 @@ export const en: typeof pt = {
     goHome: "Go home",
     back: "Back",
   },
+  passwordStrength: {
+    ariaLabel: "Password strength: {strength} of {total}",
+    reqMinLength: "At least 6 characters",
+    reqUppercase: "Uppercase letter",
+    reqLowercase: "Lowercase letter",
+    reqNumber: "Number",
+    reqSpecial: "Special character",
+    veryWeak: "Very weak",
+    weak: "Weak",
+    fair: "Fair",
+    strong: "Strong",
+    veryStrong: "Very strong",
+  },
   home: {
     title: "Home",
     subtitle: "Open the Hosanna apps for your workspace.",
@@ -1143,7 +1156,7 @@ export const en: typeof pt = {
       acceptBtn: "Accept agreement",
       acceptSuccess: "Data Processing Agreement accepted successfully.",
       acceptError: "Failed to accept agreement: {error}",
-      subprocessorsNote: "Review the public sub-processors list at hosanna.live/subprocessors.",
+      dpaPageNote: "Read the full Data Processing Agreement at hosanna.live/dpa.",
     },
     danger: {
       title: "Danger zone",
@@ -1311,6 +1324,7 @@ export const en: typeof pt = {
       tabs: {
         ariaLabel: "Calendar sections",
         schedule: "Schedule",
+        requests: "Assignment requests",
         availability: "Availability",
         subscription: "Subscribe",
       },

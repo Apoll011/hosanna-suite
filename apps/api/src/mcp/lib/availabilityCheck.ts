@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { blockoutOccursInRange, blockoutOccursOn, type BlockoutLike } from "../../lib/availability.js";
+import {
+  blockoutOccursInRange,
+  blockoutOccursOn,
+  type BlockoutLike,
+} from "../../lib/availability.js";
 
 export type MemberAvailabilityStatus = "available" | "unavailable" | "unknown";
 

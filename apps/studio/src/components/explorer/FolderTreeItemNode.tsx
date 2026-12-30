@@ -11,76 +11,14 @@ import {
 } from "lucide-react";
 import React from "react";
 import { getFolderColorStyle, getFolderIconComponent } from "../../utils/folderCustomization";
+import type { FolderTreeNode } from "../../lib/folderTree";
 
-export interface FolderTreeNode {
-  folder: Folder;
-  level: number;
-  children: FolderTreeNode[];
-}
-
-export function buildFolderTree(folders?: Folder[] | null): FolderTreeNode[] {
-  const childrenMap = new Map<string | null, Folder[]>();
-  const safeFolders = Array.isArray(folders) ? folders : [];
-
-  safeFolders.forEach((f) => {
-    const parentId = f.parentId || null;
-    if (!childrenMap.has(parentId)) {
-      childrenMap.set(parentId, []);
-    }
-    childrenMap.get(parentId)!.push(f);
-  });
-
-  function getNodes(parentId: string | null, level: number): FolderTreeNode[] {
-    const list = childrenMap.get(parentId) || [];
-    return list.map((folder) => ({
-      folder,
-      level,
-      children: getNodes(folder.id, level + 1),
-    }));
-  }
-
-  return getNodes(null, 0);
-}
-
-/**
- * Return the ordered ancestor chain for a folder (root-most first).
- * Empty when there is no folder id (i.e. the root itself).
- */
-export function getFolderAncestors(
-  folderId: string | null | undefined,
-  folders?: Folder[] | null,
-): Folder[] {
-  if (!folderId || !Array.isArray(folders)) return [];
-  const trail: Folder[] = [];
-  const visited = new Set<string>();
-  let current = folders.find((f) => f.id === folderId);
-
-  while (current && !visited.has(current.id)) {
-    visited.add(current.id);
-    trail.unshift(current);
-    current = current.parentId ? folders.find((f) => f.id === current?.parentId) : undefined;
-  }
-
-  return trail;
-}
-
-export function getFolderDescendantIds(folderId: string, folders?: Folder[] | null): Set<string> {
-  const descendantIds = new Set<string>([folderId]);
-  if (!Array.isArray(folders)) return descendantIds;
-  let addedNew = true;
-
-  while (addedNew) {
-    addedNew = false;
-    folders.forEach((f) => {
-      if (f.parentId && descendantIds.has(f.parentId) && !descendantIds.has(f.id)) {
-        descendantIds.add(f.id);
-        addedNew = true;
-      }
-    });
-  }
-
-  return descendantIds;
-}
+export {
+  buildFolderTree,
+  getFolderAncestors,
+  getFolderDescendantIds,
+  type FolderTreeNode,
+} from "../../lib/folderTree";
 
 export const FolderTreeItemNode: React.FC<{
   node: FolderTreeNode;
@@ -89,12 +27,37 @@ export const FolderTreeItemNode: React.FC<{
   onContextMenu: (e: React.MouseEvent, type: "folder", item: Folder) => void;
   expandedFolderIds: Set<string>;
   toggleExpand: (id: string) => void;
+  isInternalDragActive?: boolean;
+  canDropOnNavigation?: boolean;
+  dropTargetFolderId?: string | null;
+  dragDisabledFolderIds?: ReadonlySet<string>;
+  onFolderDragOver?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDragLeave?: (e: React.DragEvent, folderId: string) => void;
+  onFolderDrop?: (e: React.DragEvent, folderId: string) => void;
 }> = React.memo(
-  ({ node, currentFolderId, onSelectFolder, onContextMenu, expandedFolderIds, toggleExpand }) => {
+  ({
+    node,
+    currentFolderId,
+    onSelectFolder,
+    onContextMenu,
+    expandedFolderIds,
+    toggleExpand,
+    isInternalDragActive = false,
+    canDropOnNavigation = false,
+    dropTargetFolderId = null,
+    dragDisabledFolderIds,
+    onFolderDragOver,
+    onFolderDragLeave,
+    onFolderDrop,
+  }) => {
     const { t } = useI18n();
     const isActive = currentFolderId === node.folder.id;
     const hasChildren = node.children.length > 0;
     const isExpanded = expandedFolderIds.has(node.folder.id);
+    const isDropDisabled =
+      !canDropOnNavigation || Boolean(dragDisabledFolderIds?.has(node.folder.id));
+    const isDropTarget = dropTargetFolderId === node.folder.id && !isDropDisabled;
+    const showDisabledDuringDrag = isInternalDragActive && isDropDisabled;
 
     return (
       <div className="flex flex-col w-full">
@@ -104,11 +67,16 @@ export const FolderTreeItemNode: React.FC<{
           aria-expanded={hasChildren ? isExpanded : undefined}
           tabIndex={0}
           onKeyDown={activateOnKey}
+          onDragOver={onFolderDragOver ? (e) => onFolderDragOver(e, node.folder.id) : undefined}
+          onDragLeave={onFolderDragLeave ? (e) => onFolderDragLeave(e, node.folder.id) : undefined}
+          onDrop={onFolderDrop ? (e) => onFolderDrop(e, node.folder.id) : undefined}
           className={`w-full flex items-center justify-between py-2 pr-3 rounded-xl text-[13px] font-bold transition-colors cursor-pointer group ${
-            isActive
-              ? "bg-m3-primary/10 text-m3-primary border border-m3-primary/20 shadow-sm"
-              : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
-          }`}
+            isDropTarget
+              ? "bg-m3-primary/15 text-m3-primary ring-2 ring-inset ring-m3-primary/50 shadow-sm"
+              : isActive
+                ? "bg-m3-primary/10 text-m3-primary border border-m3-primary/20 shadow-sm"
+                : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"
+          } ${showDisabledDuringDrag ? "opacity-40 cursor-not-allowed" : ""}`}
           style={{ paddingLeft: `${8 + node.level * 16}px` }}
           onClick={() => onSelectFolder(node.folder.id)}
           onContextMenu={(e) => onContextMenu(e, "folder", node.folder)}
@@ -183,6 +151,13 @@ export const FolderTreeItemNode: React.FC<{
                 onContextMenu={onContextMenu}
                 expandedFolderIds={expandedFolderIds}
                 toggleExpand={toggleExpand}
+                isInternalDragActive={isInternalDragActive}
+                canDropOnNavigation={canDropOnNavigation}
+                dropTargetFolderId={dropTargetFolderId}
+                dragDisabledFolderIds={dragDisabledFolderIds}
+                onFolderDragOver={onFolderDragOver}
+                onFolderDragLeave={onFolderDragLeave}
+                onFolderDrop={onFolderDrop}
               />
             ))}
           </div>

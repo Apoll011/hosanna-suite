@@ -3,7 +3,7 @@ import { Spinner, EmptyState, Can, CanAll, FileDrop, useCan } from "@hosanna/ui"
 import { useI18n } from "@/src/lib/i18n";
 import type { SongSearchMatch } from "@hosanna/workspace-data/search";
 import { Folder, Song } from "@hosanna/workspace-data/types";
-import { FolderOpen, Upload } from "lucide-react";
+import { AlertTriangle, FolderOpen, Upload } from "lucide-react";
 import React from "react";
 import { useOutletContext } from "react-router-dom";
 import type { ExplorerOpenBehavior } from "../lib/studioSettings";
@@ -26,6 +26,7 @@ interface FolderExplorerContext {
   openBehavior?: ExplorerOpenBehavior;
   isSearchingOrFiltering: boolean;
   currentFolder: Folder | undefined;
+  isCurrentFolderCyclic?: boolean;
   searchQuery: string;
   searchMatchesBySongId?: Map<string, SongSearchMatch>;
   handleItemClick: (e: React.MouseEvent, id: string, type: "folder" | "song") => void;
@@ -129,6 +130,7 @@ export const FoldersPage: React.FC = () => {
     openBehavior = studioSettings.explorerOpenBehavior,
     isSearchingOrFiltering,
     currentFolder,
+    isCurrentFolderCyclic = false,
     searchQuery,
     searchMatchesBySongId,
     handleItemClick,
@@ -205,7 +207,7 @@ export const FoldersPage: React.FC = () => {
       {isDraggingOver && !isInternalDragActive && (
         <Can permission="song.import">
           <div className="absolute inset-0 bg-m3-primary/10 backdrop-blur-xs z-30 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-            <div className="w-16 h-16 rounded-3xl bg-m3-primary text-white flex items-center justify-center shadow-lg mb-3 animate-bounce">
+            <div className="w-16 h-16 rounded-lg bg-m3-primary text-m3-on-primary flex items-center justify-center shadow-lg mb-3 animate-bounce">
               <Upload className="w-8 h-8" />
             </div>
             <h3 className="text-title text-m3-primary">{t("foldersPage.dropHere")}</h3>
@@ -221,6 +223,18 @@ export const FoldersPage: React.FC = () => {
       {foldersQuery.isLoading || songsQuery.isLoading ? (
         <div className="h-full flex items-center justify-center p-12">
           <Spinner label={t("foldersPage.loading")} />
+        </div>
+      ) : isCurrentFolderCyclic ? (
+        <div className="flex-1 flex flex-col w-full h-full animate-in fade-in duration-500">
+          <EmptyState
+            icon={<AlertTriangle className="w-12 h-12 text-amber-500" />}
+            title={t("foldersPage.cyclicTitle")}
+            description={t("foldersPage.cyclicDesc", {
+              folder: currentFolder?.name || currentFolderId || "",
+            })}
+            actionLabel={t("foldersPage.cyclicBackToRoot")}
+            onAction={() => handleSelectFolder(null)}
+          />
         </div>
       ) : totalItemsCount === 0 ? (
         <div className="flex-1 flex flex-col w-full h-full animate-in fade-in duration-500">
@@ -323,7 +337,7 @@ export const FoldersPage: React.FC = () => {
           ))}
         </div>
       ) : (
-        <div className="bg-m3-card border border-m3-border rounded-3xl shadow-sm overflow-hidden flex flex-col transition-all">
+        <div className="bg-m3-card border border-m3-border rounded-lg shadow-sm overflow-hidden flex flex-col transition-all">
           <div className="overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse select-none">
               <thead>
@@ -372,7 +386,7 @@ export const FoldersPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody
-                className={`divide-y divide-m3-border/30 ${isCompact ? "text-xs" : "text-[13px]"} font-bold`}
+                className={`divide-y divide-m3-border/30 ${isCompact ? "text-xs" : "text-[13px]"} font-medium`}
               >
                 {filteredSubfolders.map((folder) => (
                   <FolderTableRow

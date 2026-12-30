@@ -2,9 +2,9 @@
 
 import { useSync } from "@/src/contexts/SyncContext";
 import { useI18n } from "@/src/lib/i18n";
-import { Tabs, useOnline } from "@hosanna/ui";
+import { Alert, PageHeader, Tabs, useOnline } from "@hosanna/ui";
 
-import { AppWindow, CloudOff, Info } from "lucide-react";
+import { AppWindow, Info } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AboutTab } from "../components/settings/AboutTab";
@@ -48,16 +48,13 @@ export const SettingsPage: React.FC = () => {
   ];
 
   return (
-    <div className="h-full w-full overflow-y-auto bg-m3-bg text-m3-text p-6">
+    <div className="h-full w-full overflow-y-auto bg-m3-bg text-m3-text p-4 sm:p-6">
       <div className="w-full space-y-6">
+        <PageHeader title={t("common.settings")} />
         {!isOnline && (
-          <div className="flex items-center gap-3 p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-lg text-amber-700 dark:text-amber-300 text-xs">
-            <CloudOff className="w-5 h-5 shrink-0 text-amber-500" />
-            <div>
-              <span className="font-semibold block">{t("settings.offlineTitle")}</span>
-              <span className="opacity-90">{t("settings.offlineDesc")}</span>
-            </div>
-          </div>
+          <Alert variant="warning" title={t("settings.offlineTitle")}>
+            {t("settings.offlineDesc")}
+          </Alert>
         )}
 
         <Tabs

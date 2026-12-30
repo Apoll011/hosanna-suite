@@ -6,16 +6,16 @@ This is not a new brand brief. It records what already ships. Prefer tokens and 
 
 **Source of truth**
 
-| Layer             | Where                                                                                                                                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSS tokens        | `packages/ui/src/styles/workspace.css`, imported by Studio and Planning; Auth mirrors the suite tokens in `apps/auth/app/globals.css`                                                                       |
-| Shared primitives | `packages/ui` (`Button`, `Input`, `Badge`, `Tabs`, `Modal`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
-| Workspace chrome  | `@hosanna/ui` workspace shell, shared tokens and primitives; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                |
-| Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                     |
+| Layer             | Where                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CSS tokens        | `packages/ui/src/styles/tokens.css`, imported by `packages/ui/src/styles/workspace.css` (Studio and Planning) and `apps/auth/app/globals.css` (Auth)                                                                                                                                                                                 |
+| Shared primitives | `packages/ui` (`Button`, `Input`, `Textarea`, `Select`, `Switch`, `Checkbox`, `Radio`, `Alert`, `Avatar`, `Accordion`, `Skeleton`, `Badge`, `Tabs`, `Modal`, `Drawer`, `ActionMenu`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
+| Workspace chrome  | `@hosanna/ui` workspace shell, shared tokens and primitives; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                                                                                                                                         |
+| Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                                                                                                                                              |
 
 When Studio and Auth disagree, **Studio tokens win** and Auth should catch up — except Auth has no lyric/score surface, so it may omit `--font-lyric`.
 
-Cross-app prefs and suite catalog behavior: [`architecture/suite-hub-and-preferences.md`](./architecture/suite-hub-and-preferences.md).
+Cross-app prefs and suite catalog behavior: [`architecture/platform/suite-hub-and-preferences.md`](architecture/platform/suite-hub-and-preferences.md).
 
 ---
 
@@ -68,8 +68,8 @@ Semantic tokens (`--m3-*`). One accent; status colors only for status.
 
 | Role                        | Token                           | Value     |
 | --------------------------- | ------------------------------- | --------- |
-| Accent                      | `--m3-primary`                  | `#0284c7` |
-| Accent pressed              | `--m3-primary-dark`             | `#0369a1` |
+| Accent                      | `--m3-primary`                  | `#0369a1` |
+| Accent pressed              | `--m3-primary-dark`             | `#075985` |
 | Accent tint                 | `--m3-primary-light`            | `#e0f2fe` |
 | Text                        | `--m3-text`                     | `#1a1d24` |
 | Secondary text              | `--m3-secondary`                | `#5c6570` |
@@ -95,7 +95,7 @@ Semantic tokens (`--m3-*`). One accent; status colors only for status.
 
 **Use accent for:** current selection, active nav, links, focus rings, primary commits.
 
-**Per-app accent:** Auth chrome uses suite registry `auth` (`#0F766E` teal). Studio / Music uses `music` (`#0284c7` sky). Apply via `applySuiteAppAccent` / `suiteAppAccentStyle` from `@hosanna/auth` so `--m3-primary*` stay in sync with the catalog. App tiles use each DTO’s `accent` wash behind `SuiteAppIcon`.
+**Per-app accent:** Auth chrome uses suite registry `auth` (`#0F766E` teal). Studio / Music uses `music` (`#0369a1` sky). Apply via `applySuiteAppAccent` / `suiteAppAccentStyle` from `@hosanna/auth` so `--m3-primary*` stay in sync with the catalog. App tiles use each DTO’s `accent` wash behind `SuiteAppIcon`.
 
 **Do not** paint menu icons emerald/amber/sky for decoration. Status color belongs on status: score, sync, destructive action, toast.
 
@@ -218,6 +218,10 @@ Dashed border, sidebar-tint fill, centered. Optional muted icon chip, `.text-tit
 ### Modal / confirm
 
 Scrim: `bg-m3-bg/75` + light blur. Panel: card, border, `--radius-xl`, `--shadow-lg`. Open/close **200ms** ease-in-out; panel scales from `0.98` → `1`. Escape closes; focus moves into the panel on open.
+
+### Drawer
+
+Right-side sheet on the same scrim, card surface, border, and shadow tokens. Shared `Drawer` supports `size="sm" | "md" | "lg" | "xl"` and `headerExtra` for a persistent context control under the title. Planning embeds the Bible passage reader inside the widened right item details panel, together with title, duration, item notes, and feature-flagged assignees. Keep the panel body scrolling independent and footer actions fixed.
 
 ### Context menus (Studio explorer pattern)
 

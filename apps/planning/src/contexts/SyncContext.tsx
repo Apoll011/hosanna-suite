@@ -8,6 +8,7 @@ import {
   createPlanningReplicationCollections,
   ensureOrgScopedData,
   getDatabase,
+  isConnectionClosedError,
   getOrgSlugFromPathname,
   recoverActiveOrganizationForSync,
   resetReplication,
@@ -184,6 +185,18 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     let sub: { unsubscribe: () => void } | null = null;
     let isMounted = true;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryAttempt = 0;
+
+    const scheduleInitRetry = () => {
+      if (!isMounted || retryTimer) return;
+      const delay = Math.min(500 * 2 ** retryAttempt, 15000);
+      retryAttempt += 1;
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        if (isMounted) void initDbAndSync();
+      }, delay);
+    };
 
     async function initDbAndSync() {
       try {
@@ -201,6 +214,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isAuthenticated || !scope.matched || !orgSlug) {
           return;
         }
+        retryAttempt = 0;
 
         const repl = setupReplication(db, orgSlug, {
           collections: createPlanningReplicationCollections(),
@@ -229,9 +243,14 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         sub = repl.status$.subscribe((st) => {
           const next = st as unknown as SyncStatus;
-          if (next !== lastStatusRef.current) {
+          const previous = lastStatusRef.current;
+          if (next !== previous) {
             lastStatusRef.current = next;
-            track("sync_status_changed", { to: next });
+            const routineCycle =
+              next === "syncing" || (next === "synced" && previous === "syncing");
+            if (!routineCycle) {
+              track("sync_status_changed", { to: next });
+            }
           }
           setSyncStatus(next);
           if (st === "synced") {
@@ -241,6 +260,14 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         repl.start({ forceFullPull: scope.cleared });
       } catch (err) {
+        if (isConnectionClosedError(err)) {
+          console.warn(
+            `[Planning SyncContext] IndexedDB unavailable during init; retrying (attempt ${retryAttempt + 1})`,
+          );
+          if (isMounted) setSyncStatus("error" as SyncStatus);
+          scheduleInitRetry();
+          return;
+        }
         console.error("[Planning SyncContext] Failed to initialize database or replication:", err);
         if (isMounted) setSyncStatus("error" as SyncStatus);
       }
@@ -250,6 +277,8 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => {
       isMounted = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = null;
       if (sub) sub.unsubscribe();
       replicationManagerRef.current?.stop();
     };

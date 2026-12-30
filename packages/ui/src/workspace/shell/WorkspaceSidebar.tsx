@@ -74,8 +74,8 @@ export function WorkspaceSidebar({
         data-state={open ? "open" : "closed"}
         data-collapsed={collapsed || undefined}
         className={cn(
-          "w-72 shrink-0 select-none flex-col gap-1 border-r border-m3-border p-4 transition-[width] duration-[320ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)]",
-          "absolute inset-y-0 left-0 z-50 flex bg-m3-sidebar shadow-lg transition-[transform,opacity,width] duration-[320ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)] md:relative md:z-30 md:translate-x-0 md:opacity-100 md:pointer-events-auto md:bg-m3-sidebar/30 md:shadow-none",
+          "w-72 shrink-0 select-none flex-col gap-1 border-r border-m3-border p-4",
+          "absolute inset-y-0 left-0 z-50 flex bg-m3-sidebar shadow-lg transition-[transform,translate,opacity,width] duration-[320ms] [transition-timing-function:cubic-bezier(.2,.8,.2,1)] md:relative md:z-30 md:translate-x-0 md:opacity-100 md:pointer-events-auto md:bg-m3-sidebar/30 md:shadow-none",
           open ? "translate-x-0 opacity-100" : "-translate-x-full opacity-0 pointer-events-none",
           collapsed ? "md:w-20" : "md:w-72",
           className,

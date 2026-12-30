@@ -106,11 +106,7 @@ describe("organization member resolution", () => {
       ],
     });
     const ctx = makeCtx(db);
-    const resolved = await resolveOrgMembers(ctx, [
-      "mem-tiago-1",
-      "mem-tiago-2",
-      "mem-tiago-1",
-    ]);
+    const resolved = await resolveOrgMembers(ctx, ["mem-tiago-1", "mem-tiago-2", "mem-tiago-1"]);
     assert.deepEqual(
       resolved.map((member) => member.memberId),
       ["mem-tiago-1", "mem-tiago-2"],
@@ -157,9 +153,7 @@ describe("organization runtime profile", () => {
     assert.equal(profile.locale, "pt-PT");
     assert.equal(profile.name, "Igreja Batista em Arruda dos Vinhos");
 
-    const fallback = await getOrgRuntimeProfile(
-      makeCtx(createMockDb(), { locale: "es-ES" }),
-    );
+    const fallback = await getOrgRuntimeProfile(makeCtx(createMockDb(), { locale: "es-ES" }));
     assert.equal(fallback.timezone, "Europe/Lisbon");
     assert.equal(fallback.locale, "es-ES");
   });

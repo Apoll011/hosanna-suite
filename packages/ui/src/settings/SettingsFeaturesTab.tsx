@@ -684,7 +684,7 @@ const SupportPanel: React.FC<{
                       </p>
                     </div>
                     {(tk.unread_count ?? 0) > 0 && (
-                      <span className="text-caption font-semibold bg-m3-primary text-white rounded-full px-2 py-0.5">
+                      <span className="text-caption font-semibold bg-m3-primary text-m3-on-primary rounded-full px-2 py-0.5 tabular-nums">
                         {tk.unread_count}
                       </span>
                     )}
@@ -770,7 +770,7 @@ const SupportPanel: React.FC<{
                     className={`flex ${isCustomer ? "justify-end" : "justify-start"}`}
                   >
                     <div
-                      className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${isCustomer ? "bg-m3-primary text-white rounded-br-sm" : "bg-m3-sidebar text-m3-text rounded-bl-sm"}`}
+                      className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${isCustomer ? "bg-m3-primary text-m3-on-primary rounded-br-sm" : "bg-m3-sidebar text-m3-text rounded-bl-sm"}`}
                     >
                       {!isCustomer && (
                         <p className="flex items-center gap-1 text-caption font-semibold text-m3-secondary mb-0.5">

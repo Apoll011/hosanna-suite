@@ -112,7 +112,10 @@ describe("agenda notification dispatch", () => {
     assert.equal(stored.idempotencyKey, "idem-success");
     assert.equal(stored.status, "sent");
     const assignees = (db.__state.agendaEvent[0]!.responsibilities as any[])[0].assignees;
-    assert.equal(assignees.every((a: any) => a.notified === true), true);
+    assert.equal(
+      assignees.every((a: any) => a.notified === true),
+      true,
+    );
   });
 
   it("deduplicates retries by idempotencyKey without resending", async () => {
@@ -214,7 +217,10 @@ describe("agenda notification dispatch", () => {
     assert.match(result.dispatch.lastError ?? "", /No notification channel/);
     assert.equal(result.eventSync.updated, false);
     const assignees = (db.__state.agendaEvent[0]!.responsibilities as any[])[0].assignees;
-    assert.equal(assignees.every((a: any) => a.notified === false), true);
+    assert.equal(
+      assignees.every((a: any) => a.notified === false),
+      true,
+    );
   });
 
   it("lists dispatches and rejects unknown status lookups", async () => {
@@ -229,8 +235,7 @@ describe("agenda notification dispatch", () => {
 
     await assert.rejects(
       () => getNotificationStatus(ctx, { idempotencyKey: "missing-key" }),
-      (error: unknown) =>
-        error instanceof McpToolError && error.canonicalCode === "NOT_FOUND",
+      (error: unknown) => error instanceof McpToolError && error.canonicalCode === "NOT_FOUND",
     );
   });
 

@@ -8,8 +8,17 @@ import {
 } from "../context.js";
 import { syncCache } from "../../services/syncCache.service.js";
 import { initializeAssignmentResponses } from "../../services/assignmentRequest.service.js";
-import { normalizeResponsibilities, type OrgResponsibility } from "./orgDirectory.js";
-import { assertIdentifier, loadAgendaEvent, findAgendaEventById, updateAgendaEventCas } from "./identifiers.js";
+import {
+  loadResponsibilityMemberNames,
+  normalizeResponsibilities,
+  type OrgResponsibility,
+} from "./orgDirectory.js";
+import {
+  assertIdentifier,
+  loadAgendaEvent,
+  findAgendaEventById,
+  updateAgendaEventCas,
+} from "./identifiers.js";
 import { McpToolError } from "./toolErrors.js";
 
 const PURGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -58,20 +67,23 @@ function serializeCollection(c: {
   };
 }
 
-function serializeAgenda(e: {
-  id: string;
-  title: string;
-  date: string;
-  time: string;
-  type: string;
-  durationMinutes: number;
-  location: string | null;
-  notes: string | null;
-  linkedServiceId: string | null;
-  responsibilities?: unknown;
-  reminder?: unknown;
-  updatedAt: Date;
-}) {
+function serializeAgenda(
+  e: {
+    id: string;
+    title: string;
+    date: string;
+    time: string;
+    type: string;
+    durationMinutes: number;
+    location: string | null;
+    notes: string | null;
+    linkedServiceId: string | null;
+    responsibilities?: unknown;
+    reminder?: unknown;
+    updatedAt: Date;
+  },
+  memberNameById?: ReadonlyMap<string, string>,
+) {
   return {
     id: e.id,
     title: e.title,
@@ -82,7 +94,7 @@ function serializeAgenda(e: {
     location: e.location,
     notes: e.notes,
     linkedServiceId: e.linkedServiceId,
-    responsibilities: normalizeResponsibilities(e.responsibilities ?? []),
+    responsibilities: normalizeResponsibilities(e.responsibilities ?? [], memberNameById),
     reminder: e.reminder ?? DEFAULT_REMINDER,
     updatedAt: e.updatedAt.toISOString(),
   };
@@ -399,7 +411,11 @@ export async function listAgenda(
       take: limit,
     }),
   ]);
-  const mapped = events.map(serializeAgenda);
+  const memberNameById = await loadResponsibilityMemberNames(
+    ctx,
+    events.map((event) => event.responsibilities),
+  );
+  const mapped = events.map((event) => serializeAgenda(event, memberNameById));
   return {
     events: mapped,
     totalCount,
@@ -416,7 +432,8 @@ export async function listAgenda(
 export async function getAgendaEvent(ctx: McpContext, eventId: string) {
   requirePermission(ctx, "agenda.access");
   const event = await loadAgendaEvent<Record<string, unknown>>(ctx, eventId);
-  return { event: serializeAgenda(event as never) };
+  const memberNameById = await loadResponsibilityMemberNames(ctx, [event.responsibilities]);
+  return { event: serializeAgenda(event as never, memberNameById) };
 }
 
 async function initializeResponsibilityAssignees(
@@ -450,9 +467,9 @@ async function validateResponsibilityReferences(
   if (memberIds.length > 0) {
     const members = await ctx.db.member.findMany({
       where: { organizationId: ctx.orgId, id: { in: memberIds } },
-      select: { id: true },
+      select: { id: true, user: { select: { name: true } } },
     });
-    const found = new Set(members.map((member) => member.id));
+    const found = new Map(members.map((member) => [member.id, member]));
     const missing = memberIds.filter((id) => !found.has(id));
     if (missing.length > 0) {
       throw new McpToolError(
@@ -468,6 +485,23 @@ async function validateResponsibilityReferences(
         },
       );
     }
+    const nameById = new Map(
+      members.flatMap((member) => {
+        const name = member.user?.name?.trim();
+        return name ? [[member.id, name] as const] : [];
+      }),
+    );
+    responsibilities = responsibilities.map((responsibility) => ({
+      ...responsibility,
+      assignees: responsibility.assignees.map((assignee) =>
+        assignee.memberId
+          ? {
+              ...assignee,
+              name: nameById.get(assignee.memberId) ?? assignee.name ?? assignee.memberId,
+            }
+          : assignee,
+      ),
+    }));
   }
   if (definitionIds.length > 0) {
     const definitions = await ctx.db.responsibilityDefinition.findMany({
@@ -477,13 +511,18 @@ async function validateResponsibilityReferences(
     const found = new Set(definitions.map((definition) => definition.id));
     const missing = definitionIds.filter((id) => !found.has(id));
     if (missing.length > 0) {
-      throw new McpToolError("NOT_FOUND", "One or more responsibility definitions were not found in this organization.", {
-        entity: "responsibilityDefinition",
-        identifier: missing[0],
-        field: "responsibilities.definitionId",
-        details: { missingDefinitionIds: missing },
-        suggestedAction: "Call responsibilities_list or responsibilities_get and use an existing definitionId.",
-      });
+      throw new McpToolError(
+        "NOT_FOUND",
+        "One or more responsibility definitions were not found in this organization.",
+        {
+          entity: "responsibilityDefinition",
+          identifier: missing[0],
+          field: "responsibilities.definitionId",
+          details: { missingDefinitionIds: missing },
+          suggestedAction:
+            "Call responsibilities_list or responsibilities_get and use an existing definitionId.",
+        },
+      );
     }
   }
   return responsibilities;
@@ -601,7 +640,8 @@ export async function updateAgendaEvent(
         field: "updatedAt",
         retryable: true,
         current: serializeAgenda(current as never),
-        suggestedAction: "Call agenda_get, re-apply intended changes, and retry with the new updatedAt.",
+        suggestedAction:
+          "Call agenda_get, re-apply intended changes, and retry with the new updatedAt.",
       },
     );
   }

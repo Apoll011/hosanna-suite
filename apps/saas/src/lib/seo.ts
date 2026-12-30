@@ -1,130 +1,227 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-/**
- * Static-site SEO.
- *
- * Keep titles/descriptions aligned with scripts/seo-routes.mjs (prerender +
- * sitemap). The static HTML shell carries the initial tags; `applyRouteMeta`
- * keeps them in sync on client-side navigation.
- */
+import type { JSX } from "react";
+
+import { getActiveLocale, locales, type Locale } from "@/lib/locale";
 
 export const SITE_URL = "https://hosanna.live";
-export const OG_IMAGE = "https://hosanna.live/og-image.jpg";
+export const SITE_NAME = "Hosanna";
+export const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
+export const OG_IMAGE_ALT = "Hosanna, connected apps for the whole church";
+export const CONTACT_EMAIL = "hosanna.songbook@gmail.com";
+export const SITE_KEYWORDS =
+  "hosanna, hosanna studio, church software, worship planning, songbook app, chordpro, cancioneiro digital, planeamento de cultos, aplicaciones para iglesias, planificación de cultos";
 
-export interface RouteMeta {
-  title: string;
-  description: string;
-  url: string;
-  keywords?: string;
-}
-
-export const ROUTE_META: Record<string, RouteMeta> = {
-  "/": {
-    title: "Hosanna | Music Songbook App for Live Worship (ChordPro)",
-    description:
-      "Hosanna is a music songbook app for live worship: ChordPro charts, transpose, metronome, auto-scroll, PDF, offline sync, and Studio service planning for church teams.",
-    url: SITE_URL,
-    keywords:
-      "hosanna, hosanna music, hosanna songbook, songbook app, music songbook app, live worship app, chordpro, chord chart app, worship planning, cancioneiro digital, repertório digital, coletânea, repertorio, cancionero digital, cifras",
-  },
-  "/about": {
-    title: "About | Hosanna Music Songbook",
-    description:
-      "Why we built Hosanna: an open-source music songbook and live worship planning app for churches, started by two cousins on a worship team.",
-    url: `${SITE_URL}/about`,
-  },
-  "/docs": {
-    title: "Documentation | Hosanna",
-    description:
-      "Practical Hosanna guides: ChordPro charts, keys, capo, shortcuts, validation, library, import and export for worship teams.",
-    url: `${SITE_URL}/docs`,
-  },
-  "/docs/chordpro": {
-    title: "ChordPro | Hosanna Docs",
-    description:
-      "Full ChordPro reference for Hosanna: every directive, sections, keys, capo, grids, tabs, shortcuts, linter messages, library and import/export.",
-    url: `${SITE_URL}/docs/chordpro`,
-  },
-  "/contact": {
-    title: "Contact | Hosanna",
-    description:
-      "Talk to the Hosanna team — questions about the songbook app, Studio, pricing, or support for your church.",
-    url: `${SITE_URL}/contact`,
-  },
-  "/privacy": {
-    title: "Privacy Policy | Hosanna",
-    description: "Hosanna privacy policy: how we protect your data and Google account data.",
-    url: `${SITE_URL}/privacy`,
-  },
-  "/terms": {
-    title: "Terms of Service | Hosanna",
-    description: "Terms of Service for the Hosanna platform and music songbook applications.",
-    url: `${SITE_URL}/terms`,
-  },
-  "/subprocessors": {
-    title: "Subprocessors | Hosanna",
-    description: "Service providers and configured processing regions for Hosanna Cloud.",
-    url: `${SITE_URL}/subprocessors`,
-  },
+const OG_LOCALES: Record<Locale, string> = {
+  pt: "pt_PT",
+  en: "en_US",
+  es: "es_ES",
 };
 
-export function getRouteMeta(pathname: string): RouteMeta {
-  return ROUTE_META[pathname] ?? ROUTE_META["/"];
+const HREFLANG: Record<Locale, string> = {
+  pt: "pt",
+  en: "en",
+  es: "es",
+};
+
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue | undefined };
+
+export type JsonLdObject = { [key: string]: JsonValue | undefined };
+
+export type PageHeadOptions = {
+  title: string;
+  description: string;
+  path: string;
+  keywords?: string;
+  type?: "website" | "article";
+  noindex?: boolean;
+  jsonLd?: JsonLdObject[];
+};
+
+type HeadMeta = JSX.IntrinsicElements["meta"];
+type HeadLink = JSX.IntrinsicElements["link"];
+type JsonLdMeta = HeadMeta & { "script:ld+json": JsonLdObject };
+
+export type PageHead = {
+  meta: HeadMeta[];
+  links: HeadLink[];
+};
+
+export function canonicalUrl(path: string): string {
+  const clean = (path.split(/[?#]/)[0] ?? "/").trim();
+  if (!clean || clean === "/") return SITE_URL;
+  const withSlash = clean.startsWith("/") ? clean : `/${clean}`;
+  return `${SITE_URL}${withSlash.replace(/\/+$/, "")}`;
 }
 
-function setTag(selector: string, create: () => HTMLElement, content: string): void {
-  let el = document.head.querySelector<HTMLElement>(selector);
-  if (!el) {
-    el = create();
-    document.head.appendChild(el);
-  }
-  if (el.tagName === "TITLE") {
-    el.textContent = content;
-  } else {
-    el.setAttribute("content", content);
-  }
-}
+export const DEFAULT_ROBOTS = "index, follow, max-image-preview:large, max-snippet:-1";
 
-function setMeta(nameOrProperty: string, content: string): void {
-  const attr = nameOrProperty.includes(":") ? "property" : "name";
-  setTag(
-    `meta[${attr}="${nameOrProperty}"]`,
-    () => {
-      const meta = document.createElement("meta");
-      meta.setAttribute(attr, nameOrProperty);
-      return meta;
+export const SITE_JSON_LD: JsonLdObject = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: "Hosanna Studio",
+      alternateName: ["Hosanna", "Hosanna Suite"],
+      url: SITE_URL,
+      logo: {
+        "@type": "ImageObject",
+        "@id": `${SITE_URL}/#logo`,
+        url: `${SITE_URL}/apple-touch-icon.png`,
+        width: 180,
+        height: 180,
+      },
+      email: CONTACT_EMAIL,
+      sameAs: [
+        "https://blog.hosanna.live",
+        "https://github.com/Apoll011/Hosanna",
+        "https://github.com/Apoll011/hosanna-suite",
+        "https://www.instagram.com/hosanna.songbook",
+        "https://studio.hosanna.live",
+        "https://planning.hosanna.live",
+      ],
     },
-    content,
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      alternateName: ["Hosanna Studio", "Hosanna Suite"],
+      description:
+        "Connected apps for the whole church: music, planning, people, presentation and giving on one platform.",
+      inLanguage: ["pt", "en", "es"],
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_URL}/#studio`,
+      name: "Hosanna Studio",
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web, Android, iOS",
+      url: SITE_URL,
+      description:
+        "Church software for worship teams: ChordPro song library, service planning, teams, presentation and giving.",
+      featureList: [
+        "ChordPro song library",
+        "Service planning",
+        "Per-musician transpose and capo",
+        "Teams, roles and permissions",
+        "Presentation and giving tools in development",
+        "Portuguese, English and Spanish",
+      ],
+      offers: {
+        "@type": "Offer",
+        priceCurrency: "EUR",
+        description: "Flat monthly or annual pricing per church with a 14-day free trial",
+      },
+      author: { "@id": `${SITE_URL}/#organization` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+  ],
+};
+
+function breadcrumbName(title: string, path: string): string {
+  if (path === "/") return SITE_NAME;
+  return title.replace(/\s*\|\s*Hosanna.*$/, "").trim() || title;
+}
+
+function breadcrumbJsonLd(title: string, path: string, url: string): JsonLdObject {
+  const itemListElement: JsonValue[] = [
+    { "@type": "ListItem", position: 1, name: SITE_NAME, item: SITE_URL },
+  ];
+  if (path !== "/") {
+    itemListElement.push({
+      "@type": "ListItem",
+      position: 2,
+      name: breadcrumbName(title, path),
+      item: url,
+    });
+  }
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": `${url}#breadcrumb`,
+    itemListElement,
+  };
+}
+
+function pageJsonLd(options: {
+  title: string;
+  description: string;
+  path: string;
+  url: string;
+  locale: Locale;
+}): JsonLdObject {
+  const { title, description, path, url, locale } = options;
+  const isContact = path === "/contact";
+  return {
+    "@context": "https://schema.org",
+    "@type": isContact ? "ContactPage" : "WebPage",
+    "@id": `${url}#webpage`,
+    url,
+    name: title,
+    description,
+    inLanguage: locale,
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+    about: { "@id": `${SITE_URL}/#organization` },
+    ...(path === "/" ? {} : { breadcrumb: { "@id": `${url}#breadcrumb` } }),
+  };
+}
+
+export function pageHead(options: PageHeadOptions): PageHead {
+  const {
+    title,
+    description,
+    path,
+    keywords,
+    type = "website",
+    noindex = false,
+    jsonLd = [],
+  } = options;
+  const url = canonicalUrl(path);
+  const locale = getActiveLocale();
+  const meta: HeadMeta[] = [{ title }, { name: "description", content: description }];
+  if (keywords) meta.push({ name: "keywords", content: keywords });
+  meta.push(
+    {
+      name: "robots",
+      content: noindex ? "noindex, nofollow" : DEFAULT_ROBOTS,
+    },
+    { property: "og:site_name", content: SITE_NAME },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:type", content: type },
+    { property: "og:url", content: url },
+    { property: "og:image", content: OG_IMAGE },
+    { property: "og:image:width", content: String(OG_IMAGE_WIDTH) },
+    { property: "og:image:height", content: String(OG_IMAGE_HEIGHT) },
+    { property: "og:image:alt", content: OG_IMAGE_ALT },
+    { property: "og:locale", content: OG_LOCALES[locale] },
+    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: OG_IMAGE },
+    { name: "twitter:image:alt", content: OG_IMAGE_ALT },
   );
-}
+  const structuredData: JsonLdObject = {
+    "@context": "https://schema.org",
+    "@graph": [
+      pageJsonLd({ title, description, path, url, locale }),
+      breadcrumbJsonLd(title, path, url),
+      ...jsonLd,
+    ],
+  };
+  const jsonLdMeta: JsonLdMeta = { "script:ld+json": structuredData };
+  meta.push(jsonLdMeta);
 
-function setCanonical(href: string): void {
-  const existing = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (existing) {
-    existing.setAttribute("href", href);
-    return;
-  }
-  const link = document.createElement("link");
-  link.setAttribute("rel", "canonical");
-  link.setAttribute("href", href);
-  document.head.appendChild(link);
-}
+  const links: HeadLink[] = [
+    { rel: "canonical", href: url },
+    ...locales.map((code) => ({ rel: "alternate", hrefLang: HREFLANG[code], href: url })),
+    { rel: "alternate", hrefLang: "x-default", href: url },
+  ];
 
-/** Apply a route's meta tags to the live document (client-side navigation). */
-export function applyRouteMeta(meta: RouteMeta): void {
-  if (typeof document === "undefined") return;
-  document.title = meta.title;
-  setMeta("description", meta.description);
-  if (meta.keywords) {
-    setMeta("keywords", meta.keywords);
-  } else {
-    document.head.querySelector('meta[name="keywords"]')?.remove();
-  }
-  setMeta("og:title", meta.title);
-  setMeta("og:description", meta.description);
-  setMeta("og:url", meta.url);
-  setMeta("og:image", OG_IMAGE);
-  setMeta("twitter:title", meta.title);
-  setMeta("twitter:description", meta.description);
-  setMeta("twitter:image", OG_IMAGE);
-  setCanonical(meta.url);
+  return { meta, links };
 }

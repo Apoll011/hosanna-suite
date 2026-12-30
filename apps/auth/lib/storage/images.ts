@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { normalizeExternalString } from "@hosanna/auth";
 import type { ObjectStorage } from "@hosanna/storage";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -14,26 +15,37 @@ type ParsedImage = { contentType: string; bytes: Uint8Array };
 
 export function createAuthImageStorage(storage: ObjectStorage, authUrl: string) {
   const baseUrl = authUrl.replace(/\/+$/, "");
+  const assertValidId = (kind: "user" | "organization", id: string): string => {
+    const normalized = normalizeExternalString(id);
+    if (!normalized) {
+      throw new Error(`Invalid ${kind} identifier`);
+    }
+    return normalized;
+  };
   const upload = async (
     kind: "user" | "organization",
     id: string,
     value: string,
   ): Promise<string> => {
+    const validId = assertValidId(kind, id);
     const parsed = isBase64Image(value) ? parseImage(value) : await fetchImage(value);
-    const tenant = storage.forTenant(`${kind}-${id}`);
+    const tenant = storage.forTenant(`${kind}-${validId}`);
     await tenant.upload({
       key: kind === "user" ? "avatar" : "logo",
       body: parsed.bytes,
       size: parsed.bytes.byteLength,
       contentType: parsed.contentType,
     });
-    return imageUrl(kind, id);
+    return imageUrl(kind, validId);
   };
   const remove = async (kind: "user" | "organization", id: string) => {
-    await storage.forTenant(`${kind}-${id}`).delete(kind === "user" ? "avatar" : "logo");
+    const validId = assertValidId(kind, id);
+    await storage.forTenant(`${kind}-${validId}`).delete(kind === "user" ? "avatar" : "logo");
   };
-  const imageUrl = (kind: "user" | "organization", id: string) =>
-    `${baseUrl}/api/media/${kind}/${encodeURIComponent(id)}`;
+  const imageUrl = (kind: "user" | "organization", id: string) => {
+    const validId = assertValidId(kind, id);
+    return `${baseUrl}/api/media/${kind}/${encodeURIComponent(validId)}`;
+  };
 
   return {
     isBase64Image,
@@ -53,9 +65,10 @@ export function isBase64Image(value: string): boolean {
 }
 
 export function isExternalImageUrl(value: string, authUrl: string): boolean {
+  if (!normalizeExternalString(value)) return false;
   try {
-    const url = new URL(value);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:") return false;
     const base = new URL(authUrl);
     return url.origin !== base.origin || !url.pathname.startsWith("/api/media/");
   } catch {

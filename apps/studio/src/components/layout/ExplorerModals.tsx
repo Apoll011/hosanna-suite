@@ -94,8 +94,6 @@ interface ExplorerModalsProps {
   selectedFolderObjects: Folder[];
   onBatchDeleteConfirm: (folderAction: "move_to_root" | "delete_songs") => Promise<void>;
 
-  onBatchTagConfirm: (tags: string[], mode: "append" | "replace" | "remove") => Promise<void>;
-
   currentQuery: string;
   onApplyQuery: (query: string) => void;
   availableTags: string[];

@@ -12,6 +12,8 @@ import {
   suggestForEvent,
   updateAssignment,
 } from "../../../src/mcp/lib/responsibilityPlanning.js";
+import { getAgendaEvent, listAgenda } from "../../../src/mcp/lib/libraryCrud.js";
+import { getAgendaHistory } from "../../../src/mcp/lib/agendaInsights.js";
 import { createMockDb, eventRow, makeCtx, memberRow } from "../helpers/mockDb.js";
 
 const EVT = "evt-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -242,17 +244,17 @@ function updatedAt(db: ReturnType<typeof createMockDb>, eventId = EVT) {
   return db.__state.agendaEvent.find((event) => event.id === eventId)!.updatedAt.toISOString();
 }
 
-function storedResponsibility(db: ReturnType<typeof createMockDb>, definitionId: string, eventId = EVT) {
+function storedResponsibility(
+  db: ReturnType<typeof createMockDb>,
+  definitionId: string,
+  eventId = EVT,
+) {
   const responsibilities = db.__state.agendaEvent.find((event) => event.id === eventId)!
     .responsibilities as Row[];
   return responsibilities.find((entry) => entry.definitionId === definitionId);
 }
 
-function expectToolError(
-  error: unknown,
-  code: string,
-  check?: (error: McpToolError) => void,
-) {
+function expectToolError(error: unknown, code: string, check?: (error: McpToolError) => void) {
   assert.ok(error instanceof McpToolError, `Expected McpToolError, got ${String(error)}`);
   assert.equal(error.canonicalCode, code);
   check?.(error);
@@ -404,7 +406,10 @@ describe("explainable assignment suggestions", () => {
     assert.equal(ana.conflicts.length, 1);
     assert.equal(ana.conflicts[0]!.eventId, OTHER);
     assert.equal(ana.conflicts[0]!.reason, "overlap");
-    assert.equal(suggestion.conflicts.some((conflict) => conflict.memberId === "mem_ana"), true);
+    assert.equal(
+      suggestion.conflicts.some((conflict) => conflict.memberId === "mem_ana"),
+      true,
+    );
   });
 });
 
@@ -429,7 +434,7 @@ describe("manual assignment lifecycle", () => {
         name: assignee.name,
       })),
       [
-        { type: "member", memberId: "mem_ana", name: undefined },
+        { type: "member", memberId: "mem_ana", name: "Ana Silva" },
         { type: "external", memberId: undefined, name: "Pastor Visitante" },
       ],
     );
@@ -661,8 +666,8 @@ describe("granular assignment operations", () => {
     assert.equal(removedMember.saved, true);
     assert.equal(removedMember.removedAssignees[0]!.responsibilityRemoved, false);
     assert.deepEqual(
-      storedResponsibility(db, "def-welcome")!.assignees.map((assignee: Row) =>
-        assignee.memberId ?? assignee.name,
+      storedResponsibility(db, "def-welcome")!.assignees.map(
+        (assignee: Row) => assignee.memberId ?? assignee.name,
       ),
       ["Convidado", "mem_carla"],
     );
@@ -992,5 +997,121 @@ describe("assignment notifications and permissions", () => {
     );
     assert.equal(storedResponsibility(db, "def-preaching"), undefined);
     assert.equal(db.__state.notificationDispatch.length, 0);
+  });
+});
+
+describe("canonical member identity across suggestion, apply, retrieval, history, rename, and deletion", () => {
+  it("persists canonical display names on rotation apply and keeps duplicate-name members distinct", async () => {
+    const db = baseFixture();
+    const ctx = makeCtx(db);
+
+    const suggestion = await suggestForEvent(
+      ctx,
+      planningEvent(db),
+      definition(db, "def-worship") as never,
+    );
+    assert.equal(suggestion.duplicateNames.length, 1);
+    assert.deepEqual(
+      suggestion.duplicateNames[0]!.members.map((member) => ({
+        memberId: member.memberId,
+        name: member.name,
+        teamNames: member.teamNames,
+      })),
+      [
+        { memberId: "mem_tiago_1", name: "Tiago Inês", teamNames: ["Music"] },
+        { memberId: "mem_tiago_2", name: "Tiago Ines", teamNames: ["Music"] },
+      ],
+    );
+
+    const applied = await applyAssignment(ctx, {
+      eventId: EVT,
+      definitionId: "def-worship",
+    });
+    assert.equal(applied.applied, true);
+    assert.deepEqual(
+      storedResponsibility(db, "def-worship")!.assignees.map((assignee: Row) => ({
+        type: assignee.type,
+        memberId: assignee.memberId,
+        name: assignee.name,
+      })),
+      [{ type: "member", memberId: "mem_tiago_1", name: "Tiago Inês" }],
+    );
+
+    const fetched = await getAgendaEvent(ctx, EVT);
+    const worship = fetched.event.responsibilities.find(
+      (entry: Row) => entry.definitionId === "def-worship",
+    )!;
+    assert.equal(worship.assignees[0]!.memberId, "mem_tiago_1");
+    assert.equal(worship.assignees[0]!.name, "Tiago Inês");
+
+    const listed = await listAgenda(ctx, { from: "2026-05-01" });
+    const listedEvent = listed.events.find((entry: Row) => entry.id === EVT)!;
+    const listedWorship = listedEvent.responsibilities.find(
+      (entry: Row) => entry.definitionId === "def-worship",
+    )!;
+    assert.equal(listedWorship.assignees[0]!.name, "Tiago Inês");
+
+    const history = await getAgendaHistory(ctx, { memberId: "mem_tiago_1" });
+    assert.equal(history.assignments.length, 1);
+    assert.equal(history.assignments[0]!.assignee.memberId, "mem_tiago_1");
+    assert.equal(history.assignments[0]!.assignee.name, "Tiago Inês");
+
+    const secondHistory = await getAgendaHistory(ctx, { memberId: "mem_tiago_2" });
+    assert.equal(secondHistory.assignments.length, 0);
+  });
+
+  it("reflects renamed members on retrieval and history without breaking identity", async () => {
+    const db = baseFixture();
+    const ctx = makeCtx(db);
+
+    await applyAssignment(ctx, {
+      eventId: EVT,
+      definitionId: "def-preaching",
+      memberIds: ["mem_ana"],
+    });
+
+    const ana = db.__state.members.find((member: Row) => member.id === "mem_ana")!;
+    ana.user.name = "Ana Costa";
+
+    const fetched = await getAgendaEvent(ctx, EVT);
+    const preaching = fetched.event.responsibilities.find(
+      (entry: Row) => entry.definitionId === "def-preaching",
+    )!;
+    assert.equal(preaching.assignees[0]!.memberId, "mem_ana");
+    assert.equal(preaching.assignees[0]!.name, "Ana Costa");
+
+    const history = await getAgendaHistory(ctx, { memberId: "mem_ana" });
+    const entry = history.assignments.find(
+      (item: Row) => item.eventId === EVT && item.definitionId === "def-preaching",
+    )!;
+    assert.equal(entry.assignee.memberId, "mem_ana");
+    assert.equal(entry.assignee.name, "Ana Costa");
+  });
+
+  it("preserves stored display name when an assigned member is missing or deleted", async () => {
+    const db = baseFixture();
+    const ctx = makeCtx(db);
+
+    await applyAssignment(ctx, {
+      eventId: EVT,
+      definitionId: "def-preaching",
+      memberIds: ["mem_ana"],
+    });
+
+    db.__state.members = db.__state.members.filter((member: Row) => member.id !== "mem_ana");
+
+    const fetched = await getAgendaEvent(ctx, EVT);
+    const preaching = fetched.event.responsibilities.find(
+      (entry: Row) => entry.definitionId === "def-preaching",
+    )!;
+    assert.equal(preaching.assignees[0]!.memberId, "mem_ana");
+    assert.equal(preaching.assignees[0]!.name, "Ana Silva");
+
+    const history = await getAgendaHistory(ctx, {});
+    const entry = history.assignments.find(
+      (item: Row) => item.eventId === EVT && item.definitionId === "def-preaching",
+    )!;
+    assert.equal(entry.assignee.memberId, "mem_ana");
+    assert.equal(entry.assignee.name, "Ana Silva");
   });
 });

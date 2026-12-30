@@ -1,7 +1,6 @@
 import { BrowserRouter } from "react-router-dom";
 import { AnalyticsProvider } from "@hosanna/analytics";
 import { AuthProvider } from "./contexts/AuthContext";
-import { CacheHydrationProvider } from "./contexts/CacheHydrationProvider";
 import { NavigationTransitionProvider } from "./contexts/NavigationTransitionContext";
 import { PrintRuntimeProvider } from "./contexts/PrintRuntimeProvider";
 import { PlanningPermissionsProvider } from "./contexts/PlanningPermissionsProvider";
@@ -30,16 +29,14 @@ export default function App() {
             <ThemeProvider>
               <SyncProvider>
                 <WorkspaceDataBindingsProvider>
-                  <CacheHydrationProvider>
-                    <PrintRuntimeProvider>
-                      <BrowserRouter>
-                        <NavigationTransitionProvider>
-                          <NavigationProgressBar />
-                          <PlanningRoutes />
-                        </NavigationTransitionProvider>
-                      </BrowserRouter>
-                    </PrintRuntimeProvider>
-                  </CacheHydrationProvider>
+                  <PrintRuntimeProvider>
+                    <BrowserRouter>
+                      <NavigationTransitionProvider>
+                        <NavigationProgressBar />
+                        <PlanningRoutes />
+                      </NavigationTransitionProvider>
+                    </BrowserRouter>
+                  </PrintRuntimeProvider>
                 </WorkspaceDataBindingsProvider>
               </SyncProvider>
             </ThemeProvider>
