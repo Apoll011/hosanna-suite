@@ -45,6 +45,7 @@ const doc = {
     { name: "Trash" },
     { name: "Backup" },
     { name: "AI" },
+    { name: "Bible" },
     { name: "Integrations" },
     { name: "Notifications" },
   ],
@@ -113,6 +114,10 @@ const doc = {
     "/ai/memory/personal/{id}": apiDoc.paths["/ai/memory/personal/{id}"],
     "/ai/confirm": apiDoc.paths["/ai/confirm"],
     "/ai/chat": apiDoc.paths["/ai/chat"],
+    "/bible/versions": apiDoc.paths["/bible/versions"],
+    "/bible/books": apiDoc.paths["/bible/books"],
+    "/bible/books/{book}/chapters/{chapter}":
+      apiDoc.paths["/bible/books/{book}/chapters/{chapter}"],
     "/youtube/duration": apiDoc.paths["/youtube/duration"],
     "/cifra": apiDoc.paths["/cifra"],
     "/notifications": authDoc.paths["/notifications"],

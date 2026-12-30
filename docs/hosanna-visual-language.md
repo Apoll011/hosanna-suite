@@ -219,6 +219,10 @@ Dashed border, sidebar-tint fill, centered. Optional muted icon chip, `.text-tit
 
 Scrim: `bg-m3-bg/75` + light blur. Panel: card, border, `--radius-xl`, `--shadow-lg`. Open/close **200ms** ease-in-out; panel scales from `0.98` → `1`. Escape closes; focus moves into the panel on open.
 
+### Drawer
+
+Right-side sheet on the same scrim, card surface, border, and shadow tokens. Shared `Drawer` supports `size="sm" | "md" | "lg" | "xl"` and `headerExtra` for a persistent context control under the title. Planning uses the `xl` drawer for the Bible passage reader: translation selector in `headerExtra`, reference search and reader in the scroll body, selected-passage summary and confirmation in the footer. Keep drawer body scrolling independent and footer actions fixed.
+
 ### Context menus (Studio explorer pattern)
 
 Same object everywhere:

@@ -7,16 +7,7 @@ import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
 import { FEATURE_FLAGS, useFeatureFlagEnabled } from "@hosanna/analytics";
 import { parseChordPro } from "@hosanna/chordpro";
-import {
-  Badge,
-  Button,
-  DurationField,
-  getAvatarGradient,
-  getInitials,
-  Input,
-  SpringDropdown,
-  useScriptureLookup,
-} from "@hosanna/ui";
+import { Badge, Button, DurationField, getAvatarGradient, getInitials, Input, SpringDropdown } from "@hosanna/ui";
 import type {
   Assignee,
   ResponsibilityStatus,
@@ -31,12 +22,10 @@ import {
   CheckCircle2,
   Clock,
   FileText,
-  Loader2,
   Megaphone,
   MessageSquare,
   Music,
   Pencil,
-  Search,
   X,
   XCircle,
 } from "lucide-react";
@@ -50,6 +39,7 @@ import {
   toAssigneeValues,
 } from "../../utils/serviceElementAssignees";
 import { AssigneeTagInput } from "../agenda/AssigneeTagInput";
+import { BiblePassageDrawer } from "./BiblePassageDrawer";
 import { ServiceItemPreview } from "./ServiceItemPreview";
 import { createInspectorSaveQueue, validateServiceItemTitle } from "./serviceItemSaveQueue";
 
@@ -125,6 +115,10 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
   return <p className="text-label mb-2">{children}</p>;
 }
 
+function stripPassageTranslation(label: string): string {
+  return label.replace(/\s*\([A-Za-z0-9]+\)\s*$/, "").trim();
+}
+
 const fieldClass =
   "w-full rounded-md border border-m3-border bg-m3-card px-3 py-2 text-sm text-m3-text transition-colors placeholder:text-m3-secondary/70 focus:border-m3-primary focus:outline-none focus:ring-2 focus:ring-m3-primary/25 disabled:opacity-60";
 
@@ -171,9 +165,9 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const [saveError, setSaveError] = useState(false);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [passageInput, setPassageInput] = useState(element?.passage ?? "");
-  const [acceptedPassage, setAcceptedPassage] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState(element?.variantId ?? "default");
+  const [bibleDrawerOpen, setBibleDrawerOpen] = useState(false);
+  const [bibleDrawerSession, setBibleDrawerSession] = useState(0);
   const { data: song } = useSong(element?.songId ?? null);
   const songVersions = useMemo(
     () => parseChordPro(song?.content ?? "").variants ?? [],
@@ -188,9 +182,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     [unavailableMemberIds],
   );
 
-  const scripture = useScriptureLookup();
-  const resetScripture = scripture.reset;
   const lastElementIdRef = useRef<string | null>(element?.id ?? null);
+  const autoOpenedScriptureIdRef = useRef<string | null>(null);
   const latestElementIdRef = useRef<string | null>(element?.id ?? null);
   const latestSessionTokenRef = useRef(sessionToken);
   const isMountedRef = useRef(true);
@@ -236,11 +229,16 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   useEffect(() => {
     if (lastElementIdRef.current === (element?.id ?? null)) return;
     lastElementIdRef.current = element?.id ?? null;
-    setPassageInput(element?.passage ?? "");
-    setAcceptedPassage(false);
     setSelectedVariantId(element?.variantId ?? "default");
-    resetScripture();
-  }, [element, resetScripture]);
+  }, [element]);
+
+  useEffect(() => {
+    if (!element || element.type !== "scripture" || !startInEdit) return;
+    if (element.passage || autoOpenedScriptureIdRef.current === element.id) return;
+    autoOpenedScriptureIdRef.current = element.id;
+    setBibleDrawerSession((session) => session + 1);
+    setBibleDrawerOpen(true);
+  }, [element, startInEdit]);
 
   const propAssigneeKey = serviceElementAssigneesSignature(element?.assignees);
   const draftAssigneeKey = serviceElementAssigneesSignature(assigneeDraft);
@@ -255,21 +253,13 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setSaveError(false);
     setTitleError(null);
     setIsSaving(false);
+    setBibleDrawerOpen(false);
   } else if (propAssigneeKey === draftAssigneeKey) {
     if (trackedAssigneeKey !== propAssigneeKey) setTrackedAssigneeKey(propAssigneeKey);
   } else if (propAssigneeKey !== trackedAssigneeKey && !saveQueue.hasPending()) {
     setAssigneeDraft(element?.assignees ?? []);
     setTrackedAssigneeKey(propAssigneeKey);
   }
-
-  const translationOptions = useMemo(
-    () =>
-      scripture.translations.map((translation) => ({
-        id: translation.short_name,
-        label: `${translation.short_name} — ${translation.full_name}`,
-      })),
-    [scripture.translations],
-  );
 
   if (!element) {
     return (
@@ -355,19 +345,18 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     void saveQueue.flush();
   };
 
-  const handleSearch = async () => {
-    const result = await scripture.search(passageInput);
-    if (result) setAcceptedPassage(false);
-  };
-
-  const acceptPassage = () => {
-    const result = scripture.result;
-    if (!result) return;
-    setDraft((current) => ({ ...current, content: result.text, passage: result.label }));
-    setPassageInput(result.label);
-    setAcceptedPassage(true);
-    queue(element.id, { content: result.text, passage: result.label });
+  const applyBiblePassage = (passage: { passage: string; content: string }) => {
+    setDraft((current) => ({
+      ...current,
+      content: passage.content,
+      passage: passage.passage,
+    }));
+    queue(element.id, {
+      content: passage.content,
+      passage: passage.passage,
+    });
     void saveQueue.flush();
+    setBibleDrawerOpen(false);
   };
 
   const handleToggleEditing = async () => {
@@ -407,16 +396,8 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     }
   };
 
-  const scriptureError =
-    scripture.error === "invalid"
-      ? t("serviceDetail.scriptureErrorInvalid")
-      : scripture.error === "notFound"
-        ? t("serviceDetail.scriptureErrorNotFound")
-        : scripture.error === "network"
-          ? t("serviceDetail.scriptureErrorNetwork")
-          : null;
-
   return (
+    <>
     <div className="flex h-full min-h-0 flex-col bg-m3-card">
       <div className="shrink-0 border-b border-m3-border px-4 py-3">
         <div className="flex items-start justify-between gap-3">
@@ -541,101 +522,34 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               <section>
                 <SectionTitle>{t("serviceDetail.itemPassage")}</SectionTitle>
                 <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
-                  <div className="flex flex-col gap-1.5">
-                    <span className="text-caption">{t("serviceDetail.scriptureTranslation")}</span>
-                    <SpringDropdown
-                      mode="single"
-                      options={translationOptions}
-                      selected={scripture.translation}
-                      onChange={(translation) => {
-                        scripture.setTranslation(translation);
-                        setAcceptedPassage(false);
-                        scripture.reset();
-                      }}
-                      disabled={!canEdit || scripture.isLoadingTranslations}
-                      ariaLabel={t("serviceDetail.scriptureTranslation")}
-                      className="h-10 w-full justify-between"
-                    />
-                  </div>
-                  <div className="mt-2 flex min-w-0 gap-2">
-                    <input
-                      type="text"
-                      value={passageInput}
-                      onChange={(changeEvent) => {
-                        setPassageInput(changeEvent.target.value);
-                        setAcceptedPassage(false);
-                        scripture.reset();
-                      }}
-                      onKeyDown={(keyEvent) => {
-                        if (keyEvent.key !== "Enter") return;
-                        keyEvent.preventDefault();
-                        void handleSearch();
-                      }}
-                      placeholder={t("serviceDetail.scripturePassagePlaceholder")}
-                      disabled={!canEdit}
-                      className={`${fieldClass} min-w-0 flex-1`}
-                    />
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      onClick={() => void handleSearch()}
-                      disabled={!canEdit || scripture.isSearching || !passageInput.trim()}
-                      icon={
-                        scripture.isSearching ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                        ) : (
-                          <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                        )
-                      }
-                    >
-                      {scripture.isSearching
-                        ? t("serviceDetail.scriptureSearching")
-                        : t("serviceDetail.scriptureSearch")}
-                    </Button>
-                  </div>
-
-                  {scriptureError && (
-                    <p role="alert" className="mt-2 text-xs font-semibold text-m3-danger">
-                      {scriptureError}
-                    </p>
-                  )}
-
-                  <div className="mt-3 rounded-md border border-m3-border bg-m3-card">
-                    <div className="flex items-center justify-between gap-2 border-b border-m3-border px-2.5 py-2">
-                      <p className="min-w-0 truncate text-[11px] font-semibold text-m3-text">
-                        {scripture.result?.label || draft.passage || t("serviceDetail.itemPassage")}
-                      </p>
-                      {scripture.result &&
-                        (acceptedPassage ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-m3-success/10 px-2 py-1 text-[11px] font-semibold text-m3-success">
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                            {t("serviceDetail.scriptureAccepted")}
-                          </span>
-                        ) : (
-                          <Button
-                            type="button"
-                            variant="primary"
-                            size="sm"
-                            disabled={!canEdit}
-                            onClick={acceptPassage}
-                            icon={<Check className="h-3.5 w-3.5" aria-hidden="true" />}
-                          >
-                            {t("serviceDetail.scriptureUsePassage")}
-                          </Button>
-                        ))}
-                    </div>
-                    <div className="max-h-56 overflow-y-auto px-2.5 py-2 text-xs leading-relaxed text-m3-text">
-                      {scripture.result ? (
-                        <div className="whitespace-pre-wrap">{scripture.result.text}</div>
-                      ) : (
-                        <p className="text-m3-secondary">
-                          {t("serviceDetail.scriptureEmptyResult")}
+                  {draft.passage ? (
+                    <>
+                      <p className="text-label">{t("bible.currentPassage")}</p>
+                      <p className="mt-1 text-sm font-medium text-m3-text">{draft.passage}</p>
+                      {draft.content && (
+                        <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed text-m3-secondary">
+                          {draft.content}
                         </p>
                       )}
-                    </div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-m3-secondary">{t("bible.noPassage")}</p>
+                  )}
+                  <div className="mt-3">
+                    <Button
+                      type="button"
+                      variant={draft.passage ? "outline" : "primary"}
+                      size="sm"
+                      disabled={!canEdit}
+                      onClick={() => {
+                        setBibleDrawerSession((session) => session + 1);
+                        setBibleDrawerOpen(true);
+                      }}
+                      icon={<BookOpen className="h-3.5 w-3.5" aria-hidden="true" />}
+                    >
+                      {draft.passage ? t("bible.changePassage") : t("bible.choosePassage")}
+                    </Button>
                   </div>
-                  <p className="mt-2 text-caption">{t("serviceDetail.scriptureReplaceHint")}</p>
                 </div>
               </section>
             )}
@@ -861,5 +775,13 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
         )}
       </div>
     </div>
+    <BiblePassageDrawer
+      key={bibleDrawerSession}
+      isOpen={bibleDrawerOpen}
+      onClose={() => setBibleDrawerOpen(false)}
+      onSave={applyBiblePassage}
+      initialReference={stripPassageTranslation(draft.passage)}
+    />
+    </>
   );
 };

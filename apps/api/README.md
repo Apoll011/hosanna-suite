@@ -17,7 +17,7 @@ REST, replication, AI, and MCP backend for Hosanna Studio, Planning, Auth, and t
 
 - Public: `GET /api/health`, `/api/openapi.json`, `/api/docs`, and public calendar feeds under `/api/calendar`.
 - Cron: `/api/cron/purge-trash` (`GET` or `POST`) requires `Authorization: Bearer <CRON_SECRET>`.
-- Authenticated: `/api/replication`, `/api/songs`, `/api/songs/import`, `/api/folders`, `/api/collections`, `/api/services`, `/api/agenda-events`, `/api/calendar` subscriptions, `/api/responsibilities`, `/api/assignment-requests`, `/api/availability`, `/api/reporting`, `/api/cifra`, `/api/youtube`, `/api/ai`, `/api/trash`, and `/api/annotation`.
+- Authenticated: `/api/replication`, `/api/songs`, `/api/songs/import`, `/api/folders`, `/api/collections`, `/api/services`, `/api/agenda-events`, `/api/calendar` subscriptions, `/api/responsibilities`, `/api/assignment-requests`, `/api/availability`, `/api/reporting`, `/api/cifra`, `/api/youtube`, `/api/bible`, `/api/ai`, `/api/trash`, and `/api/annotation`.
 - MCP: `/mcp` is mounted outside `/api` as a Streamable HTTP endpoint. OAuth protected resource metadata is served at `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp`.
 
 Domain routes use Better Auth sessions, and several plan-backed routes also check the organization subscription.
@@ -57,7 +57,7 @@ Required at startup:
 | `BETTER_AUTH_SECRET` | Session signing (`openssl rand -hex 32`)          |
 | `PUBLIC_APP_URL`     | Public API origin                                 |
 
-Optional variables include `PORT`, `NODE_ENV`, `REDIS_URL`, `CALENDAR_TOKEN_SECRET`, `CRON_SECRET`, `FCM_*`, `AI_SETTINGS_ENCRYPTION_KEY`, `MCP_RESOURCE_URL`, `YOUTUBE_API_KEY`, `CORS_ORIGIN`, `RATE_LIMIT_DISABLED`, `DB_POOL_MAX`, and `DEV_MODE`. See `.env.example` for local values. The Prisma CLI reads `packages/db/.env` for `DATABASE_URL` and `DIRECT_URL`.
+Optional variables include `PORT`, `NODE_ENV`, `REDIS_URL`, `CALENDAR_TOKEN_SECRET`, `CRON_SECRET`, `FCM_*`, `AI_SETTINGS_ENCRYPTION_KEY`, `MCP_RESOURCE_URL`, `YOUTUBE_API_KEY`, `PLVICTOR_BIBLE_API_KEY`, `CORS_ORIGIN`, `RATE_LIMIT_DISABLED`, `DB_POOL_MAX`, and `DEV_MODE`. See `.env.example` for local values. The Prisma CLI reads `packages/db/.env` for `DATABASE_URL` and `DIRECT_URL`. Configure `PLVICTOR_BIBLE_API_KEY` on the API hosting project (Preview and Production); it stays server-side and must never use a `VITE_*` name or be added to frontend build output.
 
 For live note pings and song annotation sync, configure `FCM_PROJECT_ID`, `FCM_CLIENT_EMAIL`, and `FCM_PRIVATE_KEY`, enable Firestore, and deploy `firestore.rules`. Firebase Storage is not required. See [data and sync](../../docs/architecture/core/data-and-sync.md#annotations-and-notes-live-path).
 

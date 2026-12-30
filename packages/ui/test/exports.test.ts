@@ -125,7 +125,6 @@ describe("@hosanna/ui package exports", () => {
       "AnnouncementModal",
       "CustomModal",
       "MessageModal",
-      "ScriptureModal",
       "WelcomeModal",
       "SyncStatusBadge",
       "WorkspaceAddressBar",

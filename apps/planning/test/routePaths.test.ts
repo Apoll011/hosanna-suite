@@ -166,6 +166,7 @@ test("Planning settings scope defaults and updates local preferences", () => {
     autoCreateEventOnServiceCreate: false,
     dashboardLayouts: {},
     dashboardPresets: {},
+    bibleTranslation: "ara",
   });
   planningSettings.setKey("sidebarCollapsed", true);
   assert.equal(planningSettings.get().sidebarCollapsed, true);

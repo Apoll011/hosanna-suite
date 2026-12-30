@@ -25,7 +25,9 @@ Planning is the source of truth for the operational side of church activities: w
 
 - Chronological service list with preparation information and service status derived from real plan data.
 - Service planner with Service, Event and Responsibilities tabs.
-- Ordered service items, song catalog access, Scripture lookup, notes, inline editing and autosave.
+- Ordered service items, song catalog access, notes, inline editing and autosave.
+- Bible passage drawer with reference search (Portuguese and English names, ranges, lists, shorthand, multiple chapters and books), dynamic translations defaulting to ARA, chapter reader with per-verse selection, selected-passage review, and accessible error states. The selected translation persists in Planning preferences (`bibleTranslation`).
+- Bible data is fetched through the authenticated `/api/bible` proxy on `apps/api`, which validates PLVictor responses, encodes book names, always passes the selected translation, caches responses, and keeps `PLVICTOR_BIBLE_API_KEY` server-side. Planning can show partial failures per chapter and never silently falls back to NVI.
 - Service timing, duration and overrun awareness against the linked event time window.
 - Responsibility coverage and assignee management through the linked event.
 - Publish and return a service to draft.

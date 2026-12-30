@@ -18,6 +18,7 @@ export type PlanningSettings = {
   autoCreateEventOnServiceCreate: boolean;
   dashboardLayouts: Record<string, DashboardLayout>;
   dashboardPresets: Record<string, "service-first" | "event-first" | "timeline-first">;
+  bibleTranslation: string;
 };
 
 export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
@@ -28,6 +29,7 @@ export const DEFAULT_PLANNING_SETTINGS: PlanningSettings = {
   autoCreateEventOnServiceCreate: false,
   dashboardLayouts: {},
   dashboardPresets: {},
+  bibleTranslation: "ara",
 };
 
 export const planningSettingsScope = defineAppSettingsScope<PlanningSettings>({

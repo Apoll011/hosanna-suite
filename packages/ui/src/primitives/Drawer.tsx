@@ -10,8 +10,9 @@ export interface DrawerProps {
   onClose: () => void;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
+  headerExtra?: React.ReactNode;
   side?: "right" | "left";
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   children: React.ReactNode;
   footer?: React.ReactNode;
   closeLabel?: string;
@@ -22,6 +23,7 @@ const SIZE_CLASSES = {
   sm: "max-w-sm",
   md: "max-w-md",
   lg: "max-w-xl",
+  xl: "max-w-2xl",
 } as const;
 
 export const Drawer: React.FC<DrawerProps> = ({
@@ -29,6 +31,7 @@ export const Drawer: React.FC<DrawerProps> = ({
   onClose,
   title,
   subtitle,
+  headerExtra,
   side = "right",
   size = "md",
   children,
@@ -106,11 +109,12 @@ export const Drawer: React.FC<DrawerProps> = ({
         )}
       >
         <div className="flex items-start justify-between gap-3 border-b border-m3-border px-6 py-4 shrink-0">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-title text-m3-text truncate">
               {title}
             </h2>
             {subtitle && <p className="text-muted mt-0.5 truncate">{subtitle}</p>}
+            {headerExtra && <div className="mt-3">{headerExtra}</div>}
           </div>
           <button
             type="button"

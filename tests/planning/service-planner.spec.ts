@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 async function openDemoService(page: import("@playwright/test").Page) {
   await page.goto("/demo");
-  await page.waitForURL("**/hosanna-demo/calendar", { timeout: 30_000 });
+  await page.waitForURL(/\/hosanna-demo\/(home|calendar)$/, { timeout: 30_000 });
   await page.getByRole("button", { name: /cultos|services/i }).click();
   await page.waitForURL("**/hosanna-demo/services");
   await page.locator('[data-item-type="service"]').first().getByRole("button").first().click();
@@ -114,7 +114,7 @@ test("New planner adds an item and edits it in the inspector", async ({ page }) 
   await expect(page.getByText("Planner smoke item").first()).toBeVisible();
 });
 
-test("New planner creates a scripture item with the passage lookup", async ({ page }) => {
+test("New planner creates a scripture item with the Bible passage drawer", async ({ page }) => {
   await openDemoService(page);
 
   await page.getByRole("button", { name: /adicionar item|add item/i }).click();
@@ -125,8 +125,11 @@ test("New planner creates a scripture item with the passage lookup", async ({ pa
     name: /detalhes do item|item details/i,
   });
   await expect(inspector).toBeVisible();
-  await expect(inspector.getByPlaceholder(/joão 3:16$|john 3:16$/i)).toBeVisible();
-  await expect(inspector.getByRole("button", { name: /^(pesquisar|search)$/i })).toBeVisible();
+
+  const drawer = page.getByRole("dialog", { name: /bíblia|bible/i });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByPlaceholder(/joão 3:16$|john 3:16$/i)).toBeVisible();
+  await expect(drawer.getByRole("button", { name: /^(pesquisar|search)$/i })).toBeVisible();
 });
 
 test("New planner opens the item actions menu on right click", async ({ page }) => {

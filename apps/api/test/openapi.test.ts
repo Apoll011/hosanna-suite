@@ -50,6 +50,9 @@ describe("OpenAPI document builder", () => {
       "/ai/memory",
       "/ai/confirm",
       "/ai/chat",
+      "/bible/versions",
+      "/bible/books",
+      "/bible/books/{book}/chapters/{chapter}",
       "/youtube/duration",
       "/cifra",
     ];

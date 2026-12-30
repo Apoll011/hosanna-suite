@@ -10,6 +10,7 @@ Everything outside the Hosanna repos that the product depends on.
 | **Supabase Storage (S3 API)** | Auth profile avatars and church logos through `@hosanna/storage`; private `hosanna-assets` bucket  | `STORAGE_PROVIDER=s3` + S3 endpoint, region, and access keys on **auth**                          |
 | **Firebase Cloud Messaging**  | Push via auth-hosted dispatcher; FIDs in `PushDevice` (legacy registration tokens remain accepted) | `FCM_*` on **auth** Vercel                                                                        |
 | **Cloud Firestore**           | Realtime signals: `services/{id}/realtime/notes`, `services/{id}/annotations/{songId}`             | Same Firebase project; see [data-and-sync.md](../core/data-and-sync.md#annotations-and-notes-live-path) |
+| **PLVictor Bible API**        | Planning Bible translations, book catalogue, and chapter text through authenticated `/api/bible` routes | `PLVICTOR_BIBLE_API_KEY` on the API Vercel project (Preview and Production); server-side only |
 
 For local development you can point `DATABASE_URL` / `DIRECT_URL` at any Postgres
 instance (local install or a Supabase project).
@@ -62,7 +63,7 @@ Some SDKs talk to vendors directly from the device/browser:
 - Studio and Planning → **PostHog**
 - Marketing → **PostHog** (after consent), **Web3Forms** (contact form), Google Fonts
 
-Auth owns: Stripe webhooks (via Better Auth), Resend, FCM _send_ (unified notifications). The API still owns: Firestore _writes_ for annotations/notes signals, LLM calls, YouTube server-side, scrapers. Domain code may still call `@hosanna/notifications` in-process for inbox/push when FCM env is present on the API.
+Auth owns: Stripe webhooks (via Better Auth), Resend, FCM _send_ (unified notifications). The API still owns: Firestore _writes_ for annotations/notes signals, LLM calls, YouTube server-side, scraper calls, and PLVictor Bible API requests. Planning talks only to the Hosanna API proxy `/api/bible`; the PLVictor token never reaches the browser or a `VITE_*` variable.
 
 ## Shared library (internal package, external publish)
 
@@ -78,6 +79,7 @@ See `.env.example` for the full list. Groups:
 - Stripe keys + webhook secret
 - Resend + `EMAIL_FROM`
 - Firebase service account
+- PLVictor Bible API token (API server only)
 - `CRON_SECRET`
 - `AI_SETTINGS_ENCRYPTION_KEY`
 - Optional `YOUTUBE_API_KEY`, `MCP_RESOURCE_URL`, `STUDIO_URL`, `PUBLIC_APP_URL`

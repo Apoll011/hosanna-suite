@@ -16,6 +16,7 @@ import { getSongPaths } from "./domains/songs.js";
 import { getTrashPaths } from "./domains/trash.js";
 import { getAiPaths } from "./domains/ai.js";
 import { getAssignmentRequestPaths } from "./domains/assignmentRequests.js";
+import { getBiblePaths } from "./domains/bible.js";
 
 export function getApiPaths(): Record<string, any> {
   return {
@@ -35,6 +36,7 @@ export function getApiPaths(): Record<string, any> {
     ...getReplicationPaths(),
     ...getTrashPaths(),
     ...getAiPaths(),
+    ...getBiblePaths(),
   };
 }
 
@@ -74,6 +76,7 @@ export function buildApiOpenApiDoc() {
       { name: "Replication" },
       { name: "Trash" },
       { name: "AI" },
+      { name: "Bible" },
       { name: "Integrations" },
     ],
     paths,

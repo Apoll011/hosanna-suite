@@ -115,6 +115,9 @@ export const env = {
 
   /** YouTube Data API v3 key — improves `{youtube:}` lookups. */
   youtubeApiKey: optional("YOUTUBE_API_KEY"),
+
+  /** Server-only bearer token for the PLVictor Bible API. */
+  plvictorBibleApiKey: optional("PLVICTOR_BIBLE_API_KEY"),
 };
 /** Reject loopback MCP resource URLs outside local/dev — breaks Claude/ChatGPT OAuth audience. */
 function assertMcpResourceUrlForRuntime(): void {
