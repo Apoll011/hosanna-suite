@@ -1036,6 +1036,19 @@ export const ServiceDetailPage: React.FC = () => {
     closeOnDone: false,
   });
   const inspectorAsideRef = useRef<HTMLElement>(null);
+  const reopenLibraryAfterScriptureRef = useRef(false);
+
+  const closeLibraryForElement = (elementId: string | null) => {
+    const element = elementId
+      ? elementsRef.current.find((entry) => entry.id === elementId)
+      : undefined;
+    if (element?.type === "scripture") {
+      reopenLibraryAfterScriptureRef.current = libraryOpen;
+      if (libraryOpen) setLibraryOpen(false);
+    } else {
+      reopenLibraryAfterScriptureRef.current = false;
+    }
+  };
 
   const openInspectorFor = (
     elementId: string,
@@ -1049,6 +1062,7 @@ export const ServiceDetailPage: React.FC = () => {
       startInEdit,
       closeOnDone,
     }));
+    closeLibraryForElement(elementId);
     if (!isWide) setLibraryOpen(false);
   };
 
@@ -1058,6 +1072,10 @@ export const ServiceDetailPage: React.FC = () => {
       activeElement instanceof HTMLElement &&
       Boolean(inspectorAsideRef.current?.contains(activeElement));
     setInspectorOpen(false);
+    if (reopenLibraryAfterScriptureRef.current) {
+      reopenLibraryAfterScriptureRef.current = false;
+      setLibraryOpen(true);
+    }
     if (focusInsideInspector && selectedId) {
       const targetId = selectedId;
       requestAnimationFrame(() => {
@@ -1076,6 +1094,7 @@ export const ServiceDetailPage: React.FC = () => {
 
   const toggleLibrary = () => {
     const next = !libraryOpen;
+    reopenLibraryAfterScriptureRef.current = false;
     setLibraryOpen(next);
     if (next && !isWide) setInspectorOpen(false);
   };
@@ -1086,6 +1105,7 @@ export const ServiceDetailPage: React.FC = () => {
       return;
     }
     setInspectorOpen(true);
+    closeLibraryForElement(selectedId);
     if (!isWide) setLibraryOpen(false);
   };
 
@@ -1290,6 +1310,7 @@ export const ServiceDetailPage: React.FC = () => {
     () => elements.find((element) => element.id === selectedId) ?? null,
     [elements, selectedId],
   );
+  const isScriptureInspector = selectedElement?.type === "scripture";
 
   const timing = useMemo(
     () =>
@@ -2440,7 +2461,9 @@ export const ServiceDetailPage: React.FC = () => {
                 className={`shrink-0 overflow-hidden bg-m3-card transition-[width,opacity,transform] duration-300 ease-in-out ${
                   isWide
                     ? inspectorOpen
-                      ? "relative w-96 border-l border-m3-border opacity-100 2xl:w-[27rem]"
+                      ? isScriptureInspector
+                        ? "relative w-[26rem] border-l border-m3-border opacity-100 2xl:w-[32rem]"
+                        : "relative w-96 border-l border-m3-border opacity-100 2xl:w-[27rem]"
                       : "pointer-events-none relative w-0 border-l-0 opacity-0"
                     : `absolute inset-0 z-30 shadow-lg ${
                         inspectorOpen
@@ -2449,12 +2472,13 @@ export const ServiceDetailPage: React.FC = () => {
                       }`
                 }`}
               >
-                <div className="flex h-full w-full flex-col xl:w-96 2xl:w-[27rem]">
+                <div
+                  className={`flex h-full w-full flex-col ${
+                    isScriptureInspector ? "xl:w-[26rem] 2xl:w-[32rem]" : "xl:w-96 2xl:w-[27rem]"
+                  }`}
+                >
                   <ServiceItemInspector
                     element={selectedElement}
-                    index={
-                      selectedId ? elements.findIndex((element) => element.id === selectedId) : null
-                    }
                     canEdit={canUpdateService}
                     songMeta={
                       selectedElement?.type === "song" && selectedElement.songId

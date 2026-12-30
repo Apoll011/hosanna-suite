@@ -49,6 +49,39 @@ describe("Planning Bible API client", () => {
     assert.equal(calls, 1);
   });
 
+  it("filters available translations by organization language", async () => {
+    configureApiClient("https://api.example.test/api");
+    globalThis.fetch = async () =>
+      jsonResponse({
+        success: true,
+        data: {
+          versions: [
+            { code: "ara", name: "Almeida Revista e Atualizada", available: true },
+            { code: "kjv", name: "King James Version", available: true },
+            { code: "rvr1960", name: "Reina-Valera 1960", available: true },
+            { code: "niv", name: "New International Version", available: false },
+          ],
+        },
+      });
+
+    const pt = await listBibleVersions({ language: "pt-PT" });
+    const en = await listBibleVersions({ language: "en-US" });
+    const es = await listBibleVersions({ language: "es-ES" });
+
+    assert.deepEqual(
+      pt.map((version) => version.code),
+      ["ara"],
+    );
+    assert.deepEqual(
+      en.map((version) => version.code),
+      ["kjv"],
+    );
+    assert.deepEqual(
+      es.map((version) => version.code),
+      ["rvr1960"],
+    );
+  });
+
   it("requests encoded book names and explicit translations", async () => {
     const urls: string[] = [];
     configureApiClient("https://api.example.test/api");

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
 import { usePlanningSettings } from "@/src/lib/planningSettings";
 import {
@@ -36,10 +37,11 @@ import type {
   ParsedBibleQuery,
   ParsedBibleReference,
 } from "@/src/lib/bible/types";
-import { Button, Drawer, Input, Spinner, SpringDropdown } from "@hosanna/ui";
+import { localeToLanguage } from "@hosanna/i18n";
+import { Button, Input, Spinner, SpringDropdown } from "@hosanna/ui";
 import type { SpringDropdownOption } from "@hosanna/ui";
 import { AlertTriangle, BookOpen, Check, Loader2, RotateCcw, Search, X } from "lucide-react";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 
 type SectionError =
   | { kind: "client"; code: BibleClientErrorCode }
@@ -65,11 +67,10 @@ interface SelectedPassageRun {
   label: string;
 }
 
-export interface BiblePassageDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSave: (passage: { passage: string; content: string }) => void;
+export interface BiblePassagePanelProps {
   initialReference?: string;
+  canEdit?: boolean;
+  onApply: (passage: { passage: string; content: string }) => void;
 }
 
 function describeClientError(code: BibleClientErrorCode, t: TranslateFn): string {
@@ -169,14 +170,19 @@ function buildSelectedRuns(sections: readonly PassageSection[]): SelectedPassage
   return runs;
 }
 
-export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
-  isOpen,
-  onClose,
-  onSave,
+export const BiblePassagePanel: React.FC<BiblePassagePanelProps> = ({
+  onApply,
   initialReference = "",
+  canEdit = true,
 }) => {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const { organization } = useAuth();
   const { settings, updateSetting } = usePlanningSettings();
+  const orgLocale =
+    organization?.metadata?.settings?.general?.locale ??
+    (typeof organization?.metadata?.locale === "string" ? organization.metadata.locale : null);
+  const versionLanguage = localeToLanguage(orgLocale) ?? language;
+  const referenceInputId = useId();
 
   const [translations, setTranslations] = useState<BibleVersion[]>([]);
   const [translationsLoaded, setTranslationsLoaded] = useState(false);
@@ -219,7 +225,7 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
   const activeVersion = selectedVersion ?? (translationsLoaded ? fallbackVersion : undefined);
   const activeTranslation = activeVersion?.code ?? selectedTranslation;
   const activeTranslationCode = activeVersion?.code ?? null;
-  const translationsLoading = isOpen && !translationsLoaded;
+  const translationsLoading = !translationsLoaded;
   const activeBooksError =
     booksError && booksError.translation === activeTranslation ? booksError.code : null;
   const booksReady =
@@ -227,11 +233,7 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
     booksLoadedFor === activeTranslation &&
     activeBooksError === null;
   const booksLoading =
-    isOpen &&
-    translationsLoaded &&
-    activeVersion !== undefined &&
-    !booksReady &&
-    activeBooksError === null;
+    translationsLoaded && activeVersion !== undefined && !booksReady && activeBooksError === null;
   const availableBooks = booksReady ? books : [];
 
   const catalog = useMemo(() => buildBibleCatalog(availableBooks), [availableBooks]);
@@ -255,13 +257,6 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
 
   const selectedItems = useMemo(() => buildSelectedRuns(sections), [sections]);
 
-  useEffect(() => {
-    if (isOpen) return;
-    requestSeqRef.current += 1;
-    fetchAbortRef.current?.abort();
-    fetchAbortRef.current = null;
-  }, [isOpen]);
-
   useEffect(
     () => () => {
       requestSeqRef.current += 1;
@@ -271,11 +266,10 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
   );
 
   useEffect(() => {
-    if (!isOpen) return;
     const controller = new AbortController();
     let cancelled = false;
 
-    listBibleVersions({ signal: controller.signal })
+    listBibleVersions({ signal: controller.signal, language: versionLanguage })
       .then((versions) => {
         if (cancelled) return;
         setTranslations(versions);
@@ -294,10 +288,10 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
       cancelled = true;
       controller.abort();
     };
-  }, [isOpen, versionsReloadKey]);
+  }, [versionsReloadKey, versionLanguage]);
 
   useEffect(() => {
-    if (!isOpen || !translationsLoaded || !activeTranslationCode) return;
+    if (!translationsLoaded || !activeTranslationCode) return;
     const controller = new AbortController();
     let cancelled = false;
 
@@ -323,7 +317,7 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
       cancelled = true;
       controller.abort();
     };
-  }, [isOpen, translationsLoaded, activeTranslationCode, booksReloadKey]);
+  }, [translationsLoaded, activeTranslationCode, booksReloadKey]);
 
   const runSearch = async (
     query: ParsedBibleQuery,
@@ -502,8 +496,8 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
     );
   };
 
-  const handleAdd = () => {
-    if (selectedItems.length === 0) return;
+  const handleApply = () => {
+    if (selectedItems.length === 0 || !canEdit) return;
     const sectionById = new Map(sections.map((section) => [section.id, section]));
     const labels = selectedItems.map((item) => ({
       book: item.book,
@@ -519,11 +513,10 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
         .sort((a, b) => a.verse - b.verse);
       return { verses };
     });
-    onSave({
+    onApply({
       passage: formatPassageLabel(labels, activeTranslation),
       content: buildPassageContent(contentItems),
     });
-    onClose();
   };
 
   const chooseSuggestion = (book: BibleBook) => {
@@ -568,8 +561,8 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
     setSuggestionsOpen(Boolean(value.trim()));
   };
 
-  const footer = (
-    <div className="flex flex-col gap-3">
+  const selectedPassages = (
+    <div className="flex flex-col gap-3 border-t border-m3-border pt-3">
       <div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-label">{t("bible.selectedPassages")}</span>
@@ -600,65 +593,58 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
           </ul>
         )}
       </div>
-      <div className="flex items-center justify-end gap-2">
-        <Button type="button" variant="ghost" size="md" onClick={onClose}>
-          {t("common.cancel")}
-        </Button>
-        <Button
-          type="button"
-          variant="primary"
-          size="md"
-          disabled={selectedItems.length === 0}
-          onClick={handleAdd}
-          icon={<Check className="h-4 w-4" aria-hidden="true" />}
-        >
-          {t("bible.addToService")}
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="primary"
+        size="md"
+        disabled={selectedItems.length === 0 || !canEdit}
+        onClick={handleApply}
+        icon={<Check className="h-4 w-4" aria-hidden="true" />}
+        className="w-full justify-center"
+      >
+        {t("bible.addToService")}
+      </Button>
     </div>
   );
 
   return (
-    <Drawer
-      isOpen={isOpen}
-      onClose={onClose}
-      title={
-        <span className="flex items-center gap-2.5">
-          <span
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-400"
-            aria-hidden="true"
-          >
-            <BookOpen className="h-4 w-4" />
-          </span>
-          <span>{t("bible.title")}</span>
-        </span>
-      }
-      subtitle={t("bible.subtitle")}
-      headerExtra={
-        <div className="flex flex-col gap-1.5">
-          <span className="text-label">{t("bible.translationLabel")}</span>
-          <SpringDropdown
-            mode="single"
-            options={translationOptions}
-            selected={activeTranslation}
-            onChange={handleTranslationChange}
-            disabled={translationsLoading || translations.length === 0}
-            ariaLabel={t("bible.translationLabel")}
-            className="h-10 w-full justify-between"
-          />
-          {translationsLoading && (
-            <p className="flex items-center gap-1.5 text-caption">
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-              {t("bible.translationsLoading")}
-            </p>
-          )}
-        </div>
-      }
-      footer={footer}
-      closeLabel={t("common.close")}
-      size="xl"
+    <section
+      aria-label={t("bible.title")}
+      className="flex flex-col gap-4 rounded-xl border border-m3-border bg-m3-sidebar/20 p-3"
     >
-      <div className="flex flex-col gap-5">
+      <div className="flex items-start gap-2.5">
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-400"
+          aria-hidden="true"
+        >
+          <BookOpen className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-m3-text">{t("bible.title")}</h3>
+          <p className="text-caption mt-0.5">{t("bible.subtitle")}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-label">{t("bible.translationLabel")}</span>
+        <SpringDropdown
+          mode="single"
+          options={translationOptions}
+          selected={activeTranslation}
+          onChange={handleTranslationChange}
+          disabled={translationsLoading || translations.length === 0 || !canEdit}
+          ariaLabel={t("bible.translationLabel")}
+          className="h-10 w-full justify-between"
+        />
+        {translationsLoading && (
+          <p className="flex items-center gap-1.5 text-caption">
+            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+            {t("bible.translationsLoading")}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4">
         {translationsError && (
           <div
             role="alert"
@@ -702,11 +688,15 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
           )}
 
         <section className="flex flex-col gap-2">
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <label htmlFor={referenceInputId} className="text-label ml-0.5">
+            {t("bible.referenceLabel")}
+          </label>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
             <div className="relative min-w-0">
               <Input
+                id={referenceInputId}
                 ref={inputRef}
-                label={t("bible.referenceLabel")}
+                placeholder={t("bible.referencePlaceholder")}
                 value={referenceInput}
                 onChange={(event) => handleInputChange(event.target.value)}
                 onKeyDown={handleInputKeyDown}
@@ -716,7 +706,6 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
                 onBlur={() => {
                   window.setTimeout(() => setSuggestionsOpen(false), 120);
                 }}
-                placeholder={t("bible.referencePlaceholder")}
                 icon={<Search className="h-4 w-4" />}
                 error={parseError ? describeParseError(parseError, t) : undefined}
                 helperText={!parseError ? t("bible.hint") : undefined}
@@ -732,7 +721,7 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
                   id="bible-book-suggestions"
                   role="listbox"
                   aria-label={t("bible.suggestionsLabel")}
-                  className="hosanna-surface-enter absolute left-0 right-0 top-[calc(100%+0.25rem)] z-20 max-h-56 overflow-y-auto rounded-lg border border-m3-border bg-m3-card p-1 shadow-[var(--shadow-lg)]"
+                  className="hosanna-surface-enter absolute left-0 right-0 top-[3.25rem] z-20 max-h-56 overflow-y-auto rounded-lg border border-m3-border bg-m3-card p-1 shadow-[var(--shadow-lg)]"
                 >
                   {suggestions.map((book, index) => (
                     <li key={book.name} role="presentation">
@@ -944,6 +933,7 @@ export const BiblePassageDrawer: React.FC<BiblePassageDrawerProps> = ({
           );
         })}
       </div>
-    </Drawer>
+      {selectedPassages}
+    </section>
   );
 };

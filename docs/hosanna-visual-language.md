@@ -6,12 +6,12 @@ This is not a new brand brief. It records what already ships. Prefer tokens and 
 
 **Source of truth**
 
-| Layer             | Where                                                                                                                                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CSS tokens        | `packages/ui/src/styles/tokens.css`, imported by `packages/ui/src/styles/workspace.css` (Studio and Planning) and `apps/auth/app/globals.css` (Auth) |
+| Layer             | Where                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| CSS tokens        | `packages/ui/src/styles/tokens.css`, imported by `packages/ui/src/styles/workspace.css` (Studio and Planning) and `apps/auth/app/globals.css` (Auth)                                                                                                                                                                                 |
 | Shared primitives | `packages/ui` (`Button`, `Input`, `Textarea`, `Select`, `Switch`, `Checkbox`, `Radio`, `Alert`, `Avatar`, `Accordion`, `Skeleton`, `Badge`, `Tabs`, `Modal`, `Drawer`, `ActionMenu`, `EmptyState`, `PageHeader`, `Surface`, `AppSwitcher`, `AccountMenu`, `InboxButton`, `NotificationChatBox`, `SpringDropdown`, `SuiteAppIcon`, …) |
-| Workspace chrome  | `@hosanna/ui` workspace shell, shared tokens and primitives; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                |
-| Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                     |
+| Workspace chrome  | `@hosanna/ui` workspace shell, shared tokens and primitives; Studio and Planning provide app-specific navigation, explorer menus/toolbars, service Plan/Read, and address-bar suite controls                                                                                                                                         |
+| Account / hub     | Auth home (`/home`), `AccountNav` / account layouts, header: Inbox → Logos → App Switcher → AccountMenu                                                                                                                                                                                                                              |
 
 When Studio and Auth disagree, **Studio tokens win** and Auth should catch up — except Auth has no lyric/score surface, so it may omit `--font-lyric`.
 
@@ -221,7 +221,7 @@ Scrim: `bg-m3-bg/75` + light blur. Panel: card, border, `--radius-xl`, `--shadow
 
 ### Drawer
 
-Right-side sheet on the same scrim, card surface, border, and shadow tokens. Shared `Drawer` supports `size="sm" | "md" | "lg" | "xl"` and `headerExtra` for a persistent context control under the title. Planning uses the `xl` drawer for the Bible passage reader: translation selector in `headerExtra`, reference search and reader in the scroll body, selected-passage summary and confirmation in the footer. Keep drawer body scrolling independent and footer actions fixed.
+Right-side sheet on the same scrim, card surface, border, and shadow tokens. Shared `Drawer` supports `size="sm" | "md" | "lg" | "xl"` and `headerExtra` for a persistent context control under the title. Planning embeds the Bible passage reader inside the widened right item details panel, together with title, duration, item notes, and feature-flagged assignees. Keep the panel body scrolling independent and footer actions fixed.
 
 ### Context menus (Studio explorer pattern)
 

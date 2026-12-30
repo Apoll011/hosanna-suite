@@ -7,6 +7,8 @@ export interface BibleVersion {
   code: string;
   name: string;
   available: boolean;
+  language?: string;
+  lang?: string;
 }
 
 export interface BibleBook {

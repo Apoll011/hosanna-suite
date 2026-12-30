@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { localeToLanguage, type Language } from "@hosanna/i18n";
 import { ApiError, getApiClient } from "@hosanna/workspace-data/api";
 import { z } from "zod";
 import type {
@@ -28,6 +29,8 @@ const versionSchema = z.object({
   code: z.string(),
   name: z.string(),
   available: z.boolean(),
+  language: z.string().optional(),
+  lang: z.string().optional(),
 });
 
 const bookSchema = z.object({
@@ -217,14 +220,100 @@ async function requestWithTimeout<T>(
   }
 }
 
+const VERSION_LANGUAGES: Record<string, Language> = {
+  aa: "pt",
+  acf: "pt",
+  ara: "pt",
+  arc: "pt",
+  as21: "pt",
+  jfaa: "pt",
+  kja: "pt",
+  kjf: "pt",
+  naa: "pt",
+  nbv: "pt",
+  ntlh: "pt",
+  nvi: "pt",
+  nvt: "pt",
+  tb: "pt",
+  amp: "en",
+  asv: "en",
+  bbe: "en",
+  cev: "en",
+  csb: "en",
+  darby: "en",
+  erv: "en",
+  esv: "en",
+  gnt: "en",
+  gw: "en",
+  hcsb: "en",
+  jub: "en",
+  kj21: "en",
+  kjv: "en",
+  leb: "en",
+  lsb: "en",
+  mev: "en",
+  msg: "en",
+  nasb: "en",
+  nasb95: "en",
+  ncv: "en",
+  net: "en",
+  niv: "en",
+  niv84: "en",
+  nkjv: "en",
+  nlt: "en",
+  nrsv: "en",
+  nrsvce: "en",
+  oeb: "en",
+  rsv: "en",
+  tlb: "en",
+  tpt: "en",
+  web: "en",
+  ylt: "en",
+  bht: "es",
+  bla: "es",
+  blm: "es",
+  cn: "es",
+  cst: "es",
+  dhh: "es",
+  jbs: "es",
+  lbed: "es",
+  lbla: "es",
+  lph: "es",
+  mt: "es",
+  nbla: "es",
+  ntv: "es",
+  pdt: "es",
+  rv1960: "es",
+  rv60: "es",
+  rva: "es",
+  rva2015: "es",
+  rvr1960: "es",
+  rvr60: "es",
+  rvr95: "es",
+  tla: "es",
+};
+
+function resolveVersionLanguage(version: BibleVersion): Language | null {
+  const explicit = localeToLanguage(version.language ?? version.lang);
+  if (explicit) return explicit;
+  const code = version.code.toLowerCase();
+  const mapped = VERSION_LANGUAGES[code];
+  if (mapped) return mapped;
+  const prefixed = code.match(/^(pt|en|es)[-_]/);
+  return prefixed ? (prefixed[1] as Language) : null;
+}
+
 export async function listBibleVersions(
-  options: { signal?: AbortSignal } = {},
+  options: { signal?: AbortSignal; language?: string | null } = {},
 ): Promise<BibleVersion[]> {
   const data = await requestWithTimeout("/bible/versions", versionsResponseSchema, {
     signal: options.signal,
     cacheKey: "versions",
   });
-  return data.versions.filter((version) => version.available);
+  const available = data.versions.filter((version) => version.available);
+  const language = localeToLanguage(options.language);
+  if (!language) return available;
+  return available.filter((version) => resolveVersionLanguage(version) === language);
 }
 
 export async function listBibleBooks(

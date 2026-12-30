@@ -114,8 +114,15 @@ test("New planner adds an item and edits it in the inspector", async ({ page }) 
   await expect(page.getByText("Planner smoke item").first()).toBeVisible();
 });
 
-test("New planner creates a scripture item with the Bible passage drawer", async ({ page }) => {
+test("New planner creates a scripture item with the Bible panel in the item drawer", async ({
+  page,
+}) => {
   await openDemoService(page);
+
+  const library = page.getByRole("complementary", {
+    name: /biblioteca de cânticos|song library/i,
+  });
+  await expect(library).toBeVisible();
 
   await page.getByRole("button", { name: /adicionar item|add item/i }).click();
   const menu = page.getByRole("menu", { name: /adicionar item|add item/i });
@@ -125,11 +132,25 @@ test("New planner creates a scripture item with the Bible passage drawer", async
     name: /detalhes do item|item details/i,
   });
   await expect(inspector).toBeVisible();
+  await expect(library).toBeHidden();
 
-  const drawer = page.getByRole("dialog", { name: /bíblia|bible/i });
-  await expect(drawer).toBeVisible();
-  await expect(drawer.getByPlaceholder(/joão 3:16$|john 3:16$/i)).toBeVisible();
-  await expect(drawer.getByRole("button", { name: /^(pesquisar|search)$/i })).toBeVisible();
+  const titleInput = inspector.getByLabel(/^(título|title)$/i);
+  await expect(titleInput).toBeVisible();
+  await titleInput.fill("Leitura bíblica");
+  await expect(titleInput).toHaveValue("Leitura bíblica");
+
+  const biblePanel = inspector.getByRole("region", { name: /bíblia|bible/i });
+  await expect(biblePanel).toBeVisible();
+  await expect(biblePanel.getByPlaceholder(/joão 3:16$|john 3:16$/i)).toBeVisible();
+  await expect(biblePanel.getByRole("button", { name: /^(pesquisar|search)$/i })).toBeVisible();
+  await expect(inspector.getByLabel(/^(duração|duration)$/i)).toBeVisible();
+  await expect(inspector.getByLabel(/notas do elemento|item notes/i)).toBeVisible();
+
+  await inspector
+    .getByRole("button", { name: /fechar detalhes do item|close item details/i })
+    .click();
+  await expect(inspector).toBeHidden();
+  await expect(library).toBeVisible();
 });
 
 test("New planner opens the item actions menu on right click", async ({ page }) => {

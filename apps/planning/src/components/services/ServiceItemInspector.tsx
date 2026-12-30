@@ -7,7 +7,15 @@ import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
 import { FEATURE_FLAGS, useFeatureFlagEnabled } from "@hosanna/analytics";
 import { parseChordPro } from "@hosanna/chordpro";
-import { Badge, Button, DurationField, getAvatarGradient, getInitials, Input, SpringDropdown } from "@hosanna/ui";
+import {
+  Badge,
+  Button,
+  DurationField,
+  getAvatarGradient,
+  getInitials,
+  Input,
+  SpringDropdown,
+} from "@hosanna/ui";
 import type {
   Assignee,
   ResponsibilityStatus,
@@ -39,7 +47,7 @@ import {
   toAssigneeValues,
 } from "../../utils/serviceElementAssignees";
 import { AssigneeTagInput } from "../agenda/AssigneeTagInput";
-import { BiblePassageDrawer } from "./BiblePassageDrawer";
+import { BiblePassagePanel } from "./BiblePassagePanel";
 import { ServiceItemPreview } from "./ServiceItemPreview";
 import { createInspectorSaveQueue, validateServiceItemTitle } from "./serviceItemSaveQueue";
 
@@ -124,7 +132,6 @@ const fieldClass =
 
 export interface ServiceItemInspectorProps {
   element: ServiceElement | null;
-  index: number | null;
   canEdit: boolean;
   songMeta?: { artist?: string; key?: string; tempo?: string };
   manualSuggestions?: Assignee[];
@@ -138,7 +145,6 @@ export interface ServiceItemInspectorProps {
 
 export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   element,
-  index,
   canEdit,
   songMeta,
   manualSuggestions,
@@ -166,8 +172,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   const [titleError, setTitleError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState(element?.variantId ?? "default");
-  const [bibleDrawerOpen, setBibleDrawerOpen] = useState(false);
-  const [bibleDrawerSession, setBibleDrawerSession] = useState(0);
   const { data: song } = useSong(element?.songId ?? null);
   const songVersions = useMemo(
     () => parseChordPro(song?.content ?? "").variants ?? [],
@@ -183,7 +187,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   );
 
   const lastElementIdRef = useRef<string | null>(element?.id ?? null);
-  const autoOpenedScriptureIdRef = useRef<string | null>(null);
   const latestElementIdRef = useRef<string | null>(element?.id ?? null);
   const latestSessionTokenRef = useRef(sessionToken);
   const isMountedRef = useRef(true);
@@ -232,14 +235,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setSelectedVariantId(element?.variantId ?? "default");
   }, [element]);
 
-  useEffect(() => {
-    if (!element || element.type !== "scripture" || !startInEdit) return;
-    if (element.passage || autoOpenedScriptureIdRef.current === element.id) return;
-    autoOpenedScriptureIdRef.current = element.id;
-    setBibleDrawerSession((session) => session + 1);
-    setBibleDrawerOpen(true);
-  }, [element, startInEdit]);
-
   const propAssigneeKey = serviceElementAssigneesSignature(element?.assignees);
   const draftAssigneeKey = serviceElementAssigneesSignature(assigneeDraft);
   if ((element?.id ?? null) !== trackedId || sessionToken !== trackedToken) {
@@ -253,7 +248,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     setSaveError(false);
     setTitleError(null);
     setIsSaving(false);
-    setBibleDrawerOpen(false);
   } else if (propAssigneeKey === draftAssigneeKey) {
     if (trackedAssigneeKey !== propAssigneeKey) setTrackedAssigneeKey(propAssigneeKey);
   } else if (propAssigneeKey !== trackedAssigneeKey && !saveQueue.hasPending()) {
@@ -324,11 +318,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
     queue(element.id, { content: value });
   };
 
-  const updatePassage = (value: string) => {
-    setDraft((current) => ({ ...current, passage: value }));
-    queue(element.id, { passage: value });
-  };
-
   const updateNotes = (value: string) => {
     setDraft((current) => ({ ...current, notes: value }));
     queue(element.id, { notes: value });
@@ -356,7 +345,6 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
       passage: passage.passage,
     });
     void saveQueue.flush();
-    setBibleDrawerOpen(false);
   };
 
   const handleToggleEditing = async () => {
@@ -397,28 +385,34 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
   };
 
   return (
-    <>
     <div className="flex h-full min-h-0 flex-col bg-m3-card">
       <div className="shrink-0 border-b border-m3-border px-4 py-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${tone.chip}`}
-                aria-hidden="true"
-              >
-                <Icon className="h-3.5 w-3.5" />
-              </span>
-              <span className="text-caption">{typeLabel(element.type, t)}</span>
-              {index !== null && (
-                <span className="text-caption tabular-nums">
-                  {t("serviceDetail.itemPosition", { position: index + 1 })}
-                </span>
-              )}
-            </div>
-            <p className="mt-1 truncate text-sm font-semibold text-m3-text">
-              {draft.title || t("serviceDetailPage.untitledElement")}
-            </p>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tone.chip}`}
+              aria-hidden="true"
+            >
+              <Icon className="h-4 w-4" />
+            </span>
+            {editing && !isSong ? (
+              <div className="min-w-0 flex-1">
+                <Input
+                  ref={titleInputRef}
+                  aria-label={t("serviceDetail.itemTitle")}
+                  placeholder={t("serviceDetail.itemTitle")}
+                  value={draft.title}
+                  error={titleError ?? undefined}
+                  onChange={(changeEvent) => updateTitle(changeEvent.target.value)}
+                  disabled={!canEdit}
+                  className="min-h-10 text-base font-semibold"
+                />
+              </div>
+            ) : (
+              <p className="min-w-0 flex-1 truncate text-sm font-semibold text-m3-text">
+                {draft.title || t("serviceDetailPage.untitledElement")}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {canEdit && (
@@ -454,7 +448,7 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
       <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {editing ? (
           <div className="flex flex-col gap-5 p-4">
-            {isSong ? (
+            {isSong && (
               <section>
                 <SectionTitle>{t("serviceDetail.songSource")}</SectionTitle>
                 <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
@@ -491,17 +485,15 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
                   </div>
                 )}
               </section>
-            ) : (
-              <section>
-                <Input
-                  ref={titleInputRef}
-                  label={t("serviceDetail.itemTitle")}
-                  value={draft.title}
-                  error={titleError ?? undefined}
-                  onChange={(changeEvent) => updateTitle(changeEvent.target.value)}
-                  disabled={!canEdit}
-                />
-              </section>
+            )}
+
+            {isScripture && (
+              <BiblePassagePanel
+                key={element.id}
+                initialReference={stripPassageTranslation(draft.passage)}
+                canEdit={canEdit}
+                onApply={applyBiblePassage}
+              />
             )}
 
             <section>
@@ -518,47 +510,11 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               />
             </section>
 
-            {isScripture && (
-              <section>
-                <SectionTitle>{t("serviceDetail.itemPassage")}</SectionTitle>
-                <div className="rounded-lg border border-m3-border bg-m3-sidebar/30 p-3">
-                  {draft.passage ? (
-                    <>
-                      <p className="text-label">{t("bible.currentPassage")}</p>
-                      <p className="mt-1 text-sm font-medium text-m3-text">{draft.passage}</p>
-                      {draft.content && (
-                        <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed text-m3-secondary">
-                          {draft.content}
-                        </p>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-xs text-m3-secondary">{t("bible.noPassage")}</p>
-                  )}
-                  <div className="mt-3">
-                    <Button
-                      type="button"
-                      variant={draft.passage ? "outline" : "primary"}
-                      size="sm"
-                      disabled={!canEdit}
-                      onClick={() => {
-                        setBibleDrawerSession((session) => session + 1);
-                        setBibleDrawerOpen(true);
-                      }}
-                      icon={<BookOpen className="h-3.5 w-3.5" aria-hidden="true" />}
-                    >
-                      {draft.passage ? t("bible.changePassage") : t("bible.choosePassage")}
-                    </Button>
-                  </div>
-                </div>
-              </section>
-            )}
-
-            {!isSong && (
+            {!isSong && !isScripture && (
               <section>
                 <SectionTitle>{t("serviceDetail.itemContent")}</SectionTitle>
                 <textarea
-                  rows={isScripture ? 8 : 7}
+                  rows={7}
                   value={draft.content}
                   onChange={(changeEvent) => updateContent(changeEvent.target.value)}
                   placeholder={t("serviceDetail.itemContentPlaceholder")}
@@ -568,24 +524,11 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
               </section>
             )}
 
-            {isScripture && (
-              <section>
-                <SectionTitle>{t("serviceDetail.itemPassageLabel")}</SectionTitle>
-                <input
-                  type="text"
-                  value={draft.passage}
-                  onChange={(changeEvent) => updatePassage(changeEvent.target.value)}
-                  placeholder={t("serviceDetail.itemPassageLabelPlaceholder")}
-                  disabled={!canEdit}
-                  className={fieldClass}
-                />
-              </section>
-            )}
-
             <section>
               <SectionTitle>{t("serviceDetailPage.elementNotes")}</SectionTitle>
               <textarea
                 rows={3}
+                aria-label={t("serviceDetailPage.elementNotes")}
                 value={draft.notes}
                 onChange={(changeEvent) => updateNotes(changeEvent.target.value)}
                 placeholder={t("serviceDetailPage.elementNotesPlaceholder")}
@@ -775,13 +718,5 @@ export const ServiceItemInspector: React.FC<ServiceItemInspectorProps> = ({
         )}
       </div>
     </div>
-    <BiblePassageDrawer
-      key={bibleDrawerSession}
-      isOpen={bibleDrawerOpen}
-      onClose={() => setBibleDrawerOpen(false)}
-      onSave={applyBiblePassage}
-      initialReference={stripPassageTranslation(draft.passage)}
-    />
-    </>
   );
 };
