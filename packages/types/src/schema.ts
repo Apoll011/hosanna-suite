@@ -440,7 +440,7 @@ export interface paths {
     post?: never;
     /**
      * Delete service
-     * @description Soft-delete service into trash.
+     * @description Soft-delete service and its linked agenda events into trash.
      */
     delete: operations["deleteService"];
     options?: never;

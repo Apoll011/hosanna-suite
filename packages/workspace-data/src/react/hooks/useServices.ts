@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useCallback, useEffect, useState } from "react";
-import { getDatabase, getPurgeAt, validateServiceRules } from "../../db";
+import { getDatabase, softDeleteServiceAndLinkedEvents, validateServiceRules } from "../../db";
 import type { Service, ServiceElement } from "../../types";
 import { useWorkspaceDataBindings } from "../context";
 
@@ -179,14 +179,7 @@ export function useServices(includeArchived: boolean = false) {
       setIsDeleting(true);
       try {
         const db = await getDatabase();
-        const doc = await db.services.findOne(id).exec();
-        if (doc) {
-          await doc.patch({
-            isDeleted: true,
-            purgeAt: getPurgeAt(),
-            updatedAt: new Date().toISOString(),
-          });
-        }
+        await softDeleteServiceAndLinkedEvents(db, id);
         showToast(t("hooks.services.deleted"), "info");
       } catch (err: unknown) {
         if (err && typeof err === "object" && "message" in err)

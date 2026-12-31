@@ -1059,7 +1059,7 @@ paths:
           description: Deleted
       tags:
         - Services
-      description: Soft-delete service into trash.
+      description: Soft-delete service and its linked agenda events into trash.
       operationId: deleteService
       security: *a4
       parameters: *a8

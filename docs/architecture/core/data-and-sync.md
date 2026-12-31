@@ -97,9 +97,10 @@ Studio pulls/pushes with **services before agendaEvents** (FK / dependency).
 ## Soft delete and trash
 
 1. User deletes → soft-delete (`isDeleted`, `purgeAt` ≈ 30 days) still visible in trash APIs
-2. Replication distributes the soft-delete / later `_deleted` tombstone
-3. Cron `purge-trash` hard-deletes expired rows server-side
-4. Clients also purge local rows past `purgeAt`
+2. Deleting a service also soft-deletes its linked agenda events (`linkedServiceId`) in the same flow
+3. Replication distributes the soft-delete / later `_deleted` tombstone
+4. Cron `purge-trash` hard-deletes expired rows server-side
+5. Clients also purge local rows past `purgeAt`
 
 Restore: `POST /api/trash/{songs|folders|services}/:id/restore` (then sync).
 

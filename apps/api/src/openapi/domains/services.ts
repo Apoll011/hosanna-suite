@@ -85,7 +85,7 @@ export function getServicePaths(): Record<string, Record<string, OpenApiOperatio
         tags: ["Services"],
         operationId: "deleteService",
         security: sessionAuth,
-        description: "Soft-delete service into trash.",
+        description: "Soft-delete service and its linked agenda events into trash.",
         parameters: serviceIdParam,
         responses: { 204: { description: "Deleted" } },
       }),
