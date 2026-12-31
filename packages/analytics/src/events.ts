@@ -127,11 +127,11 @@ export interface AuthEventMap {
   auth_signup_failed: { provider: string; reason?: string };
   auth_logout: Record<string, never>;
   auth_session_revoked: Record<string, never>;
-  auth_password_reset_requested: Record<string, never>;
+  auth_password_reset_requested: { mode?: string };
   auth_password_reset_completed: Record<string, never>;
   auth_two_factor_prompted: Record<string, never>;
-  auth_two_factor_verified: Record<string, never>;
-  auth_two_factor_failed: { reason?: string };
+  auth_two_factor_verified: { method?: string };
+  auth_two_factor_failed: { reason?: string; method?: string };
   auth_org_created: { org_id?: string; has_logo?: boolean };
   auth_org_switched: { from_org_id?: string | null; to_org_id: string };
   auth_invitation_accepted: { role?: string };
@@ -174,6 +174,124 @@ export const AUTH_EVENT_NAMES = [
   "notification_sent",
   "error_boundary_tripped",
 ] as const satisfies readonly AuthEventName[];
+
+export interface PlanningEventMap {
+  logout: Record<string, never>;
+  org_switched: { from_org_id?: string | null; to_org_id: string };
+  theme_changed: { theme: string };
+  language_changed: { language: string };
+  sync_status_changed: { to: string };
+  trash_item_restored: {
+    item_type: "service" | "agenda";
+    outcome: "success" | "error";
+  };
+  print_initiated: { kind: string; item_count: number };
+  print_defaults_saved: Record<string, never>;
+  service_created: { has_notes: boolean };
+  service_edited: Record<string, never>;
+  service_rescheduled: Record<string, never>;
+  service_duplicated: { element_count: number };
+  service_deleted: { count: number };
+  service_archived: { archived: boolean };
+  service_published: Record<string, never>;
+  service_unpublished: Record<string, never>;
+  service_saved: { element_count: number };
+  service_element_added: { element_type?: string };
+  service_element_removed: { outcome: "success" | "error" };
+  service_element_reordered: Record<string, never>;
+  command_palette_action_performed: { action_id: string; section?: string };
+  create_menu_item_selected: { item: "service" | "event" };
+  settings_tab_changed: { tab: string };
+  analytics_tab_changed: { tab: string };
+  analytics_range_changed: { range: string };
+  dashboard_preset_selected: { preset: string; is_setup: boolean };
+  dashboard_edit_started: Record<string, never>;
+  dashboard_edit_finished: { widget_count: number };
+  dashboard_edit_cancelled: Record<string, never>;
+  dashboard_layout_reset: Record<string, never>;
+  dashboard_widget_added: { widget_id: string };
+  dashboard_widget_removed: { widget_id: string };
+  calendar_view_changed: { view: string };
+  event_created: { has_location: boolean; has_notes: boolean };
+  event_updated: Record<string, never>;
+  event_deleted: { count: number; notify: boolean };
+  event_detail_tab_changed: { tab: string };
+  event_responsibilities_removed: { notify: boolean };
+  availability_blockout_created: { recurrence: string; has_reason: boolean };
+  availability_blockout_updated: { recurrence: string; has_reason: boolean };
+  availability_blockout_deleted: Record<string, never>;
+  responsibility_created: { strategy: string; rule_count: number };
+  responsibility_updated: { strategy: string; rule_count: number };
+  responsibility_archived: Record<string, never>;
+  responsibility_restored: Record<string, never>;
+  responsibility_reordered: Record<string, never>;
+  event_type_added: Record<string, never>;
+  event_type_removed: Record<string, never>;
+  event_types_saved: { count: number };
+  service_behavior_saved: Record<string, never>;
+  planning_preference_changed: {
+    setting: string;
+    value: string | number | boolean;
+  };
+  planning_preferences_reset: Record<string, never>;
+}
+
+export type PlanningEventName = keyof PlanningEventMap;
+
+export const PLANNING_EVENT_NAMES = [
+  "logout",
+  "org_switched",
+  "theme_changed",
+  "language_changed",
+  "sync_status_changed",
+  "trash_item_restored",
+  "print_initiated",
+  "print_defaults_saved",
+  "service_created",
+  "service_edited",
+  "service_rescheduled",
+  "service_duplicated",
+  "service_deleted",
+  "service_archived",
+  "service_published",
+  "service_unpublished",
+  "service_saved",
+  "service_element_added",
+  "service_element_removed",
+  "service_element_reordered",
+  "command_palette_action_performed",
+  "create_menu_item_selected",
+  "settings_tab_changed",
+  "analytics_tab_changed",
+  "analytics_range_changed",
+  "dashboard_preset_selected",
+  "dashboard_edit_started",
+  "dashboard_edit_finished",
+  "dashboard_edit_cancelled",
+  "dashboard_layout_reset",
+  "dashboard_widget_added",
+  "dashboard_widget_removed",
+  "calendar_view_changed",
+  "event_created",
+  "event_updated",
+  "event_deleted",
+  "event_detail_tab_changed",
+  "event_responsibilities_removed",
+  "availability_blockout_created",
+  "availability_blockout_updated",
+  "availability_blockout_deleted",
+  "responsibility_created",
+  "responsibility_updated",
+  "responsibility_archived",
+  "responsibility_restored",
+  "responsibility_reordered",
+  "event_type_added",
+  "event_type_removed",
+  "event_types_saved",
+  "service_behavior_saved",
+  "planning_preference_changed",
+  "planning_preferences_reset",
+] as const satisfies readonly PlanningEventName[];
 
 export type PostHogEventMap = StudioEventMap;
 export type PostHogEventName = StudioEventName;

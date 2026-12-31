@@ -36,8 +36,21 @@ export interface AnalyticsClient<TEventMap = Record<string, unknown>> {
   trackCustom(name: string, properties?: Record<string, unknown>): void;
   trackPageview(url?: string, properties?: Record<string, unknown>): void;
   captureException(error: unknown, properties?: Record<string, unknown>): void;
-  identify(distinctId: string, userProperties?: Record<string, unknown>): void;
+  identify(
+    distinctId: string,
+    userProperties?: Record<string, unknown>,
+    setOnceProperties?: Record<string, unknown>,
+  ): void;
+  group(groupType: string, groupKey: string, groupProperties?: Record<string, unknown>): void;
+  setPersonProperties(
+    properties?: Record<string, unknown>,
+    setOnceProperties?: Record<string, unknown>,
+  ): void;
+  unsetPersonProperties(propertyNames: string | string[]): void;
+  alias(alias: string, original?: string): void;
   reset(): void;
+  optInCapturing(): void;
+  optOutCapturing(): void;
   registerProperties(properties: Record<string, unknown>): void;
   isFeatureEnabled(key: string): boolean;
   getFeatureFlag(key: string): boolean | string | undefined;

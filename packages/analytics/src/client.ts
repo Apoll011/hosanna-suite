@@ -106,13 +106,64 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
       }
     },
 
-    identify(distinctId: string, userProperties?: Record<string, unknown>): void {
+    identify(
+      distinctId: string,
+      userProperties?: Record<string, unknown>,
+      setOnceProperties?: Record<string, unknown>,
+    ): void {
       if (!isInitialized) return;
       try {
-        posthog.identify(distinctId, userProperties);
+        posthog.identify(distinctId, userProperties, setOnceProperties);
       } catch (err) {
         if (config.debug) {
           console.warn(`[analytics:${config.appName}] identify error:`, err);
+        }
+      }
+    },
+
+    group(groupType: string, groupKey: string, groupProperties?: Record<string, unknown>): void {
+      if (!isInitialized) return;
+      try {
+        posthog.group(groupType, groupKey, groupProperties);
+      } catch (err) {
+        if (config.debug) {
+          console.warn(`[analytics:${config.appName}] group error:`, err);
+        }
+      }
+    },
+
+    setPersonProperties(
+      properties?: Record<string, unknown>,
+      setOnceProperties?: Record<string, unknown>,
+    ): void {
+      if (!isInitialized) return;
+      try {
+        posthog.setPersonProperties(properties, setOnceProperties);
+      } catch (err) {
+        if (config.debug) {
+          console.warn(`[analytics:${config.appName}] setPersonProperties error:`, err);
+        }
+      }
+    },
+
+    unsetPersonProperties(propertyNames: string | string[]): void {
+      if (!isInitialized) return;
+      try {
+        posthog.unsetPersonProperties(propertyNames);
+      } catch (err) {
+        if (config.debug) {
+          console.warn(`[analytics:${config.appName}] unsetPersonProperties error:`, err);
+        }
+      }
+    },
+
+    alias(alias: string, original?: string): void {
+      if (!isInitialized) return;
+      try {
+        posthog.alias(alias, original);
+      } catch (err) {
+        if (config.debug) {
+          console.warn(`[analytics:${config.appName}] alias error:`, err);
         }
       }
     },
@@ -124,6 +175,28 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
       } catch (err) {
         if (config.debug) {
           console.warn(`[analytics:${config.appName}] reset error:`, err);
+        }
+      }
+    },
+
+    optInCapturing(): void {
+      if (!isInitialized) return;
+      try {
+        posthog.opt_in_capturing();
+      } catch (err) {
+        if (config.debug) {
+          console.warn(`[analytics:${config.appName}] optInCapturing error:`, err);
+        }
+      }
+    },
+
+    optOutCapturing(): void {
+      if (!isInitialized) return;
+      try {
+        posthog.opt_out_capturing();
+      } catch (err) {
+        if (config.debug) {
+          console.warn(`[analytics:${config.appName}] optOutCapturing error:`, err);
         }
       }
     },

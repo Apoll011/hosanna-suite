@@ -257,7 +257,13 @@ describe("analytics client with a stubbed PostHog", () => {
       capture: posthog.capture,
       captureException: posthog.captureException,
       identify: posthog.identify,
+      group: posthog.group,
+      setPersonProperties: posthog.setPersonProperties,
+      unsetPersonProperties: posthog.unsetPersonProperties,
+      alias: posthog.alias,
       reset: posthog.reset,
+      opt_in_capturing: posthog.opt_in_capturing,
+      opt_out_capturing: posthog.opt_out_capturing,
       register: posthog.register,
       isFeatureEnabled: posthog.isFeatureEnabled,
       getFeatureFlag: posthog.getFeatureFlag,
@@ -283,7 +289,16 @@ describe("analytics client with a stubbed PostHog", () => {
       calls.push(["captureException", args])) as typeof posthog.captureException;
     posthog.identify = ((...args: unknown[]) =>
       calls.push(["identify", args])) as typeof posthog.identify;
+    posthog.group = ((...args: unknown[]) => calls.push(["group", args])) as typeof posthog.group;
+    posthog.setPersonProperties = ((...args: unknown[]) =>
+      calls.push(["setPersonProperties", args])) as typeof posthog.setPersonProperties;
+    posthog.unsetPersonProperties = ((...args: unknown[]) =>
+      calls.push(["unsetPersonProperties", args])) as typeof posthog.unsetPersonProperties;
+    posthog.alias = ((...args: unknown[]) => calls.push(["alias", args])) as typeof posthog.alias;
     posthog.reset = (() => calls.push(["reset", []])) as typeof posthog.reset;
+    posthog.opt_in_capturing = (() => calls.push(["optIn", []])) as typeof posthog.opt_in_capturing;
+    posthog.opt_out_capturing = (() =>
+      calls.push(["optOut", []])) as typeof posthog.opt_out_capturing;
     posthog.register = ((...args: unknown[]) =>
       calls.push(["register", args])) as typeof posthog.register;
     posthog.isFeatureEnabled = (() => true) as typeof posthog.isFeatureEnabled;
@@ -323,9 +338,15 @@ describe("analytics client with a stubbed PostHog", () => {
       client.trackPageview();
       client.trackPageview("/songs", { extra: true });
       client.captureException("boom", { where: "client" });
-      client.identify("user-1", { plan: "free" });
+      client.identify("user-1", { plan: "free" }, { initial: true });
+      client.group("organization", "org-1", { name: "Grace" });
+      client.setPersonProperties({ roles: ["owner"] }, { first_seen: "x" });
+      client.unsetPersonProperties(["old_role"]);
+      client.alias("alias-1", "user-1");
       client.registerProperties({ org: "org-1" });
       client.reset();
+      client.optInCapturing();
+      client.optOutCapturing();
       assert.equal(client.isFeatureEnabled("flag"), true);
       assert.equal(client.getFeatureFlag("flag"), "variant-a");
       assert.deepEqual(client.getFeatureFlagPayload("flag"), { payload: true });
@@ -347,17 +368,32 @@ describe("analytics client with a stubbed PostHog", () => {
         ["$pageview", { $current_url: "/songs", extra: true }],
       ]);
       assert.equal(calls[4]?.[0], "captureException");
-      assert.deepEqual(calls[5], ["identify", ["user-1", { plan: "free" }]]);
-      assert.deepEqual(calls[6], ["register", [{ org: "org-1" }]]);
-      assert.deepEqual(calls[7], ["reset", []]);
-      assert.deepEqual(calls[8], ["enrollment", ["beta", true]]);
+      assert.deepEqual(calls[5], ["identify", ["user-1", { plan: "free" }, { initial: true }]]);
+      assert.deepEqual(calls[6], ["group", ["organization", "org-1", { name: "Grace" }]]);
+      assert.deepEqual(calls[7], [
+        "setPersonProperties",
+        [{ roles: ["owner"] }, { first_seen: "x" }],
+      ]);
+      assert.deepEqual(calls[8], ["unsetPersonProperties", [["old_role"]]]);
+      assert.deepEqual(calls[9], ["alias", ["alias-1", "user-1"]]);
+      assert.deepEqual(calls[10], ["register", [{ org: "org-1" }]]);
+      assert.deepEqual(calls[11], ["reset", []]);
+      assert.deepEqual(calls[12], ["optIn", []]);
+      assert.deepEqual(calls[13], ["optOut", []]);
+      assert.deepEqual(calls[14], ["enrollment", ["beta", true]]);
     } finally {
       globalThis.window = originalWindow;
       posthog.init = original.init;
       posthog.capture = original.capture;
       posthog.captureException = original.captureException;
       posthog.identify = original.identify;
+      posthog.group = original.group;
+      posthog.setPersonProperties = original.setPersonProperties;
+      posthog.unsetPersonProperties = original.unsetPersonProperties;
+      posthog.alias = original.alias;
       posthog.reset = original.reset;
+      posthog.opt_in_capturing = original.opt_in_capturing;
+      posthog.opt_out_capturing = original.opt_out_capturing;
       posthog.register = original.register;
       posthog.isFeatureEnabled = original.isFeatureEnabled;
       posthog.getFeatureFlag = original.getFeatureFlag;
@@ -450,7 +486,13 @@ describe("analytics client with a stubbed PostHog", () => {
       capture: posthog.capture,
       captureException: posthog.captureException,
       identify: posthog.identify,
+      group: posthog.group,
+      setPersonProperties: posthog.setPersonProperties,
+      unsetPersonProperties: posthog.unsetPersonProperties,
+      alias: posthog.alias,
       reset: posthog.reset,
+      opt_in_capturing: posthog.opt_in_capturing,
+      opt_out_capturing: posthog.opt_out_capturing,
       register: posthog.register,
       isFeatureEnabled: posthog.isFeatureEnabled,
       getFeatureFlag: posthog.getFeatureFlag,
@@ -469,7 +511,13 @@ describe("analytics client with a stubbed PostHog", () => {
     posthog.capture = fail as typeof posthog.capture;
     posthog.captureException = fail as typeof posthog.captureException;
     posthog.identify = fail as typeof posthog.identify;
+    posthog.group = fail as typeof posthog.group;
+    posthog.setPersonProperties = fail as typeof posthog.setPersonProperties;
+    posthog.unsetPersonProperties = fail as typeof posthog.unsetPersonProperties;
+    posthog.alias = fail as typeof posthog.alias;
     posthog.reset = fail as typeof posthog.reset;
+    posthog.opt_in_capturing = fail as typeof posthog.opt_in_capturing;
+    posthog.opt_out_capturing = fail as typeof posthog.opt_out_capturing;
     posthog.register = fail as typeof posthog.register;
     posthog.isFeatureEnabled = fail as typeof posthog.isFeatureEnabled;
     posthog.getFeatureFlag = fail as typeof posthog.getFeatureFlag;
@@ -496,7 +544,13 @@ describe("analytics client with a stubbed PostHog", () => {
         client.trackPageview();
         client.captureException(new Error("error"));
         client.identify("user");
+        client.group("organization", "org");
+        client.setPersonProperties({ roles: ["owner"] });
+        client.unsetPersonProperties("roles");
+        client.alias("alias", "user");
         client.reset();
+        client.optInCapturing();
+        client.optOutCapturing();
         client.registerProperties({ property: true });
         client.reloadFeatureFlags();
         client.onFeatureFlags(() => {});
@@ -508,7 +562,7 @@ describe("analytics client with a stubbed PostHog", () => {
       const features: unknown[] = [];
       client.getEarlyAccessFeatures((items) => features.push(...items));
       assert.deepEqual(features, []);
-      assert.equal(warnings.length, 7);
+      assert.equal(warnings.length, 13);
     } finally {
       globalThis.window = originalWindow;
       console.warn = originalWarn;
@@ -516,7 +570,13 @@ describe("analytics client with a stubbed PostHog", () => {
       posthog.capture = original.capture;
       posthog.captureException = original.captureException;
       posthog.identify = original.identify;
+      posthog.group = original.group;
+      posthog.setPersonProperties = original.setPersonProperties;
+      posthog.unsetPersonProperties = original.unsetPersonProperties;
+      posthog.alias = original.alias;
       posthog.reset = original.reset;
+      posthog.opt_in_capturing = original.opt_in_capturing;
+      posthog.opt_out_capturing = original.opt_out_capturing;
       posthog.register = original.register;
       posthog.isFeatureEnabled = original.isFeatureEnabled;
       posthog.getFeatureFlag = original.getFeatureFlag;
