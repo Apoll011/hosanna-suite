@@ -25,6 +25,10 @@ export const EDITOR_LAYOUT_VALUES = ["split", "editor", "preview"] as const;
 
 export type EditorLayout = (typeof EDITOR_LAYOUT_VALUES)[number];
 
+export const SONG_OPEN_MODE_VALUES = ["edit", "view"] as const;
+
+export type SongOpenMode = (typeof SONG_OPEN_MODE_VALUES)[number];
+
 export const LIBRARY_PAGE_SIZES = [25, 50, 100, 0] as const;
 
 export type LibraryPageSize = (typeof LIBRARY_PAGE_SIZES)[number];
@@ -56,6 +60,7 @@ export type StudioSettings = {
   defaultSortBy: SongSortBy;
   defaultSortOrder: StudioSortOrder;
   libraryPageSize: LibraryPageSize;
+  defaultSongOpenMode: SongOpenMode;
   defaultEditorLayout: EditorLayout;
   editorTheme: EditorTheme;
   editorFontSize: number;
@@ -87,6 +92,7 @@ export const DEFAULT_STUDIO_SETTINGS: StudioSettings = {
   defaultSortBy: "relevance",
   defaultSortOrder: "asc",
   libraryPageSize: 50,
+  defaultSongOpenMode: "edit",
   defaultEditorLayout: "split",
   editorTheme: "textmate",
   editorFontSize: 14,
@@ -103,6 +109,10 @@ export function isEditorTheme(value: unknown): value is EditorTheme {
 
 export function isEditorLayout(value: unknown): value is EditorLayout {
   return typeof value === "string" && (EDITOR_LAYOUT_VALUES as readonly string[]).includes(value);
+}
+
+export function isSongOpenMode(value: unknown): value is SongOpenMode {
+  return typeof value === "string" && (SONG_OPEN_MODE_VALUES as readonly string[]).includes(value);
 }
 
 export function isLibraryPageSize(value: unknown): value is LibraryPageSize {
@@ -129,6 +139,9 @@ export function sanitizeStudioSettings(settings: StudioSettings): StudioSettings
   const editorTheme = isEditorTheme(settings.editorTheme)
     ? settings.editorTheme
     : DEFAULT_STUDIO_SETTINGS.editorTheme;
+  const defaultSongOpenMode = isSongOpenMode(settings.defaultSongOpenMode)
+    ? settings.defaultSongOpenMode
+    : DEFAULT_STUDIO_SETTINGS.defaultSongOpenMode;
   const defaultEditorLayout = isEditorLayout(settings.defaultEditorLayout)
     ? settings.defaultEditorLayout
     : DEFAULT_STUDIO_SETTINGS.defaultEditorLayout;
@@ -145,6 +158,7 @@ export function sanitizeStudioSettings(settings: StudioSettings): StudioSettings
 
   if (
     editorTheme === settings.editorTheme &&
+    defaultSongOpenMode === settings.defaultSongOpenMode &&
     defaultEditorLayout === settings.defaultEditorLayout &&
     defaultSortBy === settings.defaultSortBy &&
     defaultSortOrder === settings.defaultSortOrder &&
@@ -157,6 +171,7 @@ export function sanitizeStudioSettings(settings: StudioSettings): StudioSettings
   return {
     ...settings,
     editorTheme,
+    defaultSongOpenMode,
     defaultEditorLayout,
     defaultSortBy,
     defaultSortOrder,

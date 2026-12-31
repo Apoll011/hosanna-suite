@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { buildSongPath, type SongModeOverride } from "@/src/lib/songOpenMode";
 import { Folder, Song } from "@hosanna/workspace-data/types";
 import { Badge, Can, CanAll, ContextMenuSurface } from "@hosanna/ui";
 import {
@@ -49,7 +50,7 @@ export interface ExplorerContextMenuProps {
   onRefreshView: () => void;
   onClearSelection: () => void;
   onSelectFolder: (id: string) => void;
-  onOpenSong?: (id: string) => void;
+  onOpenSong?: (id: string, mode?: SongModeOverride) => void;
   onCustomizeFolder?: (folder: Folder) => void;
   onRenameFolder: (folder: Folder) => void;
   onMoveFolder: (folder: Folder) => void;
@@ -435,9 +436,9 @@ export const ExplorerContextMenu: React.FC<ExplorerContextMenuProps> = ({
                 onClick={() => {
                   const songId = (contextMenu.item as Song).id;
                   if (onOpenSong) {
-                    onOpenSong(songId);
+                    onOpenSong(songId, "edit");
                   } else {
-                    navigate(`${slugPrefix}/songs/${songId}`);
+                    navigate(buildSongPath(slugPrefix, songId, "edit"));
                   }
                   onClose();
                 }}

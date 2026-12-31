@@ -168,6 +168,15 @@ export const pt = {
     editor: {
       title: "Editor de Cânticos",
       desc: "Escolhe como o editor de cânticos abre.",
+      openMode: "Abrir cânticos em",
+      openModeDesc:
+        "Escolhe o modo predefinido quando abres um cântico. Podes alternar a qualquer momento.",
+      openModeOptions: {
+        edit: "Edição",
+        editDesc: "Abre os cânticos prontos para editar, usando o layout predefinido.",
+        view: "Leitura",
+        viewDesc: "Abre os cânticos apenas para leitura, sem o editor.",
+      },
       layout: "Layout predefinido",
       layoutOptions: {
         split: "Dividido",
@@ -187,6 +196,8 @@ export const pt = {
       checkboxHidden: "Caixas de seleção ocultas nos cartões.",
       chordsVisible: "Acordes ativos por predefinição nos cânticos.",
       chordsHidden: "Apenas letra visível por predefinição.",
+      openModeEdit: "Os cânticos abrem agora em modo de edição.",
+      openModeView: "Os cânticos abrem agora em modo de leitura.",
       orgSaved: "Definições da organização guardadas com sucesso!",
       orgSaveError: "Erro ao guardar definições: {error}",
     },
@@ -451,9 +462,15 @@ export const pt = {
     saveFailed:
       "Não foi possível guardar as suas alterações. Continuam neste dispositivo; tente novamente.",
     retrySave: "Tentar novamente",
-    editorOnly: "Apenas Editor",
+    editorOnly: "Editor",
     split: "Dividir Ecrã",
     previewOnly: "Apenas Prévia",
+    modeLabel: "Modo do cântico",
+    editMode: "Editar",
+    splitMode: "Dividir",
+    viewMode: "Ver",
+    viewingLabel: "A ver",
+    readOnlyLabel: "Só leitura",
     chordproHelp: "Ajuda ChordPro",
     code: "Código",
     editorSettings: "Definições do Editor",

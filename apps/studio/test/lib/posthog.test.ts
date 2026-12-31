@@ -85,6 +85,7 @@ describe("POSTHOG_EVENT_NAMES", () => {
       "explorer_density_changed",
       "explorer_sort_changed",
       "explorer_open_mode_changed",
+      "song_open_mode_changed",
       "song_opened",
       "collection_opened",
       "folder_created",

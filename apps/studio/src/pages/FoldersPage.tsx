@@ -32,7 +32,11 @@ interface FolderExplorerContext {
   handleItemClick: (e: React.MouseEvent, id: string, type: "folder" | "song") => void;
   handleItemCheckboxToggle: (e: React.MouseEvent<HTMLButtonElement>, id: string) => void;
   handleSelectFolder: (id: string | null) => void;
-  openSong: (songId: string, source?: "folders" | "context_menu" | "keyboard") => void;
+  openSong: (
+    songId: string,
+    source?: "folders" | "context_menu" | "keyboard",
+    options?: { mode?: "edit" | "view" },
+  ) => void;
   selectAllInCurrentView: () => void;
   clearSelection: () => void;
   handleContextMenu: (e: React.MouseEvent, type: "folder" | "song", item: Folder | Song) => void;

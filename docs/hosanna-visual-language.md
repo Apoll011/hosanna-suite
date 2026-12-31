@@ -350,6 +350,12 @@ Collections, folders, and songs share one gesture set:
 
 Compact score layouts (ring, dots, badge) sit inside the card in the top-left control slot when there is no selection checkbox. When the checkbox is shown, the score moves to the top-right control slot opposite it and gives way to the “…” control on hover or focus. The bar layout stays as a full-width footer. Never draw the score on the card border. In tables, every row gets a score cell when scores are on; a folder cell is the average of songs directly inside it (rounded). No scored songs → em dash, not a blank.
 
+### Song open mode and reading view
+
+Users choose whether songs open in Edit or View mode in Settings. Edit uses the saved editor layout. View opens a read-only reading sheet with a visible Viewing or Read only badge and Edit remains available from the mode switcher when the user can update the song. The song toolbar keeps an icon-only segmented Editor, Split, View mode group, and split stays a tablet and desktop mode. Users without song editing permission do not see editor settings and always open songs in View. Explicit Edit actions open `?mode=edit`; `?mode=view` opens the reading sheet. Plain links follow the saved preference.
+
+The reading sheet keeps a comfortable measure: one column up to 820px, balanced two columns from the large breakpoint up to 1120px. Multi-section songs get a sticky section navigation strip with the active section highlighted. Chords stay mono and lyrics stay serif, sections have clear hierarchy, metadata is compact, and long lines wrap without horizontal page overflow on phones. View controls never edit song content or mark a song dirty.
+
 ### Service
 
 Two modes, same service:

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useI18n } from "@/src/lib/i18n";
+import { buildSongPath } from "@/src/lib/songOpenMode";
 import { Folder as FolderIcon, Music } from "lucide-react";
 import { useEffect, useState } from "react";
 import { CommandAction } from "../command-palette.types";
@@ -84,7 +85,7 @@ export function useRxDbSearch({
             section: t("common.songs"),
             icon: <Music className="w-4 h-4 text-sky-500" />,
             perform: () => {
-              navigate(`${slugPrefix}/songs/${s.id}`);
+              navigate(buildSongPath(slugPrefix, s.id));
               closePalette();
             },
           });

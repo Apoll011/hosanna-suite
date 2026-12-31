@@ -14,6 +14,7 @@ import { sortSongs, type SongSearchRank, type SongSortBy } from "@/src/lib/songS
 import { useAllSongs, useSearchableSongs } from "@hosanna/workspace-data/react";
 import { searchSearchableSongs } from "@hosanna/workspace-data/search";
 import { useI18n } from "@/src/lib/i18n";
+import { buildSongPath, type SongModeOverride } from "@/src/lib/songOpenMode";
 import {
   BatchActionFloatingBar,
   Button,
@@ -277,11 +278,17 @@ export const CollectionDetailPage: React.FC = () => {
     (
       songId: string,
       source: "collection" | "context_menu" | "keyboard" | "action" = "collection",
+      options?: { mode?: SongModeOverride },
     ) => {
-      track("song_opened", { source, open_mode: openBehavior });
-      navigate(`${slugPrefix}/songs/${songId}`);
+      const mode = options?.mode;
+      track("song_opened", {
+        source,
+        open_mode: openBehavior,
+        song_open_mode: mode ?? studioSettings.defaultSongOpenMode,
+      });
+      navigate(buildSongPath(slugPrefix, songId, mode));
     },
-    [navigate, openBehavior, slugPrefix],
+    [navigate, openBehavior, slugPrefix, studioSettings.defaultSongOpenMode],
   );
 
   const orderedSongIds = useMemo(() => filteredSongs.map((s) => s.id), [filteredSongs]);

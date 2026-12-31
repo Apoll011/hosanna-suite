@@ -197,7 +197,7 @@ export const planningSettings = createAppSettingsAccessor(myScope);
 
 - Explorer: `viewMode`, `explorerDensity`, `explorerOpenBehavior`, `showSongScore`, `songScoreLayout`
 - Library defaults: `defaultSortBy`, `defaultSortOrder`, `libraryPageSize`
-- Editor: `defaultEditorLayout`, `editorTheme`, `editorFontSize`, `editorWordWrap`, `editorLineNumbers`
+- Editor: `defaultSongOpenMode`, `defaultEditorLayout`, `editorTheme`, `editorFontSize`, `editorWordWrap`, `editorLineNumbers`
 - Chrome: `showFolderTree`, `showChordsDefault`, `sidebarCollapsed`
 - Tours: `productTourCompleted`, `productTourDismissedAt`, `interactiveOnboardingCompleted`
 
@@ -225,6 +225,7 @@ Example stored blob after Studio has run:
       "defaultSortBy": "relevance",
       "defaultSortOrder": "asc",
       "libraryPageSize": 50,
+      "defaultSongOpenMode": "edit",
       "defaultEditorLayout": "split",
       "editorTheme": "textmate",
       "editorFontSize": 14,

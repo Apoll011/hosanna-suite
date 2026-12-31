@@ -13,9 +13,11 @@ import {
   LIBRARY_PAGE_SIZES,
   isEditorLayout,
   isLibraryPageSize,
+  isSongOpenMode,
   isSortBy,
   isSortOrder,
   type EditorLayout,
+  type SongOpenMode,
 } from "@/src/lib/studioSettings";
 
 import {
@@ -24,11 +26,13 @@ import {
   Check,
   CheckSquare,
   Cloud,
+  Eye,
   FolderTree,
   Layout,
   Library,
   MousePointerClick,
   Music2,
+  Pencil,
   Sliders,
   Star,
 } from "lucide-react";
@@ -43,6 +47,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
   const { settings, updateSetting } = useStudioSettings();
   const { t } = useI18n();
   const { granted: canViewLibraryHealth } = useCan("library.health");
+  const { granted: canUpdateSong } = useCan("song.update");
 
   const sortOptions = useMemo(
     () =>
@@ -92,6 +97,25 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
           id: "preview" as EditorLayout,
           label: t("settings.editor.layoutOptions.preview"),
           desc: t("settings.editor.layoutOptions.previewDesc"),
+        },
+      ] as const,
+    [t],
+  );
+
+  const openModeOptions = useMemo(
+    () =>
+      [
+        {
+          id: "edit" as SongOpenMode,
+          label: t("settings.editor.openModeOptions.edit"),
+          desc: t("settings.editor.openModeOptions.editDesc"),
+          icon: Pencil,
+        },
+        {
+          id: "view" as SongOpenMode,
+          label: t("settings.editor.openModeOptions.view"),
+          desc: t("settings.editor.openModeOptions.viewDesc"),
+          icon: Eye,
         },
       ] as const,
     [t],
@@ -154,6 +178,16 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
   const handleLayoutChange = (value: string) => {
     if (!isEditorLayout(value)) return;
     updateSetting("defaultEditorLayout", value);
+  };
+
+  const handleOpenModeChange = (value: string) => {
+    if (!isSongOpenMode(value) || settings.defaultSongOpenMode === value) return;
+    updateSetting("defaultSongOpenMode", value);
+    track("song_open_mode_changed", { mode: value });
+    showToast?.(
+      value === "edit" ? t("settings.toast.openModeEdit") : t("settings.toast.openModeView"),
+      "success",
+    );
   };
 
   return (
@@ -369,47 +403,108 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({ active, showToast 
         </div>
       </Surface>
 
-      <Surface>
-        <div className="mb-6">
-          <h3 className="text-title text-m3-text flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-m3-primary" />
-            {t("settings.editor.title")}
-          </h3>
-          <p className="text-muted mt-1">{t("settings.editor.desc")}</p>
-        </div>
+      {canUpdateSong && (
+        <Surface>
+          <div className="mb-6">
+            <h3 className="text-title text-m3-text flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-m3-primary" />
+              {t("settings.editor.title")}
+            </h3>
+            <p className="text-muted mt-1">{t("settings.editor.desc")}</p>
+          </div>
 
-        <div className="space-y-5">
-          <div>
-            <p className="text-label mb-3">{t("settings.editor.layout")}</p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {layoutOptions.map((opt) => {
-                const selected = settings.defaultEditorLayout === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => handleLayoutChange(opt.id)}
-                    aria-pressed={selected}
-                    className={`group relative rounded-lg border p-4 pr-10 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary ${
-                      selected
-                        ? "border-m3-primary bg-m3-primary/5 ring-2 ring-m3-primary/25 shadow-sm"
-                        : "border-m3-border hover:border-m3-primary/40 bg-m3-sidebar/40"
-                    }`}
-                  >
-                    {selected && (
-                      <div className="absolute top-3 right-3 h-5 w-5 rounded-full bg-m3-primary flex items-center justify-center shadow-sm">
-                        <Check className="h-3.5 w-3.5 text-m3-on-primary stroke-[2.5]" />
-                      </div>
-                    )}
-                    <span className="block font-semibold text-sm text-m3-text">{opt.label}</span>
-                    <span className="block mt-1 text-caption leading-relaxed">{opt.desc}</span>
-                  </button>
-                );
-              })}
+          <div className="space-y-5">
+            <div>
+              <p id="song-open-mode-label" className="text-label">
+                {t("settings.editor.openMode")}
+              </p>
+              <p className="text-caption mt-1 mb-3">{t("settings.editor.openModeDesc")}</p>
+              <div
+                role="radiogroup"
+                aria-labelledby="song-open-mode-label"
+                className="grid gap-3 sm:grid-cols-2"
+              >
+                {openModeOptions.map((opt) => {
+                  const selected = settings.defaultSongOpenMode === opt.id;
+                  const Icon = opt.icon;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      tabIndex={selected ? 0 : -1}
+                      onClick={() => handleOpenModeChange(opt.id)}
+                      onKeyDown={(e) => {
+                        if (
+                          e.key === "ArrowRight" ||
+                          e.key === "ArrowDown" ||
+                          e.key === "ArrowLeft" ||
+                          e.key === "ArrowUp"
+                        ) {
+                          e.preventDefault();
+                          const nextMode: SongOpenMode = opt.id === "edit" ? "view" : "edit";
+                          handleOpenModeChange(nextMode);
+                          const sibling = (e.currentTarget.parentElement?.querySelectorAll(
+                            '[role="radio"]',
+                          ) ?? [])[nextMode === "edit" ? 0 : 1] as HTMLElement | undefined;
+                          sibling?.focus();
+                        }
+                      }}
+                      className={`group relative rounded-lg border p-4 pr-10 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary ${
+                        selected
+                          ? "border-m3-primary bg-m3-primary/5 ring-2 ring-m3-primary/25 shadow-sm"
+                          : "border-m3-border hover:border-m3-primary/40 bg-m3-sidebar/40"
+                      }`}
+                    >
+                      {selected && (
+                        <div className="absolute top-3 right-3 h-5 w-5 rounded-full bg-m3-primary flex items-center justify-center shadow-sm">
+                          <Check className="h-3.5 w-3.5 text-m3-on-primary stroke-[2.5]" />
+                        </div>
+                      )}
+                      <span className="flex items-center gap-2 font-semibold text-sm text-m3-text">
+                        <Icon className="h-4 w-4 text-m3-secondary" />
+                        {opt.label}
+                      </span>
+                      <span className="block mt-1 text-caption leading-relaxed">{opt.desc}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-label mb-3">{t("settings.editor.layout")}</p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {layoutOptions.map((opt) => {
+                  const selected = settings.defaultEditorLayout === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => handleLayoutChange(opt.id)}
+                      aria-pressed={selected}
+                      className={`group relative rounded-lg border p-4 pr-10 text-left transition-colors duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-m3-primary ${
+                        selected
+                          ? "border-m3-primary bg-m3-primary/5 ring-2 ring-m3-primary/25 shadow-sm"
+                          : "border-m3-border hover:border-m3-primary/40 bg-m3-sidebar/40"
+                      }`}
+                    >
+                      {selected && (
+                        <div className="absolute top-3 right-3 h-5 w-5 rounded-full bg-m3-primary flex items-center justify-center shadow-sm">
+                          <Check className="h-3.5 w-3.5 text-m3-on-primary stroke-[2.5]" />
+                        </div>
+                      )}
+                      <span className="block font-semibold text-sm text-m3-text">{opt.label}</span>
+                      <span className="block mt-1 text-caption leading-relaxed">{opt.desc}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      </Surface>
+        </Surface>
+      )}
 
       {canViewLibraryHealth && (
         <Surface>

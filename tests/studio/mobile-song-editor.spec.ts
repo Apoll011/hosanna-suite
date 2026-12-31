@@ -16,23 +16,22 @@ test("Studio song editor switches panes and fits phone widths", async ({ page })
   await expect(page).toHaveURL(new RegExp(`/${DEMO_ORG_SLUG}/songs/[^/]+`));
 
   const editorPane = page.locator('[data-tour="song-editor"]');
-  const editorOnly = page.getByRole("button", {
-    name: /editor only|apenas editor|solo editor/i,
-  });
-  const previewOnly = page.getByRole("button", {
-    name: /preview only|apenas prévia|solo vista previa/i,
-  });
+  const previewPane = page.locator('[data-tour="song-preview"]');
+  const editModeButton = page.getByTestId("song-mode-editor");
+  const viewModeButton = page.getByTestId("song-mode-view");
 
   for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 740 });
-    await expect(editorOnly).toHaveAttribute("aria-pressed", "true");
+    await expect(editModeButton).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: /save|guardar|salvar/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /print|imprimir/i })).toBeVisible();
 
-    await previewOnly.click();
+    await viewModeButton.click();
     await expect(editorPane).toBeHidden();
-    await editorOnly.click();
+    await expect(previewPane).toBeVisible();
+    await editModeButton.click();
     await expect(editorPane).toBeVisible();
+    await expect(previewPane).toBeHidden();
 
     expect(
       await page.evaluate(
