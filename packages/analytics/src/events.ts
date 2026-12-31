@@ -5,6 +5,23 @@ export interface StudioEventMap {
   theme_changed: { theme: string };
   language_changed: { language: string };
   sync_status_changed: { to: string };
+  local_scope_lifecycle: {
+    phase: string;
+    outcome?: string | null;
+    org_slug?: string | null;
+    previous_org_slug?: string | null;
+    old_principal_hash?: string | null;
+    new_principal_hash?: string | null;
+    transition_generation?: number | null;
+    db_generation?: number | null;
+    replication_state?: string | null;
+    replication_exists?: boolean | null;
+    replication_running?: boolean | null;
+    replication_in_flight?: boolean | null;
+    recovery_outcome?: string | null;
+    backed_up_docs?: number | null;
+    error_name?: string | null;
+  };
   tour_started: { role?: string };
   tour_completed: Record<string, never>;
   explorer_view_changed: { mode: string };
@@ -67,6 +84,7 @@ export const STUDIO_EVENT_NAMES = [
   "theme_changed",
   "language_changed",
   "sync_status_changed",
+  "local_scope_lifecycle",
   "tour_started",
   "tour_completed",
   "explorer_view_changed",
@@ -181,6 +199,23 @@ export interface PlanningEventMap {
   theme_changed: { theme: string };
   language_changed: { language: string };
   sync_status_changed: { to: string };
+  local_scope_lifecycle: {
+    phase: string;
+    outcome?: string | null;
+    org_slug?: string | null;
+    previous_org_slug?: string | null;
+    old_principal_hash?: string | null;
+    new_principal_hash?: string | null;
+    transition_generation?: number | null;
+    db_generation?: number | null;
+    replication_state?: string | null;
+    replication_exists?: boolean | null;
+    replication_running?: boolean | null;
+    replication_in_flight?: boolean | null;
+    recovery_outcome?: string | null;
+    backed_up_docs?: number | null;
+    error_name?: string | null;
+  };
   trash_item_restored: {
     item_type: "service" | "agenda";
     outcome: "success" | "error";
@@ -244,6 +279,7 @@ export const PLANNING_EVENT_NAMES = [
   "theme_changed",
   "language_changed",
   "sync_status_changed",
+  "local_scope_lifecycle",
   "trash_item_restored",
   "print_initiated",
   "print_defaults_saved",

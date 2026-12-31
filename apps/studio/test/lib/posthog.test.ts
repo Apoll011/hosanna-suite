@@ -79,6 +79,7 @@ describe("POSTHOG_EVENT_NAMES", () => {
       "theme_changed",
       "language_changed",
       "sync_status_changed",
+      "local_scope_lifecycle",
       "tour_started",
       "tour_completed",
       "explorer_view_changed",
