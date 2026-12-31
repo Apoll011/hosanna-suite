@@ -3,13 +3,14 @@
 
 import { AuthLayout } from "@/components/AuthLayout";
 import { OtpCodeInput } from "@/components/OtpCodeInput";
+import { track } from "@/lib/analytics";
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
 import { redirectAfterSuccessfulAuth } from "@/lib/auth/redirect";
 import { KeyRound, MailCheck, RefreshCw, Smartphone } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Button, Checkbox, GoogleTextField, Tabs } from "@hosanna/ui";
 
 type TwoFactorMethod = "totp" | "otp" | "backup";
@@ -27,6 +28,10 @@ export function TwoFactorPage() {
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [otpSentMsg, setOtpSentMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    track("auth_two_factor_prompted", {});
+  }, []);
 
   const handleSendOtp = async () => {
     setErrorMsg("");
@@ -69,6 +74,7 @@ export function TwoFactorPage() {
       });
       setIsLoading(false);
       if (error) {
+        track("auth_two_factor_failed", { method, reason: error.code || error.message });
         setErrorMsg(error.message || t("settings.twoFactor.codeInvalid"));
         return;
       }
@@ -84,6 +90,7 @@ export function TwoFactorPage() {
       });
       setIsLoading(false);
       if (error) {
+        track("auth_two_factor_failed", { method, reason: error.code || error.message });
         setErrorMsg(error.message || t("settings.twoFactor.codeInvalid"));
         return;
       }
@@ -101,6 +108,7 @@ export function TwoFactorPage() {
       });
       setIsLoading(false);
       if (error) {
+        track("auth_two_factor_failed", { method, reason: error.code || error.message });
         setErrorMsg(error.message || t("settings.twoFactor.codeInvalid"));
         return;
       }
@@ -108,6 +116,7 @@ export function TwoFactorPage() {
       await new Promise((r) => setTimeout(r, 700));
     }
 
+    track("auth_two_factor_verified", { method });
     await redirectAfterSuccessfulAuth(searchParams);
   };
 

@@ -2,6 +2,7 @@
 "use client";
 
 import { AuthLayout } from "@/components/AuthLayout";
+import { track, reset } from "@/lib/analytics";
 import { authClient } from "@/lib/auth/client";
 import { CURRENT_TERMS_VERSION } from "@hosanna/auth";
 import { useI18n } from "@/lib/ui/i18n";
@@ -286,11 +287,12 @@ export function OnboardingPage() {
       return;
     }
 
+    const orgId = (data as { id?: string } | null)?.id;
+    track("auth_org_created", { org_id: orgId, has_logo: false });
+
     localStorage.setItem("active_org_slug", slug);
     await authClient.organization.setActive({ organizationSlug: slug });
     setIsLoading(false);
-
-    const orgId = (data as { id?: string } | null)?.id;
     if (orgId) {
       setTrialOrg({ id: orgId, slug });
       setMode("trial");
@@ -344,7 +346,9 @@ export function OnboardingPage() {
   };
 
   const logout = async () => {
+    track("auth_logout", {});
     await authClient.signOut();
+    reset();
     router.replace("/login");
   };
 

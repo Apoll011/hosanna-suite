@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
+import { track } from "@/lib/analytics";
 import { readCachedActiveOrg } from "@/lib/organization/cache";
 import { resolveUiLanguage } from "@/lib/ui/language";
 import { MESSAGES } from "@/locales/ui";
@@ -101,6 +102,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   );
 
   const setPersonalLanguage = useCallback((lang: PersonalLanguage) => {
+    track("language_changed", { language: lang });
     void updatePersonalSettingsSafe(
       { language: lang },
       {

@@ -2,6 +2,7 @@
 "use client";
 
 import { AuthLayout } from "@/components/AuthLayout";
+import { track } from "@/lib/analytics";
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
 import { navigateAfterOrgReady } from "@/lib/auth/redirect";
@@ -98,6 +99,7 @@ export function AcceptInvitationPage() {
         return;
       }
 
+      track("auth_invitation_accepted", { role: invitation?.role });
       localStorage.removeItem("pending_invitation_id");
       setSuccessMsg(t("auth.acceptInvitation.successDesc"));
 

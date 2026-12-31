@@ -40,12 +40,10 @@ setGlobalAnalyticsClient(authAnalytics);
 if (typeof window !== "undefined") {
   window.addEventListener("hosanna:cookie-consent-change", () => {
     const consent = getStoredConsent();
-    const ph = authAnalytics.getPostHog();
-    if (!ph) return;
     if (consent?.choice === "all") {
-      ph.opt_in_capturing();
+      authAnalytics.optInCapturing();
     } else {
-      ph.opt_out_capturing();
+      authAnalytics.optOutCapturing();
     }
   });
 }
@@ -64,6 +62,10 @@ export function captureException(error: unknown, props?: Record<string, unknown>
 
 export function identify(distinctId: string, props?: Record<string, unknown>): void {
   authAnalytics.identify(distinctId, props);
+}
+
+export function group(groupType: string, groupKey: string, props?: Record<string, unknown>): void {
+  authAnalytics.group(groupType, groupKey, props);
 }
 
 export function reset(): void {

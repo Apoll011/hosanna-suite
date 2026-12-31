@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
+import { track } from "@/lib/analytics";
 import { authClient } from "@/lib/auth/client";
 import { applyDocumentTheme } from "@/lib/ui/theme-boot";
 import {
@@ -98,6 +99,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((next: PersonalTheme) => {
     if (getPersonalSettings().theme === next) return;
+    track("theme_changed", { theme: next });
     writeThemeCookie(next);
     void updatePersonalSettingsSafe(
       { theme: next },

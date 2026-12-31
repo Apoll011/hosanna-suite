@@ -2,6 +2,8 @@
 "use client";
 
 import { can, hasRole, primaryRole } from "@hosanna/auth";
+import { identifyUserWithOrganization } from "@hosanna/analytics";
+import { group, identify, track } from "@/lib/analytics";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { authClient } from "@/lib/auth/client";
 import { activeRolesForMember, findViewerMember } from "@/lib/organization/activeRoles";
@@ -259,6 +261,9 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
         });
         if (error) throw new Error(error.message ?? "Organization switch failed");
         await refresh();
+        if (previous?.id && previous.id !== org.id) {
+          track("auth_org_switched", { from_org_id: previous.id, to_org_id: org.id });
+        }
       } catch (error) {
         applyOrg(previous);
         if (previous?.slug) localStorage.setItem("active_org_slug", previous.slug);
@@ -300,6 +305,24 @@ function useActiveOrganizationState(): ActiveOrganizationValue {
     (userLoading || !user || isLoading || isRefreshing);
 
   const metadata = useMemo(() => parseMetadata(organization?.metadata), [organization?.metadata]);
+
+  useEffect(() => {
+    if (!user?.id || !organization?.id) return;
+    identifyUserWithOrganization(
+      { identify, group },
+      user.id,
+      {
+        ...user,
+        roles: activeRoles,
+        role: activeRole,
+      },
+      {
+        roles: activeRoles,
+        primaryRole: activeRole,
+        organization,
+      },
+    );
+  }, [user, organization, activeRoles, activeRole]);
 
   return {
     user,
