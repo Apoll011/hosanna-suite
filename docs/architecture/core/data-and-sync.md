@@ -21,18 +21,22 @@ Demo sessions use the shared `@hosanna/demo` fixtures with deterministic documen
 - A transient IndexedDB closure does not force a page reload. Operations reject with a connection-closed error, the main connection reopens through the shared resolver, and collections rebind and retry once. The database singleton survives the closure.
 - Checkpoint and server-state IndexedDB use a separate connection and close handler, so checkpoint cleanup cannot reset the main database.
 - `resetDatabase()` / `closeDatabase()` discard the main singleton. Logout closes the open connection before deleting databases so the delete is not blocked by the same tab. Demo cleanup uses the same close-before-delete path.
+- Local database open, close, and reset are generation-guarded. Opening does not publish the database singleton until derived counts finish recalculating, and callers that race a reset receive a recoverable `DatabaseResetError` instead of operating on a stale connection. Expected reset and cancellation errors never trigger onboarding or a fatal error state.
 - Sync wipe detection compares the population epoch with durable record counts (`_countStored`) when the in-memory view is empty. A false empty view does not trigger a full pull.
 
 ### Organization scope and sync readiness
 
-The main database stores a durable `meta.orgSlug` stamp. Readiness is explicit instead of a boolean:
+The main database stores a durable `meta.orgSlug` stamp and a `meta.principalId` stamp. Readiness is explicit instead of a boolean:
 
 - First initialization with usable local data and no slug adopts the active slug without deleting data.
-- A different stored slug clears every local collection and replication checkpoint/cache, then stamps the new slug.
-- No active org clears leftover collections and removes the stamp.
+- A different stored slug clears every local collection and replication checkpoint/cache, then stamps the new slug and principal.
+- A same-org principal switch snapshots local documents into `meta.pendingBackup:<org>:<previousPrincipal>:<timestamp>`, clears local collections and replication state, then stamps the new principal so the next sync rehydrates from the server. The snapshot preserves unsynced local work for explicit recovery instead of pushing the previous principal's writes under the new account.
+- No active org clears leftover collections and removes the stamps.
 - Database read failures surface as `db_unavailable`; they never clear data or masquerade as a missing slug.
 
-Replication uses the same readiness states (`blocked`, `unauthenticated`, `unauthorized`, `org_missing`, `org_unbound`, `org_mismatch`, `db_unavailable`). When blocked, the manager performs no HTTP calls, logs the reason and org once per change, and recovers `db_unavailable` with capped exponential backoff. A connection-closed error during a cycle pauses sync and schedules recovery. Concurrent sync requests coalesce into one in-flight cycle plus one follow-up cycle.
+Identity changes are serialized through a local lifecycle lock with a monotonic generation. Session fetches coalesce into a single-flight latest request, stale fetches and stale scope work cannot mutate state after a newer identity is confirmed, and identity transitions stop and drain replication before closing or resetting IndexedDB. Logout closes open connections before deleting databases. Every lifecycle phase can emit `local_scope_lifecycle` telemetry with hashed principal identifiers, org slugs, transition and database generations, replication diagnostics, and the recovery outcome; tokens, payloads, and backup contents are never included.
+
+Replication uses the same readiness states (`blocked`, `unauthenticated`, `unauthorized`, `org_missing`, `org_unbound`, `org_mismatch`, `db_unavailable`). When blocked, the manager performs no HTTP calls, logs the reason and org once per change, and recovers `db_unavailable` with capped exponential backoff. A connection-closed or database-reset error during a cycle pauses sync and schedules recovery without a retry loop. Concurrent sync requests coalesce into one in-flight cycle plus one follow-up cycle. Push configuration is permission-aware per collection, and a 403 on one collection blocks only that collection's failing direction while the remaining collections keep syncing; server RBAC remains authoritative.
 
 ### Song editor saves
 
