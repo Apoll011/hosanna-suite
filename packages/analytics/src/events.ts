@@ -11,7 +11,8 @@ export interface StudioEventMap {
   explorer_density_changed: { density: string };
   explorer_sort_changed: { sort_by: string; order: string };
   explorer_open_mode_changed: { mode: string };
-  song_opened: { source: string; open_mode: string };
+  song_open_mode_changed: { mode: string };
+  song_opened: { source: string; open_mode: string; song_open_mode?: string };
   collection_opened: { source: string; open_mode: string };
   folder_created: { parent_id?: string | null };
   folder_renamed: Record<string, never>;
@@ -72,6 +73,7 @@ export const STUDIO_EVENT_NAMES = [
   "explorer_density_changed",
   "explorer_sort_changed",
   "explorer_open_mode_changed",
+  "song_open_mode_changed",
   "song_opened",
   "collection_opened",
   "folder_created",
