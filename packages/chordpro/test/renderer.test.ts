@@ -217,6 +217,38 @@ describe("renderer — sections", () => {
   it("applies the two-column layout class when requested", () => {
     const html = render("{start_of_verse}\nline\n{end_of_verse}", { twoColumnLayout: true });
     assert.ok(html.includes("columns-1"));
+    assert.ok(html.includes("lg:columns-2"));
+    assert.ok(html.includes("max-w-[1120px]"));
+  });
+
+  it("renders section navigation and anchors sections for longer songs", () => {
+    const html = render(
+      "{start_of_verse: Verso 1}\none\n{end_of_verse}\n{start_of_chorus: Refrão}\ntwo\n{end_of_chorus}",
+    );
+    assert.ok(html.includes('data-testid="chordpro-section-nav"'));
+    assert.ok(html.includes('data-section-index="0"'));
+    assert.ok(html.includes('data-section-index="1"'));
+    assert.ok(html.includes('data-section-type="chorus"'));
+    assert.ok(html.includes("Verso 1"));
+    assert.ok(html.includes("Refrão"));
+  });
+
+  it("can hide the section navigation when requested", () => {
+    const html = render(
+      "{start_of_verse: Verso 1}\none\n{end_of_verse}\n{start_of_chorus: Refrão}\ntwo\n{end_of_chorus}",
+      { showSectionNav: false },
+    );
+    assert.ok(!html.includes('data-testid="chordpro-section-nav"'));
+  });
+
+  it("wraps long lyric lines inside the reading column", () => {
+    const html = render(
+      "{start_of_verse: Verso 1}\n[C]Uma linha muito longa sem fim\n{end_of_verse}",
+    );
+    assert.ok(html.includes('data-testid="chordpro-content"'));
+    assert.ok(html.includes("whitespace-pre-wrap"));
+    assert.ok(html.includes("break-words"));
+    assert.ok(html.includes("min-w-0 max-w-full"));
   });
 
   it("renders an empty document without throwing", () => {

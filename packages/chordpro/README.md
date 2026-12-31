@@ -2,6 +2,8 @@
 
 ChordPro parser, transformation pipeline, formatter, instrument registry, React renderer, diff view, and Ace editor for JavaScript and TypeScript.
 
+The renderer (`ChordProRenderer`) provides a compact metadata header, optional two-column reading layout, sticky section navigation for multi-section songs (`showSectionNav`), and print-compatible output.
+
 ## Install
 
 ```bash

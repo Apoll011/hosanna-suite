@@ -17,12 +17,29 @@ import {
   User,
   X,
 } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "../instruments"; // ensure built-in instruments are registered
 import { instrumentRegistry } from "../instruments/registry";
-import { LineAST, SegmentAST, SongAST } from "../parser/parser";
+import { LineAST, SegmentAST, SongAST, type SectionType } from "../parser/parser";
 import { normalizeChordSpelling, transposeChord } from "../parser/transpose";
 import { ChordRoll } from "./ChordRoll";
+
+function getSectionFallbackLabel(type: SectionType): string {
+  switch (type) {
+    case "chorus":
+      return "Refrão";
+    case "bridge":
+      return "Ponte";
+    case "part":
+      return "Parte";
+    case "grid":
+      return "Instrumental";
+    case "tab":
+      return "Tablatura";
+    default:
+      return "Verso";
+  }
+}
 
 function getDuration(duration: string): string {
   const seconds = Number(duration);
@@ -74,6 +91,7 @@ export interface ChordProPreviewProps {
   fileName?: string;
   scrollContainerRef?: React.RefObject<HTMLDivElement | null>;
   capoLabel?: string | null;
+  showSectionNav?: boolean;
 }
 
 const ChordProRenderer = React.memo(
@@ -85,6 +103,7 @@ const ChordProRenderer = React.memo(
     fileName,
     scrollContainerRef,
     capoLabel,
+    showSectionNav = true,
   }: ChordProPreviewProps) => {
     const { metadata } = song;
     const keyName = typeof metadata.key === "string" ? metadata.key : null;
@@ -121,6 +140,85 @@ const ChordProRenderer = React.memo(
       return Array.from(chords);
     }, [displaySong]);
 
+    const sectionNavItems = useMemo(() => {
+      let verseIndex = 0;
+      const items: { index: number; label: string; type: SectionType }[] = [];
+      displaySong.sections.forEach((section, index) => {
+        if (section.type === "new_song" || section.type === "comment") return;
+        let label = section.label?.trim();
+        if (!label) {
+          if (section.type === "verse") {
+            verseIndex += 1;
+            label = `Verso ${verseIndex}`;
+          } else {
+            label = getSectionFallbackLabel(section.type);
+          }
+        }
+        items.push({ index, label, type: section.type });
+      });
+      return items;
+    }, [displaySong.sections]);
+
+    const navIndexSet = useMemo(
+      () => new Set(sectionNavItems.map((item) => item.index)),
+      [sectionNavItems],
+    );
+
+    const [activeSection, setActiveSection] = useState<number | null>(null);
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const setScrollNode = useCallback(
+      (node: HTMLDivElement | null) => {
+        scrollRef.current = node;
+        if (scrollContainerRef) {
+          (scrollContainerRef as { current: HTMLDivElement | null }).current = node;
+        }
+      },
+      [scrollContainerRef],
+    );
+
+    useEffect(() => {
+      if (!showSectionNav || sectionNavItems.length < 2) return;
+      const container = scrollRef.current;
+      if (!container || typeof IntersectionObserver === "undefined") return;
+      const elements = Array.from(container.querySelectorAll<HTMLElement>("[data-section-index]"));
+      if (elements.length === 0) return;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (!visible[0]) return;
+          const next = Number((visible[0].target as HTMLElement).dataset.sectionIndex);
+          if (Number.isFinite(next)) setActiveSection(next);
+        },
+        { root: container, rootMargin: "-64px 0px -62% 0px", threshold: 0 },
+      );
+      elements.forEach((element) => observer.observe(element));
+      return () => observer.disconnect();
+    }, [displaySong, sectionNavItems.length, showSectionNav]);
+
+    const scrollToSection = useCallback((sectionIndex: number) => {
+      const container = scrollRef.current;
+      if (!container) return;
+      const target = container.querySelector<HTMLElement>(`[data-section-index="${sectionIndex}"]`);
+      if (!target) return;
+      const reduceMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const top =
+        target.getBoundingClientRect().top -
+        container.getBoundingClientRect().top +
+        container.scrollTop -
+        64;
+      container.scrollTo({
+        top: Math.max(0, top),
+        behavior: reduceMotion ? "auto" : "smooth",
+      });
+      setActiveSection(sectionIndex);
+    }, []);
+
+    const currentActiveSection = activeSection ?? sectionNavItems[0]?.index ?? null;
+
     const [selectedChord, setSelectedChord] = useState<string | null>(null);
     const [modalInstrument, setModalInstrument] = useState<string>(instrument);
     const availableInstruments = useMemo(() => instrumentRegistry.list(), []);
@@ -137,54 +235,94 @@ const ChordProRenderer = React.memo(
     };
 
     return (
-      <div className="relative flex flex-col flex-1 overflow-hidden h-full">
+      <div className="relative flex flex-col flex-1 overflow-hidden h-full min-h-0">
         <div
-          ref={scrollContainerRef}
-          className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 bg-slate-50 dark:bg-slate-950 print-page select-text leading-relaxed no-scrollbar relative"
+          ref={setScrollNode}
+          data-testid="chordpro-scroll"
+          className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-950 print-page select-text leading-relaxed no-scrollbar relative"
         >
-          <div className="max-w-3xl mx-auto print-song-card">
+          {showSectionNav && sectionNavItems.length > 1 && (
+            <nav
+              aria-label="Secções do cântico"
+              data-testid="chordpro-section-nav"
+              className="sticky top-0 z-20 -mx-4 border-b border-slate-200/80 bg-slate-50/95 px-4 py-2 backdrop-blur supports-[backdrop-filter]:bg-slate-50/80 dark:border-slate-800 dark:bg-slate-950/95 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden select-none"
+            >
+              <div
+                className={`mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar ${
+                  twoColumnLayout ? "max-w-[1120px]" : "max-w-[820px]"
+                }`}
+              >
+                {sectionNavItems.map((item) => {
+                  const active = currentActiveSection === item.index;
+                  return (
+                    <button
+                      key={item.index}
+                      type="button"
+                      onClick={() => scrollToSection(item.index)}
+                      aria-current={active ? "true" : undefined}
+                      data-section-type={item.type}
+                      className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        active
+                          ? "border-m3-primary/40 bg-m3-primary/10 text-m3-primary"
+                          : "border-transparent text-slate-500 hover:border-slate-200 hover:bg-white hover:text-slate-800 dark:text-slate-400 dark:hover:border-slate-700 dark:hover:bg-slate-900 dark:hover:text-slate-200"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </nav>
+          )}
+          <article
+            className={`mx-auto py-5 sm:py-7 print-song-card ${
+              twoColumnLayout ? "max-w-[1120px]" : "max-w-[820px]"
+            }`}
+          >
             {/* ───── Title and Metadata Header ───── */}
-            <div className="mb-6 border-b border-neutral-100 dark:border-slate-800 pb-5 select-none">
-              <div className="flex items-start justify-between gap-4 flex-wrap">
-                <div>
+            <div className="mb-5 border-b border-slate-200/80 dark:border-slate-800 pb-5 select-none">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+                <div className="min-w-0">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <h2 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
+                    <h2 className="text-2xl sm:text-3xl font-bold tracking-[-0.02em] leading-tight text-neutral-900 dark:text-white">
                       {metadata.title}
                     </h2>
                   </div>
 
                   {metadata.subtitle && (
-                    <h3 className="text-[15px] font-medium text-neutral-600 dark:text-neutral-400 mt-1">
+                    <h3 className="text-sm sm:text-[15px] font-medium text-neutral-600 dark:text-neutral-400 mt-1.5">
                       {metadata.subtitle}
                     </h3>
                   )}
 
-                  {(metadata.artist || metadata.composer) && (
-                    <div className="flex items-center gap-1.5 text-xs text-neutral-500 mt-2 font-medium flex-wrap">
-                      <User className="w-3.5 h-3.5 text-[#0284c7]" />
-                      <span>
-                        Por: {[metadata.artist, metadata.composer].filter(Boolean).join(" / ")}
-                      </span>
-                    </div>
-                  )}
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400 font-medium">
+                    {(metadata.artist || metadata.composer) && (
+                      <div className="flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-[#0284c7]" />
+                        <span>
+                          Por: {[metadata.artist, metadata.composer].filter(Boolean).join(" / ")}
+                        </span>
+                      </div>
+                    )}
 
-                  {metadata.translator && (
-                    <div className="flex items-center gap-1.5 text-xs text-neutral-500 mt-2 font-medium flex-wrap">
-                      <User className="w-3.5 h-3.5 text-[#0284c7]" />
-                      <span>Traduzido por: {metadata.translator}</span>
-                    </div>
-                  )}
+                    {metadata.translator && (
+                      <div className="flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-[#0284c7]" />
+                        <span>Traduzido por: {metadata.translator}</span>
+                      </div>
+                    )}
 
-                  {metadata.album && (
-                    <div className="flex items-center gap-1.5 text-xs text-neutral-500 mt-1 font-medium">
-                      <Disc className="w-3.5 h-3.5 text-[#0284c7]" />
-                      <span>Álbum: {metadata.album}</span>
-                    </div>
-                  )}
+                    {metadata.album && (
+                      <div className="flex items-center gap-1.5">
+                        <Disc className="w-3.5 h-3.5 text-[#0284c7]" />
+                        <span>Álbum: {metadata.album}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* Floating Metadata Pills */}
-                <div className="flex flex-wrap items-center gap-1.5 justify-end">
+                <div className="flex flex-wrap items-center gap-1.5 sm:justify-end sm:max-w-[52%]">
                   {metadata.songNumber && (
                     <span className="text-[10px] font-bold bg-neutral-100 dark:bg-slate-800 text-neutral-600 dark:text-neutral-400 px-2 py-1 rounded-lg border border-neutral-200 dark:border-slate-700">
                       Nº {metadata.songNumber}
@@ -310,16 +448,19 @@ const ChordProRenderer = React.memo(
 
             {/* ───── Custom AST Renderer ───── */}
             <div
-              className={`font-sans leading-relaxed text-sm select-text ${
-                twoColumnLayout
-                  ? "columns-1 sm:columns-2 gap-8 space-y-6 [column-fill:_balance]"
-                  : "space-y-6"
+              data-testid="chordpro-content"
+              className={`font-sans leading-relaxed text-[15px] text-neutral-800 dark:text-neutral-200 select-text space-y-5 ${
+                twoColumnLayout ? "columns-1 lg:columns-2 gap-x-10 [column-fill:_balance]" : ""
               }`}
               style={fontSize ? { fontSize: `${fontSize}px` } : undefined}
             >
               {displaySong.sections.map((section, secIdx) => {
                 const isChorus = section.type === "chorus";
                 const isBridge = section.type === "bridge";
+                const isNavigable = navIndexSet.has(secIdx);
+                const sectionNavProps = isNavigable
+                  ? { "data-section-index": secIdx, "data-section-type": section.type }
+                  : {};
 
                 // Suporte à diretiva {new_song}
                 if (section.type === "new_song") {
@@ -340,11 +481,12 @@ const ChordProRenderer = React.memo(
                   return (
                     <div
                       key={secIdx}
-                      className={`pl-3 my-6 border-l-2 border-slate-200 dark:border-slate-800 ${
-                        twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""
+                      {...sectionNavProps}
+                      className={`pl-3.5 my-5 border-l-2 border-slate-200 dark:border-slate-800 ${
+                        twoColumnLayout ? "break-inside-avoid-column" : ""
                       }`}
                     >
-                      <div className="text-[11px] text-slate-400 dark:text-slate-500 mb-1.5 select-none">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5 select-none">
                         {section.label || "Instrumental"}
                         {section.repeat && <span> · repetir {section.repeat}×</span>}
                       </div>
@@ -367,8 +509,9 @@ const ChordProRenderer = React.memo(
                   return (
                     <section
                       key={secIdx}
-                      className={`my-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 px-4 py-4 ${
-                        twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""
+                      {...sectionNavProps}
+                      className={`my-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 px-4 py-4 ${
+                        twoColumnLayout ? "break-inside-avoid-column" : ""
                       }`}
                       data-testid="part-section"
                     >
@@ -383,7 +526,7 @@ const ChordProRenderer = React.memo(
                           </span>
                         )}
                       </div>
-                      <div className="space-y-4 font-medium">
+                      <div className="space-y-3.5 font-medium">
                         {section.lines.map((line, lineIdx) => (
                           <LineRenderer
                             key={lineIdx}
@@ -411,8 +554,9 @@ const ChordProRenderer = React.memo(
                   return (
                     <div
                       key={secIdx}
-                      className={`pl-4 md:pl-6 border-l-2 my-6 ${borderColor} ${
-                        twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""
+                      {...sectionNavProps}
+                      className={`pl-4 md:pl-5 border-l-2 py-0.5 ${borderColor} ${
+                        twoColumnLayout ? "break-inside-avoid-column" : ""
                       }`}
                     >
                       <div
@@ -434,7 +578,7 @@ const ChordProRenderer = React.memo(
                           </span>
                         )}
                       </div>
-                      <div className="space-y-4 font-medium">
+                      <div className="space-y-3.5 font-medium">
                         {section.lines.length === 0 ? (
                           <div className={`text-xs italic my-1 opacity-70 ${labelColor}`}>
                             (Repete o refrão)
@@ -460,8 +604,9 @@ const ChordProRenderer = React.memo(
                   return (
                     <div
                       key={secIdx}
-                      className={`bg-slate-900 p-4 pt-6 rounded-xl shadow-inner border border-slate-800 my-6 select-text relative group ${
-                        twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""
+                      {...sectionNavProps}
+                      className={`bg-slate-900 p-4 pt-6 rounded-xl shadow-inner border border-slate-800 my-5 select-text relative group ${
+                        twoColumnLayout ? "break-inside-avoid-column" : ""
                       }`}
                     >
                       <div className="absolute top-0 left-4 -translate-y-1/2 bg-slate-800 text-[10px] font-bold text-slate-300 uppercase tracking-widest px-2 py-0.5 rounded border border-slate-700 shadow-sm select-none">
@@ -480,7 +625,7 @@ const ChordProRenderer = React.memo(
                   return (
                     <div
                       key={secIdx}
-                      className={`my-2 ${twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""}`}
+                      className={`my-2 ${twoColumnLayout ? "break-inside-avoid-column" : ""}`}
                     >
                       {section.lines.map((line, lineIdx) => (
                         <LineRenderer
@@ -498,8 +643,9 @@ const ChordProRenderer = React.memo(
                 return (
                   <div
                     key={secIdx}
-                    className={`relative pl-6 sm:pl-8 border-l border-m3-border/30 dark:border-m3-dark-border/30 py-1.5 my-4 ${
-                      twoColumnLayout ? "break-inside-avoid-column inline-block w-full" : ""
+                    {...sectionNavProps}
+                    className={`relative pl-5 sm:pl-6 border-l border-m3-border/40 dark:border-m3-dark-border/40 py-0.5 ${
+                      twoColumnLayout ? "break-inside-avoid-column" : ""
                     }`}
                   >
                     {section.label && (
@@ -517,7 +663,7 @@ const ChordProRenderer = React.memo(
                         )}
                       </div>
                     )}
-                    <div className="space-y-4">
+                    <div className="space-y-3.5">
                       {section.lines.map((line, lineIdx) => (
                         <LineRenderer
                           key={lineIdx}
@@ -534,7 +680,7 @@ const ChordProRenderer = React.memo(
             </div>
 
             {/* ───── Footer info & copyrights ───── */}
-            <div className="border-t border-neutral-100 dark:border-zinc-900 pt-6 mt-12 pb-12 text-center text-[10px] text-neutral-400 dark:text-neutral-500 select-none space-y-1.5">
+            <footer className="border-t border-slate-200/70 dark:border-slate-800 pt-5 mt-10 pb-3 text-center text-[10px] text-neutral-400 dark:text-neutral-500 select-none space-y-1.5">
               {metadata.artist && <p>Artista Original: {metadata.artist}</p>}
               {metadata.composer && <p>Compositor: {metadata.composer}</p>}
               {metadata.lyricist && <p>Letra: {metadata.lyricist}</p>}
@@ -548,8 +694,8 @@ const ChordProRenderer = React.memo(
               </div>
 
               {fileName && <p className="mt-4 opacity-50">Ficheiro base: {fileName}</p>}
-            </div>
-          </div>
+            </footer>
+          </article>
         </div>
 
         {selectedChord && (
@@ -731,7 +877,7 @@ const CommentBoxRenderer = React.memo(({ line, italic }: { line: LineAST; italic
   const { Icon } = style;
   return (
     <div
-      className={`${style.container} p-2.5 my-2.5 rounded-r-md text-xs font-bold tracking-wide flex items-center gap-2 shadow-sm max-w-fit`}
+      className={`${style.container} p-2.5 my-2.5 rounded-r-md text-xs font-bold tracking-wide flex items-center gap-2 shadow-sm max-w-fit break-inside-avoid`}
     >
       <Icon className={`w-4 h-4 shrink-0 ${style.iconClass}`} />
       <span className={italic ? "italic" : undefined}>{line.text}</span>
@@ -754,7 +900,7 @@ const LyricsRenderer = React.memo(
     const segments: SegmentAST[] = line.segments || [];
 
     return (
-      <div className="flex flex-wrap items-end leading-relaxed">
+      <div className="flex flex-wrap items-end break-inside-avoid leading-[1.65]">
         {segments.map((seg, segIdx) => {
           const hasChord = !!seg.chord;
           const transposed = hasChord ? transposeChord(seg.chord, transpose) : "";
@@ -762,11 +908,11 @@ const LyricsRenderer = React.memo(
           return (
             <div
               key={segIdx}
-              className="flex flex-col justify-end relative select-text"
+              className="flex flex-col justify-end relative select-text min-w-0 max-w-full"
               style={{
                 minWidth:
                   hasChord && showChords
-                    ? `${Math.max(1.1, transposed.length * 0.65)}em`
+                    ? `${Math.max(1.25, transposed.length * 0.64)}em`
                     : undefined,
               }}
             >
@@ -775,21 +921,21 @@ const LyricsRenderer = React.memo(
                 (onChordClick ? (
                   <button
                     type="button"
-                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 text-left transition-all cursor-pointer hover:opacity-80"
-                    style={{ fontSize: "0.85em", lineHeight: "1" }}
+                    className="font-bold text-sky-700 dark:text-sky-300 font-mono select-none pr-1 inline-block pb-0.5 text-left transition-all cursor-pointer hover:text-sky-900 dark:hover:text-sky-100"
+                    style={{ fontSize: "0.82em", lineHeight: "1.1" }}
                     onClick={() => onChordClick(transposed)}
                   >
                     {transposed}
                   </button>
                 ) : (
                   <span
-                    className="font-black text-[#0284c7] font-mono select-none pr-1 inline-block pb-0.5 transition-all"
-                    style={{ fontSize: "0.85em", lineHeight: "1" }}
+                    className="font-bold text-sky-700 dark:text-sky-300 font-mono select-none pr-1 inline-block pb-0.5 transition-all"
+                    style={{ fontSize: "0.82em", lineHeight: "1.1" }}
                   >
                     {transposed}
                   </span>
                 ))}
-              <span className="text-slate-800 dark:text-slate-200 whitespace-pre">
+              <span className="text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words">
                 {seg.text || "\u00A0"}
               </span>
             </div>
@@ -830,7 +976,7 @@ const ChordSectionRenderer = React.memo(
                   <button
                     key={cIdx}
                     type="button"
-                    className="font-mono text-[14px] text-slate-600 dark:text-slate-400 cursor-pointer hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+                    className="font-mono text-[14px] font-semibold text-sky-700 dark:text-sky-300 cursor-pointer hover:text-sky-900 dark:hover:text-sky-100 transition-colors"
                     onClick={() => onChordClick(transposed)}
                   >
                     {transposed}
@@ -838,7 +984,7 @@ const ChordSectionRenderer = React.memo(
                 ) : (
                   <span
                     key={cIdx}
-                    className="font-mono text-[14px] text-slate-600 dark:text-slate-400"
+                    className="font-mono text-[14px] font-semibold text-sky-700 dark:text-sky-300"
                   >
                     {transposed}
                   </span>
