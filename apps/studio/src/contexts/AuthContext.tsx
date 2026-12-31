@@ -32,8 +32,9 @@ import {
 } from "@hosanna/auth/client";
 import { clearPermissionCache } from "@hosanna/ui";
 import { parseRoles, primaryRole } from "@hosanna/auth";
+import { identifyUserWithOrganization } from "@hosanna/analytics";
 import { isTransientNetworkError } from "@hosanna/replication/replication";
-import { captureException, identify, posthog, track } from "../lib/posthog";
+import { captureException, group, identify, reset, track } from "../lib/posthog";
 import {
   clearReplicationState,
   closeDatabase,
@@ -406,12 +407,10 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setUser(userToCache);
       syncSettingsFromMetadata(fullUser.metadata);
 
-      identify(fullUser.id, {
-        name: fullUser.name,
-        email: fullUser.email,
-        role: fullUser.role,
-        organization_id: activeOrg?.id,
-        organization_name: activeOrg?.name,
+      identifyUserWithOrganization({ identify, group }, fullUser.id, fullUser, {
+        roles: userRoles,
+        primaryRole: fullUser.role ?? null,
+        organization: activeOrg ?? null,
       });
 
       try {
@@ -532,7 +531,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsLoading(true);
     await authClient.signOut({ fetchOptions: {} });
     track("logout");
-    posthog.reset();
+    reset();
     clearPersonalSettingsCache();
     localStorage.clear();
 
@@ -594,10 +593,17 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         console.warn("[AuthContext] Failed to clear local data on org switch:", err);
       }
 
+      if (user) {
+        identifyUserWithOrganization({ identify, group }, user.id, user, {
+          roles: user.roles,
+          primaryRole: user.role ?? null,
+          organization: org,
+        });
+      }
       track("org_switched", { from_org_id: organization?.id ?? null, to_org_id: org.id });
       window.location.assign(`/${org.slug}/folders`);
     },
-    [organization?.id],
+    [organization?.id, user],
   );
 
   const contextValue = useMemo<AuthContextType>(
