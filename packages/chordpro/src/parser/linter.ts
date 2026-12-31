@@ -89,6 +89,20 @@ const KEY_REGEX =
 
 const VALID_DENOMINATORS = new Set([1, 2, 4, 8, 16, 32, 64]);
 
+const NOTE_ROOT = "(?:[A-G]|D[oó]|R[eé]|Mi|F[aá]|Sol|L[aá]|Si)";
+const NOTE_WITH_OCTAVE_REGEX = new RegExp(`^${NOTE_ROOT}(?:#|b|♯|♭)?[0-9]$`, "i");
+const NOTE_TOKEN_REGEX = new RegExp(`^${NOTE_ROOT}(?:#|b|♯|♭)?[0-9]?$`, "i");
+const NO_CHORD_REGEX = /^(?:N\.?C\.?|no\s+chord)$/i;
+
+function isNoteAnnotation(content: string): boolean {
+  const trimmed = content.trim();
+  if (!trimmed) return false;
+  const tokens = trimmed.split(/[\s,]+/).filter(Boolean);
+  if (tokens.length === 0) return false;
+  if (tokens.length === 1) return NOTE_WITH_OCTAVE_REGEX.test(tokens[0]);
+  return tokens.every((token) => NOTE_TOKEN_REGEX.test(token));
+}
+
 function resolveBlockStart(name: string): string | null {
   if (name in BLOCK_START_ALIASES) return BLOCK_START_ALIASES[name];
   if (name.startsWith("start_of_")) return name.slice(9);
@@ -223,7 +237,8 @@ function analyzeBracketContent(
     ];
   }
 
-  if (trimmed.startsWith("*")) return [];
+  if (trimmed.startsWith("*") || NO_CHORD_REGEX.test(trimmed)) return [];
+  if (isNoteAnnotation(trimmed)) return [];
 
   const diagnostics: ChordProDiagnostic[] = [];
   const analysis = analyzeChordSymbol(trimmed);

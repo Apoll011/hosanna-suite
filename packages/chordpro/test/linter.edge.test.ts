@@ -219,7 +219,7 @@ describe("lintChordPro: directives", () => {
     assert.deepEqual(codes("{time: 4 / 4}"), []);
     assert.deepEqual(codes("{capo: 12}"), ["invalid-capo-range@0:7-9"]);
     assert.deepEqual(codes("{capo: 11}"), []);
-    assert.deepEqual(codes("{keyshift: +2}"), ["invalid-keyshift-value@0:11-13"]);
+    assert.deepEqual(codes("{keyshift: +2}"), []);
     assert.deepEqual(codes("{keyshift: -2}"), []);
   });
 

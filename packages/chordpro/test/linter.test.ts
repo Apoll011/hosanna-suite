@@ -19,6 +19,13 @@ describe("ChordPro linter", () => {
     const diagnostics = lintChordPro("{start_of_verse}\n[Cmaj7]Hello\n{end_of_verse}");
     assert.equal(diagnostics.length, 0);
   });
+
+  it("accepts note annotations and no-chord markers", () => {
+    const diagnostics = lintChordPro(
+      "[B4] [G4] [F#4] [Bb3] [Sol4] [B4 G4] [C E G] [N.C.]\n[C7M] [Cm7M]",
+    );
+    assert.deepEqual(diagnostics, []);
+  });
 });
 
 describe("ChordPro linter — chorus recall / tags", () => {
