@@ -28,20 +28,33 @@ import {
   CACHED_USER_KEY,
   canTrustCachedSessionForPaint,
   createResumeRefetchGate,
+  createSessionFetchCoordinator,
   fetchSubscriptionRows,
   readCachedUserId,
 } from "@hosanna/auth/client";
 import { clearPermissionCache } from "@hosanna/ui";
-import { parseRoles, primaryRole } from "@hosanna/auth";
-import { identifyUserWithOrganization } from "@hosanna/analytics";
+import { effectivePermissions, parseRoles, primaryRole } from "@hosanna/auth";
+import {
+  createScopeLifecycleTelemetry,
+  identifyUserWithOrganization,
+} from "@hosanna/analytics";
 import { isTransientNetworkError } from "@hosanna/replication/replication";
 import { captureException, group, identify, reset, track } from "../lib/posthog";
 import {
+  beginLocalScopeTransition,
   clearReplicationState,
   closeDatabase,
-  ensureOrgScopedData,
-  getDatabase,
+  drainReplication,
+  finishLocalScopeTransition,
+  getDatabaseGeneration,
+  getReplicationDiagnostics,
+  isDatabaseResetError,
+  isLocalScopeGenerationCurrent,
   resetReplication,
+  setLocalScopeIdentityTarget,
+  stopReplication,
+  transitionLocalScope,
+  withLocalLifecycleLock,
 } from "@hosanna/workspace-data/db";
 import {
   deleteIndexedDbByName,
@@ -174,6 +187,10 @@ interface AuthContextType {
   hasAcceptedTrial: boolean | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** True after the current identity/session has been confirmed by Auth. */
+  sessionVerified: boolean;
+  /** True while a session reconciliation request is running. */
+  isSessionChecking: boolean;
   refetch: () => Promise<void>;
   /** Set the active workspace for the session and land on it. */
   switchOrganization: (org: Organization) => Promise<void>;
@@ -208,6 +225,8 @@ const DemoAuthProvider: React.FC<{ children: React.ReactNode }> = ({ children })
       hasAcceptedTrial: true,
       isAuthenticated: true,
       isLoading,
+      sessionVerified: true,
+      isSessionChecking: false,
       refetch: noOp,
       switchOrganization: noOp,
       logout,
@@ -223,6 +242,8 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // "no org" / "trial not accepted" must not unlock routing — they redirect to
   // onboarding and race with invite accept / auth-app org switches.
   const [isLoading, setIsLoading] = useState<boolean>(() => !canTrustCachedSessionForPaint());
+  const [sessionVerified, setSessionVerified] = useState(false);
+  const [isSessionChecking, setIsSessionChecking] = useState(true);
 
   const [user, setUser] = useState<SessionUser | null>(() => {
     try {
@@ -259,12 +280,29 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const resumeRefetchGate = useRef(createResumeRefetchGate());
+  const sessionCoordinatorRef = useRef(createSessionFetchCoordinator());
+  const fetchSessionRef = useRef<() => Promise<void>>(async () => {});
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    };
+  }, []);
 
   const handleClearSession = useCallback(() => {
+    const generation = beginLocalScopeTransition();
+    finishLocalScopeTransition(generation);
     setUser(null);
     setOrganization(null);
+    setTeams([]);
     setOrganizations([]);
     setHasAcceptedTrial(null);
+    setLocalScopeIdentityTarget(null, null);
+    setIsSessionChecking(false);
+    setSessionVerified(true);
+    resetReplication();
     localStorage.removeItem("active_org_slug");
     localStorage.removeItem(CACHED_USER_KEY);
     localStorage.removeItem(CACHED_ORG_KEY);
@@ -275,262 +313,344 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsLoading(false);
   }, []);
 
-  const fetchSession = useCallback(async () => {
-    if (!canTrustCachedSessionForPaint()) {
-      setIsLoading(true);
-    }
+  const reconcileSession = useCallback(
+    async (runId: number) => {
+      let keepLoading = false;
+      let verified = false;
+      const isCurrent = () => sessionCoordinatorRef.current.isCurrent(runId);
+      const setLoadingIfCurrent = (value: boolean) => {
+        if (isCurrent()) setIsLoading(value);
+      };
+      if (isCurrent()) setIsSessionChecking(true);
 
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
-      try {
-        const cachedUserStr = localStorage.getItem(CACHED_USER_KEY);
-        const cachedOrgStr = localStorage.getItem(CACHED_ORG_KEY);
-        if (cachedUserStr) {
-          setUser(JSON.parse(cachedUserStr));
-        }
-        if (cachedOrgStr) {
-          setOrganization(JSON.parse(cachedOrgStr));
-        }
-        const cachedTrialStr = localStorage.getItem(CACHED_TRIAL_KEY);
-        if (cachedTrialStr !== null) {
-          setHasAcceptedTrial(cachedTrialStr === "true");
-        }
-        const cachedOrgsStr = localStorage.getItem(CACHED_ORGS_KEY);
-        if (cachedOrgsStr) {
-          setOrganizations(JSON.parse(cachedOrgsStr));
-        }
-      } catch (err) {
-        console.error("Failed to restore offline cached session:", err);
-      } finally {
-        setIsLoading(false);
-      }
-      return;
-    }
-
-    try {
-      const previousCachedUserId = readCachedUserId();
-      const { data: sessionData, error: sessionError } = await authClient.getSession({ query: {} });
-      const sessionUser = sessionData?.user;
-
-      if (!sessionUser || sessionError) {
-        if (typeof navigator !== "undefined" && !navigator.onLine) {
-          setIsLoading(false);
-          return;
-        }
-        return handleClearSession();
+      if (!canTrustCachedSessionForPaint()) {
+        setLoadingIfCurrent(true);
       }
 
-      // Snapshot prior org cache before any user-switch wipe so external
-      // org/user transitions can still remap URL-scoped routes.
-      let previousCachedOrgId: string | null = null;
-      let previousCachedOrgSlug: string | null = localStorage.getItem("active_org_slug");
-      try {
-        const cachedOrgStr = localStorage.getItem(CACHED_ORG_KEY);
-        if (cachedOrgStr) {
-          const cached = JSON.parse(cachedOrgStr) as { id?: string; slug?: string };
-          previousCachedOrgId = cached.id ?? null;
-          if (!previousCachedOrgSlug && cached.slug) previousCachedOrgSlug = cached.slug;
-        }
-      } catch {
-        // ignore corrupt cache
-      }
-
-      const userSwitched = Boolean(previousCachedUserId) && previousCachedUserId !== sessionUser.id;
-      if (userSwitched) {
-        setOrganization(null);
-        setOrganizations([]);
-        setHasAcceptedTrial(null);
-        localStorage.removeItem(CACHED_ORG_KEY);
-        localStorage.removeItem(CACHED_ORGS_KEY);
-        localStorage.removeItem(CACHED_TRIAL_KEY);
-        localStorage.removeItem("active_org_slug");
-        clearPermissionCache();
+      const restoreCachedSession = (): "complete" | "incomplete" | "empty" => {
+        if (!isCurrent()) return "incomplete";
         try {
-          resetReplication();
-          await closeDatabase();
-        } catch (err) {
-          console.warn("[AuthContext] Failed to reset local data on user switch:", err);
-        }
-      }
-
-      let activeOrg: Organization | null = null;
-      let userRoles: string[] = [];
-
-      const [initialOrgRes, orgsRes] = await Promise.all([
-        authClient.organization.getFullOrganization({ query: {} }),
-        authClient.organization.list({ query: {} }),
-      ]);
-
-      const orgList = (orgsRes.data ?? []).map((o) => normalizeOrganization(o));
-      setOrganizations(orgList);
-
-      if (initialOrgRes.data) {
-        activeOrg = normalizeOrganization(initialOrgRes.data);
-      } else if (orgList.length > 0) {
-        const storedSlug = localStorage.getItem("active_org_slug");
-        const targetOrg = orgList.find((o) => o.slug === storedSlug) || orgList[0];
-
-        await authClient.organization.setActive({
-          organizationSlug: targetOrg.slug,
-        });
-
-        const { data: newlyActiveOrg } = await authClient.organization.getFullOrganization({
-          query: {},
-        });
-        activeOrg = normalizeOrganization(newlyActiveOrg);
-      }
-
-      const orgSwitchedExternally = Boolean(
-        activeOrg && previousCachedOrgId && previousCachedOrgId !== activeOrg.id,
-      );
-      const orgScopeNeedsReset = orgSwitchedExternally || (userSwitched && Boolean(activeOrg));
-
-      if (activeOrg) {
-        const previousSlug = previousCachedOrgSlug;
-
-        if (previousSlug !== activeOrg.slug || orgScopeNeedsReset) {
-          localStorage.setItem("active_org_slug", activeOrg.slug);
-          clearPermissionCache();
-        }
-
-        if (orgScopeNeedsReset) {
-          try {
-            resetReplication();
-            const db = await getDatabase();
-            await ensureOrgScopedData(db, activeOrg.slug);
-          } catch (err) {
-            console.warn(
-              "[AuthContext] Failed to clear local data on external org/user switch:",
-              err,
-            );
-          }
-        }
-
-        const currentUserMember = activeOrg.members?.find((m) => m.userId === sessionUser.id);
-
-        if (currentUserMember) {
-          userRoles = parseRoles(currentUserMember.role);
-        } else {
-          const { data: roleData } = await authClient.organization.getActiveMemberRole({
-            query: {},
-          });
-          userRoles = roleData?.role ? parseRoles(String(roleData.role)) : [];
-        }
-      } else {
-        localStorage.removeItem("active_org_slug");
-        clearPermissionCache();
-        if (userSwitched) {
-          try {
-            await clearReplicationState();
-          } catch (err) {
-            console.warn("[AuthContext] Failed to clear replication state on user switch:", err);
-          }
-        }
-      }
-
-      let acceptedTrial: boolean | null = null;
-      if (activeOrg) {
-        try {
-          const subscriptions = await fetchSubscriptionRows(authClient, activeOrg.id);
-          acceptedTrial = subscriptions.length > 0;
-        } catch {
-          // Unknown — fail open so existing users are never locked out of `/`.
-          acceptedTrial = true;
-        }
-      }
-      setHasAcceptedTrial(acceptedTrial);
-
-      const fullUser = {
-        ...sessionUser,
-        roles: userRoles,
-        role: userRoles.length > 0 ? primaryRole(userRoles) : undefined,
-      } as SessionUser;
-
-      // Prefer the local personal-settings snapshot when caching the user so a
-      // slow/stale session refetch cannot regress optimistic setting edits.
-      const localSettingsJson = getPersistedSettingsJson();
-      const userToCache: SessionUser = localSettingsJson
-        ? { ...fullUser, metadata: localSettingsJson }
-        : fullUser;
-
-      setOrganization(activeOrg);
-      if (activeOrg) {
-        void fetchOrganizationTeams().then(setTeams);
-      } else {
-        setTeams([]);
-      }
-      setUser(userToCache);
-      syncSettingsFromMetadata(fullUser.metadata);
-
-      identifyUserWithOrganization({ identify, group }, fullUser.id, fullUser, {
-        roles: userRoles,
-        primaryRole: fullUser.role ?? null,
-        organization: activeOrg ?? null,
-      });
-
-      try {
-        localStorage.setItem(CACHED_USER_KEY, JSON.stringify(userToCache));
-        if (activeOrg) {
-          localStorage.setItem(CACHED_ORG_KEY, JSON.stringify(activeOrg));
-        } else {
-          localStorage.removeItem(CACHED_ORG_KEY);
-        }
-        if (orgList.length > 0) {
-          localStorage.setItem(CACHED_ORGS_KEY, JSON.stringify(orgList));
-        } else {
-          localStorage.removeItem(CACHED_ORGS_KEY);
-        }
-        if (acceptedTrial === null) {
-          localStorage.removeItem(CACHED_TRIAL_KEY);
-        } else {
-          localStorage.setItem(CACHED_TRIAL_KEY, JSON.stringify(acceptedTrial));
-        }
-      } catch (err) {
-        console.warn("Failed to persist session to localStorage:", err);
-      }
-
-      // Hard-navigate onto the new slug so URL-scoped routes stay coherent.
-      if (orgScopeNeedsReset && activeOrg && typeof window !== "undefined") {
-        const path = window.location.pathname;
-        const oldPrefix = previousCachedOrgSlug ? `/${previousCachedOrgSlug}` : null;
-        let suffix = "/home";
-        if (oldPrefix && (path === oldPrefix || path.startsWith(`${oldPrefix}/`))) {
-          const rest = path.slice(oldPrefix.length);
-          suffix = rest && rest !== "/" ? rest : "/home";
-        }
-        window.location.assign(
-          `/${activeOrg.slug}${suffix}${window.location.search}${window.location.hash}`,
-        );
-        return;
-      }
-    } catch (error) {
-      if (isTransientNetworkError(error)) {
-        console.warn("Session refetch failed while the network was unavailable:", error);
-      } else {
-        console.error("Failed to fetch session:", error);
-        captureException(error, { kind: "session_fetch" });
-      }
-      const cachedUserStr = localStorage.getItem(CACHED_USER_KEY);
-      if (cachedUserStr) {
-        try {
-          setUser(JSON.parse(cachedUserStr));
+          const cachedUserStr = localStorage.getItem(CACHED_USER_KEY);
           const cachedOrgStr = localStorage.getItem(CACHED_ORG_KEY);
-          if (cachedOrgStr) {
-            setOrganization(JSON.parse(cachedOrgStr));
-          }
+          const cachedUser = cachedUserStr ? (JSON.parse(cachedUserStr) as SessionUser) : null;
+          const cachedOrg = cachedOrgStr ? (JSON.parse(cachedOrgStr) as Organization) : null;
+          if (cachedUser) setUser(cachedUser);
+          if (cachedOrg) setOrganization(cachedOrg);
+          setLocalScopeIdentityTarget(
+            cachedOrg?.slug ?? null,
+            cachedUser?.id ?? null,
+          );
+          const cachedTrialStr = localStorage.getItem(CACHED_TRIAL_KEY);
+          setHasAcceptedTrial(cachedTrialStr !== null ? cachedTrialStr === "true" : null);
           const cachedOrgsStr = localStorage.getItem(CACHED_ORGS_KEY);
           if (cachedOrgsStr) {
             setOrganizations(JSON.parse(cachedOrgsStr));
           }
+          if (!cachedUser) return "empty";
+          return cachedOrg ? "complete" : "incomplete";
+        } catch (err) {
+          console.error("Failed to restore offline cached session:", err);
+          return "empty";
+        }
+      };
+
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        const restored = restoreCachedSession();
+        if (isCurrent()) {
+          setIsSessionChecking(false);
+          setSessionVerified(restored !== "incomplete");
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const previousCachedUserId = readCachedUserId();
+        const { data: sessionData, error: sessionError } = await authClient.getSession({
+          query: {},
+        });
+        if (!isCurrent()) return;
+        const sessionUser = sessionData?.user;
+
+        if (!sessionUser || sessionError) {
+          if (typeof navigator !== "undefined" && !navigator.onLine) {
+            const restored = restoreCachedSession();
+            if (isCurrent()) {
+              setIsSessionChecking(false);
+              setSessionVerified(restored !== "incomplete");
+              setIsLoading(false);
+            }
+            return;
+          }
+          return handleClearSession();
+        }
+
+        let previousCachedOrgId: string | null = null;
+        let previousCachedOrgSlug: string | null = localStorage.getItem("active_org_slug");
+        try {
+          const cachedOrgStr = localStorage.getItem(CACHED_ORG_KEY);
+          if (cachedOrgStr) {
+            const cached = JSON.parse(cachedOrgStr) as { id?: string; slug?: string };
+            previousCachedOrgId = cached.id ?? null;
+            if (!previousCachedOrgSlug && cached.slug) previousCachedOrgSlug = cached.slug;
+          }
         } catch {
+          // ignore corrupt cache
+        }
+
+        const userSwitched =
+          Boolean(previousCachedUserId) && previousCachedUserId !== sessionUser.id;
+
+        let activeOrg: Organization | null = null;
+        let orgList: Organization[] = [];
+
+        const [initialOrgRes, orgsRes] = await Promise.all([
+          authClient.organization.getFullOrganization({ query: {} }),
+          authClient.organization.list({ query: {} }),
+        ]);
+        if (!isCurrent()) return;
+
+        orgList = (orgsRes.data ?? []).map((o) => normalizeOrganization(o));
+
+        if (initialOrgRes.data) {
+          activeOrg = normalizeOrganization(initialOrgRes.data);
+        } else if (orgList.length > 0) {
+          const storedSlug = localStorage.getItem("active_org_slug");
+          const targetOrg = orgList.find((o) => o.slug === storedSlug) || orgList[0];
+
+          await authClient.organization.setActive({
+            organizationSlug: targetOrg.slug,
+          });
+          if (!isCurrent()) return;
+
+          const { data: newlyActiveOrg } = await authClient.organization.getFullOrganization({
+            query: {},
+          });
+          if (!isCurrent()) return;
+          activeOrg = normalizeOrganization(newlyActiveOrg);
+        }
+
+        const orgChanged = Boolean(
+          activeOrg &&
+            ((previousCachedOrgId && previousCachedOrgId !== activeOrg.id) ||
+              (previousCachedOrgSlug && previousCachedOrgSlug !== activeOrg.slug)),
+        );
+        const identityTransitionNeeded = userSwitched || orgChanged;
+
+        if (identityTransitionNeeded) {
+          setIsLoading(true);
+          setSessionVerified(false);
+          setLocalScopeIdentityTarget(activeOrg?.slug ?? null, sessionUser.id);
+          const telemetry = createScopeLifecycleTelemetry({
+            previousPrincipalId: previousCachedUserId,
+            nextPrincipalId: sessionUser.id,
+            previousOrgSlug: previousCachedOrgSlug,
+            orgSlug: activeOrg?.slug ?? null,
+          });
+          try {
+            const transition = await transitionLocalScope({
+              orgSlug: activeOrg?.slug ?? null,
+              principalId: sessionUser.id,
+              closeDatabase: true,
+              clearWhenUnbound: true,
+              clearOnUnboundPrincipal: userSwitched,
+              shouldAbort: () => !isCurrent(),
+              onPhase: (phase, info) => {
+                telemetry.emit(phase, {
+                  transition_generation: info.generation,
+                  db_generation: info.dbGeneration,
+                  replication_state: info.replication.status,
+                  replication_running: info.replication.running,
+                  replication_in_flight: info.replication.inFlight,
+                  error_name: info.errorName ?? null,
+                  outcome:
+                    phase === "complete"
+                      ? (info.scope?.state ?? "completed")
+                      : phase === "stale"
+                        ? "stale"
+                        : null,
+                  backed_up_docs: info.scope?.backedUpDocs ?? null,
+                });
+              },
+            });
+            if (!isCurrent()) return;
+            if (transition.stale) {
+              keepLoading = true;
+              if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+              retryTimerRef.current = setTimeout(() => {
+                retryTimerRef.current = null;
+                void fetchSessionRef.current();
+              }, 500);
+              return;
+            }
+          } catch (err) {
+            if (!isCurrent()) return;
+            throw err;
+          }
+          clearPermissionCache();
+          if (userSwitched) {
+            setHasAcceptedTrial(null);
+            if (!activeOrg) setOrganizations([]);
+          }
+        }
+
+        let userRoles: string[] = [];
+
+        if (activeOrg) {
+          const previousSlug = previousCachedOrgSlug;
+          if (previousSlug !== activeOrg.slug || identityTransitionNeeded) {
+            localStorage.setItem("active_org_slug", activeOrg.slug);
+            clearPermissionCache();
+          }
+
+          const currentUserMember = activeOrg.members?.find((m) => m.userId === sessionUser.id);
+
+          if (currentUserMember) {
+            userRoles = parseRoles(currentUserMember.role);
+          } else {
+            const { data: roleData } = await authClient.organization.getActiveMemberRole({
+              query: {},
+            });
+            if (!isCurrent()) return;
+            userRoles = roleData?.role ? parseRoles(String(roleData.role)) : [];
+          }
+        } else {
+          localStorage.removeItem("active_org_slug");
+          clearPermissionCache();
+          setLocalScopeIdentityTarget(null, sessionUser.id);
+        }
+
+        let acceptedTrial: boolean | null = null;
+        if (activeOrg) {
+          try {
+            const subscriptions = await fetchSubscriptionRows(authClient, activeOrg.id);
+            if (!isCurrent()) return;
+            acceptedTrial = subscriptions.length > 0;
+          } catch {
+            acceptedTrial = true;
+          }
+        }
+        if (!isCurrent()) return;
+        setHasAcceptedTrial(acceptedTrial);
+
+        const fullUser = {
+          ...sessionUser,
+          roles: userRoles,
+          role: userRoles.length > 0 ? primaryRole(userRoles) : undefined,
+        } as SessionUser;
+
+        const localSettingsJson = getPersistedSettingsJson();
+        const userToCache: SessionUser = localSettingsJson
+          ? { ...fullUser, metadata: localSettingsJson }
+          : fullUser;
+
+        setOrganizations(orgList);
+        setOrganization(activeOrg);
+        if (activeOrg) {
+          void fetchOrganizationTeams().then((nextTeams) => {
+            if (isCurrent()) setTeams(nextTeams);
+          });
+        } else {
+          setTeams([]);
+        }
+        setUser(userToCache);
+        setLocalScopeIdentityTarget(activeOrg?.slug ?? null, fullUser.id);
+        syncSettingsFromMetadata(fullUser.metadata);
+
+        identifyUserWithOrganization({ identify, group }, fullUser.id, fullUser, {
+          roles: userRoles,
+          primaryRole: fullUser.role ?? null,
+          organization: activeOrg ?? null,
+          extra: { effective_permissions: effectivePermissions(userRoles) },
+        });
+
+        try {
+          localStorage.setItem(CACHED_USER_KEY, JSON.stringify(userToCache));
+          if (activeOrg) {
+            localStorage.setItem(CACHED_ORG_KEY, JSON.stringify(activeOrg));
+          } else {
+            localStorage.removeItem(CACHED_ORG_KEY);
+          }
+          if (orgList.length > 0) {
+            localStorage.setItem(CACHED_ORGS_KEY, JSON.stringify(orgList));
+          } else {
+            localStorage.removeItem(CACHED_ORGS_KEY);
+          }
+          if (acceptedTrial === null) {
+            localStorage.removeItem(CACHED_TRIAL_KEY);
+          } else {
+            localStorage.setItem(CACHED_TRIAL_KEY, JSON.stringify(acceptedTrial));
+          }
+        } catch (err) {
+          console.warn("Failed to persist session to localStorage:", err);
+        }
+
+        verified = true;
+        if (orgChanged && activeOrg && typeof window !== "undefined") {
+          const path = window.location.pathname;
+          const oldPrefix = previousCachedOrgSlug ? `/${previousCachedOrgSlug}` : null;
+          let suffix = "/home";
+          if (oldPrefix && (path === oldPrefix || path.startsWith(`${oldPrefix}/`))) {
+            const rest = path.slice(oldPrefix.length);
+            suffix = rest && rest !== "/" ? rest : "/home";
+          }
+          window.location.assign(
+            `/${activeOrg.slug}${suffix}${window.location.search}${window.location.hash}`,
+          );
+          return;
+        }
+      } catch (error) {
+        if (!isCurrent()) return;
+        if (isDatabaseResetError(error)) {
+          console.warn(
+            "[AuthContext] Local database reset during session reconciliation; retrying:",
+            error,
+          );
+          keepLoading = true;
+          if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+          retryTimerRef.current = setTimeout(() => {
+            retryTimerRef.current = null;
+            void fetchSessionRef.current();
+          }, 500);
+          return;
+        }
+        if (isTransientNetworkError(error)) {
+          console.warn("Session refetch failed while the network was unavailable:", error);
+        } else {
+          console.error("Failed to fetch session:", error);
+          captureException(error, { kind: "session_fetch" });
+        }
+        const cachedUserStr = localStorage.getItem(CACHED_USER_KEY);
+        if (cachedUserStr) {
+          const restored = restoreCachedSession();
+          if (restored === "complete") verified = true;
+          if (restored === "incomplete") {
+            setSessionVerified(false);
+            keepLoading = true;
+          }
+        } else {
           handleClearSession();
         }
-      } else {
-        handleClearSession();
+      } finally {
+        if (isCurrent()) {
+          setIsSessionChecking(false);
+          if (verified && !keepLoading) setSessionVerified(true);
+          if (!keepLoading) setIsLoading(false);
+        }
       }
-    } finally {
-      setIsLoading(false);
+    },
+    [handleClearSession],
+  );
+
+  const fetchSession = useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
-  }, [handleClearSession]);
+    return sessionCoordinatorRef.current.request(reconcileSession);
+  }, [reconcileSession]);
+
+  fetchSessionRef.current = fetchSession;
 
   useEffect(() => {
     let active = true;
@@ -566,7 +686,6 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => window.removeEventListener("storage", handleStorageChange);
   }, [fetchSession]);
 
-  // Re-check active org when the user returns from the auth app (or another tab).
   useEffect(() => {
     const refreshIfVisible = () => {
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
@@ -582,41 +701,93 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [fetchSession]);
 
   const logout = useCallback(async () => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
     setIsLoading(true);
+    setSessionVerified(false);
+    setIsSessionChecking(true);
+    sessionCoordinatorRef.current.invalidate();
+    const previousPrincipalId = readCachedUserId();
+    const previousOrgSlug = localStorage.getItem("active_org_slug");
+    const telemetry = createScopeLifecycleTelemetry({
+      previousPrincipalId,
+      nextPrincipalId: null,
+      previousOrgSlug,
+      orgSlug: null,
+    });
+    const generation = beginLocalScopeTransition();
+    const telemetryPhase = (phase: string, outcome?: string) => {
+      const diagnostics = getReplicationDiagnostics();
+      telemetry.emit(phase, {
+        transition_generation: generation,
+        db_generation: getDatabaseGeneration(),
+        replication_state: diagnostics.status,
+        replication_exists: diagnostics.exists,
+        replication_running: diagnostics.running,
+        replication_in_flight: diagnostics.inFlight,
+        outcome: outcome ?? null,
+      });
+    };
+    telemetryPhase("start");
+    setLocalScopeIdentityTarget(null, null);
+    stopReplication();
     await authClient.signOut({ fetchOptions: {} });
     track("logout");
     reset();
     clearPersonalSettingsCache();
     localStorage.clear();
 
-    resetReplication();
-    await clearReplicationState().catch(() => {});
-    await closeDatabase().catch(() => {});
+    try {
+      await withLocalLifecycleLock(async () => {
+        if (!isLocalScopeGenerationCurrent(generation)) return;
+        telemetryPhase("drain_start");
+        await drainReplication();
+        telemetryPhase("drain_complete");
+        if (!isLocalScopeGenerationCurrent(generation)) return;
+        await clearReplicationState().catch(() => {});
+        telemetryPhase("close_start");
+        await closeDatabase().catch(() => {});
+        telemetryPhase("close_complete");
+        if (!isLocalScopeGenerationCurrent(generation)) return;
 
-    await Promise.all([
-      deleteIndexedDbByName(PROD_DB_NAME),
-      deleteIndexedDbByName(PROD_CHECKPOINT_DB_NAME),
-    ]);
+        await Promise.all([
+          deleteIndexedDbByName(PROD_DB_NAME),
+          deleteIndexedDbByName(PROD_CHECKPOINT_DB_NAME),
+        ]);
 
-    if (typeof indexedDB !== "undefined" && indexedDB.databases) {
-      try {
-        const databases = await indexedDB.databases();
-        await Promise.all(
-          databases
-            .map((db) => db.name)
-            .filter((name): name is string => Boolean(name))
-            .map((name) => deleteIndexedDbByName(name)),
-        );
-      } catch {}
+        if (typeof indexedDB !== "undefined" && indexedDB.databases) {
+          try {
+            const databases = await indexedDB.databases();
+            await Promise.all(
+              databases
+                .map((db) => db.name)
+                .filter((name): name is string => Boolean(name))
+                .map((name) => deleteIndexedDbByName(name)),
+            );
+          } catch {}
+        }
+        telemetryPhase("complete", "logged_out");
+      });
+    } catch (err) {
+      telemetryPhase("error", err instanceof Error ? err.name : "Error");
+      throw err;
+    } finally {
+      finishLocalScopeTransition(generation);
+      handleClearSession();
     }
-
-    handleClearSession();
   }, [handleClearSession]);
 
   const switchOrganization = useCallback(
     async (org: Organization) => {
       if (!org?.id) return;
       if (org.id === organization?.id) return;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      sessionCoordinatorRef.current.invalidate();
 
       const { error } = await authClient.organization.setActive({
         organizationId: org.id,
@@ -627,22 +798,45 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
 
       localStorage.setItem("active_org_slug", org.slug);
-      // Keep the cached org id in sync so the post-reload fetchSession does not
-      // treat this intentional switch as an external auth-app change.
       try {
         localStorage.setItem(CACHED_ORG_KEY, JSON.stringify(org));
       } catch {
         // ignore quota / private-mode failures
       }
       clearPermissionCache();
+      setLocalScopeIdentityTarget(org.slug, user?.id ?? null);
+      const telemetry = createScopeLifecycleTelemetry({
+        previousPrincipalId: user?.id ?? null,
+        nextPrincipalId: user?.id ?? null,
+        previousOrgSlug: organization?.slug ?? null,
+        orgSlug: org.slug,
+      });
 
-      // Drop the previous org's local-first cache before navigating. Sync alone
-      // cannot remove foreign docs; ensureOrgScopedData wipes on slug mismatch
-      // and refuses to leave the old watermark in place.
       try {
-        resetReplication();
-        const db = await getDatabase();
-        await ensureOrgScopedData(db, org.slug);
+        await transitionLocalScope({
+          orgSlug: org.slug,
+          principalId: user?.id ?? null,
+          closeDatabase: true,
+          clearWhenUnbound: true,
+          onPhase: (phase, info) => {
+            telemetry.emit(phase, {
+              transition_generation: info.generation,
+              db_generation: info.dbGeneration,
+              replication_state: info.replication.status,
+              replication_exists: info.replication.exists,
+              replication_running: info.replication.running,
+              replication_in_flight: info.replication.inFlight,
+              error_name: info.errorName ?? null,
+              outcome:
+                phase === "complete"
+                  ? (info.scope?.state ?? "completed")
+                  : phase === "stale"
+                    ? "stale"
+                    : null,
+              backed_up_docs: info.scope?.backedUpDocs ?? null,
+            });
+          },
+        });
       } catch (err) {
         console.warn("[AuthContext] Failed to clear local data on org switch:", err);
       }
@@ -652,6 +846,7 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           roles: user.roles,
           primaryRole: user.role ?? null,
           organization: org,
+          extra: { effective_permissions: effectivePermissions(user.roles ?? user.role ?? []) },
         });
       }
       track("org_switched", { from_org_id: organization?.id ?? null, to_org_id: org.id });
@@ -669,6 +864,8 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       hasAcceptedTrial,
       isAuthenticated: !!user,
       isLoading,
+      sessionVerified,
+      isSessionChecking,
       refetch: fetchSession,
       switchOrganization,
       logout,
@@ -680,6 +877,8 @@ const StandardAuthProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       organizations,
       hasAcceptedTrial,
       isLoading,
+      sessionVerified,
+      isSessionChecking,
       fetchSession,
       switchOrganization,
       logout,
