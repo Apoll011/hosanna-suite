@@ -384,6 +384,84 @@ describe("createReplicationManager lifecycle readiness", () => {
     assert.equal(forceSeen, false);
   });
 
+  it("stops and drains an in-flight sync cycle before resetting local data", async () => {
+    let release: (() => void) | null = null;
+    let calls = 0;
+    const { manager } = makeManager({
+      http: {
+        request: async <T>() => {
+          calls += 1;
+          return new Promise<T>((resolve) => {
+            release = () => resolve({ documents: [], checkpoint: null } as T);
+          });
+        },
+      },
+    });
+
+    const sync = manager.replicateNow();
+    await waitFor(() => calls === 1);
+
+    manager.stop();
+    let drained = false;
+    const drain = manager.drain().then(() => {
+      drained = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.equal(drained, false);
+
+    release!();
+    await Promise.all([sync, drain]);
+    assert.equal(drained, true);
+    assert.equal(calls, 1);
+  });
+
+  it("blocks a permission-denied pull collection and continues syncing the rest", async () => {
+    const requested: string[] = [];
+    let settle!: () => void;
+    const done = new Promise<void>((resolve) => {
+      settle = resolve;
+    });
+    const songs = makeMockCollection();
+    const folders = makeMockCollection();
+    const manager = createReplicationManager({
+      db: { songs, folders } as never,
+      collections: [
+        { name: "songs", wave: 0, push: false },
+        { name: "folders", wave: 0, push: false },
+      ],
+      orgSlug: "test-org",
+      canSync: () => ({ ready: true }),
+      storage,
+      http: {
+        request: async <T>(path: string) => {
+          requested.push(path);
+          if (path.endsWith("/songs/pull")) {
+            throw Object.assign(new Error("Forbidden"), {
+              status: 403,
+              code: "forbidden",
+            });
+          }
+          return { documents: [], checkpoint: null } as T;
+        },
+      },
+    });
+
+    const sub = manager.status$.subscribe((status) => {
+      if (status === "synced") {
+        sub.unsubscribe();
+        settle();
+      }
+    });
+    manager.start();
+    await done;
+    manager.stop();
+
+    const songRequests = requested.filter((p) => p.endsWith("/songs/pull"));
+    const folderRequests = requested.filter((p) => p.endsWith("/folders/pull"));
+    assert.equal(songRequests.length, 1);
+    assert.ok(folderRequests.length >= 1);
+  });
+
   it("single-flights concurrent sync callers and coalesces a follow-up cycle", async () => {
     let active = 0;
     let maxActive = 0;

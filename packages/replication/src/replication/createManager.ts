@@ -16,11 +16,18 @@ import {
   markPopulationEpoch,
 } from "./checkpoints";
 import { countConfiguredDocs, runSyncCycle, type DbWithCollections } from "./cycle";
-import { isTransientNetworkError } from "./network";
+import {
+  describeReplicationError,
+  isDatabaseResetSyncError,
+  isPermissionDeniedSyncError,
+  isTransientNetworkError,
+} from "./network";
 import { clearServerCacheModule, hydrateServerCache, rememberPushBaseline } from "./serverCache";
 import { makeStatusSubject } from "./status";
 import type {
+  ReplicationCollectionConfig,
   ReplicationManager,
+  ReplicationManagerDiagnostics,
   ReplicationOptions,
   ReplicationStorage,
   ReplicationSyncState,
@@ -31,6 +38,38 @@ import type {
 type AnyCollection = HosanaCollection<SyncableDoc & Record<string, unknown>>;
 
 let replicationManagerInstance: ReplicationManager | null = null;
+
+/** Stop scheduling new cycles while keeping the handle available for drain. */
+export function stopReplicationManager(): void {
+  replicationManagerInstance?.stop();
+}
+
+/** Stop the manager, wait for any in-flight cycle, then clear handles/caches. */
+export async function drainReplicationManager(): Promise<void> {
+  const instance = replicationManagerInstance;
+  if (instance) {
+    instance.stop();
+    await instance.drain();
+  }
+  replicationManagerInstance = null;
+  clearServerCacheModule();
+  clearCheckpointDbHandle();
+}
+
+export function getReplicationManagerDiagnostics(): ReplicationManagerDiagnostics {
+  const instance = replicationManagerInstance;
+  if (!instance) {
+    return {
+      exists: false,
+      status: null,
+      running: false,
+      inFlight: false,
+      blockedPullCollections: [],
+      blockedPushCollections: [],
+    };
+  }
+  return { exists: true, ...instance.getDiagnostics() };
+}
 
 /** Tear down the existing singleton so a fresh one can be created. */
 export function resetReplicationManager(): void {
@@ -79,6 +118,16 @@ export function createReplicationManager<TDb>(
   const activeOrgSlug = orgSlug.trim();
   const collectionNames = collections.map((c) => c.name);
 
+  const blockedPushCollections = new Set<string>();
+  const blockedPullCollections = new Set<string>();
+
+  const effectiveCollections = (): ReplicationCollectionConfig[] =>
+    collections
+      .filter((cfg) => !blockedPullCollections.has(cfg.name))
+      .map((cfg) =>
+        blockedPushCollections.has(cfg.name) ? { ...cfg, push: false } : cfg,
+      );
+
   // Coalescing sync lock — callers of replicateNow always await until the
   // in-flight sync AND any follow-ups queued while it ran have finished.
   let currentRun: Promise<void> | null = null;
@@ -92,18 +141,22 @@ export function createReplicationManager<TDb>(
 
   const dbBag = db as DbWithCollections;
 
-  // Capture pre-write baselines for the lifetime of this manager (including
-  // before start()), so an edit after refresh still gets a partial push.
-  for (const name of collectionNames) {
-    void hydrateServerCache(storage, name);
-    const collection = dbBag[name] as unknown as AnyCollection | undefined;
-    if (!collection) continue;
-    unsubscribePushBaselines.push(
-      subscribePushBaseline(name, (previousDoc) => {
-        rememberPushBaseline(name, previousDoc, collection.getLocalFieldNames());
-      }),
-    );
-  }
+  let baselinesSubscribed = false;
+  const subscribeBaselines = () => {
+    if (baselinesSubscribed) return;
+    baselinesSubscribed = true;
+    for (const name of collectionNames) {
+      void hydrateServerCache(storage, name);
+      const collection = dbBag[name] as unknown as AnyCollection | undefined;
+      if (!collection) continue;
+      unsubscribePushBaselines.push(
+        subscribePushBaseline(name, (previousDoc) => {
+          rememberPushBaseline(name, previousDoc, collection.getLocalFieldNames());
+        }),
+      );
+    }
+  };
+  subscribeBaselines();
 
   const scheduleSyncOnSave = () => {
     if (!running) return;
@@ -164,11 +217,11 @@ export function createReplicationManager<TDb>(
     return value;
   }
 
-  async function detectIdbWipe(): Promise<boolean> {
+  async function detectIdbWipe(activeCollections: ReplicationCollectionConfig[]): Promise<boolean> {
     if (getPopulationEpoch(storage) === 0) return false;
-    if (countConfiguredDocs(dbBag, collections) > 0) return false;
+    if (countConfiguredDocs(dbBag, activeCollections) > 0) return false;
     let durableCount = 0;
-    for (const cfg of collections) {
+    for (const cfg of activeCollections) {
       const collection = dbBag[cfg.name] as unknown as AnyCollection | undefined;
       if (!collection) continue;
       durableCount +=
@@ -209,7 +262,8 @@ export function createReplicationManager<TDb>(
     updateStatus("syncing");
     const shouldAbort = () => !running;
 
-    const idbWiped = forceFullPull || (await detectIdbWipe());
+    const activeCollections = effectiveCollections();
+    const idbWiped = forceFullPull || (await detectIdbWipe(activeCollections));
     if (shouldAbort()) return;
     if (idbWiped && !forceFullPull) {
       console.warn(
@@ -218,12 +272,20 @@ export function createReplicationManager<TDb>(
       );
     }
 
-    await runSyncCycle(dbBag, collections, http, storage, idbWiped, shouldAbort, onConflict);
+    await runSyncCycle(
+      dbBag,
+      activeCollections,
+      http,
+      storage,
+      idbWiped,
+      shouldAbort,
+      onConflict,
+    );
     if (shouldAbort()) return;
 
     // Only mark populated when we actually have data (avoids false wipe
     // detection for brand-new empty accounts).
-    if (countConfiguredDocs(dbBag, collections) > 0) {
+    if (countConfiguredDocs(dbBag, activeCollections) > 0) {
       markPopulationEpoch(storage);
     }
 
@@ -259,17 +321,40 @@ export function createReplicationManager<TDb>(
               await runSyncOnce(force);
               break;
             } catch (err) {
-              if (isConnectionClosedError(err)) {
+              if (isConnectionClosedError(err) || isDatabaseResetSyncError(err)) {
                 const key = `db_unavailable:${activeOrgSlug}`;
                 if (key !== lastBlockKey) {
                   lastBlockKey = key;
                   console.warn(
-                    `${logPrefix} sync paused: IndexedDB connection closed; retrying after reconnect`,
+                    `${logPrefix} sync paused: local database reset or connection closed; retrying after reconnect`,
                   );
                 }
                 updateStatus(navigator.onLine ? "error" : "offline");
                 scheduleRecovery();
                 break;
+              }
+              const permissionDenied = isPermissionDeniedSyncError(err);
+              let blockedSomething = false;
+              if (permissionDenied) {
+                const details = describeReplicationError(err);
+                const target = details.collection;
+                const isPull =
+                  details.operation === "pull" ||
+                  (details.operation === null &&
+                    typeof details.endpoint === "string" &&
+                    details.endpoint.endsWith("/pull"));
+                const isPush =
+                  details.operation === "push" ||
+                  (details.operation === null &&
+                    typeof details.endpoint === "string" &&
+                    details.endpoint.endsWith("/push"));
+                if (target && isPull && !blockedPullCollections.has(target)) {
+                  blockedPullCollections.add(target);
+                  blockedSomething = true;
+                } else if (target && isPush && !blockedPushCollections.has(target)) {
+                  blockedPushCollections.add(target);
+                  blockedSomething = true;
+                }
               }
               if (onSyncError) {
                 let action: Awaited<ReturnType<NonNullable<typeof onSyncError>>> = "unhandled";
@@ -284,10 +369,21 @@ export function createReplicationManager<TDb>(
                   continue;
                 }
                 if (action === "handled") {
+                  if (permissionDenied) updateStatus("error");
+                  if (blockedSomething && running) {
+                    syncQueued = true;
+                    queuedForceFullPull = queuedForceFullPull || force;
+                  }
                   break;
                 }
               }
 
+              if (blockedSomething && running) {
+                updateStatus("error");
+                syncQueued = true;
+                queuedForceFullPull = queuedForceFullPull || force;
+                break;
+              }
               if (isTransientNetworkError(err)) {
                 console.warn(`${logPrefix} Sync paused while the network was unavailable.`);
               } else {
@@ -315,6 +411,7 @@ export function createReplicationManager<TDb>(
 
   const start = (opts?: { forceFullPull?: boolean }) => {
     if (running) return;
+    subscribeBaselines();
     running = true;
     lastBlockKey = null;
     recoveryAttempt = 0;
@@ -360,6 +457,7 @@ export function createReplicationManager<TDb>(
     while (unsubscribePushBaselines.length) {
       unsubscribePushBaselines.pop()!();
     }
+    baselinesSubscribed = false;
   };
 
   const replicateNow = async () => {
@@ -376,12 +474,33 @@ export function createReplicationManager<TDb>(
     }
   };
 
+  const drain = async () => {
+    while (currentRun) {
+      const run = currentRun;
+      try {
+        await run;
+      } catch {}
+      if (currentRun === run) break;
+    }
+  };
+
+  const getDiagnostics = (): ReplicationManagerDiagnostics => ({
+    exists: true,
+    status: currentStatus,
+    running,
+    inFlight: currentRun !== null,
+    blockedPullCollections: Array.from(blockedPullCollections),
+    blockedPushCollections: Array.from(blockedPushCollections),
+  });
+
   replicationManagerInstance = {
     start,
     stop,
+    drain,
     replicateNow,
     status$,
     getStatus: () => currentStatus,
+    getDiagnostics,
   };
 
   return replicationManagerInstance;

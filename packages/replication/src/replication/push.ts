@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { attachReplicationErrorContext } from "./network";
 import type { ChangeRow, PendingChange, ReplicationHttpClient, SyncableDoc } from "./types";
 import { diffNewDocumentState, isSpuriousConflict, toAssumedMasterState } from "./wire";
 
@@ -19,19 +20,30 @@ export async function pushWithConflictRetry<T extends SyncableDoc>(
   http: ReplicationHttpClient,
   collectionName: string,
   changes: PendingChange<T>[],
+  shouldAbort: () => boolean = () => false,
 ): Promise<(T & { _deleted: boolean })[]> {
   let pending = changes;
   const realConflicts: (T & { _deleted: boolean })[] = [];
 
   for (let attempt = 0; attempt <= CONFLICT_RETRY_LIMIT; attempt++) {
+    if (shouldAbort()) break;
     const changeRows: ChangeRow<T>[] = pending.map(toChangeRow);
-    const res = await http.request<{ conflicts?: T[] } | T[]>(
-      `/replication/${collectionName}/push`,
-      {
+    const endpoint = `/replication/${collectionName}/push`;
+    let res: { conflicts?: T[] } | T[];
+    try {
+      res = await http.request<{ conflicts?: T[] } | T[]>(endpoint, {
         method: "POST",
         body: JSON.stringify({ changeRows }),
-      },
-    );
+      });
+    } catch (error) {
+      throw attachReplicationErrorContext(error, {
+        collection: collectionName,
+        operation: "push",
+        endpoint,
+        method: "POST",
+      });
+    }
+    if (shouldAbort()) break;
 
     const conflicts = (
       Array.isArray(res) ? res : (res as { conflicts?: T[] })?.conflicts || []
