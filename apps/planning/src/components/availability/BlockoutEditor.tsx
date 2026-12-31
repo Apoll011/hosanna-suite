@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { availabilityApi } from "@hosanna/workspace-data/api";
 import type {
   AvailabilityBlockout,
@@ -175,6 +176,10 @@ export function BlockoutEditor({
             updatedAt: blockout.updatedAt ?? new Date().toISOString(),
           })
         : await availabilityApi.create(input);
+      track(blockout ? "availability_blockout_updated" : "availability_blockout_created", {
+        recurrence: input.recurrence,
+        has_reason: Boolean(input.reason),
+      });
       onSaved(saved);
       onClose();
     } catch {
@@ -190,6 +195,7 @@ export function BlockoutEditor({
     setIsDeleting(true);
     try {
       await availabilityApi.remove(blockout.id);
+      track("availability_blockout_deleted");
       onDeleted(blockout.id);
       onClose();
     } catch {

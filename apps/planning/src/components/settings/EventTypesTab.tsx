@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { getDefaultEventTypes, resolveEventTypes } from "@/src/lib/eventTypes";
 import { Button, Input, Spinner, Surface, useCan } from "@hosanna/ui";
 import { useOrgSettings } from "@hosanna/workspace-data/react";
@@ -47,6 +48,7 @@ export const EventTypesTab: React.FC<EventTypesTabProps> = ({ active }) => {
       return;
     }
     update("agenda", "eventTypes", [...eventTypes, value]);
+    track("event_type_added");
     setNewType("");
   };
 
@@ -57,6 +59,7 @@ export const EventTypesTab: React.FC<EventTypesTabProps> = ({ active }) => {
       "eventTypes",
       eventTypes.filter((eventType) => eventType !== value),
     );
+    track("event_type_removed");
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -64,6 +67,7 @@ export const EventTypesTab: React.FC<EventTypesTabProps> = ({ active }) => {
     if (disabled) return;
     try {
       await save();
+      track("event_types_saved", { count: eventTypes.length });
       showToast({ type: "success", title: t("settings.toast.orgSaved") });
     } catch {
       showToast({

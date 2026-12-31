@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import {
   Button,
   DurationField,
@@ -95,6 +96,7 @@ export const ServiceBehaviorTab: React.FC<ServiceBehaviorTabProps> = ({ active }
     if (!canManageOrg) return;
     try {
       await save();
+      track("service_behavior_saved");
       showToast({ type: "success", title: t("settings.toast.orgSaved") });
     } catch {
       showToast({

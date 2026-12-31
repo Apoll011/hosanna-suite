@@ -45,6 +45,7 @@ import { usePlanningSettings } from "../hooks/usePersonalSettings";
 import { usePlanningNavCounts } from "../hooks/usePlanningNavCounts";
 import { authClient } from "../lib/authClient";
 import { useI18n } from "../lib/i18n";
+import { track } from "../lib/posthog";
 import { PlanningLogosProvider } from "../logos/PlanningLogosProvider";
 import { resolvePlanningBreadcrumbs, type PlanningBreadcrumbRoute } from "../routes/breadcrumbs";
 import { planningHomePath, planningPagePath, type PlanningPagePath } from "../routes/routePaths";
@@ -112,7 +113,9 @@ export function PlanningLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const sidebarCollapsed = settings.sidebarCollapsed;
   const toggleSidebarCollapsed = useCallback(() => {
-    updateSetting("sidebarCollapsed", !sidebarCollapsed);
+    const next = !sidebarCollapsed;
+    updateSetting("sidebarCollapsed", next);
+    track("planning_preference_changed", { setting: "sidebar_collapsed", value: next });
   }, [sidebarCollapsed, updateSetting]);
   const [searchQuery, setSearchQuery] = useState("");
   const organizationSlug = organization?.slug ?? null;

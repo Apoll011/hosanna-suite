@@ -2,6 +2,7 @@ import { useAuth, type Organization } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import {
   addWidget,
   applyWidgetGeometry,
@@ -922,6 +923,7 @@ export function HomePage() {
   const choosePreset = (preset: PlanningDashboardPreset) => {
     if (!orgId) return;
     const layout = buildPlanningDashboardPreset(preset);
+    track("dashboard_preset_selected", { preset, is_setup: showSetup });
     updateSetting("dashboardPresets", { ...settings.dashboardPresets, [orgId]: preset });
     saveLayout(layout);
     setDraft(null);
@@ -931,26 +933,39 @@ export function HomePage() {
 
   const beginEditing = () => {
     if (savedLayout) {
+      track("dashboard_edit_started");
       setDraft(structuredClone(savedLayout));
       setEditing(true);
     }
   };
   const cancelEditing = () => {
+    if (editing) track("dashboard_edit_cancelled");
     setDraft(null);
     setGalleryOpen(false);
     setEditing(false);
   };
   const finishEditing = () => {
     if (draft) saveLayout(draft);
+    track("dashboard_edit_finished", {
+      widget_count: (draft ?? savedLayout)?.items.length ?? 0,
+    });
     setDraft(null);
     setGalleryOpen(false);
     setEditing(false);
   };
-  const resetEditing = () => setDraft(buildPlanningDashboardPreset(selectedPreset));
+  const resetEditing = () => {
+    track("dashboard_layout_reset");
+    setDraft(buildPlanningDashboardPreset(selectedPreset));
+  };
   const handleRemove = (instanceId: string) => {
+    const widgetId =
+      draft?.items.find((item) => item.id === instanceId)?.widget ??
+      savedLayout?.items.find((item) => item.id === instanceId)?.widget;
+    if (widgetId) track("dashboard_widget_removed", { widget_id: widgetId });
     setDraft((layout) => (layout ? removeWidget(layout, instanceId) : layout));
   };
   const handleAddWidget = (widgetId: string) => {
+    track("dashboard_widget_added", { widget_id: widgetId });
     setDraft((layout) =>
       layout
         ? addWidget(

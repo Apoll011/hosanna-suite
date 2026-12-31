@@ -29,6 +29,7 @@ import {
   useServices,
 } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { toDateKey } from "@/src/utils/serviceListModel";
 import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
@@ -391,6 +392,7 @@ export function CalendarPage() {
             services={servicesQuery.data ?? []}
             view={effectiveCalendarView}
             onViewChange={(nextView) => {
+              if (nextView !== calendarView) track("calendar_view_changed", { view: nextView });
               setCalendarView(nextView);
               updateSetting("calendarView", nextView);
             }}

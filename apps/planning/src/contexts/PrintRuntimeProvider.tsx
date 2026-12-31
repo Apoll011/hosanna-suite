@@ -14,7 +14,7 @@ import { authClient } from "../lib/authClient";
 import { useAuth } from "./AuthContext";
 import { useSync } from "./SyncContext";
 import { useI18n, type TranslationKey, type TranslationPluralKey } from "../lib/i18n";
-import { track } from "../lib/posthog";
+import { track, trackCustom } from "../lib/posthog";
 
 export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
   const { organization, refetch } = useAuth();
@@ -65,7 +65,16 @@ export function PrintRuntimeProvider({ children }: { children: ReactNode }) {
       showToast: (message, type) => {
         showToast(message, type);
       },
-      track: (event, properties) => track(event, properties),
+      track: (event, properties) => {
+        if (event === "print_initiated") {
+          track("print_initiated", {
+            kind: typeof properties?.kind === "string" ? properties.kind : "unknown",
+            item_count: typeof properties?.item_count === "number" ? properties.item_count : 0,
+          });
+          return;
+        }
+        trackCustom(event, properties);
+      },
     }),
     [
       t,

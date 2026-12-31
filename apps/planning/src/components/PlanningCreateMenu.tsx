@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { Button, Can, CanAny, usePresence } from "@hosanna/ui";
 import { Calendar, CalendarPlus, Plus } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
@@ -43,7 +44,8 @@ export const PlanningCreateMenu: React.FC<PlanningCreateMenuProps> = ({ slugPref
     };
   }, [open]);
 
-  const go = (path: string) => {
+  const go = (path: string, item: "service" | "event") => {
+    track("create_menu_item_selected", { item });
     setOpen(false);
     navigate(path);
   };
@@ -80,7 +82,7 @@ export const PlanningCreateMenu: React.FC<PlanningCreateMenuProps> = ({ slugPref
                 type="button"
                 role="menuitem"
                 className={MENU_ITEM}
-                onClick={() => go(`${slugPrefix}/services?create=1`)}
+                onClick={() => go(`${slugPrefix}/services?create=1`, "service")}
               >
                 <span className={MENU_ICON}>
                   <Calendar className="h-4 w-4" aria-hidden="true" />
@@ -93,7 +95,7 @@ export const PlanningCreateMenu: React.FC<PlanningCreateMenuProps> = ({ slugPref
                 type="button"
                 role="menuitem"
                 className={MENU_ITEM}
-                onClick={() => go(`${slugPrefix}/events?create=1`)}
+                onClick={() => go(`${slugPrefix}/events?create=1`, "event")}
               >
                 <span className={MENU_ICON}>
                   <CalendarPlus className="h-4 w-4" aria-hidden="true" />
