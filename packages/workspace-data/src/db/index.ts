@@ -10,6 +10,7 @@ export * from "./counts";
 export * from "./replicationConfig";
 export type { ReplicationSyncState, StatusSubject } from "@hosanna/replication";
 export * from "./orgScope";
+export * from "./lifecycle";
 export * from "./workspaceRecovery";
 export * from "./trash";
 export * from "./validation";
