@@ -21,6 +21,7 @@ Planning is the operations workspace for churches: calendar, events, services, a
 - **Logos AI:** mounts the shared chat dock with the Planning host profile and service catalog, supporting chat and service proposals without song editing.
 - **Print:** services and events print through `@hosanna/print`, including ChordPro preview settings.
 - **Demo, trash, analytics, and settings:** trash and analytics pages plus settings tabs for the app, services, event types, responsibilities, and about information.
+- **Product analytics:** consent-gated PostHog pageviews and typed events for services, events, availability, dashboard, settings, and command palette actions. Person properties carry every active role and profile fields, and org actions attach the `organization` group. Demo mode skips person and group identification.
 
 ## Local data
 

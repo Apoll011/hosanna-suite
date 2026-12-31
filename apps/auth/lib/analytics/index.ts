@@ -32,7 +32,8 @@ export const authAnalytics = createAnalyticsClient<AuthEventMap>({
   appName: "auth",
   apiKey: config?.token,
   apiHost: config?.host,
-  enabled: Boolean(config) && hasConsent,
+  enabled: Boolean(config),
+  consentGranted: hasConsent,
 });
 
 setGlobalAnalyticsClient(authAnalytics);
@@ -42,6 +43,9 @@ if (typeof window !== "undefined") {
     const consent = getStoredConsent();
     if (consent?.choice === "all") {
       authAnalytics.optInCapturing();
+      if (window.location.pathname) {
+        authAnalytics.trackPageview(`${window.location.pathname}${window.location.search}`);
+      }
     } else {
       authAnalytics.optOutCapturing();
     }

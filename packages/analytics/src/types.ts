@@ -13,6 +13,8 @@ export interface AnalyticsConfig {
   apiKey?: string;
   apiHost?: string;
   enabled?: boolean;
+  /** When false, PostHog waits to initialize until consent is granted via optInCapturing. */
+  consentGranted?: boolean;
   dev?: boolean;
   debug?: boolean;
   capturePageviews?: boolean;

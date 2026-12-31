@@ -14,14 +14,61 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
   config: AnalyticsConfig,
 ): AnalyticsClient<TEventMap> {
   let isInitialized = false;
+  let consentAllowed = config.consentGranted !== false;
   const isBrowser = typeof window !== "undefined";
   const isEnabled = config.enabled ?? false;
+  const apiKey = config.apiKey;
+  const apiHost = config.apiHost;
+  const canInitialize = isBrowser && isEnabled && Boolean(apiKey && apiHost);
+  let pendingIdentify: {
+    distinctId: string;
+    userProperties?: Record<string, unknown>;
+    setOnceProperties?: Record<string, unknown>;
+  } | null = null;
+  const pendingGroups = new Map<
+    string,
+    { groupKey: string; properties?: Record<string, unknown> }
+  >();
+  let pendingRegistered: Record<string, unknown> = {};
 
-  if (isBrowser && isEnabled && config.apiKey && config.apiHost) {
+  const clearPending = () => {
+    pendingIdentify = null;
+    pendingGroups.clear();
+    pendingRegistered = {};
+  };
+
+  const flushPending = () => {
+    if (!isInitialized) return;
+    try {
+      if (pendingIdentify) {
+        posthog.identify(
+          pendingIdentify.distinctId,
+          pendingIdentify.userProperties,
+          pendingIdentify.setOnceProperties,
+        );
+      }
+      for (const [groupType, group] of pendingGroups) {
+        posthog.group(groupType, group.groupKey, group.properties);
+      }
+      if (Object.keys(pendingRegistered).length > 0) {
+        posthog.register(pendingRegistered);
+      }
+    } catch (err) {
+      if (config.debug) {
+        console.warn(`[analytics:${config.appName}] pending identity flush error:`, err);
+      }
+    } finally {
+      clearPending();
+    }
+  };
+
+  const initialize = (force = false): boolean => {
+    if (isInitialized) return true;
+    if (!canInitialize || !apiKey || !apiHost || (!consentAllowed && !force)) return false;
     try {
       const options = buildPostHogOptions(config);
-      posthog.init(config.apiKey, {
-        api_host: config.apiHost,
+      posthog.init(apiKey, {
+        api_host: apiHost,
         ...options,
         loaded: (instance: PostHogInterface) => {
           if (config.appName) {
@@ -35,14 +82,21 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
         },
       });
       isInitialized = true;
+      consentAllowed = true;
+      return true;
     } catch (err) {
       if (config.debug) {
         console.error(`[analytics:${config.appName}] Failed to initialize PostHog:`, err);
       }
+      return false;
     }
+  };
+
+  if (canInitialize && consentAllowed) {
+    initialize();
   } else if (config.debug) {
     console.info(
-      `[analytics:${config.appName}] Telemetry is inactive (enabled: ${isEnabled}, isBrowser: ${isBrowser}).`,
+      `[analytics:${config.appName}] Telemetry is inactive (enabled: ${isEnabled}, isBrowser: ${isBrowser}, consent: ${consentAllowed}).`,
     );
   }
 
@@ -111,7 +165,12 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
       userProperties?: Record<string, unknown>,
       setOnceProperties?: Record<string, unknown>,
     ): void {
-      if (!isInitialized) return;
+      if (!isInitialized) {
+        if (canInitialize) {
+          pendingIdentify = { distinctId, userProperties, setOnceProperties };
+        }
+        return;
+      }
       try {
         posthog.identify(distinctId, userProperties, setOnceProperties);
       } catch (err) {
@@ -122,7 +181,12 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
     },
 
     group(groupType: string, groupKey: string, groupProperties?: Record<string, unknown>): void {
-      if (!isInitialized) return;
+      if (!isInitialized) {
+        if (canInitialize) {
+          pendingGroups.set(groupType, { groupKey, properties: groupProperties });
+        }
+        return;
+      }
       try {
         posthog.group(groupType, groupKey, groupProperties);
       } catch (err) {
@@ -169,6 +233,7 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
     },
 
     reset(): void {
+      clearPending();
       if (!isInitialized) return;
       try {
         posthog.reset();
@@ -180,7 +245,7 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
     },
 
     optInCapturing(): void {
-      if (!isInitialized) return;
+      if (!isInitialized && !initialize(true)) return;
       try {
         posthog.opt_in_capturing();
       } catch (err) {
@@ -188,9 +253,12 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
           console.warn(`[analytics:${config.appName}] optInCapturing error:`, err);
         }
       }
+      flushPending();
     },
 
     optOutCapturing(): void {
+      consentAllowed = false;
+      clearPending();
       if (!isInitialized) return;
       try {
         posthog.opt_out_capturing();
@@ -202,7 +270,12 @@ export function createAnalyticsClient<TEventMap = Record<string, unknown>>(
     },
 
     registerProperties(properties: Record<string, unknown>): void {
-      if (!isInitialized) return;
+      if (!isInitialized) {
+        if (canInitialize) {
+          pendingRegistered = { ...pendingRegistered, ...properties };
+        }
+        return;
+      }
       try {
         posthog.register(properties);
       } catch (err) {

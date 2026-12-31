@@ -76,6 +76,7 @@ describe("session-cache", () => {
       emailVerified: false,
       image: null,
       twoFactorEnabled: true,
+      createdAt: null,
       metadata: null,
     });
 

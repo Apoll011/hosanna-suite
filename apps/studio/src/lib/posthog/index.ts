@@ -32,7 +32,8 @@ export const studioAnalytics = createAnalyticsClient<StudioEventMap>({
   appName: "studio",
   apiKey: config?.token,
   apiHost: config?.host,
-  enabled: Boolean(config) && hasConsent,
+  enabled: Boolean(config),
+  consentGranted: hasConsent,
 });
 
 setGlobalAnalyticsClient(studioAnalytics);
@@ -42,6 +43,7 @@ if (typeof window !== "undefined") {
     const consent = getStoredConsent();
     if (consent?.choice === "all") {
       studioAnalytics.optInCapturing();
+      studioAnalytics.trackPageview(window.location.href);
     } else {
       studioAnalytics.optOutCapturing();
     }

@@ -405,6 +405,81 @@ describe("analytics client with a stubbed PostHog", () => {
     }
   });
 
+  it("defers initialization and identity until consent is granted", () => {
+    const originalWindow = globalThis.window;
+    const original = {
+      init: posthog.init,
+      identify: posthog.identify,
+      group: posthog.group,
+      register: posthog.register,
+      opt_in_capturing: posthog.opt_in_capturing,
+      opt_out_capturing: posthog.opt_out_capturing,
+    };
+    const calls: Array<[string, unknown[]]> = [];
+    posthog.init = ((...args: unknown[]) => calls.push(["init", args])) as typeof posthog.init;
+    posthog.identify = ((...args: unknown[]) =>
+      calls.push(["identify", args])) as typeof posthog.identify;
+    posthog.group = ((...args: unknown[]) => calls.push(["group", args])) as typeof posthog.group;
+    posthog.register = ((...args: unknown[]) =>
+      calls.push(["register", args])) as typeof posthog.register;
+    posthog.opt_in_capturing = (() => calls.push(["optIn", []])) as typeof posthog.opt_in_capturing;
+    posthog.opt_out_capturing = (() =>
+      calls.push(["optOut", []])) as typeof posthog.opt_out_capturing;
+    try {
+      globalThis.window = {} as Window & typeof globalThis;
+      const client = createAnalyticsClient({
+        appName: "consent",
+        enabled: true,
+        apiKey: "key",
+        apiHost: "https://posthog.example",
+        consentGranted: false,
+      });
+      assert.equal(client.isReady(), false);
+      assert.equal(client.isEnabled(), true);
+      assert.equal(calls.length, 0);
+
+      client.identify("user-1", { roles: ["owner"] }, { first_seen: "x" });
+      client.group("organization", "org-1", { name: "Grace" });
+      client.registerProperties({ build: "test" });
+      assert.equal(calls.length, 0);
+
+      client.optInCapturing();
+      assert.equal(client.isReady(), true);
+      assert.equal(calls[0]?.[0], "init");
+      assert.equal(calls[0]?.[1]?.[0], "key");
+      assert.deepEqual(calls.slice(1), [
+        ["optIn", []],
+        ["identify", ["user-1", { roles: ["owner"] }, { first_seen: "x" }]],
+        ["group", ["organization", "org-1", { name: "Grace" }]],
+        ["register", [{ build: "test" }]],
+      ]);
+
+      const optedOut = createAnalyticsClient({
+        appName: "consent-out",
+        enabled: true,
+        apiKey: "key",
+        apiHost: "https://posthog.example",
+        consentGranted: false,
+      });
+      calls.length = 0;
+      optedOut.identify("user-2", { email: "ignored@example.com" });
+      optedOut.optOutCapturing();
+      optedOut.optInCapturing();
+      assert.deepEqual(
+        calls.map(([name]) => name),
+        ["init", "optIn"],
+      );
+    } finally {
+      globalThis.window = originalWindow;
+      posthog.init = original.init;
+      posthog.identify = original.identify;
+      posthog.group = original.group;
+      posthog.register = original.register;
+      posthog.opt_in_capturing = original.opt_in_capturing;
+      posthog.opt_out_capturing = original.opt_out_capturing;
+    }
+  });
+
   it("falls back safely when PostHog accessors throw", () => {
     const originalWindow = globalThis.window;
     const original = {

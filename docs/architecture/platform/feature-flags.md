@@ -25,9 +25,16 @@ const enabled = useFeatureFlagEnabled(FEATURE_FLAGS.ccliReports);
 
 ## App wiring
 
-Each app owns one analytics client: `apps/auth/lib/analytics/index.ts`, `apps/studio/src/lib/posthog/index.ts`, `apps/planning/src/lib/posthog.ts`. The client initializes PostHog only with a browser, an enabled build, PostHog credentials, and `all` cookie consent. Auth and Planning mount `AnalyticsProvider` around the app tree.
+Each app owns one analytics client: `apps/auth/lib/analytics/index.ts`, `apps/studio/src/lib/posthog/index.ts`, `apps/planning/src/lib/posthog.ts`. The client initializes PostHog only with a browser, an enabled build, PostHog credentials, and `all` cookie consent. When consent is missing at load, the client waits to initialize PostHog until `optInCapturing()` runs; pending `identify`, `group`, and `registerProperties` calls are flushed after opt-in, and `optOutCapturing()` clears that queue. Auth and Planning mount `AnalyticsProvider` around the app tree. Each app tracks route pageviews and reports the current page after a first-visit opt-in.
 
 Analytics is disabled in development builds. To exercise flags locally, set the app's PostHog keys plus `NEXT_PUBLIC_POSTHOG_DEV="true"` (Auth) or `VITE_PUBLIC_POSTHOG_DEV="true"` (Planning and Studio), accept all cookies, then enable that person in the PostHog flag.
+
+## Identity, groups, and events
+
+- `packages/analytics/src/identity.ts` builds person properties from the signed-in user (name, email, image, verification, 2FA, `created_at`, every role in `roles`, `role_count`, and primary `role` plus active organization fields) and organization group properties (name, slug, logo, `created_at`, member and team counts, team names, description, short name, locale, timezone, and week start). `identifyUserWithOrganization` identifies the person and calls `group("organization", org.id, props)`.
+- Auth, Studio, and Planning identify and group on sign-in, org load, and org switch, and reset on logout. Demo mode skips person and group identification.
+- Event names and property types live in `packages/analytics/src/events.ts` (`StudioEventMap`, `AuthEventMap`, `PlanningEventMap`, and their catalogs). Planning's `track` wrapper is typed by `PlanningEventMap`; one-off or forwarded events use `trackCustom`.
+- Web wrappers expose the shared client methods: `identify` (with optional set-once properties), `group`, `setPersonProperties`, `unsetPersonProperties`, `alias`, `optInCapturing`, and `optOutCapturing`.
 
 ## Adding a flag
 

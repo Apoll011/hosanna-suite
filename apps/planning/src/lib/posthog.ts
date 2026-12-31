@@ -31,7 +31,8 @@ export const planningAnalytics = createAnalyticsClient<PlanningEventMap>({
   appName: "planning",
   apiKey: config?.token,
   apiHost: config?.host,
-  enabled: Boolean(config) && hasConsent,
+  enabled: Boolean(config),
+  consentGranted: hasConsent,
 });
 
 setGlobalAnalyticsClient(planningAnalytics);
@@ -41,6 +42,7 @@ if (typeof window !== "undefined") {
     const consent = getStoredConsent();
     if (consent?.choice === "all") {
       planningAnalytics.optInCapturing();
+      planningAnalytics.trackPageview(window.location.href);
     } else {
       planningAnalytics.optOutCapturing();
     }
