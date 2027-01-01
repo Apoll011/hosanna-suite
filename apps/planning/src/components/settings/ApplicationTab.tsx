@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { DEFAULT_PLANNING_SETTINGS, usePlanningSettings } from "@/src/lib/planningSettings";
 import type { CalendarView } from "@/src/lib/planningSettings";
 import { SpringDropdown, Surface, useCan, type SpringDropdownOption } from "@hosanna/ui";
@@ -84,6 +85,10 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
                 checked={settings.sidebarCollapsed}
                 onChange={(e) => {
                   updateSetting("sidebarCollapsed", e.target.checked);
+                  track("planning_preference_changed", {
+                    setting: "sidebar_collapsed",
+                    value: e.target.checked,
+                  });
                   save();
                 }}
                 className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
@@ -104,6 +109,10 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
                   checked={settings.showEventsInSidebar}
                   onChange={(e) => {
                     updateSetting("showEventsInSidebar", e.target.checked);
+                    track("planning_preference_changed", {
+                      setting: "show_events_in_sidebar",
+                      value: e.target.checked,
+                    });
                     save();
                   }}
                   className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
@@ -144,6 +153,7 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
                 selected={settings.calendarView}
                 onChange={(view) => {
                   updateSetting("calendarView", view);
+                  track("planning_preference_changed", { setting: "calendar_view", value: view });
                   save();
                 }}
                 className="max-w-56"
@@ -163,6 +173,10 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
                 selected={String(settings.weekStartsOn) as WeekStartValue}
                 onChange={(value) => {
                   updateSetting("weekStartsOn", Number(value));
+                  track("planning_preference_changed", {
+                    setting: "week_starts_on",
+                    value: Number(value),
+                  });
                   save();
                 }}
                 className="max-w-56"
@@ -195,6 +209,10 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
                   checked={settings.autoCreateEventOnServiceCreate}
                   onChange={(e) => {
                     updateSetting("autoCreateEventOnServiceCreate", e.target.checked);
+                    track("planning_preference_changed", {
+                      setting: "auto_create_event_on_service_create",
+                      value: e.target.checked,
+                    });
                     save();
                   }}
                   className="w-4.5 h-4.5 text-m3-primary border-m3-border rounded focus:ring-m3-primary cursor-pointer"
@@ -216,6 +234,7 @@ export const ApplicationTab: React.FC<ApplicationTabProps> = ({ active }) => {
           type="button"
           onClick={() => {
             updateSettings(DEFAULT_PLANNING_SETTINGS);
+            track("planning_preferences_reset");
             save();
           }}
           className="text-xs text-m3-secondary hover:text-m3-text flex items-center gap-1 font-medium transition-colors cursor-pointer"

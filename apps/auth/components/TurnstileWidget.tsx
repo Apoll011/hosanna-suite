@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
+import { track } from "@/lib/analytics";
 import { useTheme } from "@/lib/ui/theme";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 
@@ -71,6 +72,7 @@ export const TurnstileWidget = forwardRef<TurnstileHandle, TurnstileWidgetProps>
           onExpireRef.current?.();
         },
         "error-callback": () => {
+          track("auth_captcha_failed", { context: "turnstile" });
           onErrorRef.current?.();
         },
       });

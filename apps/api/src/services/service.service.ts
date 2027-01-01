@@ -191,8 +191,17 @@ export class ServiceService {
   async delete(id: string) {
     await this.getById(id);
     const purgeAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-    await this.serviceRepo.update(id, { deleted: true, purgeAt });
-    await this.invalidateCache();
+    await this.db.$transaction(async (tx) => {
+      await tx.service.update({ where: { id }, data: { deleted: true, purgeAt } });
+      await tx.agendaEvent.updateMany({
+        where: { linkedServiceId: id, deleted: false },
+        data: { deleted: true, purgeAt },
+      });
+    });
+    await Promise.all([
+      syncCache.invalidate(this.tenantId, "services"),
+      syncCache.invalidate(this.tenantId, "agendaEvents"),
+    ]);
   }
 
   async restore(id: string) {

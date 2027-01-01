@@ -9,6 +9,7 @@ import { warmHosannaAppOrigin } from "@hosanna/logos-ai";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { Spinner, Tabs, useCanAny } from "@hosanna/ui";
 import { useAgenda, useAllSongs, useServices } from "@hosanna/workspace-data/react";
 import { BarChart3, ListMusic, Users } from "lucide-react";
@@ -161,13 +162,19 @@ export const AnalyticsPage: React.FC = () => {
             aria-label={t("analytics.title")}
             items={tabItems}
             value={activeTab}
-            onChange={(value) => updateParams({ tab: value === "overview" ? null : value })}
+            onChange={(value) => {
+              if (value !== activeTab) track("analytics_tab_changed", { tab: value });
+              updateParams({ tab: value === "overview" ? null : value });
+            }}
             className="min-w-0 max-w-full"
           />
 
           <AnalyticsRangeFilter
             value={rangeId}
-            onChange={(value) => updateParams({ range: value })}
+            onChange={(value) => {
+              if (value !== rangeId) track("analytics_range_changed", { range: value });
+              updateParams({ range: value });
+            }}
             label={t("analytics.rangeLabel")}
             t={t}
           />

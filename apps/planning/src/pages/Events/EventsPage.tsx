@@ -2,6 +2,7 @@
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { type EventCreateRequest } from "@hosanna/calendar";
 import { usePrint } from "@hosanna/print";
 import {
@@ -496,6 +497,10 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
       color: draft.color,
       linkedServiceId: null,
     });
+    track("event_created", {
+      has_location: Boolean(draft.location.trim()),
+      has_notes: Boolean(draft.notes.trim()),
+    });
     closeQuickCreate();
     closeEditor();
     openEvent(id);
@@ -543,6 +548,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     if (draft.date !== target.date || draft.time !== target.time) changes.date = true;
     if (draft.location.trim() !== (target.location ?? "").trim()) changes.location = true;
     if (changes.date || changes.location) notifications.markChanged(target.id, changes);
+    track("event_updated");
 
     setEditTarget(null);
     closeEditor();
@@ -562,6 +568,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
     }));
 
     await agenda.deleteEvent(snapshot.id);
+    track("event_deleted", { count: 1, notify });
     setSelectedIds((previous) => {
       const next = new Set(previous);
       next.delete(snapshot.id);
@@ -576,6 +583,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({ searchQuery: externalSea
   const handleBatchDelete = async () => {
     const ids = selectedEntries.map((entry) => entry.event.id);
     await Promise.all(ids.map((id) => agenda.deleteEvent(id)));
+    track("event_deleted", { count: ids.length, notify: false });
     clearSelection();
     setIsBatchDeleteOpen(false);
   };

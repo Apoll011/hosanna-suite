@@ -2,6 +2,7 @@
 "use client";
 
 import { identify, reset } from "@/lib/analytics";
+import { buildPersonProperties } from "@hosanna/analytics";
 import { authClient } from "@/lib/auth/client";
 import { clearCachedOrg } from "@/lib/organization/cache";
 import {
@@ -141,10 +142,7 @@ export function useAuthUser(options: UseAuthUserOptions = {}): UseAuthUserResult
       const userToCache: CachedAuthUser = { ...next, metadata: mergedMetadata };
 
       writeCachedUser(userToCache);
-      identify(userToCache.id, {
-        email: userToCache.email,
-        name: userToCache.name,
-      });
+      identify(userToCache.id, buildPersonProperties(userToCache));
       setUser(userToCache);
       return userToCache;
     } catch (err) {

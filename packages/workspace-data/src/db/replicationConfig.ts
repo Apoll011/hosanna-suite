@@ -9,13 +9,18 @@ import {
   clearReplicationCollectionState,
   clearReplicationState as clearPkg,
   createReplicationManager,
+  drainReplicationManager,
+  getReplicationManagerDiagnostics,
   isConnectionClosedError,
   resetReplicationManager,
+  stopReplicationManager,
   type ReplicationCollectionConfig,
   type ReplicationManager,
+  type ReplicationManagerDiagnostics,
   type ReplicationOptions,
   type SyncReadiness,
 } from "@hosanna/replication";
+import { can, type RoleSource } from "@hosanna/auth";
 import { getApiClient } from "../api";
 import { recalculateAllDerivedCounts } from "./counts";
 import type { HosanaDatabase } from "./database";
@@ -37,21 +42,29 @@ export const WORKSPACE_REPLICATION_COLLECTIONS = [
   { name: "agendaEvents", wave: 2 },
 ] as const;
 
-export function createPlanningReplicationCollections(): ReplicationCollectionConfig[] {
+export function createPlanningReplicationCollections(
+  roles?: RoleSource,
+): ReplicationCollectionConfig[] {
+  const canPush = (permission: "service.create" | "agenda.create") =>
+    roles === undefined ? true : can(roles, permission);
   return [
-    { name: "services", wave: 0 },
+    { name: "services", wave: 0, push: canPush("service.create") },
     { name: "responsibilityDefinitions", wave: 0, push: false },
     { name: "availabilityBlockouts", wave: 0, push: false },
     { name: "songs", wave: 1, push: false },
-    { name: "agendaEvents", wave: 2 },
+    { name: "agendaEvents", wave: 2, push: canPush("agenda.create") },
   ];
 }
 
-export function createStudioReplicationCollections(): ReplicationCollectionConfig[] {
+export function createStudioReplicationCollections(
+  roles?: RoleSource,
+): ReplicationCollectionConfig[] {
+  const canPush = (permission: "song.create" | "folder.create" | "collection.create") =>
+    roles === undefined ? true : can(roles, permission);
   return [
-    { name: "songs", wave: 0 },
-    { name: "folders", wave: 0 },
-    { name: "collections", wave: 0 },
+    { name: "songs", wave: 0, push: canPush("song.create") },
+    { name: "folders", wave: 0, push: canPush("folder.create") },
+    { name: "collections", wave: 0, push: canPush("collection.create") },
   ];
 }
 
@@ -165,6 +178,20 @@ export function resetReplication(): void {
   resetReplicationManager();
 }
 
+/** Stop new replication cycles while keeping the manager available to drain. */
+export function stopReplication(): void {
+  stopReplicationManager();
+}
+
+/** Stop replication and wait for any in-flight cycle before closing/resetting IDB. */
+export async function drainReplication(): Promise<void> {
+  await drainReplicationManager();
+}
+
+export function getReplicationDiagnostics(): ReplicationManagerDiagnostics {
+  return getReplicationManagerDiagnostics();
+}
+
 /**
  * Wipe durable replication state for the active storage namespace
  * (demo vs prod checkpoint DB / LS keys).
@@ -173,4 +200,4 @@ export async function clearReplicationState(): Promise<void> {
   await clearPkg(workspaceReplicationStorage());
 }
 
-export type { ReplicationManager };
+export type { ReplicationManager, ReplicationManagerDiagnostics };

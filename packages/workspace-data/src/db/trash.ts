@@ -7,6 +7,26 @@ export function getPurgeAt(): string {
   return new Date(Date.now() + TRASH_RETENTION_MS).toISOString();
 }
 
+export async function softDeleteServiceAndLinkedEvents(
+  db: HosanaDatabase,
+  serviceId: string,
+): Promise<void> {
+  const purgeAt = getPurgeAt();
+  const updatedAt = new Date().toISOString();
+  const service = await db.services.findOne(serviceId).exec();
+  if (service) {
+    await service.patch({ isDeleted: true, purgeAt, updatedAt });
+  }
+
+  const linkedEvents = await db.agendaEvents
+    .find({ selector: { linkedServiceId: serviceId } })
+    .exec();
+  for (const event of linkedEvents) {
+    if (event.isDeleted || event._deleted) continue;
+    await event.patch({ isDeleted: true, purgeAt, updatedAt });
+  }
+}
+
 /**
  * Hard-removes trashed records whose purgeAt has expired.
  * doc.remove() writes a local `_deleted` tombstone; replication pushes it

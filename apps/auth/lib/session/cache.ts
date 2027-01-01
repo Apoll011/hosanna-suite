@@ -12,6 +12,7 @@ export type CachedAuthUser = {
   image?: string | null;
   emailVerified?: boolean;
   twoFactorEnabled?: boolean;
+  createdAt?: string | null;
   /** Better Auth user.metadata JSON (personal-settings blob). */
   metadata?: string | null;
 };
@@ -111,6 +112,7 @@ export function toCachedUser(user: {
   image?: string | null;
   emailVerified?: boolean | null;
   twoFactorEnabled?: boolean | null;
+  createdAt?: string | Date | null;
   metadata?: string | null;
 }): CachedAuthUser {
   return {
@@ -120,6 +122,12 @@ export function toCachedUser(user: {
     image: user.image ?? null,
     emailVerified: Boolean(user.emailVerified),
     twoFactorEnabled: Boolean(user.twoFactorEnabled),
+    createdAt:
+      user.createdAt instanceof Date
+        ? user.createdAt.toISOString()
+        : typeof user.createdAt === "string"
+          ? user.createdAt
+          : null,
     metadata: user.metadata ?? null,
   };
 }

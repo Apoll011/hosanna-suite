@@ -4,21 +4,34 @@
  */
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createScopeLifecycleTelemetry } from "@hosanna/analytics";
 import {
   createPlanningReplicationCollections,
+  drainReplication,
   ensureOrgScopedData,
   getDatabase,
-  isConnectionClosedError,
+  getDatabaseGeneration,
+  getLocalScopeGeneration,
+  getReplicationDiagnostics,
   getOrgSlugFromPathname,
+  isConnectionClosedError,
+  isDatabaseResetError,
+  isLocalScopeAbortedError,
+  isLocalScopeIdentityTargetMatched,
   recoverActiveOrganizationForSync,
-  resetReplication,
   setupReplication,
+  withLocalLifecycleLock,
 } from "@hosanna/workspace-data/db";
 import type { ReplicationManager } from "@hosanna/workspace-data/db";
+import {
+  describeReplicationError,
+  isPermissionDeniedSyncError,
+  isTransientNetworkError,
+} from "@hosanna/replication";
 import { SyncStatus } from "@hosanna/workspace-data/types";
 import { useAuth } from "./AuthContext";
 import { authClient } from "../lib/authClient";
-import { track } from "../lib/posthog";
+import { captureException, track } from "../lib/posthog";
 import { isDemoMode } from "@hosanna/demo";
 
 export interface ToastAction {
@@ -171,22 +184,46 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, []);
 
-  const { isAuthenticated, organization } = useAuth();
+  const { isAuthenticated, organization, user, isLoading, sessionVerified } = useAuth();
   const orgSlug = organization?.slug ?? null;
+  const principalId = user?.id ?? null;
+  const rolesKey = user?.roles?.join(",") ?? user?.role ?? "";
 
-  // Sync setup invariants:
-  // 1. resetReplication() runs sync before await getDatabase() so the previous manager dies immediately.
-  // 2. isMounted guards StrictMode double-invoke.
-  // 3. cleanup unsubscribes the sub from this effect invocation only.
-  // 4. org-slug stamp must match before sync starts.
   useEffect(() => {
-    resetReplication();
+    if (isLoading || !sessionVerified) return;
     replicationManagerRef.current = null;
 
+    const scopeGeneration = getLocalScopeGeneration();
+    const scopeTelemetry = createScopeLifecycleTelemetry({
+      nextPrincipalId: principalId,
+      orgSlug,
+    });
     let sub: { unsubscribe: () => void } | null = null;
     let isMounted = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
     let retryAttempt = 0;
+
+    const isCurrentScope = () =>
+      isMounted &&
+      scopeGeneration === getLocalScopeGeneration() &&
+      isLocalScopeIdentityTargetMatched(orgSlug, principalId);
+
+    const emitScopeTelemetry = (
+      phase: string,
+      outcome?: string | null,
+      extra: Record<string, unknown> = {},
+    ) => {
+      const diagnostics = getReplicationDiagnostics();
+      scopeTelemetry.emit(phase, {
+        outcome: outcome ?? null,
+        db_generation: getDatabaseGeneration(),
+        replication_state: diagnostics.status,
+        replication_exists: diagnostics.exists,
+        replication_running: diagnostics.running,
+        replication_in_flight: diagnostics.inFlight,
+        ...extra,
+      });
+    };
 
     const scheduleInitRetry = () => {
       if (!isMounted || retryTimer) return;
@@ -200,75 +237,128 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     async function initDbAndSync() {
       try {
-        const db = await getDatabase();
-        if (!isMounted) return;
+        await withLocalLifecycleLock(async () => {
+          if (!isCurrentScope()) return;
+          await drainReplication();
+          if (!isCurrentScope()) return;
+          const db = await getDatabase();
+          if (!isCurrentScope()) return;
 
-        if (isDemoMode()) {
-          setSyncStatus("local_only");
-          return;
-        }
+          if (isDemoMode()) {
+            setSyncStatus("local_only");
+            return;
+          }
 
-        const scope = await ensureOrgScopedData(db, orgSlug);
-        if (!isMounted) return;
+          const scope = await ensureOrgScopedData(db, orgSlug, {
+            principalId,
+            shouldAbort: () => !isCurrentScope(),
+          });
+          if (!isCurrentScope()) return;
 
-        if (!isAuthenticated || !scope.matched || !orgSlug) {
-          return;
-        }
-        retryAttempt = 0;
+          if (!isAuthenticated || !scope.matched || !orgSlug) {
+            return;
+          }
+          retryAttempt = 0;
 
-        const repl = setupReplication(db, orgSlug, {
-          collections: createPlanningReplicationCollections(),
-          onSyncError: (error, { canRetry }) =>
-            recoverActiveOrganizationForSync({
-              error,
-              canRetry,
-              urlOrgSlug:
-                typeof window !== "undefined"
-                  ? getOrgSlugFromPathname(window.location.pathname)
-                  : null,
-              setActiveOrganization: (organizationSlug) =>
-                authClient.organization.setActive({ organizationSlug }),
-              onOrgRequired: () => {
-                if (!isMounted) return;
-                if (lastStatusRef.current !== "org_required") {
-                  lastStatusRef.current = "org_required";
-                  track("sync_status_changed", { to: "org_required" });
-                }
-                setSyncStatus("org_required");
-                repl.stop();
-              },
-            }),
-        });
-        replicationManagerRef.current = repl;
+          const collections = createPlanningReplicationCollections(
+            user?.roles ?? user?.role ?? null,
+          );
+          const repl = setupReplication(db, orgSlug, {
+            collections,
+            onSyncError: async (error, { canRetry }) => {
+              const recovery = await recoverActiveOrganizationForSync({
+                error,
+                canRetry,
+                urlOrgSlug:
+                  typeof window !== "undefined"
+                    ? getOrgSlugFromPathname(window.location.pathname)
+                    : null,
+                setActiveOrganization: (organizationSlug) =>
+                  authClient.organization.setActive({ organizationSlug }),
+                onOrgRequired: () => {
+                  if (!isMounted) return;
+                  if (lastStatusRef.current !== "org_required") {
+                    lastStatusRef.current = "org_required";
+                    track("sync_status_changed", { to: "org_required" });
+                  }
+                  setSyncStatus("org_required");
+                  repl.stop();
+                },
+              });
+              if (recovery !== "unhandled") {
+                emitScopeTelemetry("sync_recovery", recovery, {
+                  recovery_outcome: recovery,
+                });
+                return recovery;
+              }
 
-        sub = repl.status$.subscribe((st) => {
-          const next = st as unknown as SyncStatus;
-          const previous = lastStatusRef.current;
-          if (next !== previous) {
-            lastStatusRef.current = next;
-            const routineCycle =
-              next === "syncing" || (next === "synced" && previous === "syncing");
-            if (!routineCycle) {
-              track("sync_status_changed", { to: next });
+              const details = describeReplicationError(error);
+              if (isPermissionDeniedSyncError(error)) {
+                console.warn("[Planning SyncContext] Replication permission denied:", details);
+                captureException(error, { kind: "sync_permission_denied", ...details });
+                emitScopeTelemetry("sync_error", "permission_denied", {
+                  error_name: details.name,
+                });
+                return "handled";
+              }
+              if (
+                !isTransientNetworkError(error) &&
+                !isConnectionClosedError(error) &&
+                !isDatabaseResetError(error)
+              ) {
+                captureException(error, { kind: "sync_error", ...details });
+              }
+              emitScopeTelemetry("sync_error", details.code ?? details.name, {
+                error_name: details.name,
+              });
+              return "unhandled";
+            },
+          });
+          replicationManagerRef.current = repl;
+
+          sub = repl.status$.subscribe((st) => {
+            const next = st as unknown as SyncStatus;
+            const previous = lastStatusRef.current;
+            if (next !== previous) {
+              lastStatusRef.current = next;
+              const routineCycle =
+                next === "syncing" || (next === "synced" && previous === "syncing");
+              if (!routineCycle) {
+                track("sync_status_changed", { to: next });
+              }
             }
-          }
-          setSyncStatus(next);
-          if (st === "synced") {
-            setLastSyncedAt(new Date());
-          }
-        });
+            setSyncStatus(next);
+            if (st === "synced") {
+              setLastSyncedAt(new Date());
+            }
+          });
 
-        repl.start({ forceFullPull: scope.cleared });
+          emitScopeTelemetry(
+            "sync_start",
+            scope.cleared ? "force_full_pull" : "incremental",
+            { outcome: scope.state },
+          );
+          repl.start({ forceFullPull: scope.cleared });
+        });
       } catch (err) {
-        if (isConnectionClosedError(err)) {
+        if (!isMounted) return;
+        if (scopeGeneration !== getLocalScopeGeneration()) return;
+        if (isLocalScopeAbortedError(err)) return;
+        if (isConnectionClosedError(err) || isDatabaseResetError(err)) {
           console.warn(
-            `[Planning SyncContext] IndexedDB unavailable during init; retrying (attempt ${retryAttempt + 1})`,
+            `[Planning SyncContext] Local database reset or unavailable during init; retrying (attempt ${retryAttempt + 1})`,
+            err,
           );
           if (isMounted) setSyncStatus("error" as SyncStatus);
+          emitScopeTelemetry("sync_init_retry", "db_reset", {
+            recovery_outcome: "db_reset_retry",
+          });
           scheduleInitRetry();
           return;
         }
         console.error("[Planning SyncContext] Failed to initialize database or replication:", err);
+        captureException(err, { kind: "sync_init" });
+        emitScopeTelemetry("sync_init_error", err instanceof Error ? err.name : "Error");
         if (isMounted) setSyncStatus("error" as SyncStatus);
       }
     }
@@ -282,10 +372,21 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (sub) sub.unsubscribe();
       replicationManagerRef.current?.stop();
     };
-  }, [isAuthenticated, orgSlug]);
+  }, [isLoading, sessionVerified, isAuthenticated, orgSlug, principalId, rolesKey]);
+
+  useEffect(() => {
+    const repl = replicationManagerRef.current;
+    if (!repl) return;
+    if (isLoading || !sessionVerified) {
+      repl.stop();
+    } else {
+      repl.start();
+    }
+  }, [isLoading, sessionVerified]);
 
   const triggerSyncCheck = useCallback(async () => {
     if (isDemoMode()) return;
+    if (isLoading || !sessionVerified) return;
     if (replicationManagerRef.current) {
       try {
         await replicationManagerRef.current.replicateNow();
@@ -293,7 +394,7 @@ export const SyncProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn("[SyncContext] triggerSyncCheck failed:", err);
       }
     }
-  }, []);
+  }, [isLoading, sessionVerified]);
 
   return (
     <SyncContext.Provider

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 "use client";
 
+import { track } from "@/lib/analytics";
 import { AccountCenter } from "@/components/account/AccountCenter";
 import { ActiveSessionsSection } from "@/components/account/ActiveSessions";
 import { LanguagePreferencesSection } from "@/components/account/LanguagePreferences";
@@ -223,6 +224,7 @@ export function AccountPage({ initialUser = null }: { initialUser?: CachedAuthUs
   };
 
   const logout = async () => {
+    track("auth_logout", {});
     clear();
     clearCachedUser();
     clearCachedOrg();

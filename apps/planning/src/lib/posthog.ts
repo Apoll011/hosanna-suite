@@ -6,6 +6,7 @@ import {
   isAnalyticsEnabled,
   resolvePostHogConfig,
   setGlobalAnalyticsClient,
+  type PlanningEventMap,
 } from "@hosanna/analytics";
 
 const env = detectRuntimeEnv();
@@ -26,11 +27,12 @@ if (!enabled) {
   );
 }
 
-export const planningAnalytics = createAnalyticsClient({
+export const planningAnalytics = createAnalyticsClient<PlanningEventMap>({
   appName: "planning",
   apiKey: config?.token,
   apiHost: config?.host,
-  enabled: Boolean(config) && hasConsent,
+  enabled: Boolean(config),
+  consentGranted: hasConsent,
 });
 
 setGlobalAnalyticsClient(planningAnalytics);
@@ -38,22 +40,40 @@ setGlobalAnalyticsClient(planningAnalytics);
 if (typeof window !== "undefined") {
   window.addEventListener("hosanna:cookie-consent-change", () => {
     const consent = getStoredConsent();
-    const ph = planningAnalytics.getPostHog();
-    if (!ph) return;
     if (consent?.choice === "all") {
-      ph.opt_in_capturing();
+      planningAnalytics.optInCapturing();
+      planningAnalytics.trackPageview(window.location.href);
     } else {
-      ph.opt_out_capturing();
+      planningAnalytics.optOutCapturing();
     }
   });
 }
 
-export function track(event: string, properties?: Record<string, unknown>): void {
+export function track<K extends keyof PlanningEventMap>(
+  event: K,
+  properties?: PlanningEventMap[K],
+): void {
+  planningAnalytics.track(event, properties);
+}
+
+export function trackCustom(event: string, properties?: Record<string, unknown>): void {
   planningAnalytics.trackCustom(event, properties);
+}
+
+export function trackPageview(url?: string): void {
+  planningAnalytics.trackPageview(url);
 }
 
 export function identify(distinctId: string, properties?: Record<string, unknown>): void {
   planningAnalytics.identify(distinctId, properties);
+}
+
+export function group(
+  groupType: string,
+  groupKey: string,
+  properties?: Record<string, unknown>,
+): void {
+  planningAnalytics.group(groupType, groupKey, properties);
 }
 
 export function captureException(error: unknown, properties?: Record<string, unknown>): void {

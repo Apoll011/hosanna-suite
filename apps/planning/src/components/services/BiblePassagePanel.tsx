@@ -6,6 +6,7 @@
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n, type TranslateFn } from "@/src/lib/i18n";
 import { usePlanningSettings } from "@/src/lib/planningSettings";
+import { track } from "@/src/lib/posthog";
 import {
   BibleClientError,
   getBibleChapter,
@@ -444,6 +445,9 @@ export const BiblePassagePanel: React.FC<BiblePassagePanelProps> = ({
   };
 
   const handleTranslationChange = (code: string) => {
+    if (code !== activeTranslation) {
+      track("planning_preference_changed", { setting: "bible_translation", value: code });
+    }
     if (code === activeTranslation) {
       if (code !== selectedTranslation) {
         setSelectedTranslation(code);

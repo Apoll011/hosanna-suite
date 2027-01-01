@@ -9,6 +9,7 @@ import { ResponsibilitiesTab } from "@/src/components/settings/ResponsibilitiesT
 import { ServiceBehaviorTab } from "@/src/components/settings/ServiceBehaviorTab";
 import { useAuth } from "@/src/contexts/AuthContext";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import {
   isPlanningSettingsTabDisabled,
   resolvePlanningSettingsTab,
@@ -53,6 +54,7 @@ export function SettingsPage() {
 
   const selectTab = (id: PlanningSettingsTabId) => {
     if (isPlanningSettingsTabDisabled(id, { online: isOnline })) return;
+    if (id !== activeTab) track("settings_tab_changed", { tab: id });
     const next = new URLSearchParams(searchParams);
     if (id === "app") next.delete("tab");
     else next.set("tab", id);

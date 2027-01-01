@@ -9,6 +9,7 @@ import type { HosanaCollection } from "../engine/collection";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoints";
 import type { ServerCache } from "./serverCache";
 import { persistServerCache } from "./serverCache";
+import { attachReplicationErrorContext } from "./network";
 import type { Checkpoint, ReplicationHttpClient, ReplicationStorage, SyncableDoc } from "./types";
 import { stripNonReplicatedFields } from "./wire";
 
@@ -46,16 +47,31 @@ export async function pullCollection<T extends SyncableDoc & Record<string, unkn
   let pullCheckpoint = options.forceFullPull ? null : checkpoint;
 
   while (!shouldAbort()) {
-    const res = await http.request<{
+    const endpoint = `/replication/${collectionName}/pull`;
+    let res: {
       documents: T[];
       checkpoint: Checkpoint | null;
-    }>(`/replication/${collectionName}/pull`, {
-      method: "POST",
-      body: JSON.stringify({
-        checkpoint: pullCheckpoint || null,
-        limit: PULL_BATCH,
-      }),
-    });
+    };
+    try {
+      res = await http.request<{
+        documents: T[];
+        checkpoint: Checkpoint | null;
+      }>(endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          checkpoint: pullCheckpoint || null,
+          limit: PULL_BATCH,
+        }),
+      });
+    } catch (error) {
+      throw attachReplicationErrorContext(error, {
+        collection: collectionName,
+        operation: "pull",
+        endpoint,
+        method: "POST",
+      });
+    }
+    if (shouldAbort()) return cacheDirty;
 
     const docs = (res.documents || []).map((d) => ({
       ...d,
@@ -80,14 +96,18 @@ export async function pullCollection<T extends SyncableDoc & Record<string, unkn
       if (deletedIds.length > 0) {
         await (collection as unknown as HosanaCollection<T>)._purgeIds(deletedIds);
       }
+      if (shouldAbort()) return cacheDirty;
       if (live.length > 0) {
         await (collection as unknown as HosanaCollection<T>)._mergeBatchFromServer(live);
       }
+      if (shouldAbort()) return cacheDirty;
     }
 
     if (res.checkpoint) {
       pullCheckpoint = res.checkpoint;
-      await saveCheckpoint(storage, collectionName, pullCheckpoint);
+      if (!shouldAbort()) {
+        await saveCheckpoint(storage, collectionName, pullCheckpoint);
+      }
     }
 
     if (docs.length < PULL_BATCH) break;

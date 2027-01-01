@@ -32,6 +32,13 @@ type ServiceRow = {
   purgeAt?: Date | null;
 };
 
+type AgendaEventRow = {
+  id: string;
+  linkedServiceId: string | null;
+  deleted: boolean;
+  purgeAt?: Date | null;
+};
+
 function folder(overrides: Partial<FolderRow> = {}): FolderRow {
   return {
     id: "folder-1",
@@ -168,8 +175,9 @@ function folderService(initial: FolderRow[], songs: Row[] = []) {
   };
 }
 
-function serviceHarness(initial: ServiceRow[]) {
+function serviceHarness(initial: ServiceRow[], initialEvents: AgendaEventRow[] = []) {
   const rows = new Map(initial.map((row) => [row.id, { ...row }]));
+  const agendaEvents = new Map(initialEvents.map((row) => [row.id, { ...row }]));
   const calls: Array<{ model: string; method: string; args: Row }> = [];
 
   const db = {
@@ -223,13 +231,33 @@ function serviceHarness(initial: ServiceRow[]) {
         return next;
       },
     },
+    agendaEvent: {
+      updateMany: async (args: Row) => {
+        calls.push({ model: "agendaEvent", method: "updateMany", args });
+        const where = (args.where as Row) ?? {};
+        const data = args.data as Row;
+        let count = 0;
+        for (const row of agendaEvents.values()) {
+          const matches = Object.entries(where).every(
+            ([key, value]) => row[key as keyof AgendaEventRow] === value,
+          );
+          if (!matches) continue;
+          for (const [key, value] of Object.entries(data)) {
+            if (value !== undefined) (row as Row)[key] = value;
+          }
+          count += 1;
+        }
+        return { count };
+      },
+    },
+    $transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(db),
   };
 
-  return { db, rows, calls };
+  return { db, rows, agendaEvents, calls };
 }
 
-function serviceService(initial: ServiceRow[]) {
-  const harness = serviceHarness(initial);
+function serviceService(initial: ServiceRow[], initialEvents: AgendaEventRow[] = []) {
+  const harness = serviceHarness(initial, initialEvents);
   return {
     ...harness,
     service: new ServiceService(harness.db as never, "org-1", "en-US"),
@@ -550,5 +578,46 @@ describe("ServiceService", () => {
       () => harness.service.restore("one"),
       (error: { status: number }) => error.status === 404,
     );
+  });
+
+  it("soft deletes linked agenda events with the service", async () => {
+    const harness = serviceService(
+      [listService({ id: "one" }), listService({ id: "other" })],
+      [
+        { id: "linked", linkedServiceId: "one", deleted: false, purgeAt: null },
+        { id: "other-event", linkedServiceId: "other", deleted: false, purgeAt: null },
+        {
+          id: "already-trashed",
+          linkedServiceId: "one",
+          deleted: true,
+          purgeAt: new Date("2026-01-01T00:00:00.000Z"),
+        },
+      ],
+    );
+
+    await harness.service.delete("one");
+
+    const service = harness.rows.get("one")!;
+    assert.equal(service.deleted, true);
+    assert.ok(service.purgeAt instanceof Date);
+    assert.equal(harness.agendaEvents.get("linked")!.deleted, true);
+    assert.ok(harness.agendaEvents.get("linked")!.purgeAt instanceof Date);
+    assert.equal(harness.agendaEvents.get("other-event")!.deleted, false);
+    assert.deepEqual(
+      harness.agendaEvents.get("already-trashed")!.purgeAt,
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+  });
+
+  it("soft deletes a service with no linked agenda events", async () => {
+    const harness = serviceService(
+      [listService({ id: "one" })],
+      [{ id: "unlinked", linkedServiceId: null, deleted: false, purgeAt: null }],
+    );
+
+    await harness.service.delete("one");
+
+    assert.equal(harness.rows.get("one")!.deleted, true);
+    assert.equal(harness.agendaEvents.get("unlinked")!.deleted, false);
   });
 });

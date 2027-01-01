@@ -13,6 +13,7 @@ test("defaults expose the library and editor preferences", () => {
   assert.equal(DEFAULT_STUDIO_SETTINGS.defaultSortBy, "relevance");
   assert.equal(DEFAULT_STUDIO_SETTINGS.defaultSortOrder, "asc");
   assert.equal(DEFAULT_STUDIO_SETTINGS.libraryPageSize, 50);
+  assert.equal(DEFAULT_STUDIO_SETTINGS.defaultSongOpenMode, "edit");
   assert.equal(DEFAULT_STUDIO_SETTINGS.defaultEditorLayout, "split");
   assert.equal(DEFAULT_STUDIO_SETTINGS.editorTheme, "textmate");
   assert.equal(DEFAULT_STUDIO_SETTINGS.editorFontSize, 14);
@@ -25,6 +26,7 @@ test("sanitize keeps a valid settings object unchanged", () => {
 test("sanitize replaces invalid enum values with defaults", () => {
   const sanitized = sanitizeStudioSettings({
     ...DEFAULT_STUDIO_SETTINGS,
+    defaultSongOpenMode: "presenter" as never,
     defaultEditorLayout: "floating" as never,
     editorTheme: "neon" as never,
     defaultSortBy: "random" as never,
@@ -32,6 +34,7 @@ test("sanitize replaces invalid enum values with defaults", () => {
     libraryPageSize: 30 as never,
   });
 
+  assert.equal(sanitized.defaultSongOpenMode, DEFAULT_STUDIO_SETTINGS.defaultSongOpenMode);
   assert.equal(sanitized.defaultEditorLayout, DEFAULT_STUDIO_SETTINGS.defaultEditorLayout);
   assert.equal(sanitized.editorTheme, DEFAULT_STUDIO_SETTINGS.editorTheme);
   assert.equal(sanitized.defaultSortBy, DEFAULT_STUDIO_SETTINGS.defaultSortBy);

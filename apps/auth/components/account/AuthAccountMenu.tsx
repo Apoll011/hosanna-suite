@@ -2,6 +2,7 @@
 "use client";
 
 import { useActiveOrganization } from "@/hooks/useActiveOrganization";
+import { track } from "@/lib/analytics";
 import { useAuthUser } from "@/hooks/useAuthUser";
 import { authClient } from "@/lib/auth/client";
 import { clearCachedOrg } from "@/lib/organization/cache";
@@ -25,6 +26,7 @@ export function AuthAccountMenu({ className }: { className?: string }) {
   const { organization, organizations, switchOrganization } = useActiveOrganization();
 
   const logout = async () => {
+    track("auth_logout", {});
     clear();
     clearCachedUser();
     clearCachedOrg();

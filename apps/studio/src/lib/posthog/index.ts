@@ -32,7 +32,8 @@ export const studioAnalytics = createAnalyticsClient<StudioEventMap>({
   appName: "studio",
   apiKey: config?.token,
   apiHost: config?.host,
-  enabled: Boolean(config) && hasConsent,
+  enabled: Boolean(config),
+  consentGranted: hasConsent,
 });
 
 setGlobalAnalyticsClient(studioAnalytics);
@@ -40,12 +41,11 @@ setGlobalAnalyticsClient(studioAnalytics);
 if (typeof window !== "undefined") {
   window.addEventListener("hosanna:cookie-consent-change", () => {
     const consent = getStoredConsent();
-    const ph = studioAnalytics.getPostHog();
-    if (!ph) return;
     if (consent?.choice === "all") {
-      ph.opt_in_capturing();
+      studioAnalytics.optInCapturing();
+      studioAnalytics.trackPageview(window.location.href);
     } else {
-      ph.opt_out_capturing();
+      studioAnalytics.optOutCapturing();
     }
   });
 }
@@ -64,6 +64,14 @@ export function captureException(error: unknown, props?: Record<string, unknown>
 
 export function identify(distinctId: string, props?: Record<string, unknown>): void {
   studioAnalytics.identify(distinctId, props);
+}
+
+export function group(groupType: string, groupKey: string, props?: Record<string, unknown>): void {
+  studioAnalytics.group(groupType, groupKey, props);
+}
+
+export function reset(): void {
+  studioAnalytics.reset();
 }
 
 export { posthog };

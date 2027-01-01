@@ -71,6 +71,7 @@ import { emitOnboardingEvent, getActiveOnboardingWaitFor } from "../lib/tour";
 import { StudioLogosProvider } from "../logos/StudioLogosProvider";
 import { countMatchingSongs, searchSearchableSongs } from "@hosanna/workspace-data/search";
 import { sortSongs, type SongSearchRank, type SongSortBy } from "../lib/songSort";
+import { buildSongPath, type SongModeOverride } from "../lib/songOpenMode";
 import { deriveView } from "./view";
 
 export const MainLayout: React.FC = () => {
@@ -238,11 +239,20 @@ export const MainLayout: React.FC = () => {
   const density = settings.explorerDensity;
   const openBehavior = settings.explorerOpenBehavior;
   const openSong = useCallback(
-    (songId: string, source: "folders" | "context_menu" | "keyboard" = "folders") => {
-      track("song_opened", { source, open_mode: openBehavior });
-      navigate(`${slugPrefix}/songs/${songId}`);
+    (
+      songId: string,
+      source: "folders" | "context_menu" | "keyboard" = "folders",
+      options?: { mode?: SongModeOverride },
+    ) => {
+      const mode = options?.mode;
+      track("song_opened", {
+        source,
+        open_mode: openBehavior,
+        song_open_mode: mode ?? settings.defaultSongOpenMode,
+      });
+      navigate(buildSongPath(slugPrefix, songId, mode));
     },
-    [navigate, openBehavior, slugPrefix],
+    [navigate, openBehavior, settings.defaultSongOpenMode, slugPrefix],
   );
   const handleDensityChange = useCallback(
     (d: "comfortable" | "compact") => {
@@ -1298,7 +1308,7 @@ export const MainLayout: React.FC = () => {
     closeModal();
     emitOnboardingEvent("song-created");
     if (getActiveOnboardingWaitFor() !== "song-created") {
-      navigate(`${slugPrefix}/songs/${song.id}`);
+      navigate(buildSongPath(slugPrefix, song.id, "edit"));
     }
   };
 
@@ -1318,7 +1328,7 @@ export const MainLayout: React.FC = () => {
     closeModal();
     emitOnboardingEvent("song-created");
     if (getActiveOnboardingWaitFor() !== "song-created") {
-      navigate(`${slugPrefix}/songs/${song.id}`);
+      navigate(buildSongPath(slugPrefix, song.id, "edit"));
     }
   };
 
@@ -1678,7 +1688,7 @@ export const MainLayout: React.FC = () => {
           showFolderTree={settings.showFolderTree}
           user={user}
           onSelectFolder={handleSelectFolder}
-          onOpenSong={(songId) => openSong(songId, "context_menu")}
+          onOpenSong={(songId, mode) => openSong(songId, "context_menu", { mode })}
           onContextMenu={handleContextMenu}
           toggleExpand={toggleExpand}
           navigate={navigate}
@@ -1950,7 +1960,7 @@ export const MainLayout: React.FC = () => {
         }}
         onClearSelection={clearSelection}
         onSelectFolder={handleSelectFolder}
-        onOpenSong={(songId) => openSong(songId, "context_menu")}
+        onOpenSong={(songId, mode) => openSong(songId, "context_menu", { mode })}
         onCustomizeFolder={setCustomizeTarget}
         onRenameFolder={setRenameTarget}
         onMoveFolder={(f) => {

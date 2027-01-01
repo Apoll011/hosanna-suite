@@ -8,6 +8,7 @@ import { useSync } from "@/src/contexts/SyncContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { usePlanningSettings } from "@/src/hooks/usePersonalSettings";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { planningPagePath } from "@/src/routes/routePaths";
 import { BlockoutEditor } from "@/src/components/availability/BlockoutEditor";
 import {
@@ -214,6 +215,7 @@ export const AvailabilityPage: React.FC = () => {
   const deleteBlockout = async (blockout: AvailabilityBlockout) => {
     try {
       await availabilityApi.remove(blockout.id);
+      track("availability_blockout_deleted");
       setDeletedIds((prev) => ({ ...prev, [blockout.id]: true }));
       setOverrides((prev) => {
         const next = { ...prev };

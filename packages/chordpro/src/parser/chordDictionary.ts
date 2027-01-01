@@ -209,7 +209,7 @@ const CHORD_QUALITIES: ChordQuality[] = [
     id: "maj7",
     label: "Major 7th",
     intervals: [0, 4, 7, 11],
-    aliases: ["maj7", "Maj7", "MAJ7", "M7", "\u0394", "\u03947"],
+    aliases: ["maj7", "Maj7", "MAJ7", "M7", "7M", "\u0394", "\u03947"],
   },
   {
     id: "m7",
@@ -221,7 +221,7 @@ const CHORD_QUALITIES: ChordQuality[] = [
     id: "mMaj7",
     label: "Minor Major 7th",
     intervals: [0, 3, 7, 11],
-    aliases: ["mMaj7", "m(maj7)", "mM7", "minMaj7"],
+    aliases: ["mMaj7", "m(maj7)", "mM7", "m7M", "minMaj7"],
   },
   {
     id: "m7b5",

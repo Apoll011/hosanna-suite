@@ -32,6 +32,7 @@ import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { useI18n, type TranslationKey } from "../lib/i18n";
+import { track } from "../lib/posthog";
 import { PLANNING_ANALYTICS_PERMISSIONS } from "../utils/planningAnalyticsAccess";
 
 type PlanningCommandPaletteProps = {
@@ -257,15 +258,53 @@ function PaletteActions({
     return [...serviceActions, ...eventActions];
   }, [agenda.events, navigate, searchQuery, servicesQuery.data, slugPrefix, t]);
 
-  useEffect(() => {
-    registerDynamicActions("planning-static", staticActions);
-    return () => unregisterDynamicActions("planning-static");
-  }, [registerDynamicActions, staticActions, unregisterDynamicActions]);
+  const trackedStaticActions = useMemo(
+    () =>
+      staticActions.map((action) =>
+        action.perform
+          ? {
+              ...action,
+              perform: () => {
+                track("command_palette_action_performed", {
+                  action_id: action.id,
+                  section: action.section,
+                });
+                return action.perform?.();
+              },
+            }
+          : action,
+      ),
+    [staticActions],
+  );
+
+  const trackedDynamicActions = useMemo(
+    () =>
+      dynamicActions.map((action) =>
+        action.perform
+          ? {
+              ...action,
+              perform: () => {
+                track("command_palette_action_performed", {
+                  action_id: action.id,
+                  section: action.section,
+                });
+                return action.perform?.();
+              },
+            }
+          : action,
+      ),
+    [dynamicActions],
+  );
 
   useEffect(() => {
-    registerDynamicActions("planning-search", dynamicActions);
+    registerDynamicActions("planning-static", trackedStaticActions);
+    return () => unregisterDynamicActions("planning-static");
+  }, [registerDynamicActions, trackedStaticActions, unregisterDynamicActions]);
+
+  useEffect(() => {
+    registerDynamicActions("planning-search", trackedDynamicActions);
     return () => unregisterDynamicActions("planning-search");
-  }, [dynamicActions, registerDynamicActions, unregisterDynamicActions]);
+  }, [trackedDynamicActions, registerDynamicActions, unregisterDynamicActions]);
 
   return (
     <>

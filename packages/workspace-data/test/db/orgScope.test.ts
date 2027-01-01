@@ -7,6 +7,8 @@ import {
   getLocalOrgSlug,
   getOrgScopeReadiness,
   META_ORG_SLUG_KEY,
+  META_PENDING_BACKUP_PREFIX,
+  META_PRINCIPAL_ID_KEY,
   META_STORE,
   type MetaRow,
 } from "@hosanna/workspace-data/db/orgScope";
@@ -265,6 +267,76 @@ describe("organization scope durability", () => {
     assert.deepEqual(await getWorkspaceSyncReadiness(db, null), {
       ready: false,
       reason: "org_missing",
+    });
+  });
+
+  it("quarantines pending local docs into a meta backup on same-org principal switch", async () => {
+    const { db, meta, totalRemoved } = makeMockDatabase({
+      slug: "grace-church",
+      docs: { songs: 2, folders: 1 },
+    });
+    meta.set(META_PRINCIPAL_ID_KEY, {
+      key: META_PRINCIPAL_ID_KEY,
+      value: "user-a",
+    });
+    localStorage.setItem(PROD_EPOCH_LS_KEY, "1");
+
+    const result = await ensureOrgScopedData(db, "grace-church", {
+      principalId: "user-b",
+    });
+
+    assert.equal(result.matched, true);
+    assert.equal(result.cleared, true);
+    assert.equal(result.state, "principal_switched");
+    assert.equal(result.backedUpDocs, 3);
+    assert.ok(result.backupKey?.startsWith(`${META_PENDING_BACKUP_PREFIX}grace-church:user-a:`));
+    assert.equal(totalRemoved(), 7);
+    assert.equal(db.songs.getAllRaw().length, 0);
+    assert.equal(localStorage.getItem(PROD_EPOCH_LS_KEY), null);
+    assert.deepEqual(meta.get(META_PRINCIPAL_ID_KEY), {
+      key: META_PRINCIPAL_ID_KEY,
+      value: "user-b",
+    });
+
+    const backupRow = meta.get(result.backupKey!);
+    assert.ok(backupRow);
+    const backup = JSON.parse(backupRow.value) as {
+      orgSlug: string;
+      previousPrincipalId: string;
+      nextPrincipalId: string;
+      collections: Record<string, unknown[]>;
+    };
+    assert.equal(backup.orgSlug, "grace-church");
+    assert.equal(backup.previousPrincipalId, "user-a");
+    assert.equal(backup.nextPrincipalId, "user-b");
+    assert.equal(backup.collections.songs?.length, 2);
+    assert.equal(backup.collections.folders?.length, 1);
+  });
+
+  it("aborts a principal switch before clearing when a newer transition starts", async () => {
+    const { db, meta, totalRemoved } = makeMockDatabase({
+      slug: "grace-church",
+      docs: { songs: 2 },
+    });
+    meta.set(META_PRINCIPAL_ID_KEY, {
+      key: META_PRINCIPAL_ID_KEY,
+      value: "user-a",
+    });
+
+    await assert.rejects(
+      () =>
+        ensureOrgScopedData(db, "grace-church", {
+          principalId: "user-b",
+          shouldAbort: () => true,
+        }),
+      { name: "LocalScopeAbortedError" },
+    );
+
+    assert.equal(totalRemoved(), 0);
+    assert.equal(db.songs.getAllRaw().length, 2);
+    assert.deepEqual(meta.get(META_PRINCIPAL_ID_KEY), {
+      key: META_PRINCIPAL_ID_KEY,
+      value: "user-a",
     });
   });
 

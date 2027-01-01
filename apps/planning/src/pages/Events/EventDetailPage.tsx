@@ -5,6 +5,7 @@
 
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { resolveExclusiveConflictLabels } from "@/src/lib/responsibilityConflicts";
 import { getEligibleResponsibilityMemberIds } from "@/src/lib/responsibilityEligibility";
 import { usePrint } from "@hosanna/print";
@@ -89,6 +90,7 @@ export const EventDetailPage: React.FC = () => {
   const tab: EventTab = rawTab === "details" || rawTab === "responsibilities" ? rawTab : "overview";
 
   const setTab = (next: EventTab) => {
+    if (next !== tab) track("event_detail_tab_changed", { tab: next });
     setSearchParams(
       (previous) => {
         const params = new URLSearchParams(previous);
@@ -247,6 +249,7 @@ export const EventDetailPage: React.FC = () => {
     if (dateChanged || draft.time !== event.time) changes.date = true;
     if (draft.location.trim() !== (event.location ?? "").trim()) changes.location = true;
     if (changes.date || changes.location) notifications.markChanged(event.id, changes);
+    track("event_updated");
   };
 
   const handleConfirmRemoval = async (notify: boolean) => {
@@ -263,6 +266,7 @@ export const EventDetailPage: React.FC = () => {
           ? groupAssignees(responsibility.assignees, label, isReachable)
           : [];
         await agenda.removeResponsibility(event.id, pendingRemoval.respId);
+        track("event_responsibilities_removed", { notify });
         setPendingRemoval(null);
         if (notify && affected.length > 0) {
           await notifications.notifyRemoval(affected).catch(() => undefined);
@@ -293,6 +297,7 @@ export const EventDetailPage: React.FC = () => {
     }));
 
     await agenda.deleteEvent(snapshot.id);
+    track("event_deleted", { count: 1, notify });
     setPendingDeleteEvent(null);
     if (notify && groups.length > 0) {
       await notifications.notifyEventCancelled(snapshot, groups).catch(() => undefined);

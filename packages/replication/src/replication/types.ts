@@ -15,12 +15,23 @@ export interface StatusSubject {
   next: (s: ReplicationSyncState) => void;
 }
 
+export interface ReplicationManagerDiagnostics {
+  exists: boolean;
+  status: ReplicationSyncState | null;
+  running: boolean;
+  inFlight: boolean;
+  blockedPullCollections: string[];
+  blockedPushCollections: string[];
+}
+
 export interface ReplicationManager {
   start: (opts?: { forceFullPull?: boolean }) => void;
   stop: () => void;
+  drain: () => Promise<void>;
   replicateNow: () => Promise<void>;
   status$: StatusSubject;
   getStatus: () => ReplicationSyncState;
+  getDiagnostics: () => ReplicationManagerDiagnostics;
 }
 
 /** Collection key on db, also used in `/replication/<name>/push|pull`. */

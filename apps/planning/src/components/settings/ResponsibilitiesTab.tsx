@@ -4,6 +4,7 @@
  */
 
 import { useI18n } from "@/src/lib/i18n";
+import { track } from "@/src/lib/posthog";
 import { COLOR_MAP, ICON_MAP } from "@hosanna/calendar";
 import {
   Badge,
@@ -326,6 +327,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     [ids[index], ids[target]] = [ids[target]!, ids[index]!];
     try {
       await reorder(ids);
+      track("responsibility_reordered");
     } catch {
       showToast({
         type: "error",
@@ -342,6 +344,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     }
     try {
       await restore(id);
+      track("responsibility_restored");
     } catch {
       showToast({
         type: "error",
@@ -356,6 +359,7 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
     setIsArchiving(true);
     try {
       await archive(archiveConfirmId);
+      track("responsibility_archived");
       setArchiveConfirmId(null);
     } catch {
       showToast({
@@ -408,9 +412,17 @@ export const ResponsibilitiesTab: React.FC<ResponsibilitiesTabProps> = ({ active
       };
       if (editingId) {
         await update(editingId, payload);
+        track("responsibility_updated", {
+          strategy,
+          rule_count: assignmentRules.length,
+        });
         setAttemptedSave(false);
       } else {
         await create(payload);
+        track("responsibility_created", {
+          strategy,
+          rule_count: assignmentRules.length,
+        });
         resetEditor();
       }
       await reload();

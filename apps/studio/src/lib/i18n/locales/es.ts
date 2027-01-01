@@ -170,6 +170,15 @@ export const es: typeof pt = {
     editor: {
       title: "Editor de Canciones",
       desc: "Elige cómo se abre el editor de canciones.",
+      openMode: "Abrir canciones en",
+      openModeDesc:
+        "Elige el modo predeterminado al abrir una canción. Puedes cambiar en cualquier momento.",
+      openModeOptions: {
+        edit: "Edición",
+        editDesc: "Abre las canciones listas para editar, usando tu diseño predeterminado.",
+        view: "Lectura",
+        viewDesc: "Abre las canciones en vista de solo lectura, sin el editor.",
+      },
       layout: "Diseño predeterminado",
       layoutOptions: {
         split: "Dividido",
@@ -189,6 +198,8 @@ export const es: typeof pt = {
       checkboxHidden: "Casillas de selección ocultas en las tarjetas.",
       chordsVisible: "Acordes activos por defecto en las canciones.",
       chordsHidden: "Solo letra visible por defecto.",
+      openModeEdit: "Las canciones se abren ahora en modo edición.",
+      openModeView: "Las canciones se abren ahora en modo lectura.",
       orgSaved: "¡Configuración de la organización guardada con éxito!",
       orgSaveError: "Error al guardar la configuración: {error}",
     },
@@ -457,9 +468,15 @@ export const es: typeof pt = {
     saveFailed:
       "No se pudieron guardar tus cambios. Siguen en este dispositivo; inténtalo de nuevo.",
     retrySave: "Reintentar guardado",
-    editorOnly: "Solo Editor",
+    editorOnly: "Editor",
     split: "Dividir Pantalla",
     previewOnly: "Solo Vista Previa",
+    modeLabel: "Modo de canción",
+    editMode: "Editar",
+    splitMode: "Dividir",
+    viewMode: "Ver",
+    viewingLabel: "Viendo",
+    readOnlyLabel: "Solo lectura",
     chordproHelp: "Ayuda ChordPro",
     code: "Código",
     editorSettings: "Configuración del Editor",

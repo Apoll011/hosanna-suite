@@ -101,7 +101,7 @@ export const Drawer: React.FC<DrawerProps> = ({
           transitionTimingFunction: "var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1))",
         }}
         className={cn(
-          "fixed inset-y-0 flex w-full flex-col border-m3-border bg-m3-card shadow-[var(--shadow-lg)] outline-none transition-transform",
+          "fixed inset-y-0 flex w-full flex-col border-m3-border bg-m3-card shadow-lg outline-none transition-transform",
           sidePosition,
           SIZE_CLASSES[size],
           shown ? "translate-x-0 duration-300" : `${hiddenTranslate} duration-200`,

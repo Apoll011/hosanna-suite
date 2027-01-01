@@ -3,6 +3,7 @@
 
 import { AuthLayout } from "@/components/AuthLayout";
 import { TurnstileWidget, type TurnstileHandle } from "@/components/TurnstileWidget";
+import { track } from "@/lib/analytics";
 import { authClient } from "@/lib/auth/client";
 import { captchaFetchOptions } from "@/lib/auth/captcha";
 import { useI18n } from "@/lib/ui/i18n";
@@ -45,6 +46,7 @@ export function ForgotPasswordPage() {
         setErrorMsg(error.message || "Failed to send recovery code.");
         return;
       }
+      track("auth_password_reset_requested", { mode: "code" });
       router.push(`/reset-password?email=${encodeURIComponent(email.trim())}&mode=code`);
       return;
     }
@@ -61,6 +63,7 @@ export function ForgotPasswordPage() {
       setErrorMsg(error.message || "Failed to send email.");
       return;
     }
+    track("auth_password_reset_requested", { mode: "link" });
     setSent(true);
   };
 

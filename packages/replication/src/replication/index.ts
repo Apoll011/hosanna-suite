@@ -7,6 +7,7 @@ export type {
   ReplicationSyncState,
   StatusSubject,
   ReplicationManager,
+  ReplicationManagerDiagnostics,
   ReplicationCollectionConfig,
   ReplicationHttpClient,
   ReplicationStorage,
@@ -23,7 +24,15 @@ export type {
 } from "./types";
 
 export { makeStatusSubject } from "./status";
-export { isTransientNetworkError } from "./network";
+export {
+  isTransientNetworkError,
+  isPermissionDeniedSyncError,
+  isDatabaseResetSyncError,
+  attachReplicationErrorContext,
+  describeReplicationError,
+  type ReplicationErrorContext,
+  type ReplicationErrorDetails,
+} from "./network";
 
 export {
   VOLATILE_FIELDS,
@@ -39,6 +48,9 @@ export {
 export {
   createReplicationManager,
   resetReplicationManager,
+  stopReplicationManager,
+  drainReplicationManager,
+  getReplicationManagerDiagnostics,
   clearReplicationState,
 } from "./createManager";
 export { clearReplicationCollectionState } from "./checkpoints";

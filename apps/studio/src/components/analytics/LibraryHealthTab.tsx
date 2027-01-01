@@ -9,6 +9,7 @@ import { useSync } from "@/src/contexts/SyncContext";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useAllSongs } from "@hosanna/workspace-data/react";
 import { useI18n } from "@/src/lib/i18n";
+import { buildSongPath } from "@/src/lib/songOpenMode";
 import {
   applyLibraryHealthAutoFixes,
   computeLibraryHealth,
@@ -65,7 +66,7 @@ export const LibraryHealthTab: React.FC<LibraryHealthTabProps> = ({ active }) =>
   };
 
   const openSong = (songId: string) => {
-    navigate(`${slugPrefix}/songs/${songId}`);
+    navigate(buildSongPath(slugPrefix, songId));
   };
 
   const runAutoFix = async (

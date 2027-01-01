@@ -326,44 +326,33 @@ export function HomePage() {
             </h2>
             <p className="mt-1 text-muted">{t("home.dashboard.choosePresetDescription")}</p>
           </div>
-          <div className="space-y-6">
-            {PRESET_GROUP_ORDER.map((group) => {
-              const presets = rolePresets.filter((preset) => preset.group === group);
-              if (presets.length === 0) return null;
-              return (
-                <section key={group} className="space-y-3">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-m3-secondary">
-                    {t(`home.dashboard.sections.${group}` as Parameters<typeof t>[0])}
+          <div className="flex flex-wrap gap-3">
+            {PRESET_GROUP_ORDER.flatMap((group) =>
+              rolePresets.filter((preset) => preset.group === group),
+            ).map((preset) => (
+              <Surface key={preset.id} className="flex min-h-44 min-w-0 flex-1 basis-72 flex-col">
+                <PresetPreview layout={buildAuthDashboardPreset(preset, context)} />
+                <div className="mt-4 mb-4 flex-1">
+                  <h3 className="text-title text-m3-text">
+                    {t(preset.titleKey as Parameters<typeof t>[0])}
                   </h3>
-                  <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {presets.map((preset) => (
-                      <Surface key={preset.id} className="flex min-h-44 flex-col">
-                        <PresetPreview layout={buildAuthDashboardPreset(preset, context)} />
-                        <div className="mt-4 mb-4 flex-1">
-                          <h4 className="text-title text-m3-text">
-                            {t(preset.titleKey as Parameters<typeof t>[0])}
-                          </h4>
-                          <p className="mt-1 text-sm text-m3-secondary">
-                            {t(preset.descriptionKey as Parameters<typeof t>[0])}
-                          </p>
-                          <p className="mt-3 text-caption">
-                            {t("home.dashboard.presetWidgetCount", {
-                              count: preset.widgets.filter((id) => {
-                                const definition = authDashboardRegistry.get(id);
-                                return definition && isWidgetEligible(definition, context);
-                              }).length,
-                            })}
-                          </p>
-                        </div>
-                        <Button onClick={() => chooseDashboardPreset(preset.id)}>
-                          {t("home.dashboard.usePreset")}
-                        </Button>
-                      </Surface>
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+                  <p className="mt-1 text-sm text-m3-secondary">
+                    {t(preset.descriptionKey as Parameters<typeof t>[0])}
+                  </p>
+                  <p className="mt-3 text-caption">
+                    {t("home.dashboard.presetWidgetCount", {
+                      count: preset.widgets.filter((id) => {
+                        const definition = authDashboardRegistry.get(id);
+                        return definition && isWidgetEligible(definition, context);
+                      }).length,
+                    })}
+                  </p>
+                </div>
+                <Button onClick={() => chooseDashboardPreset(preset.id)}>
+                  {t("home.dashboard.usePreset")}
+                </Button>
+              </Surface>
+            ))}
           </div>
         </section>
       ) : (

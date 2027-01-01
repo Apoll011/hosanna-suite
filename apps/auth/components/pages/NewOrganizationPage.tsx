@@ -4,6 +4,7 @@
 import { AuthLayout } from "@/components/AuthLayout";
 import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
 import { TurnstileWidget, type TurnstileHandle } from "@/components/TurnstileWidget";
+import { track } from "@/lib/analytics";
 import { authClient } from "@/lib/auth/client";
 import { CURRENT_TERMS_VERSION } from "@hosanna/auth";
 import { captchaFetchOptions, captchaRequired } from "@/lib/auth/captcha";
@@ -80,6 +81,7 @@ export function NewOrganizationPage() {
 
     setErrorMsg("");
     setIsLoading(true);
+    track("auth_signup_attempted", { provider: "email", email: adminEmail.trim() });
 
     try {
       const { error: signUpError, data } = await authClient.signUp.email({
@@ -90,15 +92,26 @@ export function NewOrganizationPage() {
         fetchOptions: captchaFetchOptions(captchaToken),
       });
 
-      if (signUpError) throw new Error(signUpError.message || "Failed to create account.");
+      if (signUpError) {
+        track("auth_signup_failed", {
+          provider: "email",
+          reason: signUpError.code || signUpError.message,
+        });
+        throw new Error(signUpError.message || "Failed to create account.");
+      }
+      track("auth_signup_succeeded", { provider: "email" });
 
-      const { error: orgError } = await authClient.organization.create({
+      const { data: orgData, error: orgError } = await authClient.organization.create({
         name: orgName.trim(),
         slug: orgSlug.trim(),
         userId: data.user.id,
       });
 
       if (orgError) throw new Error(orgError.message || "Failed to create organization.");
+      track("auth_org_created", {
+        org_id: (orgData as { id?: string } | null)?.id,
+        has_logo: false,
+      });
 
       setIsLoading(false);
       setIsSuccess(true);

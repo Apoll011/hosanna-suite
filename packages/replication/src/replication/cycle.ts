@@ -157,7 +157,13 @@ async function pushPendingChanges<T extends SyncableDoc & Record<string, unknown
 
   for (const batch of chunkArray(pendingChanges, PUSH_BATCH)) {
     if (shouldAbort()) return cacheDirty;
-    const conflicts = await pushWithConflictRetry<T>(http, collectionName, batch);
+    const conflicts = await pushWithConflictRetry<T>(
+      http,
+      collectionName,
+      batch,
+      shouldAbort,
+    );
+    if (shouldAbort()) return cacheDirty;
     realConflicts.push(...conflicts);
   }
 
@@ -178,6 +184,7 @@ async function pushPendingChanges<T extends SyncableDoc & Record<string, unknown
   if (tombstonesToPurge.length > 0) {
     await (collection as unknown as HosanaCollection<T>)._purgeIds(tombstonesToPurge);
   }
+  if (shouldAbort()) return cacheDirty;
 
   if (realConflicts.length > 0) {
     const live: (T & { _deleted: boolean })[] = [];
@@ -186,6 +193,7 @@ async function pushPendingChanges<T extends SyncableDoc & Record<string, unknown
       const localDoc = pushedFull.get(serverDoc.id);
       if (onConflict && localDoc) {
         await onConflict({ collection: collectionName, local: localDoc, server: serverDoc });
+        if (shouldAbort()) return cacheDirty;
         serverCache.set(serverDoc.id, serverDoc);
         cacheDirty = true;
         continue;
@@ -202,6 +210,7 @@ async function pushPendingChanges<T extends SyncableDoc & Record<string, unknown
     if (deletedIds.length > 0) {
       await (collection as unknown as HosanaCollection<T>)._purgeIds(deletedIds);
     }
+    if (shouldAbort()) return cacheDirty;
     if (live.length > 0) {
       await (collection as unknown as HosanaCollection<T>)._mergeBatchFromServer(live, {
         force: true,

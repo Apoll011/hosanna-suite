@@ -85,6 +85,10 @@ export {
 } from "./session-cache.js";
 export { RESUME_REFETCH_DEDUPE_MS, createResumeRefetchGate } from "./resume-refetch.js";
 export {
+  createSessionFetchCoordinator,
+  type SessionFetchCoordinator,
+} from "./session-fetch-coordinator.js";
+export {
   SUBSCRIPTION_CUSTOMER_TYPE,
   currentSubscriptionStatus,
   fetchSubscriptionRows,

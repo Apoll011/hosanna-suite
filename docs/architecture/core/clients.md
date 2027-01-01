@@ -11,7 +11,7 @@
 - Organization settings: members, branding, notifications, billing, AI (“Logos”)
 - MCP OAuth consent page (`/oauth/consent`)
 - Demo mode (local-only DB, no replication)
-- PostHog analytics (prod) with input-masked session replay, console/exception autocapture, performance + dead-click capture; ~49 custom events (`src/lib/posthog/events.ts`), source maps uploaded in CI; Cloudflare Turnstile on login
+- PostHog analytics (prod, consent-gated) with input-masked session replay, console/exception autocapture, performance + dead-click capture; 54 Studio events in the shared `@hosanna/analytics` catalog, person and organization group identity, source maps uploaded in CI; Cloudflare Turnstile on login
 
 **Local data**
 
@@ -47,6 +47,9 @@ calendar, `/:org/events` is the agenda/events view, and `/:org/services` plus
 `/:org/services/:id` provide the service list and planner. Planning also has
 `/:org/availability`, `/:org/analytics`, `/:org/trash`, and `/:org/settings`.
 `/demo` starts the shared local demo fixture and lands on the Planning dashboard.
+Planning reports consent-gated PostHog analytics through `@hosanna/analytics`:
+pageviews, typed `PlanningEventMap` events, and person plus organization group
+context on sign-in and org switch.
 
 Studio and Planning share the workspace schema, organization-scope rules,
 replication protocol, and API infrastructure. Browser origin isolation gives

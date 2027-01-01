@@ -14,6 +14,7 @@ import {
 import { useI18n } from "@/src/lib/i18n";
 import { track } from "@/src/lib/posthog";
 import { sortSongs, type SongSearchRank, type SongSortBy } from "@/src/lib/songSort";
+import { buildSongPath, type SongModeOverride } from "@/src/lib/songOpenMode";
 import {
   Badge,
   Button,
@@ -66,11 +67,20 @@ export const SongsPage: React.FC<SongsPageProps> = ({
   const isCompact = density === "compact";
   const openBehavior = settings.explorerOpenBehavior;
   const openSong = useCallback(
-    (songId: string, source: "songs" | "context_menu" | "keyboard" | "action" = "songs") => {
-      track("song_opened", { source, open_mode: openBehavior });
-      navigate(`${slugPrefix}/songs/${songId}`);
+    (
+      songId: string,
+      source: "songs" | "context_menu" | "keyboard" | "action" = "songs",
+      options?: { mode?: SongModeOverride },
+    ) => {
+      const mode = options?.mode;
+      track("song_opened", {
+        source,
+        open_mode: openBehavior,
+        song_open_mode: mode ?? settings.defaultSongOpenMode,
+      });
+      navigate(buildSongPath(slugPrefix, songId, mode));
     },
-    [navigate, openBehavior, slugPrefix],
+    [navigate, openBehavior, settings.defaultSongOpenMode, slugPrefix],
   );
 
   const contextSearchQuery = context.searchQuery as string | undefined;
@@ -586,7 +596,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => openSong(song.id, "action")}
+                          onClick={() => openSong(song.id, "action", { mode: "edit" })}
                           title={t("songsPage.openEditor")}
                           aria-label={t("songsPage.openEditor")}
                         >
@@ -596,7 +606,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
                       ) : (
                         <button
                           type="button"
-                          onClick={() => openSong(song.id, "action")}
+                          onClick={() => openSong(song.id, "action", { mode: "edit" })}
                           title={t("songsPage.openEditor")}
                           aria-label={t("songsPage.openEditor")}
                           className="h-9 w-9 sm:h-8 sm:w-8 inline-flex items-center justify-center text-m3-secondary hover:text-m3-primary hover:bg-m3-primary/10 rounded-md cursor-pointer transition-colors"
@@ -710,7 +720,7 @@ export const SongsPage: React.FC<SongsPageProps> = ({
 
             <ContextMenuItem
               onClick={() => {
-                openSong(contextMenu.song!.id, "context_menu");
+                openSong(contextMenu.song!.id, "context_menu", { mode: "edit" });
                 setContextMenu(null);
               }}
             >

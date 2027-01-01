@@ -45,6 +45,20 @@ import type {
 // Demo/onboarding uses `hosana_idb_demo` via getMainDbName().
 const DB_VERSION = 5;
 
+export class DatabaseResetError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DatabaseResetError";
+  }
+}
+
+export function isDatabaseResetError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const record = error as { name?: unknown; message?: unknown };
+  if (record.name === "DatabaseResetError") return true;
+  return typeof record.message === "string" && /\[hosana-db\].*reset/.test(record.message);
+}
+
 const STORE_SONGS = "songs";
 const STORE_FOLDERS = "folders";
 const STORE_COLLECTIONS = "collections";
@@ -92,6 +106,24 @@ let dbPromise: Promise<HosanaDatabase> | null = null;
 let currentIdb: IDBDatabase | null = null;
 let idbPromise: Promise<IDBDatabase> | null = null;
 let openGeneration = 0;
+
+export function getDatabaseGeneration(): number {
+  return openGeneration;
+}
+
+export function getDatabaseLifecycleState(): {
+  generation: number;
+  hasSingleton: boolean;
+  hasPendingOpen: boolean;
+  hasConnection: boolean;
+} {
+  return {
+    generation: openGeneration,
+    hasSingleton: dbSingleton !== null,
+    hasPendingOpen: dbPromise !== null,
+    hasConnection: currentIdb !== null && !isConnectionClosed(currentIdb),
+  };
+}
 
 function upgradeMainDatabase(db: IDBDatabase, oldVersion: number): void {
   if (oldVersion < 1) {
@@ -180,7 +212,7 @@ export function getDatabaseConnection(): Promise<IDBDatabase> {
       try {
         opened.close();
       } catch {}
-      throw new Error("[hosana-db] connection superseded by database reset");
+      throw new DatabaseResetError("[hosana-db] connection superseded by database reset");
     }
     if (currentIdb && currentIdb !== opened && !isConnectionClosed(currentIdb)) {
       try {
@@ -244,7 +276,7 @@ export function getDatabase(): Promise<HosanaDatabase> {
     const current = dbSingleton;
     return getDatabaseConnection().then(() => {
       if (dbSingleton !== current) {
-        throw new Error("[hosana-db] database was reset");
+        throw new DatabaseResetError("[hosana-db] database was reset");
       }
       return current;
     });
@@ -263,18 +295,29 @@ async function openDatabase(): Promise<HosanaDatabase> {
   const gen = openGeneration;
   const { idb, raw } = await readSnapshotWithReconnect();
   if (gen !== openGeneration) {
-    throw new Error("[hosana-db] database reset during open");
+    throw new DatabaseResetError("[hosana-db] database reset during open");
   }
 
   const initialFolders = recalculateFolderCounts(raw.folders, raw.songs);
   const initialCollections = recalculateCollectionCounts(raw.collections, raw.songs);
 
   let databaseRef: HosanaDatabase;
+  let committed = false;
+  const assertGenerationCurrent = () => {
+    if (gen !== openGeneration) {
+      throw new DatabaseResetError(
+        committed
+          ? "[hosana-db] database was reset"
+          : "[hosana-db] database reset during open",
+      );
+    }
+    if (committed && dbSingleton !== databaseRef) {
+      throw new DatabaseResetError("[hosana-db] database was reset");
+    }
+  };
   const connection: DatabaseConnection = {
     resolve: async () => {
-      if (dbSingleton !== databaseRef) {
-        throw new Error("[hosana-db] database was reset");
-      }
+      assertGenerationCurrent();
       return getDatabaseConnection();
     },
   };
@@ -320,18 +363,20 @@ async function openDatabase(): Promise<HosanaDatabase> {
   };
   databaseRef = database;
 
-  dbSingleton = database;
   try {
     await recalculateAllDerivedCounts(database);
   } catch (err) {
-    if (dbSingleton === database) dbSingleton = null;
+    if (isDatabaseResetError(err)) {
+      throw new DatabaseResetError("[hosana-db] database reset during open");
+    }
     throw err;
   }
   if (gen !== openGeneration) {
-    if (dbSingleton === database) dbSingleton = null;
-    throw new Error("[hosana-db] database reset during open");
+    throw new DatabaseResetError("[hosana-db] database reset during open");
   }
 
+  committed = true;
+  dbSingleton = database;
   return database;
 }
 

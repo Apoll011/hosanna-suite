@@ -3,6 +3,7 @@
 
 import { AuthLayout } from "@/components/AuthLayout";
 import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
+import { track } from "@/lib/analytics";
 import { authClient } from "@/lib/auth/client";
 import { useI18n } from "@/lib/ui/i18n";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
@@ -82,6 +83,7 @@ export function ResetPasswordPage() {
       return;
     }
 
+    track("auth_password_reset_completed", {});
     setState("success");
     setTimeout(() => {
       router.replace(`/login?message=${encodeURIComponent(t("auth.resetPassword.successDesc"))}`);

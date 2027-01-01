@@ -6,8 +6,13 @@
 import { EditorSettingsPanel } from "@/src/components/EditorSettingsPanel";
 import { useAppNavigate } from "@/src/hooks/useAppNavigate";
 import { useEditorSettings } from "@/src/hooks/useEditorSettings";
-import { useStudioSettings, type EditorLayout } from "@/src/lib/studioSettings";
 import { useI18n } from "@/src/lib/i18n";
+import {
+  parseSongModeOverride,
+  resolveEditingLayout,
+  resolveInitialSongLayout,
+} from "@/src/lib/songOpenMode";
+import { useStudioSettings } from "@/src/lib/studioSettings";
 import { emitOnboardingEvent } from "@/src/lib/tour";
 import { ChordProPreviewSettings, usePreviewSettings } from "@hosanna/print";
 import {
@@ -29,8 +34,8 @@ import {
   resolveChords,
   resolveVariantDefaults,
 } from "@hosanna/chordpro";
-import { Editor, type EditorDirectiveFocus } from "@hosanna/chordpro/editor";
 import { ChordProDiffEditor } from "@hosanna/chordpro/diff";
+import { Editor, type EditorDirectiveFocus } from "@hosanna/chordpro/editor";
 import {
   DIFF_THEME_STYLE,
   aiContextBridge,
@@ -39,36 +44,35 @@ import {
   useSongProposal,
 } from "@hosanna/logos-ai";
 import { usePrint } from "@hosanna/print";
+import { getDatabase } from "@hosanna/workspace-data/db";
 import { useSong, useSongs } from "@hosanna/workspace-data/react";
 import { Song } from "@hosanna/workspace-data/types";
 import {
   ArrowLeft,
   Columns,
   EditIcon,
+  Eye,
   File,
   HelpCircle,
   LayoutTemplate,
-  PanelRight,
   Printer,
   Save,
   Settings,
   Settings2,
-  X,
 } from "lucide-react";
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { HelpModal } from "../../components/modals/HelpModal";
 import { useAuth } from "../../contexts/AuthContext";
 import { useSync } from "../../contexts/SyncContext";
-import { track } from "../../lib/posthog";
-import { songRowMetadataFromContent } from "../../lib/songRowMetadata";
 import { getAutoFixForCriterion } from "../../lib/libraryHealth/autoFixes/registry";
+import { track } from "../../lib/posthog";
 import {
   clearSongConflict,
   subscribeSongConflict,
   type SongConflict,
 } from "../../lib/songConflicts";
-import { getDatabase } from "@hosanna/workspace-data/db";
+import { songRowMetadataFromContent } from "../../lib/songRowMetadata";
 import { SongSaveQueue, type SongSaveState } from "../../lib/songSaveQueue";
 
 type LayoutMode = "editor" | "split" | "preview";
@@ -84,20 +88,9 @@ const METADATA_DIRECTIVE_BY_CRITERION: Partial<Record<string, string>> = {
   duration: "duration",
 };
 
-function resolveEditorLayout(canUpdate: boolean, preferred: EditorLayout): LayoutMode {
-  if (!canUpdate) return "preview";
-  if (
-    preferred === "split" &&
-    typeof window !== "undefined" &&
-    window.matchMedia("(max-width: 767px)").matches
-  ) {
-    return "editor";
-  }
-  return preferred;
-}
-
 export const SongEditorPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const location = useLocation();
   const { navigate } = useAppNavigate();
   const { t, language } = useI18n();
   const { organization } = useAuth();
@@ -119,13 +112,39 @@ export const SongEditorPage: React.FC = () => {
   const deferredContent = useDeferredValue(content);
 
   const { settings: studioPrefs } = useStudioSettings();
-
-  const [chosenLayoutMode, setChosenLayoutMode] = useState<LayoutMode | null>(null);
-  const layoutMode =
-    chosenLayoutMode ?? resolveEditorLayout(canUpdateSong, studioPrefs.defaultEditorLayout);
-  const setUserLayoutMode = useCallback((mode: LayoutMode) => {
-    setChosenLayoutMode(mode);
+  const routeKey = `${id ?? ""}:${location.search}`;
+  const modeOverride = useMemo(() => parseSongModeOverride(location.search), [location.search]);
+  const [narrowViewport, setNarrowViewport] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const query = window.matchMedia("(max-width: 767px)");
+    const handleChange = () => setNarrowViewport(query.matches);
+    query.addEventListener("change", handleChange);
+    return () => query.removeEventListener("change", handleChange);
   }, []);
+  const [layoutChoice, setLayoutChoice] = useState<{ key: string; mode: LayoutMode } | null>(null);
+  const preferredLayoutMode =
+    layoutChoice?.key === routeKey
+      ? layoutChoice.mode
+      : resolveInitialSongLayout({
+          canUpdate: canUpdateSong,
+          preferredLayout: studioPrefs.defaultEditorLayout,
+          openMode: studioPrefs.defaultSongOpenMode,
+          override: modeOverride,
+          narrowViewport,
+        });
+  const layoutMode: LayoutMode = canUpdateSong ? preferredLayoutMode : "preview";
+  const editLayoutMode: LayoutMode = narrowViewport
+    ? "editor"
+    : resolveEditingLayout(studioPrefs.defaultEditorLayout);
+  const setUserLayoutMode = useCallback(
+    (mode: LayoutMode) => {
+      setLayoutChoice({ key: routeKey, mode });
+    },
+    [routeKey],
+  );
 
   const [showEditorSettings, setShowEditorSettings] = useState(false);
   const [showPreviewSettings, setShowPreviewSettings] = useState(false);
@@ -540,7 +559,10 @@ export const SongEditorPage: React.FC = () => {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-m3-sidebar/10">
+    <div
+      className="flex-1 flex flex-col h-full overflow-hidden bg-m3-sidebar/10"
+      data-layout-mode={layoutMode}
+    >
       <div className="min-h-14 bg-m3-sidebar border-b border-m3-border flex items-center justify-between px-3 sm:px-4 shrink-0 gap-2 sm:gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex min-w-0 flex-col">
@@ -583,36 +605,43 @@ export const SongEditorPage: React.FC = () => {
         </div>
 
         <Can permission="song.update">
-          <div className="flex bg-m3-card/50 border border-m3-border rounded-lg p-0.5">
+          <div
+            role="group"
+            aria-label={t("songEditor.modeLabel")}
+            className="flex bg-m3-card/50 border border-m3-border rounded-lg p-0.5"
+          >
             <button
               type="button"
+              data-testid="song-mode-editor"
               onClick={() => setUserLayoutMode("editor")}
               aria-label={t("songEditor.editorOnly")}
               aria-pressed={layoutMode === "editor"}
-              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
+              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "editor" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
               title={t("songEditor.editorOnly")}
             >
               <EditIcon className="w-4 h-4" />
             </button>
             <button
               type="button"
+              data-testid="song-mode-split"
               onClick={() => setUserLayoutMode("split")}
-              aria-label={t("songEditor.split")}
+              aria-label={t("songEditor.splitMode")}
               aria-pressed={layoutMode === "split"}
-              className={`hidden  items-center justify-center rounded-md transition-all md:inline-flex min-h-8 min-w-8 ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
-              title={t("songEditor.split")}
+              className={`hidden items-center justify-center rounded-md transition-all md:inline-flex min-h-8 min-w-8 ${layoutMode === "split" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
+              title={t("songEditor.splitMode")}
             >
               <Columns className="w-4 h-4" />
             </button>
             <button
               type="button"
+              data-testid="song-mode-view"
               onClick={() => setUserLayoutMode("preview")}
-              aria-label={t("songEditor.previewOnly")}
+              aria-label={t("songEditor.viewMode")}
               aria-pressed={layoutMode === "preview"}
-              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover"}`}
-              title={t("songEditor.previewOnly")}
+              className={`inline-flex items-center justify-center rounded-md transition-all min-h-8 min-w-8 ${layoutMode === "preview" ? "bg-m3-primary/10 text-m3-primary shadow-sm" : "text-m3-secondary hover:bg-m3-hover hover:text-m3-text"}`}
+              title={t("songEditor.viewMode")}
             >
-              <PanelRight className="w-4 h-4" />
+              <Eye className="w-4 h-4" />
             </button>
           </div>
 
@@ -685,6 +714,8 @@ export const SongEditorPage: React.FC = () => {
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
         <div
           data-tour="song-editor"
+          aria-hidden={layoutMode === "preview"}
+          inert={layoutMode === "preview"}
           className={[
             "flex flex-col overflow-hidden relative bg-m3-card min-w-0",
             "transition-all duration-300 ease-in-out",
@@ -692,11 +723,10 @@ export const SongEditorPage: React.FC = () => {
             layoutMode === "editor" ? "h-full" : layoutMode === "split" ? "h-1/2" : "",
             "md:h-auto",
             layoutMode === "editor"
-              ? "md:basis-full"
+              ? "md:basis-full md:opacity-100"
               : layoutMode === "split"
-                ? "md:basis-1/2 md:border-r border-m3-border"
-                : "md:basis-0",
-            layoutMode === "preview" ? "md:opacity-0" : "md:opacity-100",
+                ? "md:basis-1/2 md:border-r border-m3-border md:opacity-100"
+                : "md:basis-0 md:opacity-0 md:pointer-events-none",
           ].join(" ")}
         >
           <div className="h-9 bg-m3-sidebar/30 border-b border-m3-border flex items-center justify-between px-3 shrink-0">
@@ -746,6 +776,9 @@ export const SongEditorPage: React.FC = () => {
 
         <div
           data-tour="song-preview"
+          data-mode={layoutMode === "preview" ? "view" : "split"}
+          aria-hidden={layoutMode === "editor"}
+          inert={layoutMode === "editor"}
           className={[
             "flex flex-col overflow-hidden relative bg-m3-card min-w-0",
             "transition-all duration-300 ease-in-out",
@@ -753,19 +786,25 @@ export const SongEditorPage: React.FC = () => {
             layoutMode === "preview" ? "h-full" : layoutMode === "split" ? "h-1/2" : "",
             "md:h-auto",
             layoutMode === "preview"
-              ? "md:basis-full"
+              ? "md:basis-full md:opacity-100"
               : layoutMode === "split"
-                ? "md:basis-1/2"
-                : "md:basis-0",
-            layoutMode === "editor" ? "md:opacity-0" : "md:opacity-100",
+                ? "md:basis-1/2 md:opacity-100"
+                : "md:basis-0 md:opacity-0 md:pointer-events-none",
           ].join(" ")}
         >
-          <div className="h-9 bg-m3-sidebar/30 border-b border-m3-border flex items-center justify-between px-3 shrink-0">
-            <span className="text-[10px] font-semibold text-m3-secondary uppercase tracking-wider flex items-center gap-1.5">
-              <LayoutTemplate className="w-3 h-3" />
-              {t("songEditor.preview")}
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="min-h-10 bg-m3-sidebar/30 border-b border-m3-border flex items-center justify-between gap-2 px-3 shrink-0">
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+              <span className="text-[10px] font-semibold text-m3-secondary uppercase tracking-wider flex items-center gap-1.5 truncate">
+                <LayoutTemplate className="w-3 h-3 shrink-0" />
+                <span className="hidden sm:inline">{t("songEditor.preview")}</span>
+              </span>
+              {layoutMode === "preview" && (
+                <span className="shrink-0 rounded-full bg-m3-primary/10 px-2 py-0.5 text-[10px] font-semibold text-m3-primary">
+                  {canUpdateSong ? t("songEditor.viewingLabel") : t("songEditor.readOnlyLabel")}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1 sm:gap-1.5">
               {parsedSong.variants && parsedSong.variants.length > 0 && (
                 <SpringDropdown
                   mode="single"
@@ -773,7 +812,7 @@ export const SongEditorPage: React.FC = () => {
                   selected={selectedVariant ?? ""}
                   onChange={(variant) => setSelectedVariant(variant || null)}
                   ariaLabel={t("songEditor.variant")}
-                  className="h-10 max-w-36 text-[10px] md:h-8 md:max-w-32"
+                  className="h-9 max-w-24 text-[10px] sm:max-w-36 md:h-8 md:max-w-32"
                 />
               )}
               <button
@@ -800,6 +839,7 @@ export const SongEditorPage: React.FC = () => {
           }
           <div
             role="presentation"
+            data-testid="song-preview-sheet"
             className="hosanna-sheet flex-1 overflow-auto bg-m3-card relative"
             onClick={() => showPreviewSettings && setShowPreviewSettings(false)}
           >
@@ -808,6 +848,7 @@ export const SongEditorPage: React.FC = () => {
               fontSize={fontSize}
               showDiagrams={showDiagrams}
               capoLabel={capoLabel}
+              twoColumnLayout={layoutMode === "preview"}
             />
           </div>
         </div>

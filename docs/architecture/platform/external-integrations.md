@@ -46,7 +46,7 @@ instance (local install or a Supabase project).
 
 | Service                | Used for                                                                   |
 | ---------------------- | -------------------------------------------------------------------------- |
-| **PostHog**            | Studio, Planning, and Marketing analytics (client-side, consent-gated)     |
+| **PostHog**            | Auth, Studio, Planning, and Marketing analytics (consent-gated)            |
 | **Vercel**             | API (Fluid) + cron; Auth hosting; app SPA hosting                          |
 | **Cloudflare Workers** | Studio, Planning, and Marketing (SSR Worker + assets, Wrangler); Turnstile |
 | **Web3Forms**          | Marketing contact form submission                                          |
@@ -60,7 +60,7 @@ Some SDKs talk to vendors directly from the device/browser:
 
 - Flutter / Studio / Planning → **Firebase** (messaging / Firestore listeners)
 - Flutter → **Google Sign-In** (native) then exchanges ID token with Better Auth
-- Studio and Planning → **PostHog**
+- Auth, Studio, and Planning → **PostHog** (after consent)
 - Marketing → **PostHog** (after consent), **Web3Forms** (contact form), Google Fonts
 
 Auth owns: Stripe webhooks (via Better Auth), Resend, FCM _send_ (unified notifications). The API still owns: Firestore _writes_ for annotations/notes signals, LLM calls, YouTube server-side, scraper calls, and PLVictor Bible API requests. Planning talks only to the Hosanna API proxy `/api/bible`; the PLVictor token never reaches the browser or a `VITE_*` variable.
